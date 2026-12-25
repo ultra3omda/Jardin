@@ -12,6 +12,7 @@ import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { FeeActions, OwedForCell, PupilCell } from '../_components/fee-cells';
 import { ChangeAmountWindow } from './change-amount-window';
+import type { TakenBackFrom } from './left-to-invoice';
 import { TakeBackDialog } from './take-back-dialog';
 
 type Action = 'change' | 'takeBack';
@@ -23,8 +24,14 @@ const TONES: Record<FeeAssignmentStatus, StateTone> = {
   CANCELLED: 'over',
 };
 
+interface Props {
+  assignments: FeeAssignment[];
+  /** The line may have been the last one: what became of its invoices is said by the page. */
+  onTakenBack: (outcome: TakenBackFrom) => void;
+}
+
 /** What each pupil owes, and the windows that correct it. */
-export function FeeAssignmentRows({ assignments }: { assignments: FeeAssignment[] }) {
+export function FeeAssignmentRows({ assignments, onTakenBack }: Props) {
   const t = useSchoolTexts('fees');
   const tField = useSchoolTexts('fields');
   const tCommon = useTranslations('common');
@@ -58,6 +65,10 @@ export function FeeAssignmentRows({ assignments }: { assignments: FeeAssignment[
         <TakeBackDialog
           assignment={current}
           onChangeInstead={() => setAsked({ action: 'change', assignment: current })}
+          onTakenBack={(outcome) => {
+            close();
+            onTakenBack({ ...outcome, studentId: current.studentId });
+          }}
           onClose={close}
         />
       )}

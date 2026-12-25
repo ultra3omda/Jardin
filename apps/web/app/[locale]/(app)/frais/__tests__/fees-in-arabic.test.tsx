@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { expect, vi } from 'vitest';
 
+import type { FeeInvoices } from '@/lib/api/fee-invoices';
 import {
   FEE_CATEGORIES,
   FEE_RECURRENCES,
@@ -95,11 +96,25 @@ const owed: FeeAssignment[] = [
   ...others.map((status) => ({ ...OWED, id: status, status })),
 ];
 
+const onInvoices: FeeInvoices = {
+  invoices: ['7', '8', '9'].map((place) => ({
+    id: `i${place}`,
+    number: `2026-00012${place}`,
+    title: 'معاليم الدراسة',
+    canBeCancelled: true,
+  })),
+  otherFees: [{ feeName: 'المطعم المدرسي', amount: 90 }],
+  paidAmount: 0,
+  lowestAmount: 0,
+  parentsTold: true,
+};
+
 const direction = {
   role: 'SCHOOL_ADMIN',
   routes: {
     '/api/billing/fee-types': () => fees,
     '/api/billing/fee-assignments': () => ({ items: owed, total: 40 }),
+    '/api/billing/fee-assignments/invoiced/invoices': () => onInvoices,
     '/api/classes': () => ({ items: classes, total: 1 }),
   },
 } as const;

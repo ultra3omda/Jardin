@@ -129,11 +129,22 @@ export const changeFeeAmount = (
   { id, totalAmount }: Pick<FeeAssignment, 'id' | 'totalAmount'>,
 ): Promise<FeeAssignment> => apiPatch(`${BASE}/fee-assignments/${id}`, token, { totalAmount });
 
+/** What became of the invoices a fee was on. */
+export interface FeeTakenBack {
+  /** How many were cancelled. */
+  invoices: number;
+  /** What else they asked for, which has to be invoiced again. */
+  leftToInvoice: number;
+  /** The part of it that is past due. */
+  lateToInvoice: number;
+}
+
 /** Takes a fee back from a pupil. The invoices it is on go with it, or nothing changes. */
 export const takeFeeBack = (
   token: string,
   { id, withInvoices }: { id: string; withInvoices: boolean },
-): Promise<null> => apiPost(`${BASE}/fee-assignments/${id}/cancel`, token, { withInvoices });
+): Promise<FeeTakenBack> =>
+  apiPost(`${BASE}/fee-assignments/${id}/cancel`, token, { withInvoices });
 
 // ─── Giving a fee ────────────────────────────────────────────────────────────
 

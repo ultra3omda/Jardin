@@ -234,7 +234,7 @@
   "INSTALLMENT_NOT_FOUND": "Este plazo ya no existe. Actualiza la página.",
   "FEE_ASSIGNMENT_NOT_FOUND": "Esta asignación ya no existe. Actualiza la página.",
   "FEE_ASSIGNMENT_PAID": "La familia ya ha pagado parte de esta cuota: ya no se puede quitar.",
-  "FEE_ASSIGNMENT_INVOICED": "La familia tiene una factura de esta cuota. Anúlala primero.",
+  "FEE_ASSIGNMENT_INVOICED": "La familia acaba de recibir una factura de esta cuota. Comprueba lo que se anulará antes de confirmar.",
   "FEE_AMOUNT_BELOW_INVOICED": "Este importe es inferior a lo ya facturado.",
   "STUDENT_HAS_OPEN_BALANCE": "Quedan cuotas por pagar. No se ha archivado."
 }

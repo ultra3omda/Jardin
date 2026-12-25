@@ -13,6 +13,10 @@ import { FeeAssignmentRows } from '../fee-assignment-rows';
 
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
 
+const rows = (owed: FeeAssignment) => (
+  <FeeAssignmentRows assignments={[owed]} onTakenBack={() => undefined} />
+);
+
 /** Three instalments of 33.367, 33.367 and 33.366, which computers do not add up to 100.1. */
 const OWED: FeeAssignment = {
   id: 'a1',
@@ -42,7 +46,7 @@ const OWED: FeeAssignment = {
 /** Opens the window on what a pupil owes. `readAgain` is the list as it comes back meanwhile. */
 async function open(owed: FeeAssignment, answer: () => unknown = () => owed) {
   const sent = fakeSchoolRoutes({ 'PATCH /api/billing/fee-assignments/a1': answer });
-  const { rerender } = renderScreen(<FeeAssignmentRows assignments={[owed]} />);
+  const { rerender } = renderScreen(rows(owed));
   await userEvent.click(screen.getByRole('button', { name: /^Modifier le montant/ }));
   const dialog = within(screen.getByRole('dialog'));
   const total = dialog.getByLabelText(/^Montant total/);
@@ -53,8 +57,7 @@ async function open(owed: FeeAssignment, answer: () => unknown = () => owed) {
       await userEvent.clear(total);
       await userEvent.type(total, amount);
     },
-    readAgain: (now: FeeAssignment) =>
-      rerender(inLocale(<FeeAssignmentRows assignments={[now]} />, 'fr')),
+    readAgain: (now: FeeAssignment) => rerender(inLocale(rows(now), 'fr')),
     save: () => userEvent.click(dialog.getByRole('button', { name: 'Enregistrer' })),
   };
 }

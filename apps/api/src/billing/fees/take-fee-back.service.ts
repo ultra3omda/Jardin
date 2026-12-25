@@ -75,7 +75,8 @@ function assertNoOtherInvoice(invoiceIds: readonly string[]): void {
   if (invoiceIds.length === 0) return;
   throw new ConflictException({
     code: 'FEE_ASSIGNMENT_INVOICED',
-    message: "La famille a reçu une facture pour ce frais. Annulez d'abord la facture.",
+    message:
+      'La famille vient de recevoir une facture pour ce frais. Relisez ce qui sera annulé avant de confirmer.',
     invoiceIds,
   });
 }

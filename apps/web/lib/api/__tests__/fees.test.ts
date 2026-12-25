@@ -49,7 +49,13 @@ describe('the requests about fees', () => {
   });
 
   it('take a fee back with its invoices in one go, only when this was chosen', async () => {
-    const sent = fakeSchoolRoutes({ 'POST /api/billing/fee-assignments/a1/cancel': () => null });
+    const sent = fakeSchoolRoutes({
+      'POST /api/billing/fee-assignments/a1/cancel': () => ({
+        invoices: 0,
+        leftToInvoice: 0,
+        lateToInvoice: 0,
+      }),
+    });
 
     await takeFeeBack('t', { id: 'a1', withInvoices: false });
     await takeFeeBack('t', { id: 'a1', withInvoices: true });
