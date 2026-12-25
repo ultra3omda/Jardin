@@ -351,8 +351,10 @@ jobs:
       - name: Build web
         run: pnpm --filter=@ecole-saas/web build
 
+      # Without --with-deps: this machine has Chrome, hence what Chromium needs. Asking again
+      # fetches fonts from a mirror of Ubuntu, which once took 17 of the 20 minutes of this job.
       - name: Install Playwright browsers
-        run: pnpm --filter=@ecole-saas/web exec playwright install --with-deps chromium
+        run: pnpm --filter=@ecole-saas/web exec playwright install chromium
 
       # The seed gives that account a password nobody knows, and without one the
       # journey of the platform would be skipped. This one is made here, is never
