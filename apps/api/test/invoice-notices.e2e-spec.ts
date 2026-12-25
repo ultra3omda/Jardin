@@ -74,7 +74,7 @@ describe('The notice of a cancelled invoice (e2e)', () => {
     expect(await heardBy(arabic)).toEqual([
       {
         title: 'فاتورة ملغاة',
-        body: 'أُلغيت الفاتورة 2026-000042 الخاصة بـ Lina Ben Ali (1.450,500 د.ت.): لم يعد عليك دفعها.',
+        body: 'أُلغيت الفاتورة 2026-000042 الخاصة بـ Lina Ben Ali (1.450,500 د.ت): لم يعد عليك دفعها.',
       },
     ]);
   });

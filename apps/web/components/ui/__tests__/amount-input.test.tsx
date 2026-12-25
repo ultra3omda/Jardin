@@ -30,7 +30,7 @@ it.each<[Locale, string, string]>([
   ['en', '1,450', 'TND 1,450.000'],
   ['en', '1.450', 'TND 1.450'],
   ['es', '12.345', '12.345,000 TND'],
-  ['ar', '1.450', '1.450,000 د.ت.'],
+  ['ar', '1.450', '1.450,000 د.ت'],
 ])('in %s, « %s » is said to be %s', async (locale, typed, amount) => {
   const { field, readAs } = open(locale);
   await userEvent.type(field, typed);
