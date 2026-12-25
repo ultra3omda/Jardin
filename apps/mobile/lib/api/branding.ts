@@ -1,76 +1,54 @@
-import { Platform } from 'react-native';
-import { fetchApi } from './client';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
 import type { TenantBrand } from '@ecole-saas/shared';
+import { useAuthStore } from '@/lib/auth/store';
+import i18n from '@/lib/i18n';
+import { fetchApi } from './client';
+import { pickAndUpload } from './pick-and-upload';
+
+/** The look of a school. Mirrors apps/api/src/tenant-brand/tenant-brand.controller.ts. */
+const PATH = '/api/admin/tenant/branding';
+
+const BRANDING_KEY = ['branding'] as const;
+
+/** The look of the school, as it is kept. */
+export const useBranding = () =>
+  useQuery({ queryKey: BRANDING_KEY, queryFn: () => fetchApi<TenantBrand>(PATH) });
 
 /**
- * White-label : couleurs de l'établissement (SCHOOL_ADMIN).
- * Miroir de apps/api/src/tenant-brand/tenant-brand.controller.ts
- * (routes /api/admin/tenant/branding). Le logo (upload) viendra avec
- * expo-image-picker (lot deps).
+ * Changes the look of the school: what is left out stays as it is. It applies at once, because
+ * the app is painted with the school of the session.
  */
-export interface BrandColors {
-  primaryColor?: string;
-  primaryHover?: string;
-  secondaryColor?: string;
-  emailHeaderColor?: string;
-  /** URL publique du logo (R2). null pour retirer. */
-  logoUrl?: string | null;
-}
-
-export const BRANDING_KEY = ['branding'] as const;
-
-export function getBranding(): Promise<TenantBrand> {
-  return fetchApi<TenantBrand>('/api/admin/tenant/branding');
-}
-
-export function updateBranding(input: BrandColors): Promise<TenantBrand> {
-  return fetchApi<TenantBrand>('/api/admin/tenant/branding', {
-    method: 'PATCH',
-    body: JSON.stringify(input),
+export function useChangeBranding() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (changes: Partial<TenantBrand>) =>
+      fetchApi<TenantBrand>(PATH, { method: 'PATCH', body: JSON.stringify(changes) }),
+    onMutate: () => useAuthStore.getState().tenant?.id,
+    onSuccess: (brand, _changes, schoolId) => {
+      queryClient.setQueryData<TenantBrand>(BRANDING_KEY, brand);
+      const { tenant, patchTenant } = useAuthStore.getState();
+      if (tenant?.id === schoolId) patchTenant({ brand });
+    },
   });
 }
 
-interface BrandingUploadResponse {
-  uploadUrl: string;
-  finalUrl: string;
+/** Every family loads the logo before it can sign in. */
+const LARGEST_LOGO_KB = 500;
+const BYTES_PER_KB = 1024;
+
+function whatIsWrongWithLogo({ size }: File): string | null {
+  const kb = Math.ceil(size / BYTES_PER_KB);
+  if (kb <= LARGEST_LOGO_KB) return null;
+  return i18n.t('settings.tooHeavy', { max: LARGEST_LOGO_KB, size: kb });
 }
 
-/**
- * Web uniquement (comme l'upload des pièces jointes devoirs) : ouvre un
- * sélecteur de fichier, demande une URL signée R2, envoie le logo, et renvoie
- * l'URL publique finale (à echo via updateBranding({ logoUrl })). Sur natif →
- * null (différé, comme le reste de l'upload de fichiers).
- */
-export async function pickAndUploadLogo(): Promise<string | null> {
-  if (Platform.OS !== 'web') return null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const doc: any = (globalThis as any).document;
-  if (!doc) return null;
-
-  return new Promise((resolve, reject) => {
-    const input = doc.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/png,image/jpeg,image/svg+xml';
-    input.onchange = async () => {
-      const file = input.files?.[0];
-      if (!file) return resolve(null);
-      try {
-        const signed = await fetchApi<BrandingUploadResponse>(
-          '/api/admin/tenant/branding/upload-url',
-          { method: 'POST', body: JSON.stringify({ kind: 'logo', contentType: file.type }) },
-        );
-        const put = await fetch(signed.uploadUrl, {
-          method: 'PUT',
-          body: file,
-          headers: { 'Content-Type': file.type },
-        });
-        if (!put.ok) throw new Error(`Upload échoué (${put.status})`);
-        resolve(signed.finalUrl);
-      } catch (e) {
-        reject(e instanceof Error ? e : new Error('Upload échoué'));
-      }
-    };
-    input.click();
+/** Web build only: sends the logo that the person chooses, and gives its address. */
+export const pickAndUploadLogo = (): Promise<string | null> =>
+  pickAndUpload({
+    slotPath: `${PATH}/upload-url`,
+    slot: { kind: 'logo' },
+    accept: 'image/png,image/jpeg,image/svg+xml',
+    whatIsWrong: whatIsWrongWithLogo,
+    failure: i18n.t('settings.tryAgain'),
   });
-}
-

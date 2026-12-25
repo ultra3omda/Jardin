@@ -1,0 +1,67 @@
+{
+  "devices": {
+    "title": "Signed-in devices",
+    "intro": "The phones and computers where your account is open. Sign out the ones you do not recognise, then change your password.",
+    "loading": "Loading the devices…",
+    "lastUse": "Last used: {moment}",
+    "lastUseFrom": "Last used: {moment}, from the address <address>{ip}</address>",
+    "signOut": "Sign out",
+    "signOutOf": "Sign out of {device}",
+    "on": "{program} on {system}",
+    "app": "Klasso app",
+    "iphoneOrIpad": "iPhone or iPad",
+    "unknown": "Unknown device"
+  },
+  "closing": {
+    "question": "Delete your account?",
+    "text": "Your devices will be signed out and you will no longer be able to enter Klasso. Your upcoming appointments will be cancelled. Your school keeps the school records and the invoices that bear your name.",
+    "password": "Your current password",
+    "confirm": "Delete my account",
+    "running": "Deleting…"
+  },
+  "title": "My profile",
+  "intro": "Your details, your password, your notifications and the devices where your account is open.",
+  "identity": {
+    "title": "Personal details",
+    "intro": "Your name and your language.",
+    "language": "Language",
+    "languageHint": "For the pages of Klasso, and for the emails and notifications you receive.",
+    "askDirection": "To change your address, ask the management of your school.",
+    "askSupport": "To change your address, write to <ltr>{email}</ltr>.",
+    "notSaved": "Your details are not saved.",
+    "saved": "Your details are saved."
+  },
+  "password": {
+    "title": "Password",
+    "intro": "A new password signs out all your devices, this one included.",
+    "current": "Current password",
+    "new": "New password",
+    "again": "Confirm the password",
+    "hint": "At least {min} characters.",
+    "change": "Change the password",
+    "notChanged": "Your password has not changed."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "intro": "{schoolType, select, kindergarten {How to hear of what is new: messages, daily journal, absences, invoices, announcements. It always appears in Klasso.} other {How to hear of what is new: messages, marks, absences, invoices, announcements. It always appears in Klasso.}}",
+    "phone": "Notifications on your phone",
+    "phoneReady": "Shown by the Klasso app.",
+    "phoneMissing": "No phone receives them yet. Open the Klasso app on yours and accept notifications.",
+    "email": "Notifications by email",
+    "emailTo": "Sent to the address of your account.",
+    "notSaved": "Your choice is not saved."
+  },
+  "data": {
+    "title": "My data",
+    "intro": "Download what Klasso keeps about you, or delete your account.",
+    "download": "Download my data",
+    "family": "A file with the children linked to your account, your appointments, your children's invoices and their payments, your details and preferences, the messages you sent, your notifications, your sign-ins and your latest actions. Your children's school records are not in it: ask the school for a copy.",
+    "employee": "A file with your contracts, your leave and your payslips, your details and preferences, the messages you sent, your notifications, your sign-ins and your latest actions. What you wrote for the school is not in it: ask the management for a copy.",
+    "others": "A file with your details and preferences, the messages you sent, your notifications, your sign-ins and your latest actions.",
+    "notDownloaded": "Your data was not downloaded.",
+    "file": "my-klasso-data-{day}",
+    "saved": "Your data is in the file <ltr>{file}</ltr>.",
+    "closing": "Deleting the account",
+    "closingText": "Your devices will be signed out and you will no longer be able to enter Klasso."
+  }
+}

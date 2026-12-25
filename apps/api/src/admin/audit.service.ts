@@ -1,17 +1,31 @@
+import { DEFAULT_TIME_ZONE, dayRangeIn } from '@ecole-saas/shared';
 import { Injectable, Logger } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
+import type { Prisma, Tenant } from '@prisma/client';
+
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { RequestMeta } from '../auth/utils/request-meta.utils';
-import { AuditEntryDto, AuditListDto, AuditQueryDto } from './dto/audit.dto';
+import { withText } from '../common/prisma/same-text';
+import { shortenLists } from './activity/trace-details';
+import { DEMO_TENANT_SLUG_PREFIX } from './constants/demo-tenants';
+import type { AuditEntryDto, AuditListDto, AuditQueryDto } from './dto/audit.dto';
 
 const DEFAULT_PAGE_SIZE = 25;
 const MAX_PAGE_SIZE = 100;
+const VIEWED = 'admin.audit.viewed';
+/** Reading several pages or trying several filters in a row is one consultation. */
+const SAME_VIEW_MS = 10 * 60_000;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-type AuditRow = Prisma.AuditLogGetPayload<{
-  include: { user: { select: { email: true } }; tenant: { select: { slug: true; name: true } } };
-}>;
+const WITH_NAMES = {
+  user: { select: { email: true } },
+  tenant: { select: { slug: true, name: true } },
+} satisfies Prisma.AuditLogInclude;
 
+type Trace = Prisma.AuditLogGetPayload<{ include: typeof WITH_NAMES }>;
+type School = Pick<Tenant, 'slug' | 'name'>;
+
+/** Everything that was done on the platform and in every school, for the super-admin. */
 @Injectable()
 export class AuditService {
   private readonly logger = new Logger(AuditService.name);
@@ -19,61 +33,51 @@ export class AuditService {
   constructor(private readonly prisma: PrismaService) {}
 
   async list(viewerId: string, query: AuditQueryDto, meta: RequestMeta): Promise<AuditListDto> {
-    const page = query.page && query.page > 0 ? query.page : 1;
-    const pageSize = Math.min(query.pageSize && query.pageSize > 0 ? query.pageSize : DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
-    const where = this.buildWhere(query);
-
-    const [rows, total] = await Promise.all([
+    const page = query.page ?? 1;
+    const pageSize = Math.min(query.pageSize ?? DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
+    const where = whatIsAsked(query);
+    const [traces, total] = await Promise.all([
       this.prisma.auditLog.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        include: WITH_NAMES,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * pageSize,
         take: pageSize,
-        include: { user: { select: { email: true } }, tenant: { select: { slug: true, name: true } } },
       }),
       this.prisma.auditLog.count({ where }),
     ]);
-
-    await this.recordView(viewerId, meta);
-    return { items: rows.map((row) => this.toDto(row)), total, page, pageSize };
+    const schools = await this.schoolsNamedIn(traces);
+    if (page === 1) await this.recordView(viewerId, meta);
+    return { items: traces.map((trace) => toEntry(trace, schools)), total, page, pageSize };
   }
 
-  private buildWhere(query: AuditQueryDto): Prisma.AuditLogWhereInput {
-    const where: Prisma.AuditLogWhereInput = {};
-    if (query.action) where.action = { contains: query.action, mode: 'insensitive' };
-    if (query.resource) where.resource = query.resource;
-    if (query.tenantId) where.tenantId = query.tenantId;
-    if (query.userId) where.userId = query.userId;
-    if (query.from || query.to) {
-      where.createdAt = {};
-      if (query.from) where.createdAt.gte = new Date(query.from);
-      if (query.to) where.createdAt.lte = new Date(query.to);
-    }
-    return where;
+  /** What the platform and the agents do belongs to no school: its details say which one it was. */
+  private async schoolsNamedIn(traces: Trace[]): Promise<Map<string, School>> {
+    const ids = traces.flatMap((trace) => (trace.tenantId ? [] : (schoolNamedIn(trace) ?? [])));
+    if (ids.length === 0) return new Map();
+    const schools = await this.prisma.tenant.findMany({
+      where: { id: { in: [...new Set(ids)] } },
+      select: { id: true, slug: true, name: true },
+    });
+    return new Map(schools.map(({ id, ...school }) => [id, school]));
   }
 
-  private toDto(row: AuditRow): AuditEntryDto {
-    return {
-      id: row.id,
-      action: row.action,
-      resource: row.resource,
-      tenantId: row.tenantId,
-      tenantSlug: row.tenant?.slug ?? null,
-      tenantName: row.tenant?.name ?? null,
-      userId: row.userId,
-      userEmail: row.user?.email ?? null,
-      ip: row.ip,
-      metadata: row.metadata,
-      createdAt: row.createdAt.toISOString(),
-    };
-  }
-
+  /** Never throws: whoever reads does not have to wait for this line. */
   private async recordView(viewerId: string, meta: RequestMeta): Promise<void> {
     try {
+      const last = await this.prisma.auditLog.findFirst({
+        where: {
+          userId: viewerId,
+          action: VIEWED,
+          createdAt: { gt: new Date(Date.now() - SAME_VIEW_MS) },
+        },
+        select: { id: true },
+      });
+      if (last) return;
       await this.prisma.auditLog.create({
         data: {
           id: createId(),
-          action: 'admin.audit.viewed',
+          action: VIEWED,
           resource: 'audit',
           tenantId: null,
           userId: viewerId,
@@ -83,7 +87,73 @@ export class AuditService {
         },
       });
     } catch (err) {
-      this.logger.error(`audit admin.audit.viewed failed: ${String(err)}`);
+      this.logger.error(`audit ${VIEWED} failed: ${String(err)}`);
     }
   }
+}
+
+function whatIsAsked(query: AuditQueryDto): Prisma.AuditLogWhereInput {
+  const { action, resource, tenantId, userId, actor, from, to, includeDemo } = query;
+  return {
+    resource,
+    userId,
+    createdAt: { ...(from && { gte: startOf(from) }), ...(to && endOf(to)) },
+    ...(actor && { user: isCalled(actor) }),
+    AND: [
+      action ? { action: withText(action) } : {},
+      action?.toLowerCase().includes('audit') ? {} : { NOT: { action: VIEWED } },
+      tenantId ? aboutSchool(tenantId) : includeDemo === 'true' ? {} : NOT_A_DEMO,
+    ],
+  };
+}
+
+const aboutSchool = (tenantId: string): Prisma.AuditLogWhereInput => ({
+  OR: [{ tenantId }, { tenantId: null, metadata: { path: ['tenantId'], equals: tenantId } }],
+});
+
+const NOT_A_DEMO: Prisma.AuditLogWhereInput = {
+  OR: [{ tenantId: null }, { tenant: { NOT: { slug: { startsWith: DEMO_TENANT_SLUG_PREFIX } } } }],
+};
+
+/** Each word is somewhere in the name or in the address. */
+const isCalled = (text: string): Prisma.UserWhereInput => ({
+  AND: text
+    .trim()
+    .split(/\s+/)
+    .map(withText)
+    .map((holds) => ({ OR: [{ email: holds }, { firstName: holds }, { lastName: holds }] })),
+});
+
+/** A day is the whole of it, in Tunis where Klasso works. An instant is taken as it is. */
+const startOf = (text: string): Date =>
+  DAY.test(text) ? dayRangeIn(DEFAULT_TIME_ZONE, text).start : new Date(text);
+
+const endOf = (text: string): Prisma.DateTimeFilter =>
+  DAY.test(text) ? { lt: dayRangeIn(DEFAULT_TIME_ZONE, text).end } : { lte: new Date(text) };
+
+function schoolNamedIn({ metadata }: Trace): string | null {
+  const isRecord = metadata !== null && typeof metadata === 'object' && !Array.isArray(metadata);
+  return isRecord && typeof metadata.tenantId === 'string' ? metadata.tenantId : null;
+}
+
+function toEntry(trace: Trace, schools: Map<string, School>): AuditEntryDto {
+  const { id, action, resource, userId, user, ip, metadata, createdAt } = trace;
+  const tenantId = trace.tenantId ?? schoolNamedIn(trace);
+  const school = trace.tenant ?? schools.get(tenantId ?? '');
+  const { details, listLengths } = shortenLists(metadata);
+  return {
+    id,
+    action,
+    resource,
+    tenantId,
+    tenantSlug: school?.slug ?? null,
+    tenantName: school?.name ?? null,
+    isDemo: school?.slug.startsWith(DEMO_TENANT_SLUG_PREFIX) ?? false,
+    userId,
+    userEmail: user?.email ?? null,
+    ip,
+    metadata: details,
+    listLengths,
+    createdAt: createdAt.toISOString(),
+  };
 }

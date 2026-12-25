@@ -3,11 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
 import { User } from '@prisma/client';
 import { createElement } from 'react';
-import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
+import { brandOf, DEFAULT_BRAND, type Locale, type TenantBrand } from '@ecole-saas/shared';
 
 import { ResendService } from '../common/email/resend.service';
-import { VerifyEmail } from '../common/email/templates/verify-email';
+import { VerifyEmail, verifyEmailSubject } from '../common/email/templates/verify-email';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { schoolSender } from '../notifications/delivery/school-sender';
 import type { RequestMeta } from './utils/request-meta.utils';
 import { generateRefreshToken, hashRefreshToken } from './utils/token.utils';
 
@@ -53,15 +54,20 @@ export class EmailVerificationService {
     // V1.6 — pre-auth deep link routes through /t/[slug]/verify-email so the
     // landing page is branded with the tenant theme. Fallback to generic
     // /verify-email if the user has no tenantSlug (legacy super_admin).
-    const { brand, tenantName, tenantSlug } = await this.loadBrandForUser(user.id);
+    const reader = await this.loadBrandForUser(user.id);
+    const { locale, brand, tenantId, tenantName, tenantSlug } = reader;
     const verifyUrl = tenantSlug
       ? `${baseUrl}/t/${tenantSlug}/verify-email?token=${plaintext}`
       : `${baseUrl}/verify-email?token=${plaintext}`;
 
     const result = await this.resend.send({
+      tenantId,
+      kind: 'email-verification',
+      from: tenantName && schoolSender(tenantName, this.config.getOrThrow<string>('email.from')),
       to: user.email,
-      subject: `Confirmez votre adresse email — ${tenantName ?? 'École SaaS'}`,
+      subject: verifyEmailSubject(locale, tenantName),
       template: createElement(VerifyEmail, {
+        locale,
         firstName: user.firstName,
         verifyUrl,
         brand,
@@ -99,12 +105,7 @@ export class EmailVerificationService {
         message: 'Ce lien de vérification est invalide.',
       });
     }
-    if (stored.consumedAt) {
-      throw new BadRequestException({
-        code: 'EMAIL_VERIFICATION_TOKEN_CONSUMED',
-        message: 'Ce lien de vérification a déjà été utilisé.',
-      });
-    }
+    if (stored.consumedAt) throw this.linkConsumed();
     if (stored.expiresAt.getTime() < Date.now()) {
       throw new BadRequestException({
         code: 'EMAIL_VERIFICATION_TOKEN_EXPIRED',
@@ -113,10 +114,11 @@ export class EmailVerificationService {
     }
 
     await this.prisma.$transaction(async (tx) => {
-      await tx.emailVerificationToken.update({
-        where: { id: stored.id },
+      const { count } = await tx.emailVerificationToken.updateMany({
+        where: { id: stored.id, consumedAt: null },
         data: { consumedAt: new Date() },
       });
+      if (count === 0) throw this.linkConsumed();
       if (!stored.user.emailVerifiedAt) {
         await tx.user.update({
           where: { id: stored.userId },
@@ -136,6 +138,13 @@ export class EmailVerificationService {
 
   // ===== Private =====
 
+  private linkConsumed(): BadRequestException {
+    return new BadRequestException({
+      code: 'EMAIL_VERIFICATION_TOKEN_CONSUMED',
+      message: 'Ce lien de vérification a déjà été utilisé.',
+    });
+  }
+
   private async isAlreadyVerified(userId: string): Promise<boolean> {
     const u = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -150,18 +159,24 @@ export class EmailVerificationService {
    * (super_admin) or the tenant has no stored brand.
    */
   private async loadBrandForUser(userId: string): Promise<{
+    locale?: Locale;
     brand: TenantBrand;
+    tenantId: string | null;
     tenantName?: string;
     tenantSlug?: string;
   }> {
     const u = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { tenant: { select: { name: true, slug: true, brand: true } } },
+      select: {
+        locale: true,
+        tenant: { select: { id: true, name: true, slug: true, brand: true } },
+      },
     });
-    if (!u?.tenant) return { brand: DEFAULT_BRAND };
-    const stored = (u.tenant.brand ?? {}) as Partial<TenantBrand>;
+    if (!u?.tenant) return { locale: u?.locale, brand: DEFAULT_BRAND, tenantId: null };
     return {
-      brand: { ...DEFAULT_BRAND, ...stored },
+      locale: u.locale,
+      brand: brandOf(u.tenant.brand),
+      tenantId: u.tenant.id,
       tenantName: u.tenant.name,
       tenantSlug: u.tenant.slug,
     };

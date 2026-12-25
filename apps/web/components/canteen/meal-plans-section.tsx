@@ -1,34 +1,32 @@
 'use client';
 
+import { changedFields, onlyChanged, whose } from '@ecole-saas/shared';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
-import { useResource } from '@/lib/hooks/use-resource';
+import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useToast } from '@/lib/ui/use-toast';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
-import { ResourceListPage } from '@/components/crud/resource-list-page';
+import { DeleteDialog } from '@/components/crud/delete-dialog';
+import { SearchableList } from '@/components/crud/searchable-list';
 import { MealPlanForm } from '@/components/crud/meal-plan-form';
+import { WideTable } from '@/components/ui/wide-table';
 import {
   listMealPlans,
   createMealPlan,
   updateMealPlan,
   deleteMealPlan,
   type MealPlan,
-  type MealRegime,
 } from '@/lib/api/canteen';
+import { MEALS_KEY } from '@/lib/api/canteen-reservation';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import type { MealPlanValues } from '@/lib/validation/canteen.schemas';
 
 const PLANS_KEY = ['meal-plans', 'list'] as const;
-
-const REGIME_LABELS: Record<MealRegime, string> = {
-  STANDARD: 'Standard',
-  VEGETARIAN: 'Végétarien',
-  HALAL: 'Halal',
-  NO_PORK: 'Sans porc',
-  OTHER: 'Autre',
-};
 
 function toFormValues(plan: MealPlan): Partial<MealPlanValues> {
   return {
@@ -41,147 +39,177 @@ function toFormValues(plan: MealPlan): Partial<MealPlanValues> {
 }
 
 export function MealPlansSection({ canManage }: { canManage: boolean }) {
+  const t = useSchoolTexts('canteen');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
 
-  const { data, isLoading, isError, refetch } = useResource(PLANS_KEY, listMealPlans);
-  const plans = data?.items ?? [];
+  const list = usePagedList(PLANS_KEY, listMealPlans);
+  const plans = list.items;
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<MealPlan | null>(null);
+  const [deleting, setDeleting] = useState<MealPlan | null>(null);
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: PLANS_KEY });
-  const errMsg = (err: unknown, fallback: string) =>
-    err instanceof Error ? err.message : fallback;
+  const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: PLANS_KEY });
+    void queryClient.invalidateQueries({ queryKey: MEALS_KEY });
+  };
+  const errorMessage = useErrorMessage();
 
   const createMut = useMutation({
     mutationFn: (values: MealPlanValues) => createMealPlan(requireToken(accessToken), values),
     onSuccess: () => {
       invalidate();
       setCreateOpen(false);
-      toast.success('Régime ajouté.');
+      toast.success(t('dietAdded'));
     },
-    onError: (err) => toast.error(errMsg(err, 'Création impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   const editMut = useMutation({
-    mutationFn: (vars: { id: string; values: MealPlanValues }) =>
-      updateMealPlan(requireToken(accessToken), vars.id, {
-        regime: vars.values.regime,
-        allergies: vars.values.allergies,
-        active: vars.values.active,
-        notes: vars.values.notes,
-      }),
+    mutationFn: ({ plan, values }: { plan: MealPlan; values: MealPlanValues }) =>
+      updateMealPlan(
+        requireToken(accessToken),
+        plan.id,
+        onlyChanged(values, changedFields(toFormValues(plan), values)),
+      ),
     onSuccess: () => {
       invalidate();
       setEditing(null);
-      toast.success('Régime mis à jour.');
+      toast.success(t('dietSaved'));
     },
-    onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
-  });
-
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteMealPlan(requireToken(accessToken), id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Régime supprimé.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Suppression impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   return (
     <>
-      <ResourceListPage
-        title="Régimes alimentaires"
-        description="Un régime par élève (allergies, restrictions)."
-        action={canManage ? <Button onClick={() => setCreateOpen(true)}>Ajouter un régime</Button> : undefined}
-        isLoading={isLoading}
-        isError={isError}
-        isEmpty={plans.length === 0}
-        onRetry={refetch}
-        errorMessage="Impossible de charger les régimes."
-        emptyTitle="Aucun régime"
-        emptyDescription="Les régimes alimentaires des élèves apparaîtront ici."
-        emptyAction={canManage ? { label: 'Ajouter un régime', onClick: () => setCreateOpen(true) } : undefined}
+      <SearchableList
+        title={t('dietsTitle')}
+        description={t('dietsIntro')}
+        action={
+          canManage ? (
+            <Button onClick={() => setCreateOpen(true)}>{t('addDiet')}</Button>
+          ) : undefined
+        }
+        list={list}
+        counted={(count) => t('dietCount', { count })}
+        searchLabel={canManage ? tField('searchStudent') : undefined}
+        errorMessage={t('dietsNotLoaded')}
+        emptyTitle={t('noDiet')}
+        emptyDescription={t('noDietText')}
+        emptyAction={
+          canManage ? { label: t('addDiet'), onClick: () => setCreateOpen(true) } : undefined
+        }
         skeletonCols={4}
       >
-        <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-navy-700">
-                <th className="px-4 py-3">Élève</th>
-                <th className="px-4 py-3">Régime</th>
-                <th className="px-4 py-3">Allergies</th>
-                <th className="px-4 py-3">Statut</th>
-                {canManage && <th className="px-4 py-3">Actions</th>}
+        <WideTable label={t('dietsTitle')}>
+          <thead>
+            <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
+              <th className="px-4 py-3">{tField('student')}</th>
+              <th className="px-4 py-3">{t('diet')}</th>
+              <th className="px-4 py-3">{t('allergies')}</th>
+              <th className="px-4 py-3">{tField('status')}</th>
+              {canManage && <th className="px-4 py-3">{tCommon('actions')}</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {plans.map((p) => (
+              <tr key={p.id} className="border-b last:border-0 hover:bg-slate-50">
+                <td className="px-4 py-3 font-medium">{p.studentName}</td>
+                <td className="px-4 py-3">
+                  <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">
+                    {t(`regimes.${p.regime}`)}
+                  </span>
+                </td>
+                <td className="px-4 py-3 text-xs text-muted-foreground">{p.allergies ?? '—'}</td>
+                <td className="px-4 py-3">
+                  <span
+                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                      p.active ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    {t(p.active ? 'active' : 'inactive')}
+                  </span>
+                </td>
+                {canManage && (
+                  <td className="px-4 py-3">
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={tCommon('labelled', {
+                          label: tCommon('edit'),
+                          value: p.studentName,
+                        })}
+                        onClick={() => setEditing(p)}
+                      >
+                        {tCommon('edit')}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={tCommon('labelled', {
+                          label: tCommon('delete'),
+                          value: p.studentName,
+                        })}
+                        onClick={() => setDeleting(p)}
+                      >
+                        {tCommon('delete')}
+                      </Button>
+                    </div>
+                  </td>
+                )}
               </tr>
-            </thead>
-            <tbody>
-              {plans.map((p) => (
-                <tr key={p.id} className="border-b last:border-0 hover:bg-slate-50">
-                  <td className="px-4 py-3 font-medium">{p.studentName}</td>
-                  <td className="px-4 py-3">
-                    <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">
-                      {REGIME_LABELS[p.regime]}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{p.allergies ?? '—'}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
-                        p.active ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      {p.active ? 'Actif' : 'Inactif'}
-                    </span>
-                  </td>
-                  {canManage && (
-                    <td className="px-4 py-3">
-                      <div className="flex gap-2">
-                        <Button variant="outline" size="sm" onClick={() => setEditing(p)}>
-                          Modifier
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => deleteMut.mutate(p.id)}
-                          disabled={deleteMut.isPending}
-                        >
-                          Supprimer
-                        </Button>
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </ResourceListPage>
+            ))}
+          </tbody>
+        </WideTable>
+      </SearchableList>
 
-      <CrudModal open={createOpen} title="Nouveau régime" onClose={() => setCreateOpen(false)}>
+      <CrudModal
+        open={createOpen}
+        title={t('addDiet')}
+        onClose={() => setCreateOpen(false)}
+        isBusy={createMut.isPending}
+      >
         <MealPlanForm
-          submitLabel="Créer"
+          submitLabel={tCommon('add')}
           pending={createMut.isPending}
           onSubmit={(values) => createMut.mutate(values)}
           onCancel={() => setCreateOpen(false)}
         />
       </CrudModal>
 
-      <CrudModal open={!!editing} title="Modifier le régime" onClose={() => setEditing(null)}>
+      <CrudModal
+        open={!!editing}
+        title={editing && t('editDiet', whose(editing.studentName))}
+        onClose={() => setEditing(null)}
+        isBusy={editMut.isPending}
+      >
         {editing && (
           <MealPlanForm
             key={editing.id}
             defaultValues={toFormValues(editing)}
             hideStudentId
-            submitLabel="Enregistrer"
+            submitLabel={tCommon('save')}
             pending={editMut.isPending}
-            onSubmit={(values) => editMut.mutate({ id: editing.id, values })}
+            onSubmit={(values) => editMut.mutate({ plan: editing, values })}
             onCancel={() => setEditing(null)}
           />
         )}
       </CrudModal>
+
+      <DeleteDialog
+        item={deleting}
+        title={(p) => t('removeDietQuestion', whose(p.studentName))}
+        consequence={() => t('dietLost')}
+        remove={(token, p) => deleteMealPlan(token, p.id)}
+        done={t('dietRemoved')}
+        refresh={[PLANS_KEY, MEALS_KEY]}
+        onClose={() => setDeleting(null)}
+      />
     </>
   );
 }

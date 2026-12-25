@@ -1,230 +1,256 @@
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, UserRole } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
+import { PayslipStatus, Prisma, type EmploymentContract } from '@prisma/client';
 
-import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import { schoolOf } from '../attendance/classroom/school-checks';
+import { timeZoneOf } from '../attendance/classroom/school-clock';
+import { waitForTurn } from '../attendance/classroom/turn';
+import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { contractForMonth } from './contract-in-force';
 import type {
   AddPayslipComponentDto,
+  CancelPayslipDto,
   GeneratePayslipDto,
-  ListPayslipsQueryDto,
-  ListPayslipsResponseDto,
   PayslipResponseDto,
 } from './dto/payslip.dto';
+import { assertEmployee } from './employee';
+import { assertHrAdmin, type HrAuthor } from './hr-access';
+import { REFUSAL } from './hr-refusals';
+import { findPayslip } from './payslip-reader.service';
+import { computePayslipTotals, type PayslipLine } from './payslip-totals';
+import {
+  amountsOf,
+  lineOf,
+  PAYSLIP_CANCELLED,
+  PAYSLIP_PARTS,
+  snapshotOf,
+  toPayslipResponse,
+  type PayslipRow,
+} from './payslip.mapper';
 
-type PayslipRow = Prisma.PayslipGetPayload<{ include: { components: true } }>;
-type ComponentInput = { kind: 'EARNING' | 'DEDUCTION'; amount: Prisma.Decimal };
+// Offered here as well: the payslips of the demo schools add up with the same function.
+export { computePayslipTotals };
+
+type Tx = Prisma.TransactionClient;
+
+/** There is one payslip for each employee and each month of a school. */
+type PayslipKey = Pick<PayslipRow, 'tenantId' | 'userId' | 'period'>;
 
 /**
- * Pure MVP payroll calc: gross = base + Σ earnings, net = gross − Σ deductions.
- * No tax engine (CNSS/IRPP) — explicitly out of scope.
+ * Payslips: made from the contract of their month, completed line by line, then issued once
+ * and for all. The employee may already have given an issued payslip to a bank: it is never
+ * changed nor deleted, only cancelled with a reason and replaced.
+ *
+ * Those who change the same payslip wait for each other, and its totals are always worked out
+ * again from its lines.
  */
-export function computePayslipTotals(
-  baseSalary: Prisma.Decimal,
-  components: ReadonlyArray<ComponentInput>,
-): { grossSalary: Prisma.Decimal; totalDeductions: Prisma.Decimal; netSalary: Prisma.Decimal } {
-  const earnings = components
-    .filter((c) => c.kind === 'EARNING')
-    .reduce((sum, c) => sum.add(c.amount), new Prisma.Decimal(0));
-  const totalDeductions = components
-    .filter((c) => c.kind === 'DEDUCTION')
-    .reduce((sum, c) => sum.add(c.amount), new Prisma.Decimal(0));
-  const grossSalary = baseSalary.add(earnings);
-  return { grossSalary, totalDeductions, netSalary: grossSalary.sub(totalDeductions) };
-}
-
-function isHrAdmin(user: AuthenticatedUser): boolean {
-  return user.role === UserRole.SCHOOL_ADMIN || user.role === UserRole.SUPER_ADMIN;
-}
-
 @Injectable()
 export class PayrollService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditTrailService,
+  ) {}
 
-  async list(
-    query: ListPayslipsQueryDto,
-    user: AuthenticatedUser,
-  ): Promise<ListPayslipsResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const where: Prisma.PayslipWhereInput = { tenantId: user.tenantId, deletedAt: null };
-    where.userId = isHrAdmin(user) ? query.userId : user.id;
-    if (query.period) where.period = query.period;
-    const [rows, total] = await Promise.all([
-      this.prisma.payslip.findMany({
-        where,
-        include: { components: true },
-        orderBy: [{ period: 'desc' }, { createdAt: 'desc' }],
-        take: 500,
-      }),
-      this.prisma.payslip.count({ where }),
-    ]);
-    return { items: rows.map((r) => this.toResponse(r)), total };
-  }
-
-  async getById(id: string, user: AuthenticatedUser): Promise<PayslipResponseDto> {
-    return this.toResponse(await this.findOrThrow(id, user));
-  }
-
-  async generate(dto: GeneratePayslipDto, user: AuthenticatedUser): Promise<PayslipResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    this.assertAdmin(user);
-
-    const contract = await this.prisma.employmentContract.findFirst({
-      where: { tenantId: user.tenantId, userId: dto.userId, status: 'ACTIVE', deletedAt: null },
-      orderBy: { startDate: 'desc' },
-    });
-    if (!contract) throw new BadRequestException({ code: 'NO_ACTIVE_CONTRACT' });
-
-    const duplicate = await this.prisma.payslip.findFirst({
-      where: { tenantId: user.tenantId, userId: dto.userId, period: dto.period, deletedAt: null },
-    });
-    if (duplicate) throw new ConflictException({ code: 'PAYSLIP_PERIOD_EXISTS' });
-
-    // No components at generation → gross = net = base, deductions = 0.
-    const totals = computePayslipTotals(contract.baseSalary, []);
-    const row = await this.prisma.payslip.create({
-      data: {
-        id: createId(),
-        tenantId: user.tenantId,
-        userId: dto.userId,
-        period: dto.period,
-        baseSalary: contract.baseSalary,
-        grossSalary: totals.grossSalary,
-        totalDeductions: totals.totalDeductions,
-        netSalary: totals.netSalary,
-        currency: contract.currency,
-        notes: dto.notes ?? null,
-      },
-      include: { components: true },
-    });
-    return this.toResponse(row);
-  }
-
-  async addComponent(
-    id: string,
-    dto: AddPayslipComponentDto,
-    user: AuthenticatedUser,
+  async generate(
+    { userId, period, notes }: GeneratePayslipDto,
+    author: HrAuthor,
   ): Promise<PayslipResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    this.assertAdmin(user);
-    const payslip = await this.findOrThrow(id, user);
-    this.assertDraft(payslip);
-    await this.prisma.payslipComponent.create({
-      data: {
-        id: createId(),
-        tenantId: user.tenantId,
-        payslipId: payslip.id,
-        label: dto.label.trim(),
-        kind: dto.kind,
-        amount: new Prisma.Decimal(dto.amount),
-      },
+    const tenantId = schoolOf(author.actor);
+    assertHrAdmin(author.actor);
+    // Those who have left too: they still get the payslip of their last month.
+    await assertEmployee(this.prisma, tenantId, userId);
+
+    const key = { tenantId, userId, period };
+    const draft = await this.prisma.$transaction(async (tx) => {
+      await waitForTurn(tx, `payslip-of:${tenantId}:${userId}:${period}`);
+      const { id: contractId, baseSalary, currency } = await this.contractFor(tx, key);
+      const totals = computePayslipTotals(baseSalary, []);
+      const content = { ...totals, baseSalary, currency, notes: notes ?? null };
+      const row = await this.writeDraft(tx, key, content);
+      await this.trace(tx, 'payslip.generated', row, { contractId, ...amountsOf(row) }, author);
+      return row;
     });
-    return this.recalculateAndReturn(payslip.id, user);
+    return toPayslipResponse(draft, { showsNotes: true });
   }
 
-  async removeComponent(
+  addComponent(
     id: string,
-    componentId: string,
-    user: AuthenticatedUser,
+    { label, kind, amount }: AddPayslipComponentDto,
+    author: HrAuthor,
   ): Promise<PayslipResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    this.assertAdmin(user);
-    const payslip = await this.findOrThrow(id, user);
-    this.assertDraft(payslip);
-    const component = await this.prisma.payslipComponent.findFirst({
-      where: { id: componentId, payslipId: payslip.id, tenantId: user.tenantId },
+    return this.change(id, author, async (tx, before) => {
+      assertDraft(before);
+      const line = await tx.payslipComponent.create({
+        data: {
+          id: createId(),
+          tenantId: before.tenantId,
+          payslipId: id,
+          label: label.trim(),
+          kind,
+          amount: new Prisma.Decimal(amount),
+        },
+      });
+      const after = await this.save(tx, before, [...before.components, line]);
+      const details = { component: lineOf(line), ...netChange(before, after) };
+      await this.trace(tx, 'payslip.component_added', after, details, author);
+      return after;
     });
-    if (!component) throw new NotFoundException({ code: 'PAYSLIP_COMPONENT_NOT_FOUND' });
-    await this.prisma.payslipComponent.delete({ where: { id: componentId } });
-    return this.recalculateAndReturn(payslip.id, user);
   }
 
-  async issue(id: string, user: AuthenticatedUser): Promise<PayslipResponseDto> {
-    this.assertAdmin(user);
-    const payslip = await this.findOrThrow(id, user);
-    if (payslip.status === 'ISSUED') throw new BadRequestException({ code: 'ALREADY_ISSUED' });
-    const row = await this.prisma.payslip.update({
-      where: { id: payslip.id },
-      data: { status: 'ISSUED', issuedAt: new Date() },
-      include: { components: true },
+  removeComponent(id: string, lineId: string, author: HrAuthor): Promise<PayslipResponseDto> {
+    return this.change(id, author, async (tx, before) => {
+      assertDraft(before);
+      const line = before.components.find((component) => component.id === lineId);
+      if (!line) throw new NotFoundException(REFUSAL.PAYSLIP_COMPONENT_NOT_FOUND);
+      await tx.payslipComponent.delete({ where: { id: lineId, tenantId: before.tenantId } });
+      const left = before.components.filter((component) => component !== line);
+      const after = await this.save(tx, before, left);
+      const details = { component: lineOf(line), ...netChange(before, after) };
+      await this.trace(tx, 'payslip.component_removed', after, details, author);
+      return after;
     });
-    return this.toResponse(row);
   }
 
-  async remove(id: string, user: AuthenticatedUser): Promise<void> {
-    this.assertAdmin(user);
-    const payslip = await this.findOrThrow(id, user);
-    await this.prisma.payslip.update({ where: { id: payslip.id }, data: { deletedAt: new Date() } });
+  issue(id: string, author: HrAuthor): Promise<PayslipResponseDto> {
+    return this.change(id, author, async (tx, draft) => {
+      if (!isDraft(draft)) throw new BadRequestException(REFUSAL.ALREADY_ISSUED);
+      const { netSalary } = computePayslipTotals(draft.baseSalary, draft.components);
+      if (netSalary.lt(0)) throw new BadRequestException(REFUSAL.PAYSLIP_NEGATIVE_NET);
+      const issued = await this.save(tx, draft, draft.components, {
+        status: PayslipStatus.ISSUED,
+        issuedAt: new Date(),
+      });
+      await this.trace(tx, 'payslip.issued', issued, amountsOf(issued), author);
+      return issued;
+    });
   }
 
-  private async recalculateAndReturn(
+  cancel(id: string, { reason }: CancelPayslipDto, author: HrAuthor): Promise<PayslipResponseDto> {
+    return this.change(id, author, async (tx, issued) => {
+      if (isDraft(issued) || issued.deletedAt) {
+        throw new BadRequestException(REFUSAL.PAYSLIP_NOT_ISSUED);
+      }
+      const cancelled = await this.withdraw(tx, issued);
+      const details = { reason: reason.trim(), ...snapshotOf(issued) };
+      await this.trace(tx, PAYSLIP_CANCELLED, cancelled, details, author);
+      return cancelled;
+    });
+  }
+
+  async remove(id: string, author: HrAuthor): Promise<void> {
+    await this.change(id, author, async (tx, draft) => {
+      if (!isDraft(draft)) throw new BadRequestException(REFUSAL.PAYSLIP_ISSUED);
+      const removed = await this.withdraw(tx, draft);
+      await this.trace(tx, 'payslip.deleted', removed, amountsOf(removed), author);
+      return removed;
+    });
+  }
+
+  /** Reads a payslip, changes it and leaves the trace of it, one person at a time. */
+  private async change(
     id: string,
-    user: AuthenticatedUser,
+    { actor }: HrAuthor,
+    work: (tx: Tx, payslip: PayslipRow) => Promise<PayslipRow>,
   ): Promise<PayslipResponseDto> {
-    const payslip = await this.findOrThrow(id, user);
-    const totals = computePayslipTotals(
-      payslip.baseSalary,
-      payslip.components.map((c) => ({ kind: c.kind, amount: c.amount })),
-    );
-    const row = await this.prisma.payslip.update({
-      where: { id },
-      data: {
-        grossSalary: totals.grossSalary,
-        totalDeductions: totals.totalDeductions,
-        netSalary: totals.netSalary,
-      },
-      include: { components: true },
+    assertHrAdmin(actor);
+    const row = await this.prisma.$transaction(async (tx) => {
+      await waitForTurn(tx, `payslip:${id}`);
+      return work(tx, await findPayslip(tx, id, actor));
     });
-    return this.toResponse(row);
+    return toPayslipResponse(row, { showsNotes: true });
   }
 
-  private assertAdmin(user: AuthenticatedUser): void {
-    if (!isHrAdmin(user)) throw new ForbiddenException({ code: 'HR_ADMIN_REQUIRED' });
+  private async contractFor(
+    tx: Tx,
+    { tenantId, userId, period }: PayslipKey,
+  ): Promise<EmploymentContract> {
+    const contracts = await tx.employmentContract.findMany({
+      where: { tenantId, userId, deletedAt: null },
+    });
+    const contract = contractForMonth(contracts, period, await timeZoneOf(tx, tenantId));
+    if (!contract) throw new BadRequestException(REFUSAL.NO_ACTIVE_CONTRACT);
+    return contract;
   }
 
-  private assertDraft(payslip: PayslipRow): void {
-    if (payslip.status !== 'DRAFT') {
-      throw new BadRequestException({ code: 'PAYSLIP_NOT_EDITABLE' });
+  /**
+   * A deleted draft and a cancelled payslip still hold the only row of their month: it serves
+   * again, emptied of what it said.
+   */
+  private async writeDraft(
+    tx: Tx,
+    key: PayslipKey,
+    content: Omit<Prisma.PayslipUncheckedCreateInput, 'id' | keyof PayslipKey>,
+  ): Promise<PayslipRow> {
+    const held = await tx.payslip.findFirst({ where: key, select: { id: true, deletedAt: true } });
+    if (!held) {
+      const data = { id: createId(), ...key, ...content };
+      return tx.payslip.create({ data, include: PAYSLIP_PARTS });
     }
-  }
+    if (!held.deletedAt) throw new ConflictException(REFUSAL.PAYSLIP_PERIOD_EXISTS);
 
-  private async findOrThrow(id: string, user: AuthenticatedUser): Promise<PayslipRow> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const row = await this.prisma.payslip.findFirst({
-      where: { id, tenantId: user.tenantId, deletedAt: null },
-      include: { components: true },
+    const { tenantId } = key;
+    await tx.payslipComponent.deleteMany({ where: { tenantId, payslipId: held.id } });
+    return tx.payslip.update({
+      where: { id: held.id, tenantId },
+      data: {
+        ...content,
+        status: PayslipStatus.DRAFT,
+        issuedAt: null,
+        deletedAt: null,
+        createdAt: new Date(),
+      },
+      include: PAYSLIP_PARTS,
     });
-    if (!row || (!isHrAdmin(user) && row.userId !== user.id)) {
-      throw new NotFoundException({ code: 'PAYSLIP_NOT_FOUND' });
-    }
-    return row;
   }
 
-  private toResponse(r: PayslipRow): PayslipResponseDto {
-    return {
-      id: r.id,
-      userId: r.userId,
-      period: r.period,
-      baseSalary: r.baseSalary.toString(),
-      grossSalary: r.grossSalary.toString(),
-      totalDeductions: r.totalDeductions.toString(),
-      netSalary: r.netSalary.toString(),
-      currency: r.currency,
-      status: r.status,
-      issuedAt: r.issuedAt ? r.issuedAt.toISOString() : null,
-      notes: r.notes,
-      components: r.components
-        .slice()
-        .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
-        .map((c) => ({ id: c.id, label: c.label, kind: c.kind, amount: c.amount.toString() })),
-      createdAt: r.createdAt.toISOString(),
-      updatedAt: r.updatedAt.toISOString(),
-    };
+  /** Writes the totals of these lines, with what else changes. */
+  private save(
+    tx: Tx,
+    { id, tenantId, baseSalary }: PayslipRow,
+    lines: readonly PayslipLine[],
+    data: Prisma.PayslipUpdateInput = {},
+  ): Promise<PayslipRow> {
+    return tx.payslip.update({
+      where: { id, tenantId },
+      data: { ...computePayslipTotals(baseSalary, lines), ...data },
+      include: PAYSLIP_PARTS,
+    });
   }
+
+  private withdraw(tx: Tx, { id, tenantId }: PayslipRow): Promise<PayslipRow> {
+    return tx.payslip.update({
+      where: { id, tenantId },
+      data: { deletedAt: new Date() },
+      include: PAYSLIP_PARTS,
+    });
+  }
+
+  private trace(
+    tx: Tx,
+    action: string,
+    { id: payslipId, userId: employeeId, period }: PayslipRow,
+    details: Prisma.InputJsonObject,
+    { actor, meta }: HrAuthor,
+  ): Promise<void> {
+    const metadata = { payslipId, employeeId, period, ...details };
+    return this.audit.record({ action, resource: 'payslip', metadata }, actor, meta, tx);
+  }
+}
+
+function isDraft({ status }: PayslipRow): boolean {
+  return status === PayslipStatus.DRAFT;
+}
+
+function assertDraft(payslip: PayslipRow): void {
+  if (!isDraft(payslip)) throw new BadRequestException(REFUSAL.PAYSLIP_NOT_EDITABLE);
+}
+
+function netChange(before: PayslipRow, after: PayslipRow) {
+  return { netBefore: before.netSalary.toString(), netAfter: after.netSalary.toString() };
 }

@@ -1,10 +1,15 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Prisma } from '@prisma/client';
 import { DEFAULT_BRAND } from '@ecole-saas/shared';
+import { SchoolFilesService } from '../attendance/classroom/school-files.service';
 import { TenantBrandService } from './tenant-brand.service';
+import type { AuditTrailService } from '../common/audit/audit-trail.service';
+import type { DemoSchoolsService } from '../common/demo/demo-schools.service';
 import type { PrismaService } from '../common/prisma/prisma.service';
 import type { R2Service } from '../common/r2/r2.service';
+import type { TenantContextService } from '../common/tenant/tenant-context.service';
 
 interface MockPrisma {
   tenant: {
@@ -18,6 +23,8 @@ interface MockR2 {
 interface MockConfig {
   get: ReturnType<typeof vi.fn>;
 }
+
+const TWO_MEGABYTES = 2 * 1024 * 1024;
 
 describe('TenantBrandService', () => {
   let svc: TenantBrandService;
@@ -34,10 +41,19 @@ describe('TenantBrandService', () => {
     };
     r2 = { signedPutUrl: vi.fn() };
     config = { get: vi.fn() };
+    const tx = { ...prisma, $executeRaw: vi.fn() };
+    const inTransaction = (work: (client: typeof tx) => unknown) => work(tx);
+    const realSchools = { isDemo: () => Promise.resolve(false) };
+    // Who changed what is in test/tenant-branding.e2e-spec.ts.
     svc = new TenantBrandService(
-      prisma as unknown as PrismaService,
-      r2 as unknown as R2Service,
-      config as unknown as ConfigService,
+      { ...prisma, $transaction: inTransaction } as unknown as PrismaService,
+      new SchoolFilesService(
+        r2 as unknown as R2Service,
+        config as unknown as ConfigService,
+        realSchools as unknown as DemoSchoolsService,
+      ),
+      { record: vi.fn() } as unknown as AuditTrailService,
+      { get: () => ({ userId: 'u1' }) } as unknown as TenantContextService,
     );
   });
 
@@ -118,7 +134,7 @@ describe('TenantBrandService', () => {
       prisma.tenant.findUnique.mockResolvedValue({ brand: null });
       prisma.tenant.update.mockResolvedValue({});
       await svc.update('t1', {
-        logoUrl: 'https://assets.ecole-saas.com/tenants/t1/logo.png',
+        logoUrl: 'https://assets.ecole-saas.com/tenants/t1/logo/abc.png',
       });
       expect(prisma.tenant.update).toHaveBeenCalled();
     });
@@ -133,24 +149,39 @@ describe('TenantBrandService', () => {
       expect(prisma.tenant.update).toHaveBeenCalled();
     });
 
-    it('skips anti-SSRF check when R2_PUBLIC_URL is undefined (dev mode)', async () => {
-      config.get.mockReturnValue(undefined);
-      prisma.tenant.findUnique.mockResolvedValue({ brand: null });
+    it('keeps what the school chose, and nothing of what it leaves to Klasso', async () => {
+      const logoUrl = 'https://assets.ecole-saas.com/tenants/t1/logo/abc.png';
+      config.get.mockReturnValue('https://assets.ecole-saas.com');
+      prisma.tenant.findUnique.mockResolvedValue({ brand: { emailHeaderColor: '#101010' } });
       prisma.tenant.update.mockResolvedValue({});
+
+      const look = await svc.update('t1', { logoUrl });
+
+      expect(prisma.tenant.update).toHaveBeenCalledWith({
+        where: { id: 't1' },
+        data: { brand: { emailHeaderColor: '#101010', logoUrl } },
+      });
+      expect(look).toEqual({ ...DEFAULT_BRAND, emailHeaderColor: '#101010', logoUrl });
+    });
+
+    it('takes no address from elsewhere either while the storage has no public one', async () => {
+      config.get.mockImplementation((_key: string, fallback?: string) => fallback);
+      prisma.tenant.findUnique.mockResolvedValue({ brand: null });
       await expect(
-        svc.update('t1', { logoUrl: 'http://anywhere/logo.png' }),
-      ).resolves.toBeDefined();
+        svc.update('t1', { logoUrl: 'https://anywhere.tld/logo.png' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 
   describe('reset', () => {
-    it('writes brand: null and returns DEFAULT_BRAND', async () => {
+    it('forgets what the school chose and returns DEFAULT_BRAND', async () => {
+      prisma.tenant.findUnique.mockResolvedValue({ brand: { primaryColor: '#101010' } });
       prisma.tenant.update.mockResolvedValue({});
       const result = await svc.reset('t1');
       expect(result).toEqual(DEFAULT_BRAND);
       expect(prisma.tenant.update).toHaveBeenCalledWith({
         where: { id: 't1' },
-        data: { brand: null },
+        data: { brand: Prisma.DbNull },
       });
     });
   });
@@ -177,18 +208,28 @@ describe('TenantBrandService', () => {
       const result = await svc.createUploadUrl('t1', {
         kind: 'logo',
         contentType: 'image/png',
+        size: TWO_MEGABYTES,
       });
       expect(result.uploadUrl).toBe('https://upload.example/signed');
       expect(result.finalUrl).toMatch(
-        /^https:\/\/assets\.ecole-saas\.com\/tenants\/t1\/logo-/,
+        /^https:\/\/assets\.ecole-saas\.com\/tenants\/t1\/logo\//,
       );
       expect(result.finalUrl).toMatch(/\.png$/);
       expect(r2.signedPutUrl).toHaveBeenCalledWith(
-        expect.stringMatching(/^tenants\/t1\/logo-/),
-        'image/png',
+        expect.stringMatching(/^tenants\/t1\/logo\//),
+        { contentType: 'image/png', size: TWO_MEGABYTES },
         300,
         'ecole-saas-tenant-assets',
       );
+    });
+
+    it.each(['logo', 'favicon'] as const)('refuses too heavy a %s', async (kind) => {
+      const heavier = { kind, contentType: 'image/png', size: TWO_MEGABYTES + 1 };
+
+      await expect(svc.createUploadUrl('t1', heavier)).rejects.toMatchObject({
+        response: { code: 'UPLOAD_TOO_LARGE', megabytes: 2 },
+      });
+      expect(r2.signedPutUrl).not.toHaveBeenCalled();
     });
 
     it('falls back to r2:// scheme when publicUrl undefined', async () => {
@@ -199,9 +240,10 @@ describe('TenantBrandService', () => {
       const result = await svc.createUploadUrl('t1', {
         kind: 'favicon',
         contentType: 'image/x-icon',
+        size: 4_096,
       });
       expect(result.finalUrl).toMatch(
-        /^r2:\/\/ecole-saas-tenant-assets\/tenants\/t1\/favicon-/,
+        /^r2:\/\/ecole-saas-tenant-assets\/tenants\/t1\/favicon\//,
       );
       expect(result.finalUrl).toMatch(/\.ico$/);
     });

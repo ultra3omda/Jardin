@@ -211,6 +211,7 @@ describe('Student-health (e2e)', () => {
       })
       .expect(201);
     expect(res.body.outcome).toBe('SENT_HOME');
+    expect(res.body.reachedParents).toBe(1);
 
     await request(app.getHttpServer())
       .post('/api/infirmary-visits')

@@ -1,0 +1,34 @@
+{
+  "tabs": {
+    "dashboard": "Inicio",
+    "students": "Alumnos",
+    "child": "Mis hijos",
+    "classes": "Clases",
+    "pedagogy": "Pedagogía",
+    "life": "Vida escolar",
+    "messages": "Mensajes",
+    "commercial": "Organizaciones",
+    "notifications": "Avisos",
+    "profile": "Perfil",
+    "journal": "Diario"
+  },
+  "opening": "Abriendo Klasso",
+  "slowOpening": "Conectando con el servidor… Tu red parece lenta.",
+  "offline": {
+    "title": "Sin conexión",
+    "text": "Klasso no consigue conectar con el servidor. Tu sesión se conserva: comprueba tu red y vuelve a intentarlo."
+  },
+  "signOut": "Cerrar sesión",
+  "notifications": "Notificaciones",
+  "closed": {
+    "title": "Acceso reservado",
+    "team": "Esta página está reservada al equipo de la escuela.",
+    "classroom": "Esta página está reservada a la dirección y a los profesores.",
+    "teachers": "Esta página está reservada a los profesores.",
+    "classroomAndParents": "Esta página está reservada a la dirección, a los profesores y a las familias.",
+    "parents": "Esta página está reservada a las familias.",
+    "platform": "Esta página está reservada al equipo de Klasso.",
+    "noSchool": "Las páginas de un centro se abren con una cuenta de ese centro.",
+    "nursery": "Un jardín de infancia no utiliza esta página."
+  }
+}

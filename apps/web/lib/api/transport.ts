@@ -1,4 +1,5 @@
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/lib/api/http';
+import { pagePath, type PageRequest } from '@/lib/api/list-page';
 
 export type RouteStatus = 'ACTIVE' | 'INACTIVE';
 export type TransportDirection = 'MORNING' | 'EVENING' | 'BOTH';
@@ -14,7 +15,8 @@ export interface BusRoute {
   id: string;
   name: string;
   driverName: string | null;
-  driverPhone: string | null;
+  /** Not said to a parent. */
+  driverPhone?: string | null;
   vehiclePlate: string | null;
   departureTime: string;
   returnTime: string | null;
@@ -40,14 +42,16 @@ export interface CreateBusRouteInput {
   driverPhone?: string;
   vehiclePlate?: string;
   departureTime: string;
-  returnTime?: string;
+  /** `null` removes it, like the number of seats. */
+  returnTime?: string | null;
   status?: RouteStatus;
-  capacity?: number;
+  capacity?: number | null;
   stops?: CreateBusStopInput[];
 }
 export type UpdateBusRouteInput = Omit<Partial<CreateBusRouteInput>, 'stops'>;
 
 const ROUTES = '/api/bus-routes';
+export const ROUTES_KEY = ['bus-routes', 'list'] as const;
 export const listBusRoutes = (token: string) => apiGet<ListBusRoutesResponse>(ROUTES, token);
 export const createBusRoute = (token: string, input: CreateBusRouteInput) =>
   apiPost<BusRoute>(ROUTES, token, input);
@@ -87,8 +91,8 @@ export type UpdateTransportAssignmentInput = Omit<
 >;
 
 const ASSIGNMENTS = '/api/transport-assignments';
-export const listTransportAssignments = (token: string) =>
-  apiGet<ListTransportAssignmentsResponse>(ASSIGNMENTS, token);
+export const listTransportAssignments = (token: string, request: PageRequest) =>
+  apiGet<ListTransportAssignmentsResponse>(pagePath(ASSIGNMENTS, request), token);
 export const createTransportAssignment = (token: string, input: CreateTransportAssignmentInput) =>
   apiPost<TransportAssignment>(ASSIGNMENTS, token, input);
 export const updateTransportAssignment = (

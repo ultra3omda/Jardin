@@ -1,0 +1,18 @@
+{
+  "title": "Notifications",
+  "intro": "What the school lets you know: messages, attendance, announcements, invoices…",
+  "show": "Notifications to show",
+  "all": "All",
+  "unread": "Unread",
+  "unreadNumber": "Unread ({number})",
+  "markAllRead": "Mark all as read",
+  "loading": "Loading the notifications",
+  "notLoaded": "The notifications could not be loaded.",
+  "allRead": "You have read everything.",
+  "none": "No notifications for now.",
+  "older": "Show the older ones",
+  "isUnread": "Unread.",
+  "withUnread": "{count, plural, one {Notifications ({count} unread)} other {Notifications ({count} unread)}}",
+  "close": "Close the notifications",
+  "seeAll": "See all notifications"
+}

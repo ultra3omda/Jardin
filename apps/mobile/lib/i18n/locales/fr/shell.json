@@ -1,0 +1,34 @@
+{
+  "tabs": {
+    "dashboard": "Accueil",
+    "students": "Élèves",
+    "child": "Mon enfant",
+    "classes": "Classes",
+    "pedagogy": "Pédagogie",
+    "life": "Vie scolaire",
+    "messages": "Messages",
+    "commercial": "Organisations",
+    "notifications": "Notifs",
+    "profile": "Profil",
+    "journal": "Journal"
+  },
+  "opening": "Ouverture de Klasso",
+  "slowOpening": "Connexion au serveur… Votre réseau semble lent.",
+  "offline": {
+    "title": "Hors connexion",
+    "text": "Klasso n'arrive pas à joindre le serveur. Votre session est conservée : vérifiez votre réseau, puis réessayez."
+  },
+  "signOut": "Se déconnecter",
+  "notifications": "Notifications",
+  "closed": {
+    "title": "Accès réservé",
+    "team": "Cet écran est réservé à l'équipe de l'école.",
+    "classroom": "Cet écran est réservé à la direction et aux enseignants.",
+    "teachers": "Cet écran est réservé aux enseignants.",
+    "classroomAndParents": "Cet écran est réservé à la direction, aux enseignants et aux parents.",
+    "parents": "Cet écran est réservé aux parents.",
+    "platform": "Cet écran est réservé à l'équipe de Klasso.",
+    "noSchool": "Les écrans d'une école s'ouvrent avec un compte de cette école.",
+    "nursery": "Un jardin d'enfants n'utilise pas cet écran."
+  }
+}

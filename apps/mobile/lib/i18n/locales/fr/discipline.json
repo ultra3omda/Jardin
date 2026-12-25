@@ -1,0 +1,29 @@
+{
+  "severity": {
+    "MINOR": "Mineur",
+    "MAJOR": "Majeur",
+    "SUSPENSION": "Suspension"
+  },
+  "status": {
+    "OPEN": "En cours",
+    "RESOLVED": "Résolu"
+  },
+  "notLoaded": "Impossible de charger les incidents.",
+  "none": "Aucun incident",
+  "noneText": "Rien n'a été signalé.",
+  "earlier": "Voir les incidents précédents",
+  "sanction": "Sanction",
+  "resolve": "Résoudre",
+  "resolveQuestion": "Marquer cet incident comme résolu ?",
+  "resolveText": "{{about}}. Un incident résolu ne peut pas être rouvert.",
+  "stillOpen": "L'incident est toujours en cours.",
+  "removeQuestion": "Supprimer cet incident ?",
+  "removeText": "{{about}} : il disparaît aussi pour ses parents.",
+  "notRemoved": "L'incident n'est pas supprimé.",
+  "report": "Signaler un incident",
+  "send": "Signaler",
+  "notSaved": "L'incident n'est pas enregistré. {{reason}}",
+  "severityOf": "Gravité",
+  "whatHappened": "Ce qui s'est passé…",
+  "title": "Discipline"
+}

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <!--
+    The page that holds the web version of the app. Expo fills in the blanks between % signs, then
+    adds its scripts and styles. No script can be written here: the server forbids them (see
+    script-src in deploy/caddy/klasso.caddy).
+  -->
+  <head>
+    <meta charset="utf-8" />
+    <!-- interactive-widget: the keyboard of an Android phone makes the page shorter, instead of covering what is typed. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, shrink-to-fit=no, interactive-widget=resizes-content"
+    />
+    <title>%WEB_TITLE%</title>
+    <meta name="theme-color" content="#f7f2e9" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Klasso" />
+    <!-- What react-native-web asks for: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        overflow: hidden;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+    <style>
+      /* What is seen until the app is ready; lib/launch-screen.ts takes it away. */
+      #launch {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 12px;
+        padding: 24px;
+        background: #f7f2e9;
+        color: #1a1d24;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        text-align: center;
+      }
+      #launch img {
+        margin-bottom: 12px;
+      }
+      #launch p {
+        max-width: 34ch;
+        margin: 0;
+      }
+      .slow {
+        visibility: hidden;
+        animation: say 0s 15s forwards;
+      }
+      @keyframes say {
+        to {
+          visibility: visible;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <div id="launch" role="status">
+      <img src="/icons/icon-192.png" width="96" height="96" alt="Klasso" />
+      <p class="slow" lang="fr">
+        Le chargement est plus long que d'habitude. Vérifiez votre connexion, puis rechargez la
+        page.
+      </p>
+      <p class="slow" lang="ar" dir="rtl">
+        يستغرق التحميل وقتًا أطول من المعتاد. تحقّق من اتصالك بالإنترنت، ثم أعد تحميل الصفحة.
+      </p>
+      <noscript>
+        <p lang="fr">
+          Klasso a besoin de JavaScript. Activez-le dans les réglages du navigateur, puis rechargez
+          la page.
+        </p>
+        <p lang="ar" dir="rtl">
+          يحتاج كلاسو إلى JavaScript. فعّله في إعدادات المتصفح، ثم أعد تحميل الصفحة.
+        </p>
+      </noscript>
+    </div>
+  </body>
+</html>

@@ -14,6 +14,9 @@ import { UserRole } from '@prisma/client';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { PageQueryDto, SearchPageQueryDto } from '../student-health/shared/list-page';
+import { ContactsService } from './contacts.service';
+import { ConversationsService } from './conversations.service';
 import {
   ContactsResponseDto,
   ConversationResponseDto,
@@ -31,15 +34,20 @@ import { MessagingService } from './messaging.service';
  *
  *  POST   /messaging/conversations             — create or return existing 1:1
  *  GET    /messaging/conversations              — list of my conversations
+ *  GET    /messaging/conversations/:id          — one of them
  *  GET    /messaging/conversations/:id/messages — paginated history
- *  POST   /messaging/messages                   — send a message (HTTP fallback)
+ *  POST   /messaging/messages                   — send a message
  *  POST   /messaging/conversations/:id/read     — mark all as read
  */
 @ApiTags('messaging')
 @ApiBearerAuth()
 @Controller('messaging')
 export class MessagingController {
-  constructor(private readonly service: MessagingService) {}
+  constructor(
+    private readonly service: MessagingService,
+    private readonly conversations: ConversationsService,
+    private readonly people: ContactsService,
+  ) {}
 
   @Post('conversations')
   @HttpCode(HttpStatus.OK)
@@ -50,23 +58,40 @@ export class MessagingController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateConversationDto,
   ): Promise<ConversationResponseDto> {
-    return this.service.createOrGetConversation(dto, user);
+    return this.conversations.open(dto, user);
   }
 
   @Get('conversations')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.STAFF, UserRole.PARENT)
   @ApiOperation({ summary: 'List my conversations (ordered by recent activity)' })
   @ApiResponse({ status: 200, type: ListConversationsResponseDto })
-  list(@CurrentUser() user: AuthenticatedUser): Promise<ListConversationsResponseDto> {
-    return this.service.listConversations(user);
+  list(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: PageQueryDto,
+  ): Promise<ListConversationsResponseDto> {
+    return this.conversations.list(query, user);
+  }
+
+  @Get('conversations/:id')
+  @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.STAFF, UserRole.PARENT)
+  @ApiOperation({ summary: 'One of my conversations, without its messages' })
+  @ApiResponse({ status: 200, type: ConversationResponseDto })
+  get(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ): Promise<ConversationResponseDto> {
+    return this.conversations.get(id, user);
   }
 
   @Get('contacts')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.STAFF, UserRole.PARENT)
   @ApiOperation({ summary: 'Users I can start a 1:1 conversation with (role-scoped)' })
   @ApiResponse({ status: 200, type: ContactsResponseDto })
-  contacts(@CurrentUser() user: AuthenticatedUser): Promise<ContactsResponseDto> {
-    return this.service.listContacts(user);
+  contacts(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: SearchPageQueryDto,
+  ): Promise<ContactsResponseDto> {
+    return this.people.list(query, user);
   }
 
   @Get('conversations/:id/messages')
@@ -84,8 +109,9 @@ export class MessagingController {
   @Post('messages')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.STAFF, UserRole.PARENT)
-  @ApiOperation({ summary: 'Send a message (HTTP fallback to Socket.IO `message:send`)' })
+  @ApiOperation({ summary: 'Send a message (told live to the open pages of both people)' })
   @ApiResponse({ status: 201, type: MessageResponseDto })
+  @ApiResponse({ status: 429, description: 'Too many messages in a minute' })
   send(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: SendMessageDto,

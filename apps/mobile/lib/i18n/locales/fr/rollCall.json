@@ -1,0 +1,34 @@
+{
+  "title": "Faire l'appel",
+  "of": "Faire l'appel {{ofName}}",
+  "status": {
+    "PRESENT": "Présent",
+    "ABSENT": "Absent",
+    "LATE": "Retard",
+    "EXCUSED": "Excusé"
+  },
+  "presentCount": "{{count}} présent",
+  "presentCount_plural": "{{count}} présents",
+  "neverSaved": "L'appel n'a pas encore été enregistré.",
+  "notMarked": "Élèves pas encore pointés : {{number}}.",
+  "lastSaved": "Dernier enregistrement : {{at}}, par {{by}}.",
+  "notLoaded": "L'appel de cette classe n'a pas pu être chargé.",
+  "notSaved": "L'appel n'est pas enregistré. {{reason}}",
+  "save": "Enregistrer l'appel",
+  "leaveQuestion": "Changer sans enregistrer l'appel ?",
+  "leave": "Changer sans enregistrer",
+  "markedIn": "{{status}}, pointé en {{name}} ({{year}})",
+  "family": {
+    "title": "Présences de mes enfants",
+    "notLoaded": "Impossible de charger les présences.",
+    "none": "Aucun relevé de présence",
+    "noneText": "Les présences de vos enfants apparaîtront ici.",
+    "earlier": "Voir les jours précédents"
+  },
+  "read": {
+    "title": "Absences et présences",
+    "see": "Voir l'appel",
+    "of": "Voir l'appel {{ofName}}"
+  },
+  "notMarkedYet": "Pas encore pointé"
+}

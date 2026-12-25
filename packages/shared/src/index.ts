@@ -22,6 +22,12 @@ export interface Tenant {
   createdAt: string;
 }
 
+export * from './named-refusals';
+export * from './refusals';
+export * from './reserved-slugs';
+export * from './school-code';
+export * from './undeliverable-address';
+
 // ============================================================================
 // I18n
 // ============================================================================
@@ -30,6 +36,14 @@ export const SUPPORTED_LOCALES = ['fr', 'en', 'ar', 'es'] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
 export const DEFAULT_LOCALE: Locale = 'fr';
+
+/**
+ * The language somebody chose for their account. An account is in French until then: French says
+ * nothing, and the pages stay in the language they are read in.
+ */
+export function chosenLanguage({ locale }: { locale?: Locale }): Locale | undefined {
+  return locale === DEFAULT_LOCALE ? undefined : locale;
+}
 
 // ============================================================================
 // Users & Roles
@@ -101,6 +115,65 @@ export * from './tenant-brand';
 // ============================================================================
 
 export * from './student-selection';
+export * from './student-import';
+export * from './csv';
+export * from './resize-image';
+
+// ============================================================================
+// Recherche dans une liste (sans accents, dans tous les ordres)
+// ============================================================================
+
+export * from './text-search';
+
+// ============================================================================
+// « d'Amine », « de Nour »
+// ============================================================================
+
+export * from './of-name';
+
+// ============================================================================
+// Ponctuation française : l'espace devant « ? » ne finit pas une ligne
+// ============================================================================
+
+export * from './french-spaces';
+
+// ============================================================================
+// Corriger une fiche sans toucher à ce qu'un autre y écrit entre-temps
+// ============================================================================
+
+export * from './changed-fields';
+
+// ============================================================================
+// Pays et langues d'une fiche élève, en toutes lettres
+// ============================================================================
+
+export * from './code-names';
+
+// ============================================================================
+// Calendrier scolaire (fuseau de l'école, année scolaire, période en cours)
+// ============================================================================
+
+export * from './calendar';
+export * from './canteen-menu';
+
+// ============================================================================
+// Montants, écrits dans la langue du lecteur
+// ============================================================================
+
+export * from './money';
+
+// ============================================================================
+// Journal : les réponses habituelles, telles qu'elles sont enregistrées
+// ============================================================================
+
+export * from './journal-words';
+
+// ============================================================================
+// Rapports d'erreur (ce qui peut partir chez Sentry)
+// ============================================================================
+
+export * from './error-report';
+export * from './crash-words';
 
 // ============================================================================
 // Design system V7 « Médina » — token contract (web + mobile)

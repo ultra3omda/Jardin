@@ -1,61 +1,88 @@
-import { Wallet, UserX } from 'lucide-react';
-import type { ToDoItem } from '@/components/dashboard/to-do-panel';
+import { UserX, Wallet } from 'lucide-react';
 
-/** Sous-ensemble de l'overview dashboard nécessaire au panneau « À traiter ». */
-export interface ToDoOverview {
-  pendingPayments: number;
-  amountDue: number;
-  todayAttendance: { absent: number; late: number };
+import type { ToDoItem } from '@/components/dashboard/to-do-panel';
+import type { DashboardOverview } from '@/lib/api/dashboard';
+import type { UserRole } from '@/lib/auth/types';
+
+import { LATE_INVOICES } from './config';
+import type { HomeWords } from './use-home-words';
+
+/** What waits for someone today, the most urgent first. */
+export function toDoItems(
+  role: UserRole,
+  overview: DashboardOverview,
+  words: HomeWords,
+): ToDoItem[] {
+  const { t } = words;
+  switch (role) {
+    case 'SCHOOL_ADMIN': {
+      const mark = { cta: t('toDo.mark'), ctaName: t('toDo.markAbsences') };
+      return [...lateInvoices(overview, words), ...absences(overview, words, mark)];
+    }
+    case 'STAFF':
+      return absences(overview, words, { cta: t('toDo.view'), ctaName: t('toDo.viewAbsences') });
+    case 'PARENT':
+      return invoicesToPay(overview, words);
+    default:
+      return [];
+  }
 }
 
-/**
- * Construit les items « À traiter aujourd'hui » selon le rôle :
- * - PARENT : factures à régler (→ /payments).
- * - SCHOOL_ADMIN / STAFF : paiements en retard (→ /frais/impayes) + absences/retards du jour.
- * - autres rôles : aucun item.
- */
-export function buildToDoItems(role: string, data: ToDoOverview | undefined): ToDoItem[] {
-  const items: ToDoItem[] = [];
-  if (!data) return items;
-
-  const isParent = role === 'PARENT';
-  const isAdminLike = role === 'SCHOOL_ADMIN' || role === 'STAFF';
-  if (!isParent && !isAdminLike) return items;
-
-  if (data.pendingPayments > 0) {
-    const plural = data.pendingPayments > 1;
-    items.push({
-      id: 'unpaid',
+function lateInvoices(
+  { overduePayments, overdueAmount }: DashboardOverview,
+  { t, formats }: HomeWords,
+): ToDoItem[] {
+  if (!overduePayments) return [];
+  return [
+    {
+      id: 'late-invoices',
       icon: Wallet,
-      value: String(data.pendingPayments),
-      label: isParent
-        ? plural
-          ? 'factures à régler'
-          : 'facture à régler'
-        : plural
-          ? 'paiements en retard'
-          : 'paiement en retard',
-      detail: isParent ? `${data.amountDue} TND` : `${data.amountDue} TND à recouvrer`,
-      href: isParent ? '/payments' : '/frais/impayes',
-      cta: isParent ? 'Régler' : 'Voir',
+      label: t('toDo.lateInvoices', { count: overduePayments }),
+      detail: t('notes.toCollect', { amount: formats.money(overdueAmount ?? 0) }),
+      href: LATE_INVOICES,
+      cta: t('toDo.view'),
+      ctaName: t('toDo.viewLateInvoices'),
       tone: 'danger',
-    });
-  }
+    },
+  ];
+}
 
-  if (isAdminLike) {
-    const absToday = data.todayAttendance.absent + data.todayAttendance.late;
-    if (absToday > 0) {
-      items.push({
-        id: 'absences',
-        icon: UserX,
-        value: String(absToday),
-        label: 'absences/retards du jour',
-        href: '/absences',
-        cta: 'Pointer',
-        tone: 'warn',
-      });
-    }
-  }
+function invoicesToPay(
+  { pendingPayments, amountDue, overduePayments }: DashboardOverview,
+  { t, formats }: HomeWords,
+): ToDoItem[] {
+  if (!pendingPayments) return [];
+  const amount = formats.money(amountDue ?? 0);
+  return [
+    {
+      id: 'invoices-to-pay',
+      icon: Wallet,
+      label: t('toDo.invoicesToPay', { count: pendingPayments }),
+      detail: overduePayments ? t('toDo.amountLate', { amount, count: overduePayments }) : amount,
+      href: '/payments',
+      cta: t('toDo.view'),
+      ctaName: t('toDo.viewInvoicesToPay'),
+      tone: overduePayments ? 'danger' : 'warn',
+    },
+  ];
+}
 
-  return items;
+/** Only once the register is called: before, nobody is known to be missing. */
+function absences(
+  { attendanceTaken, todayAttendance: { absent, late } }: DashboardOverview,
+  { t }: HomeWords,
+  open: Pick<ToDoItem, 'cta' | 'ctaName'>,
+): ToDoItem[] {
+  const count = (absent ?? 0) + (late ?? 0);
+  if (!attendanceTaken || count === 0) return [];
+  return [
+    {
+      id: 'absences',
+      icon: UserX,
+      label: t('toDo.absences', { count }),
+      href: '/absences',
+      ...open,
+      tone: 'warn',
+    },
+  ];
 }

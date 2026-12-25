@@ -1,32 +1,39 @@
+import { isSchoolCode, SCHOOL_CODE_LENGTH } from '@ecole-saas/shared';
 import { z } from 'zod';
 
-const SLUG_REGEX = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
+import { say } from './say';
+
 const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 
-const RESERVED_SLUGS = new Set([
-  'www', 'app', 'api', 'admin', 'assets', 'docs',
-  'status', 'mail', 'support', 'dashboard',
-]);
+const name = z.string().trim().min(1).max(100);
 
 export const createTenantSchema = z.object({
-  name: z.string().min(2, 'Nom trop court').max(100),
+  name: name.min(2),
   slug: z
     .string()
-    .min(3, 'Slug trop court')
-    .max(63, 'Slug trop long')
-    .regex(SLUG_REGEX, 'Slug : lettres minuscules, chiffres, tirets uniquement')
-    .refine((s) => !RESERVED_SLUGS.has(s), { message: 'Ce slug est réservé' }),
+    .min(1)
+    .min(SCHOOL_CODE_LENGTH.min)
+    .max(SCHOOL_CODE_LENGTH.max)
+    .refine(isSchoolCode, say('schoolCode')),
   type: z.enum(['KINDERGARTEN', 'PRIMARY_SCHOOL', 'MIXED']),
   locale: z.enum(['fr', 'en', 'ar', 'es']).default('fr'),
-  adminEmail: z.string().email('Email invalide').max(254),
-  adminFirstName: z.string().min(1, 'Prénom requis').max(100),
-  adminLastName: z.string().min(1, 'Nom requis').max(100),
-  primaryColor: z
-    .string()
-    .regex(HEX_COLOR_REGEX, 'Format hex (ex: #6366f1)')
-    .optional()
-    .or(z.literal('')),
+  adminEmail: z.string().trim().min(1).email().max(254),
+  adminFirstName: name,
+  adminLastName: name,
+  primaryColor: z.string().regex(HEX_COLOR_REGEX).optional().or(z.literal('')),
   sendInviteEmail: z.boolean().default(true),
 });
 
 export type CreateTenantFormValues = z.infer<typeof createTenantSchema>;
+
+/** A school and the person who will direct it: all that a sales agent fills in. */
+export const newSchoolSchema = createTenantSchema.pick({
+  name: true,
+  slug: true,
+  type: true,
+  adminEmail: true,
+  adminFirstName: true,
+  adminLastName: true,
+});
+
+export type NewSchoolValues = z.infer<typeof newSchoolSchema>;

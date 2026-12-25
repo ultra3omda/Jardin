@@ -28,6 +28,8 @@ export interface StaffCreateInput {
 export interface StaffEditInput {
   firstName?: string;
   lastName?: string;
+  /** Changing it ends their sessions: they sign in again with the new one. */
+  email?: string;
   isActive?: boolean;
 }
 
@@ -63,6 +65,11 @@ const STAFF = '/api/users/staff';
 
 export function listStaff(token: string): Promise<ListStaffResponse> {
   return apiGet<ListStaffResponse>(STAFF, token);
+}
+
+/** The staff of the school, with those whose account is closed: their `deletedAt` is set. */
+export function listStaffAccounts(token: string): Promise<ListStaffResponse> {
+  return apiGet<ListStaffResponse>(`${STAFF}?includeInactive=true`, token);
 }
 
 export function createStaff(token: string, input: StaffCreateInput): Promise<StaffMutationResult> {

@@ -1,0 +1,15 @@
+{
+  "mine": "Mis hijos",
+  "none": "Ningún hijo vinculado a tu cuenta",
+  "noneText": "El centro puede vincular a tu hijo o hija a tu cuenta.",
+  "oneNotLoaded": "No se ha podido cargar la ficha del niño o la niña.",
+  "notFound": "No se ha encontrado al niño o la niña.",
+  "info": "Datos",
+  "attendance": "Asistencia",
+  "recentAttendance": "Asistencia reciente",
+  "reportCardsText": "Descargar el boletín de notas",
+  "payments": "Pagos",
+  "paymentsText": "Facturas y pagos",
+  "journalText": "Comidas, siesta, actividades y fotos",
+  "activitiesText": "Talleres, salidas y fotos"
+}

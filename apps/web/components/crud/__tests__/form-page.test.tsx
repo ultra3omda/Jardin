@@ -17,6 +17,7 @@ describe('FormPage', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Nouvelle org.');
     expect(screen.getByText('Établissement')).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('Boom');
+    expect(document.querySelector('form')).toHaveAttribute('novalidate');
     fireEvent.click(screen.getByRole('button', { name: 'Créer' }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });

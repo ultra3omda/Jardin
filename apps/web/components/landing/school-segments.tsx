@@ -15,7 +15,7 @@ export function SchoolSegments() {
   return (
     <Section id="segments">
       <div className="mx-auto max-w-2xl text-center">
-        <Eyebrow className="mb-4 justify-center">Pour chaque établissement</Eyebrow>
+        <Eyebrow className="mb-4 justify-center">{t('eyebrow')}</Eyebrow>
         <h2 className="font-display text-3xl font-medium tracking-tight text-ink sm:text-4xl">
           {t('title')}
         </h2>

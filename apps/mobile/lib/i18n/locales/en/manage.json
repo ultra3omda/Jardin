@@ -1,0 +1,117 @@
+{
+  "title": "Management",
+  "intro": "Run your school from your phone.",
+  "myTools": "My tools",
+  "myToolsIntro": "Everything you can do from your phone.",
+  "run": "Run the school",
+  "closed": {
+    "role": "This page is not open to your account. Ask the school management if you need it."
+  },
+  "domains": {
+    "scolarite": "Schooling",
+    "pedagogie": "Teaching",
+    "vieEcole": "School life",
+    "finance": "Finance",
+    "rh": "Staff",
+    "communication": "Communication",
+    "parametres": "Settings"
+  },
+  "entries": {
+    "directory": {
+      "title": "Directory",
+      "text": "Teachers, parents, staff"
+    },
+    "classes": {
+      "title": "Classes",
+      "text": "Create a class, assign a teacher"
+    },
+    "subjects": {
+      "title": "Subjects",
+      "text": "The subjects taught"
+    },
+    "observations": {
+      "title": "Observations",
+      "text": "Note a student's progress"
+    },
+    "canteen": {
+      "title": "Canteen",
+      "text": "Today's meals, menus and diets"
+    },
+    "activities": {
+      "title": "Activities",
+      "text": "Workshops, outings, early learning"
+    },
+    "discipline": {
+      "title": "Behaviour",
+      "text": "Incidents and sanctions"
+    },
+    "transport": {
+      "title": "Transport",
+      "text": "Bus lines and drivers"
+    },
+    "health": {
+      "title": "Health",
+      "text": "Allergies, medication, emergencies"
+    },
+    "security": {
+      "title": "Safety",
+      "text": "Incidents, visitors, drills"
+    },
+    "finance": {
+      "title": "Finance",
+      "text": "Invoices and payments"
+    },
+    "caisse": {
+      "title": "Cash desk",
+      "text": "Today's cash and closing"
+    },
+    "unpaid": {
+      "title": "Unpaid",
+      "text": "Instalments due and reminders"
+    },
+    "hr": {
+      "title": "Contracts, leave and pay",
+      "text": "The file of each employee"
+    },
+    "appointments": {
+      "title": "Appointments",
+      "text": "Requests from parents, confirmation"
+    },
+    "announcements": {
+      "title": "Announcements",
+      "text": "Write to parents and staff"
+    },
+    "settings": {
+      "title": "Settings",
+      "text": "Your school's logo and colours"
+    },
+    "imports": {
+      "title": "Imports",
+      "text": "Import data (CSV or Excel)"
+    },
+    "students": {
+      "title": "Students",
+      "text": "Students' files"
+    },
+    "marks": {
+      "title": "Marks and homework",
+      "text": "Averages of your classes, assessments, homework"
+    },
+    "journal": {
+      "title": "Journal",
+      "text": "What the team writes to families every day"
+    },
+    "my-file": {
+      "title": "My file",
+      "text": "Your leave, your payslips, your contract"
+    },
+    "calendar": {
+      "title": "Calendar",
+      "text": "School holidays, public holidays, events"
+    },
+    "rollCall": {
+      "title": "Attendance",
+      "text": "Today's attendance, class by class"
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "title": "Transport scolaire",
+  "notLoaded": "Impossible de charger le transport.",
+  "none": "Aucune ligne",
+  "addFirst": "Ajoutez une ligne de bus avec « Nouvelle ligne ».",
+  "new": "Nouvelle ligne",
+  "name": "Nom de la ligne",
+  "nameExample": "Ligne Nord",
+  "departure": "Heure de départ",
+  "return": "Heure de retour",
+  "driver": "Chauffeur",
+  "driverPhone": "Téléphone du chauffeur",
+  "leavesAt": "Départ {{time}}",
+  "comesBackAt": "retour {{time}}",
+  "stopCount": "{{count}} arrêt",
+  "stopCount_plural": "{{count}} arrêts",
+  "assign": "Affecter des élèves",
+  "removeQuestion": "Supprimer « {{name}} » ?",
+  "emptyLine": "Aucun élève n'y est affecté. Ses arrêts seront supprimés avec elle.",
+  "seatsLost": "{{count}} élève est affecté à cette ligne et n'y aura plus de place.",
+  "seatsLost_plural": "{{count}} élèves sont affectés à cette ligne et n'y auront plus de place.",
+  "nothingSaved": "Rien n'est enregistré.",
+  "savedOf": "{{count}} élève sur {{total}} enregistré.",
+  "savedOf_plural": "{{count}} élèves sur {{total}} enregistrés.",
+  "ridersNotLoaded": "Impossible de charger les élèves de la ligne.",
+  "family": {
+    "notRiding": "{{name}} ne prend pas le transport scolaire.",
+    "inactive": "Inactive",
+    "journeys": {
+      "MORNING": "Matin",
+      "EVENING": "Soir",
+      "BOTH": "Aller-retour"
+    },
+    "departure": "Départ",
+    "stop": "Arrêt",
+    "withoutStop": "Aucun arrêt précis",
+    "stopTime": "Heure de passage",
+    "return": "Retour",
+    "timeNotGiven": "Heure non indiquée",
+    "plate": "Immatriculation"
+  },
+  "stopOfAdded": "Arrêt des élèves ajoutés"
+}

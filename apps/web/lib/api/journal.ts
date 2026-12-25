@@ -1,4 +1,12 @@
-import { apiGet, apiPost } from '@/lib/api/http';
+import {
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+  sendToStorage,
+  type UploadedFile,
+} from '@/lib/api/http';
+import { readyToSend } from '@/lib/ui/resize-image';
 
 export type ChildMood = 'HAPPY' | 'CALM' | 'TIRED' | 'UPSET' | 'SICK';
 
@@ -22,37 +30,67 @@ export interface ListJournalResponse {
   items: DailyLog[];
   total: number;
 }
-export interface CreateDailyLogInput {
+
+/** What an entry says of the day of a child. */
+export type JournalContent = Pick<
+  DailyLog,
+  'meals' | 'nap' | 'mood' | 'bathroom' | 'activitiesNote' | 'generalNote' | 'photoUrl'
+>;
+
+export interface JournalQuery {
+  date?: string;
+  classId?: string;
+  studentId?: string;
+  page: number;
+  pageSize: number;
+}
+
+/** What someone wrote about a child: only the fields they changed, `null` for one they emptied. */
+export interface JournalWriting {
+  /** The entry on the screen, when there is one already. */
+  entryId?: string;
   studentId: string;
   date: string;
-  meals?: string;
-  nap?: string;
-  mood?: ChildMood;
-  bathroom?: string;
-  activitiesNote?: string;
-  generalNote?: string;
-  photoUrl?: string;
+  changes: Partial<JournalContent>;
 }
-export interface JournalPhotoUploadResponse {
-  uploadUrl: string;
-  finalUrl: string;
-  expiresIn: number;
-}
-const BASE = '/api/journal';
-export const listJournal = (token: string) => apiGet<ListJournalResponse>(BASE, token);
-export const createDailyLog = (token: string, input: CreateDailyLogInput) =>
-  apiPost<DailyLog>(BASE, token, input);
-export const getJournalPhotoUploadUrl = (token: string, contentType: string) =>
-  apiPost<JournalPhotoUploadResponse>(`${BASE}/photo-upload-url`, token, { contentType });
 
-/** Upload a photo to R2 (signed URL) and return its final public URL. */
+export interface GroupWriting {
+  classId: string;
+  date: string;
+  entries: ({ studentId: string } & Partial<JournalContent>)[];
+}
+
+const BASE = '/api/journal';
+
+export function listJournal(token: string, query: JournalQuery): Promise<ListJournalResponse> {
+  const { page, pageSize, ...filters } = query;
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  for (const [name, value] of Object.entries(filters)) if (value) params.set(name, value);
+  return apiGet<ListJournalResponse>(`${BASE}?${params}`, token);
+}
+
+/** Corrects the entry on the screen, else adds to the day: one that exists is only completed. */
+export const writeDailyLog = (
+  token: string,
+  { entryId, studentId, date, changes }: JournalWriting,
+): Promise<DailyLog> =>
+  entryId
+    ? apiPatch<DailyLog>(`${BASE}/${entryId}`, token, changes)
+    : apiPost<DailyLog>(BASE, token, { studentId, date, ...changes });
+
+export const deleteDailyLog = (token: string, id: string): Promise<void> =>
+  apiDelete(`${BASE}/${id}`, token);
+
+/** All of it is saved, or nothing. */
+export const writeGroupJournal = (
+  token: string,
+  writing: GroupWriting,
+): Promise<ListJournalResponse> => apiPost<ListJournalResponse>(`${BASE}/bulk`, token, writing);
+
+/** Sends the photo of the day, and gives its address. */
 export async function uploadJournalPhoto(token: string, file: File): Promise<string> {
-  const signed = await getJournalPhotoUploadUrl(token, file.type);
-  const put = await fetch(signed.uploadUrl, {
-    method: 'PUT',
-    body: file,
-    headers: { 'Content-Type': file.type },
-  });
-  if (!put.ok) throw new Error(`Upload échoué (${put.status})`);
-  return signed.finalUrl;
+  const photo = await readyToSend(file);
+  const path = `${BASE}/photo-upload-url`;
+  const { finalUrl } = await sendToStorage<UploadedFile>(token, path, photo);
+  return finalUrl;
 }

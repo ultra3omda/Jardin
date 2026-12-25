@@ -1,20 +1,22 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { StudentPicker } from '@/components/pickers/student-picker';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { ModalActions } from '@/components/ui/modal';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { mealPlanSchema, REGIMES, type MealPlanValues } from '@/lib/validation/canteen.schemas';
-
-const REGIME_LABELS: Record<(typeof REGIMES)[number], string> = {
-  STANDARD: 'Standard',
-  VEGETARIAN: 'Végétarien',
-  HALAL: 'Halal',
-  NO_PORK: 'Sans porc',
-  OTHER: 'Autre',
-};
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 const SELECT_CLASS =
   'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
@@ -36,24 +38,34 @@ export function MealPlanForm({
   onSubmit,
   onCancel,
 }: MealPlanFormProps) {
+  const t = useTranslations('canteen');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
   const form = useForm<MealPlanValues>({
-    resolver: zodResolver(mealPlanSchema),
-    defaultValues: { studentId: '', regime: 'STANDARD', allergies: '', active: true, notes: '', ...defaultValues },
+    resolver: useSchemaResolver(mealPlanSchema),
+    defaultValues: {
+      studentId: '',
+      regime: 'STANDARD',
+      allergies: '',
+      active: true,
+      notes: '',
+      ...defaultValues,
+    },
   });
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         {!hideStudentId && (
           <FormField
             control={form.control}
             name="studentId"
             render={({ field }) => (
-              <FormItem>
-                <FormLabel>Élève</FormLabel>
-              <FormControl>
-                <StudentPicker value={field.value ?? ''} onChange={field.onChange} />
-              </FormControl>
+              <FormItem required>
+                <FormLabel>{tField('student')}</FormLabel>
+                <FormControl>
+                  <StudentPicker value={field.value ?? ''} onChange={field.onChange} />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )}
@@ -64,12 +76,12 @@ export function MealPlanForm({
           name="regime"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Régime</FormLabel>
+              <FormLabel>{t('diet')}</FormLabel>
               <FormControl>
                 <select className={SELECT_CLASS} {...field} value={field.value ?? 'STANDARD'}>
-                  {REGIMES.map((r) => (
-                    <option key={r} value={r}>
-                      {REGIME_LABELS[r]}
+                  {REGIMES.map((regime) => (
+                    <option key={regime} value={regime}>
+                      {t(`regimes.${regime}`)}
                     </option>
                   ))}
                 </select>
@@ -83,9 +95,9 @@ export function MealPlanForm({
           name="allergies"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Allergies</FormLabel>
+              <FormLabel>{t('allergies')}</FormLabel>
               <FormControl>
-                <Input placeholder="Arachides" {...field} value={field.value ?? ''} />
+                <Input placeholder={t('allergiesExample')} {...field} value={field.value ?? ''} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -103,7 +115,7 @@ export function MealPlanForm({
                   onChange={(e) => field.onChange(e.target.checked)}
                   className="h-4 w-4 rounded border-input"
                 />
-                <span className="text-sm">Inscription active à la cantine</span>
+                <span className="text-sm">{t('followed')}</span>
               </label>
               <FormMessage />
             </FormItem>
@@ -114,22 +126,22 @@ export function MealPlanForm({
           name="notes"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Notes</FormLabel>
+              <FormLabel>{tField('notes')}</FormLabel>
               <FormControl>
-                <Input placeholder="Informations complémentaires" {...field} value={field.value ?? ''} />
+                <Input placeholder={t('notesExample')} {...field} value={field.value ?? ''} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-        <div className="flex justify-end gap-2 pt-2">
+        <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'En cours…' : submitLabel}
+            {pending ? tCommon('saving') : submitLabel}
           </Button>
-        </div>
+        </ModalActions>
       </form>
     </Form>
   );

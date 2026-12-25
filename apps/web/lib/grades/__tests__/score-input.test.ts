@@ -1,22 +1,35 @@
-import { describe, it, expect } from 'vitest';
-import { parseScoreInput } from '../score-input';
+import { describe, expect, it } from 'vitest';
 
-describe('parseScoreInput', () => {
-  it('returns null for empty input', () => {
-    expect(parseScoreInput('', 20)).toBeNull();
-    expect(parseScoreInput('   ', 20)).toBeNull();
+import { readScore } from '../score-input';
+
+describe('reading a mark that was typed', () => {
+  it.each([
+    ['15', 15],
+    ['15.5', 15.5],
+    ['12,25', 12.25],
+    [' 0 ', 0],
+    ['20', 20],
+    ['14,', 14],
+    ['١٥', 15],
+    ['١٢٫٥', 12.5],
+  ])('takes %s', (typed, score) => {
+    expect(readScore(typed, 20)).toEqual({ kind: 'score', score });
   });
-  it('parses a valid decimal score', () => {
-    expect(parseScoreInput('15.5', 20)).toBe(15.5);
+
+  it('does not take an empty cell for a zero', () => {
+    expect(readScore('', 20)).toEqual({ kind: 'empty' });
+    expect(readScore('   ', 20)).toEqual({ kind: 'empty' });
   });
-  it('accepts a comma decimal separator (FR)', () => {
-    expect(parseScoreInput('12,25', 20)).toBe(12.25);
-  });
-  it('rejects out-of-range scores', () => {
-    expect(parseScoreInput('25', 20)).toBeNull();
-    expect(parseScoreInput('-1', 20)).toBeNull();
-  });
-  it('rejects non-numeric input', () => {
-    expect(parseScoreInput('abc', 20)).toBeNull();
+
+  it.each([
+    ['25', 'out-of-scale'],
+    ['-1', 'out-of-scale'],
+    ['abs', 'not-a-number'],
+    ['1e1', 'not-a-number'],
+    ['12,5,5', 'not-a-number'],
+    ['12,345', 'too-precise'],
+    ['٢٥', 'out-of-scale'],
+  ])('refuses %s: %s', (typed, problem) => {
+    expect(readScore(typed, 20)).toEqual({ kind: 'refused', problem });
   });
 });

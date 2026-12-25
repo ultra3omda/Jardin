@@ -1,235 +1,181 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { requireToken } from '@/lib/auth/require-token';
-import { useResource } from '@/lib/hooks/use-resource';
-import { useToast } from '@/lib/ui/use-toast';
+import { useTranslations } from 'next-intl';
+import { useState } from 'react';
+
+import { FilterSelect } from '@/components/crud/filter-select';
+import { SearchableList } from '@/components/crud/searchable-list';
 import { Button } from '@/components/ui/button';
-import { CrudModal } from '@/components/crud/crud-modal';
-import { ResourceListPage } from '@/components/crud/resource-list-page';
-import { LeaveRequestForm } from '@/components/crud/leave-request-form';
-import { listStaff, listTeachers } from '@/lib/api/staff';
-import {
-  listLeaves,
-  getLeaveBalance,
-  createLeave,
-  reviewLeave,
-  deleteLeave,
-  type LeaveRequest,
-  type LeaveType,
-  type LeaveStatus,
-} from '@/lib/api/hr';
-import type { LeaveRequestValues } from '@/lib/validation/hr.schemas';
+import { HR_KEY, listLeaves, type LeaveRequest, type LeaveStatus } from '@/lib/api/hr';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { usePagedList } from '@/lib/hooks/use-paged-list';
+import { useFormats } from '@/lib/i18n/use-formats';
 
-const LEAVES_KEY = ['hr', 'leaves', 'list'] as const;
-const BALANCE_KEY = ['hr', 'leaves', 'balance'] as const;
-const EMPLOYEES_KEY = ['hr', 'employees', 'picker'] as const;
+import { EmployeeName } from './employee-name';
+import { LEAVE_STATUSES, LEAVE_TONES, LEAVE_TYPES, nameOf, namesOf } from './labels';
+import { LeaveQuestions, type LeaveQuestion } from './leave-questions';
+import { useLeaveDates } from './leave-text';
+import { Remark } from './remark';
+import { RequestLeaveForStaff } from './request-leave';
+import { StaffTable } from './staff-table';
+import { StatusPill } from './status-pill';
 
-const TYPE_LABELS: Record<LeaveType, string> = {
-  PAID: 'Congé payé',
-  SICK: 'Maladie',
-  UNPAID: 'Sans solde',
-  OTHER: 'Autre',
-};
-
-const STATUS_CONFIG: Record<LeaveStatus, { label: string; color: string }> = {
-  PENDING: { label: 'En attente', color: 'bg-yellow-100 text-yellow-800' },
-  APPROVED: { label: 'Approuvé', color: 'bg-green-100 text-green-800' },
-  REJECTED: { label: 'Rejeté', color: 'bg-red-100 text-red-800' },
-};
-
+/** The leave of all the staff, answered by the direction. */
 export function LeavesSection() {
-  const accessToken = useAuthStore((s) => s.accessToken);
-  const currentUserId = useAuthStore((s) => s.user?.id);
-  const queryClient = useQueryClient();
-  const toast = useToast();
-
-  const { data, isLoading, isError, refetch } = useResource(LEAVES_KEY, listLeaves);
-  const leaves = data?.items ?? [];
-
-  const { data: balance } = useResource(BALANCE_KEY, getLeaveBalance);
-
-  // Employee name map (teachers + staff) for display.
-  const { data: employeesData } = useQuery({
-    queryKey: EMPLOYEES_KEY,
-    enabled: !!accessToken,
-    queryFn: async () => {
-      const token = requireToken(accessToken);
-      const [teachers, staff] = await Promise.all([listTeachers(token), listStaff(token)]);
-      return [...teachers.items, ...staff.items];
-    },
-  });
-  const employeeName = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const e of employeesData ?? []) map.set(e.id, `${e.firstName} ${e.lastName}`);
-    return map;
-  }, [employeesData]);
-
-  const [createOpen, setCreateOpen] = useState(false);
-
-  const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: LEAVES_KEY });
-    queryClient.invalidateQueries({ queryKey: BALANCE_KEY });
-  };
-  const errMsg = (err: unknown, fallback: string) =>
-    err instanceof Error ? err.message : fallback;
-
-  const createMut = useMutation({
-    mutationFn: (values: LeaveRequestValues) =>
-      createLeave(requireToken(accessToken), {
-        type: values.type,
-        startDate: new Date(values.startDate).toISOString(),
-        endDate: new Date(values.endDate).toISOString(),
-        reason: values.reason,
-      }),
-    onSuccess: () => {
-      invalidate();
-      setCreateOpen(false);
-      toast.success('Demande de congé créée.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Création impossible.')),
-  });
-
-  const reviewMut = useMutation({
-    mutationFn: (vars: { id: string; status: 'APPROVED' | 'REJECTED' }) =>
-      reviewLeave(requireToken(accessToken), vars.id, { status: vars.status }),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Demande mise à jour.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Action impossible.')),
-  });
-
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteLeave(requireToken(accessToken), id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Demande supprimée.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Suppression impossible.')),
-  });
+  const t = useTranslations('hr');
+  const columns = useColumns();
+  const [status, setStatus] = useState<LeaveStatus | ''>('');
+  const list = usePagedList([...HR_KEY, 'leaves', status], (token, request) =>
+    listLeaves(token, { ...request, status: status || undefined }),
+  );
+  const [question, setQuestion] = useState<LeaveQuestion | null>(null);
+  const [isRequesting, setRequesting] = useState(false);
+  const request = { label: t('leave.ask'), onClick: () => setRequesting(true) };
+  const statusName = status && nameOf(LEAVE_STATUSES, status, t);
 
   return (
     <>
-      {balance && (
-        <div className="mb-4 flex flex-wrap gap-4 rounded-xl border bg-white p-4 shadow-sm">
-          <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Alloué / an</p>
-            <p className="text-lg font-bold text-navy-900">{balance.allowanceDays} j</p>
-          </div>
-          <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Pris ({balance.year})</p>
-            <p className="text-lg font-bold text-navy-900">{balance.takenDays} j</p>
-          </div>
-          <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Restant</p>
-            <p
-              className={`text-lg font-bold ${
-                balance.remainingDays <= 5 ? 'text-red-700' : 'text-green-700'
-              }`}
-            >
-              {balance.remainingDays} j
-            </p>
-          </div>
-        </div>
-      )}
-
-      <ResourceListPage
-        title="Congés"
-        description="Demandes de congés et workflow d'approbation."
-        action={<Button onClick={() => setCreateOpen(true)}>Demander un congé</Button>}
-        isLoading={isLoading}
-        isError={isError}
-        isEmpty={leaves.length === 0}
-        onRetry={refetch}
-        errorMessage="Impossible de charger les congés."
-        emptyTitle="Aucune demande"
-        emptyDescription="Les demandes de congés apparaîtront ici."
-        emptyAction={{ label: 'Demander un congé', onClick: () => setCreateOpen(true) }}
-        skeletonCols={6}
+      <SearchableList
+        title={t('leave.title')}
+        description={t('leave.intro')}
+        action={
+          <>
+            <StatusFilter
+              value={status}
+              onChange={(wanted) => {
+                setStatus(wanted);
+                list.onPage(1);
+              }}
+            />
+            <Button onClick={request.onClick}>{request.label}</Button>
+          </>
+        }
+        list={list}
+        counted={(count) => t('leave.count', { count })}
+        searchLabel={t('searchEmployee')}
+        errorMessage={t('leave.notLoaded')}
+        emptyTitle={status ? t('leave.noneWith', { status: statusName }) : t('leave.none')}
+        emptyDescription={t(status ? 'leave.noneWithText' : 'leave.noneText')}
+        emptyAction={status ? undefined : request}
+        skeletonCols={columns.length}
       >
-        <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-navy-700">
-                <th className="px-4 py-3">Employé</th>
-                <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3">Période</th>
-                <th className="px-4 py-3">Jours</th>
-                <th className="px-4 py-3">Statut</th>
-                <th className="px-4 py-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {leaves.map((l) => {
-                const st = STATUS_CONFIG[l.status];
-                return (
-                  <tr key={l.id} className="border-b last:border-0 hover:bg-slate-50">
-                    <td className="px-4 py-3 font-medium">{employeeName.get(l.userId) ?? l.userId}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{TYPE_LABELS[l.type]}</td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">
-                      {new Date(l.startDate).toLocaleDateString('fr-FR')} →{' '}
-                      {new Date(l.endDate).toLocaleDateString('fr-FR')}
-                    </td>
-                    <td className="px-4 py-3">{l.days}</td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${st.color}`}
-                      >
-                        {st.label}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex gap-2">
-                        {/* An admin cannot review their own leave (enforced server-side too). */}
-                        {l.status === 'PENDING' && l.userId !== currentUserId && (
-                          <>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => reviewMut.mutate({ id: l.id, status: 'APPROVED' })}
-                              disabled={reviewMut.isPending}
-                            >
-                              Approuver
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => reviewMut.mutate({ id: l.id, status: 'REJECTED' })}
-                              disabled={reviewMut.isPending}
-                            >
-                              Rejeter
-                            </Button>
-                          </>
-                        )}
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => deleteMut.mutate(l.id)}
-                          disabled={deleteMut.isPending}
-                        >
-                          Supprimer
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </ResourceListPage>
+        <StaffTable label={t('leave.title')} columns={columns}>
+          {list.items.map((leave) => (
+            <LeaveRow key={leave.id} leave={leave} onAsk={setQuestion} />
+          ))}
+        </StaffTable>
+      </SearchableList>
+      {isRequesting && <RequestLeaveForStaff onClose={() => setRequesting(false)} />}
+      {question && <LeaveQuestions question={question} onClose={() => setQuestion(null)} />}
+    </>
+  );
+}
 
-      <CrudModal open={createOpen} title="Demander un congé" onClose={() => setCreateOpen(false)}>
-        <LeaveRequestForm
-          submitLabel="Envoyer"
-          pending={createMut.isPending}
-          onSubmit={(values) => createMut.mutate(values)}
-          onCancel={() => setCreateOpen(false)}
-        />
-      </CrudModal>
+function useColumns(): string[] {
+  const t = useTranslations('hr');
+  const tFields = useTranslations('fields');
+  const tCommon = useTranslations('common');
+  return [
+    t('employee'),
+    tFields('type'),
+    t('leave.dates'),
+    t('leave.days'),
+    tFields('status'),
+    tCommon('actions'),
+  ];
+}
+
+interface StatusFilterProps {
+  value: LeaveStatus | '';
+  onChange: (status: LeaveStatus | '') => void;
+}
+
+function StatusFilter(props: StatusFilterProps) {
+  const t = useTranslations('hr');
+  const tFields = useTranslations('fields');
+  return (
+    <FilterSelect
+      label={tFields('status')}
+      all={tFields('allStatuses')}
+      options={namesOf(LEAVE_STATUSES, t)}
+      {...props}
+    />
+  );
+}
+
+interface RowProps {
+  leave: LeaveRequest;
+  onAsk: (question: LeaveQuestion) => void;
+}
+
+function LeaveRow({ leave, onAsk }: RowProps) {
+  const t = useTranslations('hr');
+  const { number } = useFormats();
+  const leaveDates = useLeaveDates();
+  const { type, status, days, reason, reviewNote } = leave;
+  return (
+    <tr className="border-b align-top last:border-0 hover:bg-slate-50">
+      <td className="px-4 py-3 font-medium">
+        <EmployeeName of={leave} />
+      </td>
+      <td className="px-4 py-3">
+        {nameOf(LEAVE_TYPES, type, t)}
+        <Remark text={reason} />
+      </td>
+      <td className="px-4 py-3 text-muted-foreground first-letter:uppercase">
+        {leaveDates(leave)}
+      </td>
+      <td className="px-4 py-3">{number(days)}</td>
+      <td className="px-4 py-3">
+        <StatusPill label={nameOf(LEAVE_STATUSES, status, t)} tone={LEAVE_TONES[status]} />
+        <Remark text={reviewNote} />
+      </td>
+      <td className="px-4 py-3">
+        <LeaveActions leave={leave} onAsk={onAsk} />
+      </td>
+    </tr>
+  );
+}
+
+const ACTIONS = {
+  approve: 'leave.approve',
+  refuse: 'leave.refuse',
+  cancel: 'leave.cancel',
+} as const satisfies Record<LeaveQuestion['kind'], string>;
+
+/** Once refused or cancelled, nothing is left to decide. */
+const POSSIBLE: Partial<Record<LeaveStatus, LeaveQuestion['kind'][]>> = {
+  PENDING: ['approve', 'refuse', 'cancel'],
+  APPROVED: ['cancel'],
+};
+
+function LeaveActions({ leave, onAsk }: RowProps) {
+  const t = useTranslations('hr');
+  const tCommon = useTranslations('common');
+  const isMine = useAuthStore((s) => s.user?.id) === leave.userId;
+  const possible = POSSIBLE[leave.status]?.filter((kind) => !isMine || kind === 'cancel') ?? [];
+  return (
+    <>
+      <div className="flex flex-wrap gap-2">
+        {possible.map((kind) => (
+          <Button
+            key={kind}
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label={tCommon('labelled', {
+              label: t(ACTIONS[kind]),
+              value: leave.employeeName,
+            })}
+            onClick={() => onAsk({ kind, leave })}
+          >
+            {t(ACTIONS[kind])}
+          </Button>
+        ))}
+      </div>
+      {isMine && leave.status === 'PENDING' && (
+        <p className="mt-1 max-w-48 text-xs text-muted-foreground">{t('leave.someoneElse')}</p>
+      )}
     </>
   );
 }

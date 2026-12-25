@@ -1,0 +1,34 @@
+{
+  "tabs": {
+    "dashboard": "Home",
+    "students": "Students",
+    "child": "My child",
+    "classes": "Classes",
+    "pedagogy": "Teaching",
+    "life": "School life",
+    "messages": "Messages",
+    "commercial": "Organisations",
+    "notifications": "Alerts",
+    "profile": "Profile",
+    "journal": "Journal"
+  },
+  "opening": "Opening Klasso",
+  "slowOpening": "Connecting to the server… Your network seems slow.",
+  "offline": {
+    "title": "Offline",
+    "text": "Klasso cannot reach the server. You are still signed in: check your connection, then try again."
+  },
+  "signOut": "Sign out",
+  "notifications": "Notifications",
+  "closed": {
+    "title": "Restricted access",
+    "team": "This page is for the school team only.",
+    "classroom": "This page is for the school management and the teachers only.",
+    "teachers": "This page is for the teachers only.",
+    "classroomAndParents": "This page is for the school management, the teachers and the parents only.",
+    "parents": "This page is for the parents only.",
+    "platform": "This page is for the Klasso team only.",
+    "noSchool": "The pages of a school open with an account of that school.",
+    "nursery": "A kindergarten does not use this page."
+  }
+}

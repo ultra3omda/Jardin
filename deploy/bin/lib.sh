@@ -22,6 +22,12 @@ readonly EXIT_NOT_INSTALLED=66
 readonly EXIT_NO_DISK=70
 readonly EXIT_BUSY=75
 
+# A dump takes seconds, a deployment a minute or two.
+readonly LOCK_WAIT_SECONDS="${KLASSO_LOCK_WAIT:-300}"
+
+readonly LOGS_TO_KEEP=20
+readonly LOG_POLL_SECONDS=0.2
+
 # Created once when the data disk is mounted. Its absence means the mount point
 # is an empty directory on the system disk: nothing may be written there.
 readonly DISK_SENTINEL='.klasso-disk'
@@ -50,7 +56,7 @@ require_sha() {
 
 require_task() {
   case "${1:-}" in
-    seed-demo | reset-and-seed-demo | reset-super-admin | purge-demo-fixtures | set-tenant-admin | import-educakids) ;;
+    seed-demo | reset-demo-tenants | reset-and-seed-demo | reset-super-admin | purge-demo-fixtures | purge-old-sessions | check-storage | set-tenant-admin | import-educakids | backfill-student-links) ;;
     *) die "$EXIT_USAGE" 'unknown maintenance task' ;;
   esac
 }
@@ -121,12 +127,56 @@ extract_untrusted_archive() { # archive destination
     || die "$EXIT_FORBIDDEN" 'archive could not be extracted'
 }
 
-# Takes an exclusive lock for one environment, held until the script exits, so
-# two deployments of the same environment never interleave.
+# Creates a log of one environment, prints its path, and removes the oldest ones
+# of the same kind. Only the deployment account can read it: what a command says
+# may quote people's data.
+new_log() { # env kind [label]
+  local dir name stale
+  dir="$(env_dir "$1")/logs"
+  name="$2-$(date -u +%Y%m%dT%H%M%SZ)${3:+-$3}.log"
+  mkdir -p "$dir"
+  (umask 077 && : > "$dir/$name")
+  while IFS= read -r stale; do
+    rm -f "$dir/$stale"
+  done < <(find "$dir" -maxdepth 1 -type f -name "$2-*.log" -printf '%f\n' | sort -r | tail -n "+$((LOGS_TO_KEEP + 1))")
+  printf '%s\n' "$dir/$name"
+}
+
+# Whether this process was started by run_detached.
+is_detached() {
+  [[ "${KLASSO_DETACHED:-}" == '1' ]] || ! command -v setsid > /dev/null 2>&1
+}
+
+# Runs a script again in a session of its own, writing to a log, and follows that
+# log. An operation that must reach its end, or its rollback, does so even if the
+# connection that started it drops half-way: only the process that follows dies.
+run_detached() { # log script args...
+  local log_file="$1" worker code=0
+  shift
+  KLASSO_DETACHED=1 setsid bash "$@" > "$log_file" 2>&1 < /dev/null &
+  worker=$!
+  tail --pid="$worker" --sleep-interval="$LOG_POLL_SECONDS" -n +1 -f "$log_file" || true
+  wait "$worker" || code=$?
+  exit "$code"
+}
+
+# Takes an exclusive lock for one environment, held until the script exits or
+# calls unlock_environment, so that deployments, dumps and restorations of the
+# same environment never interleave. Waits for the operation in progress.
 lock_environment() { # env
   command -v flock > /dev/null 2>&1 || return 0
   exec 9> "$(env_dir "$1")/.lock"
-  flock --nonblock 9 || die "$EXIT_BUSY" "another operation is running on $1"
+  flock --wait "$LOCK_WAIT_SECONDS" 9 || die "$EXIT_BUSY" "another operation is running on $1"
+}
+
+unlock_environment() {
+  command -v flock > /dev/null 2>&1 || return 0
+  exec 9>&-
+}
+
+# Free space of the disk that holds a path, in whole gigabytes.
+free_gb() { # path
+  df --block-size=1G --output=avail "$1" 2> /dev/null | tail -n 1 | tr -d ' '
 }
 
 # Runs `docker compose` for one environment with its project name and files.

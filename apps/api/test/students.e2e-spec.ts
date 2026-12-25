@@ -4,17 +4,18 @@
  * Couvre :
  *  - SCHOOL_ADMIN : create / list / get / update / delete (200/201/204)
  *  - TEACHER      : list / get OK ; create / update / delete → 403
- *  - PARENT       : list scopé par parentEmail ; get propre OK / get autre tenant → 403
+ *  - PARENT       : list scopé par lien ParentStudent ; get propre OK / get autre tenant → 403
  *  - STAFF        : list / get OK ; create / update / delete → 403
  *  - Anonyme      : 401
  *  - Cross-tenant : un user du tenant A ne voit jamais un Student du tenant B
  *
  * Requires same env as autres e2e (DATABASE_URL, JWT_*_SECRET, migrations).
  */
+import { currentSchoolYear } from '@ecole-saas/shared';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { createId } from '@paralleldrive/cuid2';
-import { Locale, Sex, TenantType, UserRole } from '@prisma/client';
+import { Locale, RelationType, Sex, TenantType, UserRole } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -60,7 +61,7 @@ describe('Students (e2e)', () => {
       signedPutUrl: vi
         .fn()
         .mockImplementation(
-          async (key: string, _contentType: string, ttl: number) =>
+          async (key: string, _file: object, ttl: number) =>
             `https://signed.r2.example/${key}?ttl=${ttl}&sig=mock`,
         ),
     };
@@ -114,6 +115,16 @@ describe('Students (e2e)', () => {
     staffA = await seedUser(prisma, app, tenantAId, UserRole.STAFF, 'staff-a', pwHash);
     schoolAdminB = await seedUser(prisma, app, tenantBId, UserRole.SCHOOL_ADMIN, 'admin-b', pwHash);
 
+    await prisma.class.createMany({
+      data: ['CP-A', 'CE1-A'].map((name) => ({
+        id: createId(),
+        tenantId: tenantAId,
+        name,
+        level: 'CP',
+        schoolYear: currentSchoolYear(),
+      })),
+    });
+
     // — Pre-seeded Students for read tests —
     const sA1 = await prisma.student.create({
       data: {
@@ -154,6 +165,18 @@ describe('Students (e2e)', () => {
     studentInA_ofParent = sA1.id;
     studentInA_other = sA2.id;
     studentInB = sB.id;
+    const { id: parentUserId } = await prisma.user.findFirstOrThrow({
+      where: { tenantId: tenantAId, email: parentA.email },
+    });
+    await prisma.parentStudent.create({
+      data: {
+        id: createId(),
+        tenantId: tenantAId,
+        parentUserId,
+        studentId: studentInA_ofParent,
+        relationType: RelationType.MOTHER,
+      },
+    });
   });
 
   afterAll(async () => {
@@ -191,6 +214,51 @@ describe('Students (e2e)', () => {
     expect(link?.parent.email.toLowerCase()).toBe(parentA.email.toLowerCase());
     expect(link?.relationType).toBe('FATHER');
     expect(link?.isPrimaryContact).toBe(true);
+  });
+
+  it('creates a parent, then their child, with what the mobile app sends', async () => {
+    const schoolClass = await prisma.class.create({
+      data: {
+        id: createId(),
+        tenantId: tenantAId,
+        name: 'CE2-M',
+        level: 'CE2',
+        schoolYear: '2026-2027',
+      },
+    });
+    const parent = await request(app.getHttpServer())
+      .post('/api/users/parents')
+      .set('Authorization', `Bearer ${schoolAdminA.accessToken}`)
+      .send({
+        firstName: 'Nadia',
+        lastName: 'Zouari',
+        email: `nadia@${EMAIL_DOMAIN}`,
+        phone: '+216 22 345 678',
+      })
+      .expect(201);
+    expect(parent.body.tempPassword).toEqual(expect.any(String));
+
+    const child = await request(app.getHttpServer())
+      .post('/api/students')
+      .set('Authorization', `Bearer ${schoolAdminA.accessToken}`)
+      .send({
+        firstName: 'Ali',
+        lastName: 'Zouari',
+        dateOfBirth: '2018-09-15',
+        sex: Sex.M,
+        classId: schoolClass.id,
+        classroom: schoolClass.name,
+        parentEmail: parent.body.email,
+        parentRelationType: 'MOTHER',
+        siblingsCount: 0,
+      })
+      .expect(201);
+
+    const links = await prisma.parentStudent.findMany({
+      where: { tenantId: tenantAId, studentId: child.body.id },
+      select: { parentUserId: true },
+    });
+    expect(links).toEqual([{ parentUserId: parent.body.id }]);
   });
 
   it('rejects creation when the parent account does not exist (400)', async () => {
@@ -265,17 +333,27 @@ describe('Students (e2e)', () => {
     expect(ids).not.toContain(studentInB);
   });
 
-  it('PARENT only sees students with their parentEmail', async () => {
+  it.each(['Bob Other', 'other bob', 'oth bo'])(
+    'finds a student when first and last name are typed together (%s)',
+    async (search) => {
+      const res = await request(app.getHttpServer())
+        .get('/api/students')
+        .query({ search })
+        .set('Authorization', `Bearer ${schoolAdminA.accessToken}`)
+        .expect(200);
+      const ids = (res.body.items as Array<{ id: string }>).map((s) => s.id);
+      expect(ids).toEqual([studentInA_other]);
+    },
+  );
+
+  it('PARENT only sees the children they are linked to', async () => {
     const res = await request(app.getHttpServer())
       .get('/api/students')
       .set('Authorization', `Bearer ${parentA.accessToken}`)
       .expect(200);
-    const items = res.body.items as Array<{ id: string; parentEmail: string }>;
+    const items = res.body.items as Array<{ id: string }>;
     expect(items.map((s) => s.id)).toContain(studentInA_ofParent);
     expect(items.map((s) => s.id)).not.toContain(studentInA_other);
-    for (const s of items) {
-      expect(s.parentEmail.toLowerCase()).toBe(parentA.email.toLowerCase());
-    }
   });
 
   it('PARENT is forbidden from reading a student they do not own (403)', async () => {
@@ -340,8 +418,8 @@ describe('Students (e2e)', () => {
   it('Bulk import dry-run returns counts without inserting', async () => {
     const csv = [
       'firstName,lastName,dateOfBirth,sex,classroom,parentEmail',
-      `BulkA,One,2017-01-01,M,CM1,bulk1@${EMAIL_DOMAIN}`,
-      `BulkA,Two,2018-05-05,F,CM1,bulk2@${EMAIL_DOMAIN}`,
+      `BulkA,One,2017-01-01,M,CP-A,bulk1@${EMAIL_DOMAIN}`,
+      `BulkA,Two,2018-05-05,F,CP-A,bulk2@${EMAIL_DOMAIN}`,
     ].join('\n');
     const beforeCount = await prisma.student.count({
       where: { tenantId: tenantAId, firstName: 'BulkA' },
@@ -364,7 +442,7 @@ describe('Students (e2e)', () => {
   it('Bulk import commits when dryRun=false and all rows valid', async () => {
     const csv = [
       'firstName,lastName,dateOfBirth,sex,classroom,parentEmail',
-      `BulkB,Three,2017-01-01,M,CM2,bulk3@${EMAIL_DOMAIN}`,
+      `BulkB,Three,2017-01-01,M,CP-A,bulk3@${EMAIL_DOMAIN}`,
     ].join('\n');
     const res = await request(app.getHttpServer())
       .post('/api/students/bulk-import?dryRun=false')
@@ -409,11 +487,11 @@ describe('Students (e2e)', () => {
     const res = await request(app.getHttpServer())
       .post(`/api/students/${studentInA_ofParent}/photo-upload-url`)
       .set('Authorization', `Bearer ${schoolAdminA.accessToken}`)
-      .send({ contentType: 'image/jpeg' })
+      .send({ contentType: 'image/jpeg', size: 184_320 })
       .expect(200);
     expect(res.body.uploadUrl).toMatch(/^https?:\/\//);
     expect(res.body.finalUrl).toContain(
-      `${R2_PUBLIC_URL}/students/${tenantAId}/${studentInA_ofParent}/photo-`,
+      `${R2_PUBLIC_URL}/students/${tenantAId}/${studentInA_ofParent}/`,
     );
     expect(res.body.finalUrl).toMatch(/\.jpg$/);
     expect(res.body.expiresIn).toBe(300);
@@ -423,7 +501,7 @@ describe('Students (e2e)', () => {
     await request(app.getHttpServer())
       .post(`/api/students/${studentInA_ofParent}/photo-upload-url`)
       .set('Authorization', `Bearer ${teacherA.accessToken}`)
-      .send({ contentType: 'image/png' })
+      .send({ contentType: 'image/png', size: 184_320 })
       .expect(403);
   });
 
@@ -431,7 +509,7 @@ describe('Students (e2e)', () => {
     await request(app.getHttpServer())
       .post(`/api/students/${studentInA_ofParent}/photo-upload-url`)
       .set('Authorization', `Bearer ${schoolAdminA.accessToken}`)
-      .send({ contentType: 'application/pdf' })
+      .send({ contentType: 'application/pdf', size: 184_320 })
       .expect(400);
   });
 });

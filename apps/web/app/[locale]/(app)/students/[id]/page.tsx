@@ -1,10 +1,8 @@
 import { StudentDetail } from './student-detail';
-import { StudentParents } from './_components/student-parents';
 
 /**
  * V2 — Module Élèves : page détail `/students/[id]`.
- * V3-A — Section "Parents liés" sous le détail élève.
- * Updated — StudentParents with email-based linking and modal UX.
+ * V3-A — Les parents liés font partie de la fiche.
  */
 export const dynamic = 'force-dynamic';
 
@@ -13,10 +11,5 @@ interface PageProps {
 }
 
 export default function StudentDetailPage({ params }: PageProps) {
-  return (
-    <div className="space-y-6">
-      <StudentDetail id={params.id} />
-      <StudentParents studentId={params.id} />
-    </div>
-  );
+  return <StudentDetail id={params.id} />;
 }

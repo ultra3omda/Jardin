@@ -1,0 +1,26 @@
+{
+  "title": "School calendar",
+  "intro": "Holidays, public holidays, exams, meetings and events of the year.",
+  "new": "New event",
+  "loading": "Loading the calendar",
+  "notLoaded": "The calendar could not be loaded.",
+  "noneIn": "No events in {year}",
+  "addFirst": "Add the holidays, the public holidays and the dates that families need to know.",
+  "noneForReaders": "The school's important dates will appear here.",
+  "past": "{count, plural, one {{count} past event} other {{count} past events}}",
+  "types": {
+    "VACATION": "Holidays",
+    "HOLIDAY": "Public holiday",
+    "EVENT": "Event",
+    "EXAM": "Exam",
+    "MEETING": "Meeting"
+  },
+  "fromTo": "from {start} to {end}",
+  "titleExample": "Winter holidays",
+  "oneDayHint": "The same day if it lasts only one.",
+  "details": "Details",
+  "added": "Event added.",
+  "removeText": "Nobody will see this event any more. This cannot be undone.",
+  "remove": "Delete the event",
+  "removed": "Event deleted."
+}

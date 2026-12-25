@@ -1,0 +1,15 @@
+{
+  "intro": "{schoolType, select, kindergarten {Las cuentas de los educadores de tu centro.} other {Las cuentas de los profesores de tu centro.}}",
+  "add": "{schoolType, select, kindergarten {Añadir un educador} other {Añadir un profesor}}",
+  "notLoaded": "{schoolType, select, kindergarten {No se han podido cargar los educadores.} other {No se han podido cargar los profesores.}}",
+  "none": "{schoolType, select, kindergarten {No hay educadores} other {No hay profesores}}",
+  "noneText": "{schoolType, select, kindergarten {Empieza por añadir un educador a tu centro.} other {Empieza por añadir un profesor a tu centro.}}",
+  "list": "{schoolType, select, kindergarten {Lista de educadores} other {Lista de profesores}}",
+  "edit": "{schoolType, select, kindergarten {Editar al educador} other {Editar al profesor}}",
+  "subjectsOf": "Asignaturas de {name}",
+  "subjectsText": "Marca las asignaturas que esta persona puede impartir.",
+  "noSubject": "El centro todavía no tiene asignaturas.",
+  "subjectsSaved": "Asignaturas guardadas.",
+  "saved": "{schoolType, select, kindergarten {Educador guardado.} other {Profesor guardado.}}",
+  "notSaved": "{schoolType, select, kindergarten {El educador no se ha guardado.} other {El profesor no se ha guardado.}}"
+}

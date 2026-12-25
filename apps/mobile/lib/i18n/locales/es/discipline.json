@@ -1,0 +1,29 @@
+{
+  "severity": {
+    "MINOR": "Leve",
+    "MAJOR": "Grave",
+    "SUSPENSION": "Expulsión temporal"
+  },
+  "status": {
+    "OPEN": "Abierto",
+    "RESOLVED": "Resuelto"
+  },
+  "notLoaded": "No se han podido cargar los incidentes.",
+  "none": "No hay incidentes",
+  "noneText": "No se ha comunicado nada.",
+  "earlier": "Ver los incidentes anteriores",
+  "sanction": "Sanción",
+  "resolve": "Resolver",
+  "resolveQuestion": "¿Marcar este incidente como resuelto?",
+  "resolveText": "{{about}}. Un incidente resuelto no se puede reabrir.",
+  "stillOpen": "El incidente sigue abierto.",
+  "removeQuestion": "¿Eliminar este incidente?",
+  "removeText": "{{about}}: desaparece también para su familia.",
+  "notRemoved": "El incidente no se ha eliminado.",
+  "report": "Comunicar un incidente",
+  "send": "Comunicar",
+  "notSaved": "El incidente no se ha guardado. {{reason}}",
+  "severityOf": "Gravedad",
+  "whatHappened": "Lo que ha pasado…",
+  "title": "Disciplina"
+}

@@ -17,11 +17,4 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       ...(process.env.EAS_PROJECT_ID ? { projectId: process.env.EAS_PROJECT_ID } : {}),
     },
   },
-  updates: {
-    ...config.updates,
-    ...(process.env.EAS_PROJECT_ID
-      ? { url: `https://u.expo.dev/${process.env.EAS_PROJECT_ID}` }
-      : {}),
-  },
-  runtimeVersion: { policy: 'appVersion' },
 });

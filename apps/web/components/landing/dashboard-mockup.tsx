@@ -2,17 +2,13 @@ import { useTranslations } from 'next-intl';
 
 import { CountUp } from './atoms/count-up';
 import { Section } from './atoms/section';
+import { EXAMPLE_KPIS, EXAMPLE_TO_DO } from './example-school';
 
-const KPIS = [
-  { key: 'students', value: 247, suffix: '' },
-  { key: 'classes', value: 12, suffix: '' },
-  { key: 'attendance', value: 94, suffix: '%' },
-  { key: 'alerts', value: 3, suffix: '' },
-] as const;
+const ANNOUNCEMENTS = ['meeting', 'trip'] as const;
 
+/** Preview of the dashboard of a school, with the panels and labels of the real one. */
 export function DashboardMockup() {
   const t = useTranslations('landing.dashboardMockup');
-  const activityItems = t.raw('activity.items') as string[];
 
   return (
     <Section alt>
@@ -20,9 +16,7 @@ export function DashboardMockup() {
         <h2 className="font-display text-3xl font-medium tracking-tight text-ink sm:text-4xl">
           {t('title')}
         </h2>
-        <p className="mt-4 font-mono text-sm uppercase tracking-wider text-ink-faded">
-          {t('subtitle')}
-        </p>
+        <p className="mt-4 text-lg text-ink-muted">{t('subtitle')}</p>
       </div>
 
       <div
@@ -36,16 +30,14 @@ export function DashboardMockup() {
           <span className="h-3 w-3 rounded-full bg-terracotta/60" />
           <span className="h-3 w-3 rounded-full bg-ochre/60" />
           <span className="h-3 w-3 rounded-full bg-olive/60" />
-          <span className="ms-4 font-mono text-xs text-ink-faded">
-            klasso.tn · École Primaire Sidi Bou Saïd 🇹🇳
-          </span>
+          <span className="ms-4 text-xs text-ink-faded">{t('school')}</span>
         </div>
 
         <div className="p-6 sm:p-10">
-          <p className="font-display text-2xl text-ink">{t('greeting')}</p>
+          <p className="font-display text-2xl text-ink">{t('heading')}</p>
 
-          <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {KPIS.map(({ key, value, suffix }) => (
+          <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {EXAMPLE_KPIS.map(({ key, value, suffix }) => (
               <div key={key} className="rounded-xl border border-paper-edge bg-paper p-5">
                 <div className="font-mono text-3xl font-semibold text-terracotta">
                   <CountUp to={value} suffix={suffix} />
@@ -55,27 +47,40 @@ export function DashboardMockup() {
             ))}
           </div>
 
-          <div className="mt-10">
-            <h3 className="font-display text-lg font-semibold text-ink">{t('activity.title')}</h3>
-            <ul className="mt-4 space-y-2">
-              {activityItems.map((item, i) => (
-                <li key={i} className="flex items-start gap-3 text-ink-muted">
-                  <span aria-hidden className="mt-2 h-1.5 w-1.5 rounded-full bg-terracotta" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
+          <div className="mt-10 grid gap-8 md:grid-cols-2">
+            <Panel
+              title={t('toDo.title')}
+              lines={[
+                t('toDo.payments', EXAMPLE_TO_DO.payments),
+                t('toDo.absences', EXAMPLE_TO_DO.absences),
+              ]}
+            />
+            <Panel
+              title={t('announcements.title')}
+              lines={ANNOUNCEMENTS.map((key) => t(`announcements.${key}`))}
+            />
           </div>
-
-          <button
-            type="button"
-            disabled
-            className="mt-8 inline-flex items-center rounded-md border border-paper-edge bg-paper-alt px-5 py-2 text-sm font-medium text-ink opacity-80"
-          >
-            {t('cta')}
-          </button>
         </div>
       </div>
     </Section>
+  );
+}
+
+function Panel({ title, lines }: { title: string; lines: string[] }) {
+  return (
+    <div>
+      <h3 className="font-display text-lg font-semibold text-ink">{title}</h3>
+      <ul className="mt-4 space-y-2">
+        {lines.map((line) => (
+          <li key={line} className="flex items-start gap-3 text-ink-muted">
+            <span
+              aria-hidden
+              className="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-terracotta"
+            />
+            <span>{line}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

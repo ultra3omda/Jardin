@@ -1,0 +1,15 @@
+# Runs klasso-demo-reset@<env>.service every night.
+#   systemctl enable --now klasso-demo-reset@prod.timer
+[Unit]
+Description=Nightly reset of the Klasso demo schools (%i)
+
+[Timer]
+# The hour of the schools, whatever that of the server: the seed counts its days
+# from there, and nobody looks at a demo at that time.
+OnCalendar=*-*-* 03:30:00 Africa/Tunis
+# A demo that missed a night lives in the past: it catches up at the next start.
+Persistent=true
+Unit=klasso-demo-reset@%i.service
+
+[Install]
+WantedBy=timers.target

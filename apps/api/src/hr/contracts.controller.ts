@@ -9,13 +9,16 @@ import {
   Patch,
   Post,
   Query,
+  Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
+import type { Request } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import { ContractsService } from './contracts.service';
 import {
   CreateEmploymentContractDto,
@@ -59,36 +62,43 @@ export class ContractsController {
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
   create(
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUser() actor: AuthenticatedUser,
     @Body() dto: CreateEmploymentContractDto,
+    @Req() req: Request,
   ): Promise<EmploymentContractResponseDto> {
-    return this.service.create(dto, user);
+    return this.service.create(dto, { actor, meta: getRequestMeta(req) });
   }
 
   @Patch(':id')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
   update(
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUser() actor: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: UpdateEmploymentContractDto,
+    @Req() req: Request,
   ): Promise<EmploymentContractResponseDto> {
-    return this.service.update(id, dto, user);
+    return this.service.update(id, dto, { actor, meta: getRequestMeta(req) });
   }
 
   @Post(':id/end')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
-  @ApiOperation({ summary: 'End a contract (status ENDED + endDate)' })
+  @ApiOperation({ summary: 'End a contract today, or at its term when that is past' })
   end(
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUser() actor: AuthenticatedUser,
     @Param('id') id: string,
+    @Req() req: Request,
   ): Promise<EmploymentContractResponseDto> {
-    return this.service.end(id, user);
+    return this.service.end(id, { actor, meta: getRequestMeta(req) });
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
-  remove(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<void> {
-    return this.service.remove(id, user);
+  remove(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.service.remove(id, { actor, meta: getRequestMeta(req) });
   }
 }

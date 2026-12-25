@@ -1,14 +1,28 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { ModalActions } from '@/components/ui/modal';
+import { DishPicker } from '@/components/canteen/dish-picker';
+import type { MenuDish } from '@/lib/api/canteen';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { canteenMenuSchema, type CanteenMenuValues } from '@/lib/validation/canteen.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 export interface CanteenMenuFormProps {
   defaultValues?: Partial<CanteenMenuValues>;
+  /** The dishes the menu serves before any change. */
+  servedDishes?: MenuDish[];
   /** Hide the date field on edit (date is the natural key, not editable). */
   hideDate?: boolean;
   submitLabel: string;
@@ -17,36 +31,45 @@ export interface CanteenMenuFormProps {
   onCancel: () => void;
 }
 
-const FIELDS: { name: keyof CanteenMenuValues; label: string; placeholder: string }[] = [
-  { name: 'starter', label: 'Entrée', placeholder: 'Salade de carottes' },
-  { name: 'main', label: 'Plat', placeholder: 'Poulet rôti, riz' },
-  { name: 'dessert', label: 'Dessert', placeholder: 'Yaourt nature' },
-  { name: 'vegetarian', label: 'Option végétarienne', placeholder: 'Gratin de légumes' },
-];
+const NO_DISH: MenuDish[] = [];
+
+const COURSES = ['starter', 'main', 'dessert', 'vegetarian'] as const;
 
 export function CanteenMenuForm({
   defaultValues,
+  servedDishes = NO_DISH,
   hideDate,
   submitLabel,
   pending,
   onSubmit,
   onCancel,
 }: CanteenMenuFormProps) {
+  const t = useTranslations('canteen');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
   const form = useForm<CanteenMenuValues>({
-    resolver: zodResolver(canteenMenuSchema),
-    defaultValues: { date: '', starter: '', main: '', dessert: '', vegetarian: '', ...defaultValues },
+    resolver: useSchemaResolver(canteenMenuSchema),
+    defaultValues: {
+      date: '',
+      starter: '',
+      main: '',
+      dessert: '',
+      vegetarian: '',
+      dishIds: [],
+      ...defaultValues,
+    },
   });
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         {!hideDate && (
           <FormField
             control={form.control}
             name="date"
             render={({ field }) => (
-              <FormItem>
-                <FormLabel>Date</FormLabel>
+              <FormItem required>
+                <FormLabel>{tField('date')}</FormLabel>
                 <FormControl>
                   <Input type="date" {...field} />
                 </FormControl>
@@ -55,30 +78,48 @@ export function CanteenMenuForm({
             )}
           />
         )}
-        {FIELDS.map((f) => (
+        {COURSES.map((course) => (
           <FormField
-            key={f.name}
+            key={course}
             control={form.control}
-            name={f.name}
+            name={course}
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{f.label}</FormLabel>
+                <FormLabel>
+                  {course === 'vegetarian' ? t('vegetarianOption') : t(`courses.${course}`)}
+                </FormLabel>
                 <FormControl>
-                  <Input placeholder={f.placeholder} {...field} value={field.value ?? ''} />
+                  <Input
+                    placeholder={t(`examples.${course}`)}
+                    {...field}
+                    value={field.value ?? ''}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
         ))}
-        <div className="flex justify-end gap-2 pt-2">
+        <FormField
+          control={form.control}
+          name="dishIds"
+          render={({ field, fieldState }) => (
+            <DishPicker
+              served={servedDishes}
+              value={field.value}
+              onChange={field.onChange}
+              error={fieldState.error?.message}
+            />
+          )}
+        />
+        <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'En cours…' : submitLabel}
+            {pending ? tCommon('saving') : submitLabel}
           </Button>
-        </div>
+        </ModalActions>
       </form>
     </Form>
   );

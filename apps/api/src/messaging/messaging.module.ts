@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 
 import { NotificationsModule } from '../notifications/notifications.module';
+import { ContactsService } from './contacts.service';
+import { ConversationsService } from './conversations.service';
 import { MessagingController } from './messaging.controller';
 import { MessagingGateway } from './messaging.gateway';
 import { MessagingService } from './messaging.service';
@@ -26,7 +28,6 @@ import { MessagingService } from './messaging.service';
     }),
   ],
   controllers: [MessagingController],
-  providers: [MessagingService, MessagingGateway],
-  exports: [MessagingService],
+  providers: [MessagingService, ConversationsService, ContactsService, MessagingGateway],
 })
 export class MessagingModule {}

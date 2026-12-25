@@ -52,14 +52,6 @@ describe('getNavForUser', () => {
     expect(ids).not.toContain('discipline');
   });
 
-  it('KINDERGARTEN labels: Enfants instead of Élèves, Animateurs instead of Enseignants', () => {
-    const sections = getNavForUser(baseUser({ role: 'SCHOOL_ADMIN' }), tenant('KINDERGARTEN'));
-    const items = sections.flatMap((s) => s.items);
-    expect(items.find((i) => i.id === 'students')?.label).toBe('Enfants');
-    expect(items.find((i) => i.id === 'teachers')?.label).toBe('Animateurs');
-    expect(items.find((i) => i.id === 'classes')?.label).toBe("Groupes d'âge");
-  });
-
   it('TEACHER on PRIMARY sees own classes section, no Administration/RH', () => {
     const sections = getNavForUser(baseUser({ role: 'TEACHER' }), tenant('PRIMARY_SCHOOL'));
     const sectionIds = sections.map((s) => s.id);
@@ -67,16 +59,32 @@ describe('getNavForUser', () => {
     expect(sectionIds).toContain('pedagogie');
     const items = sections.flatMap((s) => s.items);
     expect(items.find((i) => i.id === 'notes')).toBeDefined();
-    expect(items.find((i) => i.id === 'hrPayroll')).toBeUndefined();
+    expect(items.find((i) => i.id === 'hr')).toBeUndefined();
   });
 
-  it('PARENT on PRIMARY sees mesEnfants + finance.payments', () => {
+  it('PARENT on PRIMARY sees mesEnfants, their incidents and finance.payments', () => {
     const sections = getNavForUser(baseUser({ role: 'PARENT' }), tenant('PRIMARY_SCHOOL'));
     const sectionIds = sections.map((s) => s.id);
     expect(sectionIds).toContain('mesEnfants');
     const items = sections.flatMap((s) => s.items);
     expect(items.find((i) => i.id === 'payments')).toBeDefined();
-    expect(items.find((i) => i.id === 'discipline')).toBeUndefined();
+    // They are told of each incident of their children: the page they are sent to is theirs.
+    expect(items.find((i) => i.id === 'discipline')).toBeDefined();
+  });
+
+  it('gives a MIXED school the menu of a nursery and the one of a primary school', () => {
+    for (const role of ['SCHOOL_ADMIN', 'TEACHER', 'PARENT'] as const) {
+      const ids = getNavForUser(baseUser({ role }), tenant('MIXED')).flatMap((s) =>
+        s.items.map((i) => i.id),
+      );
+      expect(ids).toEqual(expect.arrayContaining(['journal', 'notes', 'bulletins']));
+    }
+  });
+
+  it('leaves out a domain that has nothing for the school', () => {
+    const ids = getNavForUser(baseUser({ role: 'STAFF' }), tenant('KINDERGARTEN')).map((s) => s.id);
+    expect(ids).toContain('vieEcole');
+    expect(ids).not.toContain('pedagogie');
   });
 
   it('COMMERCIAL sees only the commercial back-office, no tenant data', () => {
@@ -105,16 +113,34 @@ describe('getNavForUser', () => {
   });
 });
 
-const adminUser = { id: 'u1', role: 'SCHOOL_ADMIN', firstName: 'A', lastName: 'B', email: 'a@b.tn' } as unknown as AuthUser;
-const primaryTenant = { id: 't1', name: 'École', slug: 'ecole', type: 'PRIMARY_SCHOOL' } as unknown as AuthTenant;
+const adminUser = {
+  id: 'u1',
+  role: 'SCHOOL_ADMIN',
+  firstName: 'A',
+  lastName: 'B',
+  email: 'a@b.tn',
+} as unknown as AuthUser;
+const primaryTenant = {
+  id: 't1',
+  name: 'École',
+  slug: 'ecole',
+  type: 'PRIMARY_SCHOOL',
+} as unknown as AuthTenant;
 
 describe('schoolAdminNav — taxonomie validée (V1.1)', () => {
   const ids = getNavForUser(adminUser, primaryTenant).map((s) => s.id);
 
-  it('expose les domaines validés dans l\'ordre', () => {
+  it("expose les domaines validés dans l'ordre", () => {
     expect(ids).toEqual([
-      'accueil', 'scolarite', 'pedagogie', 'vieEcole',
-      'finance', 'rh', 'communication', 'parametres', 'compte',
+      'accueil',
+      'scolarite',
+      'pedagogie',
+      'vieEcole',
+      'finance',
+      'rh',
+      'communication',
+      'parametres',
+      'compte',
     ]);
   });
 
@@ -126,7 +152,7 @@ describe('schoolAdminNav — taxonomie validée (V1.1)', () => {
     const sections = getNavForUser(adminUser, primaryTenant);
     const finance = sections.find((s) => s.id === 'finance')!;
     const rh = sections.find((s) => s.id === 'rh')!;
-    expect(finance.items.some((i) => i.id === 'hrPayroll')).toBe(false);
+    expect(finance.items.some((i) => i.id === 'hr')).toBe(false);
     expect(rh.items.map((i) => i.id)).toContain('hr');
   });
 
@@ -140,6 +166,8 @@ describe('schoolAdminNav — taxonomie validée (V1.1)', () => {
   it('met Matières et Périodes dans Paramètres', () => {
     const params = getNavForUser(adminUser, primaryTenant).find((s) => s.id === 'parametres')!;
     const itemIds = params.items.map((i) => i.id);
-    expect(itemIds).toEqual(expect.arrayContaining(['subjects', 'gradePeriods', 'establishment', 'branding']));
+    expect(itemIds).toEqual(
+      expect.arrayContaining(['subjects', 'gradePeriods', 'establishment', 'branding']),
+    );
   });
 });

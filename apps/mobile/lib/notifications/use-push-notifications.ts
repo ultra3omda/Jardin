@@ -1,81 +1,105 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
-import { useRouter, type Href } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
+import { AppState, Platform } from 'react-native';
 
+import { MESSAGING_KEYS } from '@/lib/api/messaging';
 import { NOTIFICATIONS_KEYS } from '@/lib/api/notifications';
 import { useAuthStore } from '@/lib/auth/store';
+import { reportError } from '@/lib/log';
 import { registerForPushNotificationsAsync, savePushTokenToServer } from './push';
+import { knownScreen, NOTIFICATIONS_ROUTE, useOpenNotification } from './routes';
 
-/**
- * Map a push payload to an in-app route. The backend attaches `conversationId`
- * for messaging pushes (see notification-fanout.service). Everything else falls
- * back to the notifications inbox, which lists every notification type.
- */
-function resolveDeepLink(data: Record<string, unknown> | undefined): Href {
-  if (data && typeof data.conversationId === 'string') {
-    return { pathname: '/(app)/messages/[id]', params: { id: data.conversationId } };
-  }
-  return '/(app)/notifications';
-}
+/** The browser build receives no push, and expo-notifications has no tap to report there. */
+const hasPush = () => Platform.OS !== 'web';
 
 /**
  * Wires Expo push notifications for the authenticated session:
  *  1. registers this device's push token with the backend once logged in,
- *  2. refreshes the unread badge when a push arrives in the foreground,
- *  3. deep-links to the relevant screen when the user taps a notification.
+ *  2. refreshes what is on screen when a push arrives in the foreground,
+ *  3. opens the relevant screen when the user taps a notification.
  *
  * Mounted from the authenticated `(app)` layout, so it only runs for logged-in
  * users and is torn down on logout.
  */
 export function usePushNotifications(): void {
-  const accessToken = useAuthStore((s) => s.accessToken);
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const registeredToken = useRef<string | null>(null);
+  useDeviceRegistration();
+  useReceivedPush();
+  useTappedPush();
+}
 
-  // Register this device's token once we have an authenticated session.
+/**
+ * Asks for the permission once per login. Then, each time the app comes back,
+ * tries again as long as the device is not registered: the network may be back,
+ * or the alerts allowed in the settings of the phone.
+ */
+function useDeviceRegistration(): void {
+  const userId = useAuthStore((s) => s.user?.id);
+
   useEffect(() => {
-    if (!accessToken) {
-      registeredToken.current = null;
-      return;
+    if (!hasPush() || !userId) return;
+    let isMounted = true;
+    let state: 'missing' | 'pending' | 'registered' = 'missing';
+
+    async function register(mayAsk: boolean) {
+      if (state !== 'missing') return;
+      state = 'pending';
+      try {
+        const token = await registerForPushNotificationsAsync({ mayAsk });
+        if (token && isMounted) await savePushTokenToServer(token);
+        state = token ? 'registered' : 'missing';
+      } catch (error) {
+        state = 'missing';
+        reportError('push registration', error);
+      }
     }
 
-    let cancelled = false;
-    void (async () => {
-      const token = await registerForPushNotificationsAsync();
-      if (cancelled || !token || token === registeredToken.current) {
-        return;
-      }
-      try {
-        await savePushTokenToServer(token);
-        registeredToken.current = token;
-      } catch {
-        // Non-fatal: the app works without push; retried on next mount.
-      }
-    })();
-
+    void register(true);
+    const subscription = AppState.addEventListener('change', (appState) => {
+      if (appState === 'active') void register(false);
+    });
     return () => {
-      cancelled = true;
+      isMounted = false;
+      subscription.remove();
     };
-  }, [accessToken]);
+  }, [userId]);
+}
 
-  // Foreground receipt → refresh the unread-count badge.
+/** Received while the app is open: the badge, the list and the open conversation follow. */
+function useReceivedPush(): void {
+  const queryClient = useQueryClient();
+
   useEffect(() => {
-    const sub = Notifications.addNotificationReceivedListener(() => {
+    if (!hasPush()) return;
+    const subscription = Notifications.addNotificationReceivedListener(({ request }) => {
+      const { conversationId } = request.content.data ?? {};
       void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEYS.all });
+      if (typeof conversationId !== 'string') return;
+      void queryClient.invalidateQueries({ queryKey: MESSAGING_KEYS.conversations() });
+      void queryClient.invalidateQueries({ queryKey: MESSAGING_KEYS.messages(conversationId) });
     });
-    return () => sub.remove();
+    return () => subscription.remove();
   }, [queryClient]);
+}
 
-  // Tap on a notification (background/quit) → deep-link into the app.
+/** Opens what a tapped notification is about, whether the app was running or not. */
+function useTappedPush(): void {
+  const openNotification = useOpenNotification();
+
   useEffect(() => {
-    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
-      const data = response.notification.request.content.data as
-        | Record<string, unknown>
-        | undefined;
-      router.push(resolveDeepLink(data));
-    });
-    return () => sub.remove();
-  }, [router]);
+    if (!hasPush()) return;
+
+    function open({ notification }: Notifications.NotificationResponse) {
+      // Otherwise the next login would open it again.
+      Notifications.clearLastNotificationResponse();
+      const { data } = notification.request.content;
+      openNotification(knownScreen(data?.screen) ?? NOTIFICATIONS_ROUTE);
+    }
+
+    // The tap that starts the app happens before anything here can listen to it.
+    const startedBy = Notifications.getLastNotificationResponse();
+    if (startedBy) open(startedBy);
+    const subscription = Notifications.addNotificationResponseReceivedListener(open);
+    return () => subscription.remove();
+  }, [openNotification]);
 }

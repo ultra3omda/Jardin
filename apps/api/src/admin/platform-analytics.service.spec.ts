@@ -70,6 +70,11 @@ describe('PlatformAnalyticsService', () => {
     ]);
     const result = await service.overview();
     expect(result.activeSubscriptions).toBe(2);
+    expect(prisma.tenantSubscription.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { status: 'ACTIVE', tenant: { slug: { not: { startsWith: 'demo-' } } } },
+      }),
+    );
     // 49 + 490/12 = 89.833...
     expect(Number(result.mrr)).toBeCloseTo(89.833, 2);
     expect(result.currency).toBe('TND');

@@ -1,5 +1,20 @@
 #!/usr/bin/env bash
-# Test double for `curl`: succeeds or fails every probe according to STUB_PROBE.
+# Test double for `curl`: succeeds or fails every probe according to STUB_PROBE
+# (ok, fail, or second-try: every URL fails once, then answers).
+#
+#   STUB_DOWN=<text>   calls whose arguments contain this text fail
+#   ${STUB_LOG}.config what the caller passed through `--config -`
+#   ${STUB_LOG}.body   the file the caller sent with `--data @file`
 printf 'curl %s\n' "$*" >> "${STUB_LOG:?STUB_LOG must be set}"
-[[ "${STUB_PROBE:-ok}" == 'ok' ]] && exit 0
+previous=''
+for argument in "$@"; do
+  [[ "$previous" == '--config' && "$argument" == '-' ]] && cat >> "${STUB_LOG}.config"
+  [[ "$previous" == '--data' && "$argument" == @* ]] && cat "${argument#@}" >> "${STUB_LOG}.body"
+  previous="$argument"
+done
+[[ -n "${STUB_DOWN:-}" && "$*" == *"$STUB_DOWN"* ]] && exit 22
+case "${STUB_PROBE:-ok}" in
+  ok) exit 0 ;;
+  second-try) [[ "$(grep -cF -- "curl $*" "$STUB_LOG")" -ge 2 ]] && exit 0 ;;
+esac
 exit 22

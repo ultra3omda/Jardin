@@ -1,0 +1,22 @@
+# Removes what nobody uses any more: the sessions and the links that ended long
+# ago, and the old traces of the renewals. What goes, and when: docs/deploy/vps.md,
+# "Retirer les anciennes sessions". Started by its timer.
+#   systemctl start klasso-purge@prod.service   # now, at any time
+[Unit]
+Description=Klasso old sessions, removed (%i)
+ConditionPathExists=/mnt/klasso/.klasso-disk
+Wants=docker.service
+# After a restart of the server, a missed night runs once the containers are up.
+After=docker.service klasso-stack@%i.service
+OnFailure=klasso-alert@%n.service
+
+[Service]
+Type=oneshot
+User=klasso-deploy
+Group=klasso-deploy
+WorkingDirectory=/mnt/klasso
+ExecStart=/mnt/klasso/bin/maintenance.sh %i purge-old-sessions
+# Seconds, a little more the first night. Stopping it is safe: it removes a few
+# thousand rows at a time, and the next night goes on from there.
+TimeoutStartSec=15min
+NoNewPrivileges=true

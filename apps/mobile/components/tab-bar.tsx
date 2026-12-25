@@ -1,12 +1,43 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { Pressable, Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Platform, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, fonts, useTheme } from '@klasso/ui-mobile';
+import { Choice, colors, fonts, useTheme } from '@klasso/ui-mobile';
 import { useUnreadCount } from '@/lib/api/notifications';
 import { useAuthStore } from '@/lib/auth/store';
+import { listOf } from '@/lib/i18n/punctuation';
 import { getTabsForRole } from '@/lib/tabs';
+
+type TabState = BottomTabBarProps['state'];
+type Sections = Pick<BottomTabBarProps, 'state' | 'navigation'>;
+
+const FIRST_SCREEN = 'dashboard';
+
+/** From the first screen, the button of the phone leaves the app instead of going back. */
+function withNothingBehind(state: TabState, first: TabState['routes'][number]): TabState {
+  return {
+    ...state,
+    index: state.routes.indexOf(first),
+    history: [{ type: 'route', key: first.key }],
+  };
+}
+
+/**
+ * A page opened directly, as after signing in again, gets the first screen behind it: the button
+ * of the phone leads there. A browser keeps the pages that were displayed by itself.
+ */
+function useFirstScreenBehind({ state, navigation }: Sections): void {
+  const first = state.routes.find(({ name }) => name === FIRST_SCREEN);
+  const isAlone = state.history.length === 1 && state.history[0]?.key !== first?.key;
+
+  useEffect(() => {
+    if (Platform.OS === 'web' || !first || !isAlone) return;
+    navigation.reset({ ...state, history: [{ type: 'route', key: first.key }, ...state.history] });
+  }, [first, isAlone, navigation, state]);
+}
 
 /** Inactive "-outline" icon → its filled variant when the tab is active. */
 function filledName(name: string): string {
@@ -20,15 +51,19 @@ function filledName(name: string): string {
  * unchanged — it just restyles the default bottom bar.
  */
 export function MobileTabBar({ state, navigation }: BottomTabBarProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const theme = useTheme();
   const role = useAuthStore((s) => s.user?.role);
+  const school = useAuthStore((s) => s.tenant?.type);
   const { data: unread } = useUnreadCount();
-  const tabs = getTabsForRole(role ?? 'STAFF');
+  const tabs = getTabsForRole(role ?? 'STAFF', school);
   const activeName = state.routes[state.index]?.name;
+  useFirstScreenBehind({ state, navigation });
 
   return (
     <View
+      accessibilityRole="tablist"
       style={{
         flexDirection: 'row',
         backgroundColor: colors.surface,
@@ -45,7 +80,8 @@ export function MobileTabBar({ state, navigation }: BottomTabBarProps) {
 
         const isActive = activeName === tab.name;
         const count = tab.name === 'notifications' ? unread?.count ?? 0 : 0;
-        const tint = isActive ? theme.primary : colors.navy[500];
+        const name = t(tab.label);
+        const tint = isActive ? theme.primaryText : colors.ink[500];
 
         function onPress() {
           const event = navigation.emit({
@@ -53,18 +89,18 @@ export function MobileTabBar({ state, navigation }: BottomTabBarProps) {
             target: route!.key,
             canPreventDefault: true,
           });
-          if (!isActive && !event.defaultPrevented) {
-            navigation.navigate(route!.name);
-          }
+          if (isActive || event.defaultPrevented) return;
+          if (tab.name === FIRST_SCREEN) navigation.reset(withNothingBehind(state, route!));
+          else navigation.navigate(route!.name);
         }
 
         return (
-          <Pressable
+          <Choice
             key={tab.name}
+            role="tab"
+            isChosen={isActive}
             onPress={onPress}
-            accessibilityRole="button"
-            accessibilityState={{ selected: isActive }}
-            accessibilityLabel={tab.label}
+            accessibilityLabel={count > 0 ? listOf([name, t('notifications.unread', { count })]) : name}
             android_ripple={{ color: 'rgba(242,104,63,0.12)', borderless: true }}
             style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, paddingTop: 2 }}
           >
@@ -86,7 +122,7 @@ export function MobileTabBar({ state, navigation }: BottomTabBarProps) {
                   style={{
                     position: 'absolute',
                     top: -3,
-                    right: 8,
+                    end: 8,
                     minWidth: 16,
                     height: 16,
                     borderRadius: 8,
@@ -96,7 +132,7 @@ export function MobileTabBar({ state, navigation }: BottomTabBarProps) {
                     paddingHorizontal: 3,
                   }}
                 >
-                  <Text style={{ color: colors.white, fontSize: 9, fontFamily: fonts.bodyBold }}>
+                  <Text style={{ color: theme.onPrimary, fontSize: 9, fontFamily: fonts.bodyBold }}>
                     {count > 9 ? '9+' : count}
                   </Text>
                 </View>
@@ -106,9 +142,9 @@ export function MobileTabBar({ state, navigation }: BottomTabBarProps) {
               style={{ fontSize: 10, fontFamily: fonts.bodySemibold, color: tint }}
               numberOfLines={1}
             >
-              {tab.label}
+              {name}
             </Text>
-          </Pressable>
+          </Choice>
         );
       })}
     </View>

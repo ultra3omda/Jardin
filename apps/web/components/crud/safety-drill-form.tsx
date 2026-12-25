@@ -1,22 +1,25 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { ModalActions } from '@/components/ui/modal';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import {
   safetyDrillSchema,
   DRILL_TYPES,
   type SafetyDrillValues,
 } from '@/lib/validation/security.schemas';
-
-const TYPE_LABELS: Record<(typeof DRILL_TYPES)[number], string> = {
-  FIRE: 'Incendie',
-  EARTHQUAKE: 'Séisme',
-  LOCKDOWN: 'Confinement',
-  OTHER: 'Autre',
-};
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 const SELECT_CLASS =
   'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
@@ -36,25 +39,28 @@ export function SafetyDrillForm({
   onSubmit,
   onCancel,
 }: SafetyDrillFormProps) {
+  const t = useTranslations('security');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
   const form = useForm<SafetyDrillValues>({
-    resolver: zodResolver(safetyDrillSchema),
+    resolver: useSchemaResolver(safetyDrillSchema),
     defaultValues: { type: 'FIRE', conductedAt: '', notes: '', ...defaultValues },
   });
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField
           control={form.control}
           name="type"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Type d&apos;exercice</FormLabel>
+              <FormLabel>{t('drillType')}</FormLabel>
               <FormControl>
                 <select className={SELECT_CLASS} {...field} value={field.value ?? 'FIRE'}>
-                  {DRILL_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {TYPE_LABELS[t]}
+                  {DRILL_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {t(`drillTypes.${type}`)}
                     </option>
                   ))}
                 </select>
@@ -67,8 +73,8 @@ export function SafetyDrillForm({
           control={form.control}
           name="conductedAt"
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Date & heure</FormLabel>
+            <FormItem required>
+              <FormLabel>{tField('dateAndTime')}</FormLabel>
               <FormControl>
                 <Input type="datetime-local" {...field} value={field.value ?? ''} />
               </FormControl>
@@ -81,7 +87,7 @@ export function SafetyDrillForm({
           name="durationMin"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Durée (minutes)</FormLabel>
+              <FormLabel>{tField('duration')}</FormLabel>
               <FormControl>
                 <Input
                   type="number"
@@ -106,22 +112,22 @@ export function SafetyDrillForm({
           name="notes"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Notes</FormLabel>
+              <FormLabel>{tField('notes')}</FormLabel>
               <FormControl>
-                <Input placeholder="Évacuation complète en 3 min." {...field} value={field.value ?? ''} />
+                <Input placeholder={t('drillNotesExample')} {...field} value={field.value ?? ''} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-        <div className="flex justify-end gap-2 pt-2">
+        <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'En cours…' : submitLabel}
+            {pending ? tCommon('saving') : submitLabel}
           </Button>
-        </div>
+        </ModalActions>
       </form>
     </Form>
   );

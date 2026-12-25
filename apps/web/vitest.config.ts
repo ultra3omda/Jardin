@@ -26,6 +26,12 @@ export default defineConfig({
     // does not interfere with pure-logic assertions.
     environment: 'jsdom',
     setupFiles: ['./vitest.setup.ts'],
+    // A form filled in letter by letter takes seconds on a busy machine, and a runner of
+    // GitHub is one. Not a goal for speed: only what ends a test that waits for ever.
+    testTimeout: 30_000,
+    // Lets a test use the real `@/i18n/routing`: next-intl imports `next/navigation` without its
+    // extension, which only the bundlers accept.
+    server: { deps: { inline: ['next-intl'] } },
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
@@ -35,6 +41,7 @@ export default defineConfig({
         '**/*.test.tsx',
         'lib/**/__tests__/**',
         'components/**/__tests__/**',
+        'lib/test-utils/**',
       ],
       // CLAUDE.md mandates 70% min — matches apps/api/vitest.config.ts
       thresholds: {

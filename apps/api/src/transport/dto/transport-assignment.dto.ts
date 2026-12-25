@@ -2,10 +2,18 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { TransportDirection } from '@prisma/client';
 import { IsEnum, IsOptional, IsString, MinLength } from 'class-validator';
 
+import { PageDto, PupilListQueryDto } from '../../student-health/shared/list-page';
+import { BlankToNull } from '../../student-health/shared/request-fields';
+
 export class CreateTransportAssignmentDto {
   @ApiProperty() @IsString() @MinLength(1) studentId!: string;
   @ApiProperty() @IsString() @MinLength(1) routeId!: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() stopId?: string;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @BlankToNull()
+  @IsString()
+  stopId?: string | null;
+
   @ApiPropertyOptional({ enum: TransportDirection })
   @IsOptional()
   @IsEnum(TransportDirection)
@@ -13,15 +21,19 @@ export class CreateTransportAssignmentDto {
 }
 
 export class UpdateTransportAssignmentDto {
-  @ApiPropertyOptional() @IsOptional() @IsString() stopId?: string;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @BlankToNull()
+  @IsString()
+  stopId?: string | null;
+
   @ApiPropertyOptional({ enum: TransportDirection })
   @IsOptional()
   @IsEnum(TransportDirection)
   direction?: TransportDirection;
 }
 
-export class ListTransportAssignmentsQueryDto {
-  @ApiPropertyOptional() @IsOptional() @IsString() studentId?: string;
+export class ListTransportAssignmentsQueryDto extends PupilListQueryDto {
   @ApiPropertyOptional() @IsOptional() @IsString() routeId?: string;
 }
 
@@ -37,7 +49,6 @@ export class TransportAssignmentResponseDto {
   @ApiProperty() createdAt!: string;
 }
 
-export class ListTransportAssignmentsResponseDto {
+export class ListTransportAssignmentsResponseDto extends PageDto {
   @ApiProperty({ type: [TransportAssignmentResponseDto] }) items!: TransportAssignmentResponseDto[];
-  @ApiProperty() total!: number;
 }

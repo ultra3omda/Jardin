@@ -27,9 +27,11 @@ function buildPrismaMock() {
 
 function buildAuthMock() {
   return {
-    issueTokens: vi.fn(async () => ({
+    issueTokens: vi.fn(async ({ tenant, ...user }: { tenant: unknown }) => ({
       accessToken: 'access',
       refreshToken: 'refresh',
+      user,
+      tenant,
     })),
   };
 }
@@ -48,14 +50,14 @@ describe('DemoLoginService', () => {
 
   it('throws 404 when persona is unknown', async () => {
     // @ts-expect-error testing invalid persona
-    await expect(service.demoLogin('not-a-persona', '127.0.0.1')).rejects.toBeInstanceOf(
+    await expect(service.demoLogin('not-a-persona', { ip: '127.0.0.1' })).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
   it('throws 403 when DEMO_ACCOUNTS_ENABLED=false', async () => {
     process.env.DEMO_ACCOUNTS_ENABLED = 'false';
-    await expect(service.demoLogin('admin-primary', '127.0.0.1')).rejects.toBeInstanceOf(
+    await expect(service.demoLogin('admin-primary', { ip: '127.0.0.1' })).rejects.toBeInstanceOf(
       ForbiddenException,
     );
     delete process.env.DEMO_ACCOUNTS_ENABLED;
@@ -79,7 +81,7 @@ describe('DemoLoginService', () => {
       },
     });
 
-    const res = await service.demoLogin('admin-primary', '127.0.0.1');
+    const res = await service.demoLogin('admin-primary', { ip: '127.0.0.1' });
     expect(res.user.id).toBe('u1');
     expect(res.tenant?.slug).toBe('demo-ecole');
     expect(res.accessToken).toBe('access');
@@ -100,7 +102,7 @@ describe('DemoLoginService', () => {
       tenant: { id: 't1', name: 'Démo École Pilote', slug: 'demo-ecole', type: 'PRIMARY_SCHOOL', brand: null },
     });
 
-    const res = await service.demoLogin('admin-primary', '127.0.0.1');
+    const res = await service.demoLogin('admin-primary', { ip: '127.0.0.1' });
 
     expect(prisma.tenant.update).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -134,7 +136,7 @@ describe('DemoLoginService', () => {
         },
       },
     });
-    await service.demoLogin('admin-primary', '127.0.0.1');
+    await service.demoLogin('admin-primary', { ip: '127.0.0.1' });
     expect(prisma.tenant.update).not.toHaveBeenCalled();
   });
 
@@ -149,7 +151,7 @@ describe('DemoLoginService', () => {
       locale: 'fr',
       tenant: { id: 't1', name: 'X', slug: 'demo-ecole', type: 'PRIMARY_SCHOOL', brand: null },
     });
-    await service.demoLogin('admin-primary', '1.2.3.4');
+    await service.demoLogin('admin-primary', { ip: '1.2.3.4' });
     expect(prisma.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({
         action: 'demo.login',
@@ -186,7 +188,7 @@ describe('DemoLoginService', () => {
       passwordHash: 'hashed',
     });
 
-    const res = await service.demoLogin('admin-primary', '127.0.0.1');
+    const res = await service.demoLogin('admin-primary', { ip: '127.0.0.1' });
 
     expect(prisma.tenant.upsert).toHaveBeenCalledTimes(1);
     expect(prisma.user.upsert).toHaveBeenCalledTimes(1);

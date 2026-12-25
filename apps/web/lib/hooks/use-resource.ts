@@ -6,7 +6,12 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 export interface UseResourceResult<T> {
   data: T | undefined;
   isLoading: boolean;
+  /**
+   * There is nothing to show. A refresh that fails later leaves `data` on the screen: a form or
+   * a password shown once may be open over it.
+   */
   isError: boolean;
+  /** Why there is nothing to show. */
   error: unknown;
   refetch: () => void;
 }
@@ -34,8 +39,8 @@ export function useResource<T>(
   return {
     data: query.data,
     isLoading: !isHydrated || (enabled && query.isPending),
-    isError: query.isError,
-    error: query.error,
+    isError: query.isLoadingError,
+    error: query.isLoadingError ? query.error : null,
     refetch: () => void query.refetch(),
   };
 }

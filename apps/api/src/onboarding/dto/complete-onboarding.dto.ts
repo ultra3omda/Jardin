@@ -2,7 +2,6 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Locale, TenantStatus, TenantType } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
-  IsHexColor,
   IsOptional,
   IsString,
   IsUrl,
@@ -12,25 +11,28 @@ import {
 } from 'class-validator';
 import type { TenantBrand } from '@ecole-saas/shared';
 
+import { MayBeLeftOut } from '../../student-health/shared/request-fields';
+import { IsHexColor } from '../../tenant-brand/validators/hex-color.validator';
+
 /** Branding chosen by the org admin during the blocking onboarding wizard. */
 export class OnboardingBrandDto {
-  @ApiPropertyOptional({ example: '#4f46e5' })
-  @IsOptional()
+  @ApiPropertyOptional({ example: '#0b7375' })
+  @MayBeLeftOut()
   @IsHexColor()
   primaryColor?: string;
 
-  @ApiPropertyOptional({ example: '#4338ca' })
-  @IsOptional()
+  @ApiPropertyOptional({ example: '#095e60' })
+  @MayBeLeftOut()
   @IsHexColor()
   primaryHover?: string;
 
-  @ApiPropertyOptional({ example: '#1e1b4b' })
-  @IsOptional()
+  @ApiPropertyOptional({ example: '#f2f7f8' })
+  @MayBeLeftOut()
   @IsHexColor()
   secondaryColor?: string;
 
-  @ApiPropertyOptional({ example: '#4f46e5' })
-  @IsOptional()
+  @ApiPropertyOptional({ example: '#0b7375' })
+  @MayBeLeftOut()
   @IsHexColor()
   emailHeaderColor?: string;
 

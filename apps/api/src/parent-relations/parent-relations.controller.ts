@@ -9,13 +9,16 @@ import {
   Patch,
   Post,
   Query,
+  Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
+import type { Request } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import {
   CreateParentRelationDto,
   ListParentRelationsQueryDto,
@@ -47,8 +50,9 @@ export class ParentRelationsController {
   create(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateParentRelationDto,
+    @Req() req: Request,
   ): Promise<ParentRelationResponseDto> {
-    return this.service.create(dto, user);
+    return this.service.create(dto, user, getRequestMeta(req));
   }
 
   @Get()
@@ -72,15 +76,22 @@ export class ParentRelationsController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: UpdateParentRelationDto,
+    @Req() req: Request,
   ): Promise<ParentRelationResponseDto> {
-    return this.service.update(id, dto, user);
+    return this.service.update(id, dto, user, getRequestMeta(req));
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(UserRole.SCHOOL_ADMIN)
-  @ApiOperation({ summary: 'Supprimer un lien parent↔élève (SCHOOL_ADMIN)' })
-  remove(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<void> {
-    return this.service.remove(id, user);
+  @ApiOperation({
+    summary: 'Supprimer un lien parent↔élève (SCHOOL_ADMIN) : le parent ne voit plus l’enfant',
+  })
+  remove(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.service.remove(id, user, getRequestMeta(req));
   }
 }

@@ -86,7 +86,7 @@ apps/mobile/
     _layout.tsx            ← Root : QueryClient + i18n
     index.tsx              ← Boot router (auto-redirect)
     (onboarding)/          ← Avant connexion
-      school-code.tsx      ← Saisie code établissement
+      school-code.tsx      ← Saisie du code de l'établissement
     (auth)/                ← Login
       login.tsx
     (app)/                 ← App connectée
@@ -94,8 +94,8 @@ apps/mobile/
   lib/
     api/                   ← Fetch client + auth + tenant
     auth/                  ← Zustand store + SecureStore
-    tenant/                ← Zustand store + useTenantBrand
-    i18n/                  ← i18next + locales/fr.json
+    tenant/                ← Zustand store + école choisie (useChosenSchool)
+    i18n/                  ← i18next + locales/<langue>/<domaine>.json
 ```
 
 ---

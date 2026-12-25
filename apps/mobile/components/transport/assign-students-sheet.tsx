@@ -1,109 +1,162 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Text, View } from 'react-native';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { Button, FormSheet, colors } from '@klasso/ui-mobile';
+import { Button, ErrorState, FormSheet, Picker, colors } from '@klasso/ui-mobile';
 import { StudentMultiSelect } from '@/components/students/student-multi-select';
-import { listStudents } from '@/lib/api/students';
+import { useStudentDirectory } from '@/lib/api/student-directory';
 import {
   BUS_ROUTES_KEY,
-  createTransportAssignment,
-  deleteTransportAssignment,
   diffStudentAssignments,
+  seatStudent,
+  transportAssignmentsKey,
+  unseatStudent,
   useTransportAssignments,
   type BusRoute,
 } from '@/lib/api/transport';
+import i18n from '@/lib/i18n';
 
 interface AssignStudentsSheetProps {
-  route: BusRoute | null;
-  visible: boolean;
+  route: BusRoute;
   onClose: () => void;
 }
 
+/** The choice of no stop in particular. */
+const NO_STOP = '';
+
+/** How far a save went before it stopped, in pupils. */
+function progress(saved: number, total: number): string {
+  if (saved === 0) return i18n.t('transport.nothingSaved');
+  return i18n.t('transport.savedOf', { count: saved, total });
+}
+
 /**
- * Sheet to assign students to a bus route (élève ↔ ligne). Pre-checks the
- * students already on the route; on save, reconciles the new selection against
- * the current one (single create/delete per student). Direction defaults to
- * BOTH (aller-retour) — fine-grained direction stays on the web for now.
+ * Sheet to assign students to a bus route (élève ↔ ligne), mounted while a line
+ * is chosen. Pre-checks the students already on the route; on save, reconciles
+ * the new selection against them, one student after the other. Those who are added
+ * get on at the stop chosen here, both ways: the direction is chosen on the web only.
  */
-export function AssignStudentsSheet({ route, visible, onClose }: AssignStudentsSheetProps) {
+export function AssignStudentsSheet({ route, onClose }: AssignStudentsSheetProps) {
+  const { t } = useTranslation();
   const qc = useQueryClient();
-  const routeId = route?.id ?? null;
+  const studentsQuery = useStudentDirectory();
+  const assignmentsQuery = useTransportAssignments(route.id);
+  const students = studentsQuery.data;
+  const seats = assignmentsQuery.data?.items ?? [];
+  const riders = [...new Set(seats.map((seat) => seat.studentId))];
 
-  const studentsQuery = useQuery({
-    queryKey: ['students', 'picker'] as const,
-    queryFn: () => listStudents({ pageSize: 200 }),
-    enabled: visible,
-  });
-  const assignmentsQuery = useTransportAssignments(visible ? routeId : null);
-
-  const students = studentsQuery.data?.items ?? [];
-  const currentIds = useMemo(
-    () => (assignmentsQuery.data?.items ?? []).map((a) => a.studentId),
-    [assignmentsQuery.data],
-  );
-  const assignmentIdByStudent = useMemo(
-    () => new Map((assignmentsQuery.data?.items ?? []).map((a) => [a.studentId, a.id])),
-    [assignmentsQuery.data],
-  );
-
-  const [selected, setSelected] = useState<string[]>([]);
-  // Initialise the selection from the current assignments each time the sheet
-  // opens or the assignments load.
-  useEffect(() => {
-    setSelected(currentIds);
-  }, [currentIds, visible]);
+  // Null until somebody ticks: a list that reloads must not undo what they chose.
+  const [chosen, setChosen] = useState<string[] | null>(null);
+  const selected = chosen ?? riders;
+  const [stopId, setStopId] = useState(NO_STOP);
 
   const saveM = useMutation({
     mutationFn: async () => {
-      if (!routeId) return;
-      const { toAdd, toRemove } = diffStudentAssignments(currentIds, selected);
-      for (const studentId of toAdd) {
-        await createTransportAssignment({ studentId, routeId, direction: 'BOTH' });
-      }
-      for (const studentId of toRemove) {
-        const id = assignmentIdByStudent.get(studentId);
-        if (id) await deleteTransportAssignment(id);
+      const { toAdd, toRemove } = diffStudentAssignments(riders, selected);
+      const changes = [
+        ...toAdd.map((id) => ({
+          id,
+          save: () => seatStudent(id, route.id, stopId || undefined),
+        })),
+        ...toRemove.map((id) => ({ id, save: () => unseatStudent(id, seats) })),
+      ];
+      for (const [saved, { id, save }] of changes.entries()) {
+        try {
+          await save();
+        } catch (error) {
+          const pupil = students?.find((student) => student.id === id);
+          const reason = error instanceof Error ? error.message : '';
+          const said = pupil
+            ? t('common.labelled', {
+                label: `${pupil.firstName} ${pupil.lastName}`,
+                value: reason,
+              })
+            : reason;
+          throw new Error(`${progress(saved, changes.length)} ${said}`);
+        }
       }
     },
-    onSuccess: () => {
+    onSuccess: onClose,
+    // After a failure too: the pupils saved before it are on the line now.
+    onSettled: () => {
       void qc.invalidateQueries({ queryKey: BUS_ROUTES_KEY });
-      void qc.invalidateQueries({ queryKey: ['transport-assignments', routeId ?? 'none'] });
-      onClose();
+      void qc.invalidateQueries({ queryKey: transportAssignmentsKey(route.id) });
     },
   });
 
-  const loading = studentsQuery.isLoading || assignmentsQuery.isLoading;
+  // Saving compares the selection with the current passengers: it needs both lists.
+  const isReady = !!students && !!assignmentsQuery.data;
+  const isLoading = !isReady && (studentsQuery.isFetching || assignmentsQuery.isFetching);
 
   return (
     <FormSheet
-      visible={visible}
-      title={`Affecter — ${route?.name ?? ''}`}
+      visible
+      title={t('common.labelled', { label: t('transport.assign'), value: route.name })}
       onClose={onClose}
+      isBusy={saveM.isPending}
       footer={
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <View style={{ flex: 1 }}>
-            <Button label="Annuler" variant="secondary" onPress={onClose} />
+            <Button
+              label={t('common.cancel')}
+              variant="secondary"
+              onPress={onClose}
+              disabled={saveM.isPending}
+            />
           </View>
           <View style={{ flex: 1 }}>
-            <Button label="Enregistrer" onPress={() => saveM.mutate()} loading={saveM.isPending} />
+            <Button
+              label={t('common.save')}
+              onPress={() => saveM.mutate()}
+              loading={saveM.isPending}
+              disabled={!isReady}
+            />
           </View>
         </View>
       }
     >
-      {loading ? (
+      {isLoading ? (
         <ActivityIndicator color={colors.ambre[500]} style={{ marginVertical: 24 }} />
-      ) : (
-        <StudentMultiSelect
-          students={students}
-          value={selected}
-          onChange={setSelected}
-          emptyHint="Aucun élève dans l'établissement."
+      ) : !isReady ? (
+        <ErrorState
+          message={t('transport.ridersNotLoaded')}
+          onRetry={() => {
+            void studentsQuery.refetch();
+            void assignmentsQuery.refetch();
+          }}
         />
+      ) : (
+        <>
+          {route.stops.length > 0 ? (
+            <Picker
+              label={t('transport.stopOfAdded')}
+              value={stopId}
+              onChange={setStopId}
+              options={[
+                { value: NO_STOP, label: t('transport.family.withoutStop') },
+                ...route.stops.map(({ id, name, pickupTime }) => ({
+                  value: id,
+                  label: name,
+                  hint: pickupTime ?? undefined,
+                })),
+              ]}
+            />
+          ) : null}
+          <StudentMultiSelect
+            students={students}
+            value={selected}
+            onChange={setChosen}
+            emptyHint={t('students.noneInSchool')}
+          />
+        </>
       )}
       {saveM.error ? (
-        <Text style={{ fontSize: 13, color: colors.status.danger500, marginTop: 8 }}>
-          Erreur : {(saveM.error as Error).message}
+        <Text
+          accessibilityRole="alert"
+          style={{ fontSize: 13, color: colors.danger, marginTop: 8 }}
+        >
+          {saveM.error.message}
         </Text>
       ) : null}
     </FormSheet>

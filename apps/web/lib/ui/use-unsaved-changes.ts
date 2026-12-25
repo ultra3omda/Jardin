@@ -1,16 +1,31 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useId } from 'react';
 
-/** Avertit avant fermeture/rechargement de l'onglet quand le formulaire est modifié. */
-export function useUnsavedChanges(dirty: boolean): void {
+import { holdUnsaved } from './unsaved-work';
+
+/**
+ * To call with `true` while the page holds something that is not saved. The browser then asks
+ * before the tab is closed or loaded again, and the site before it shows another page.
+ *
+ * `isSaving` tells that it is on its way: whoever leaves then only has to wait for it.
+ */
+export function useUnsavedChanges(isDirty: boolean, isSaving = false): void {
+  const id = useId();
+
   useEffect(() => {
-    if (!dirty) return;
-    const handler = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = '';
+    if (!isDirty) return undefined;
+    holdUnsaved(id, isSaving ? 'saving' : 'typed');
+    return () => holdUnsaved(id, null);
+  }, [id, isDirty, isSaving]);
+
+  useEffect(() => {
+    if (!isDirty) return undefined;
+    const askBeforeClosing = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
     };
-    window.addEventListener('beforeunload', handler);
-    return () => window.removeEventListener('beforeunload', handler);
-  }, [dirty]);
+    window.addEventListener('beforeunload', askBeforeClosing);
+    return () => window.removeEventListener('beforeunload', askBeforeClosing);
+  }, [isDirty]);
 }

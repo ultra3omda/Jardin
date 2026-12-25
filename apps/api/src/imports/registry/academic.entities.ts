@@ -2,138 +2,183 @@ import { createId } from '@paralleldrive/cuid2';
 import { UserRole } from '@prisma/client';
 import { z } from 'zod';
 
-import type { ImportEntityDef } from '../import-types';
+import { foldName } from '../../classes/class-lookup';
+import { type ClassKey, releaseName } from '../../classes/class-names';
+import { changedFields } from '../../student-health/shared/entry-trace';
+import type { CellReader } from '../cell-reader';
+import type { ImportContext } from '../import-types';
+import { earlierLines, recordsEntity } from './records-entity';
 
 const ADMIN = [UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN];
 
 // ── Classes ──────────────────────────────────────────────────────────────────
-const classRow = z.object({
-  name: z.string().min(1).max(60),
-  level: z.string().min(1).max(40),
-  schoolYear: z.string().regex(/^\d{4}-\d{4}$/, 'Format AAAA-AAAA (ex. 2025-2026)'),
-});
-type ClassRow = z.infer<typeof classRow>;
 
-export const CLASSES_ENTITY: ImportEntityDef<ClassRow> = {
+/** `CP A` and `CP-A` are the same class to whoever then files a pupil by its name. */
+const classKey = (item: Pick<ClassKey, 'name' | 'schoolYear'>) =>
+  `${item.schoolYear} ${foldName(item.name)}`;
+
+async function addClass({ db }: ImportContext, level: string, key: ClassKey) {
+  // A class removed long ago may still hold the name.
+  await releaseName(db, key);
+  return db.class.create({ data: { id: createId(), ...key, level }, select: { id: true } });
+}
+
+export const CLASSES_ENTITY = recordsEntity({
   id: 'classes',
-  label: 'Classes',
   roles: ADMIN,
   columns: [
-    { key: 'name', label: 'Nom', required: true, example: 'CP-A' },
-    { key: 'level', label: 'Niveau', required: true, example: 'CP', hint: 'CP, CE1, 6e, PS…' },
-    { key: 'schoolYear', label: 'Année scolaire', required: true, example: '2025-2026', hint: 'AAAA-AAAA' },
+    { key: 'name', required: true },
+    { key: 'level', required: true },
+    { key: 'schoolYear', required: true },
   ],
-  rowSchema: classRow,
-  async insert(rows, { tenantId, tx }) {
-    let imported = 0;
-    for (const r of rows) {
-      const exists = await tx.class.findFirst({
-        where: { tenantId, name: r.name, schoolYear: r.schoolYear, deletedAt: null },
-      });
-      if (exists) continue;
-      await tx.class.create({
-        data: { id: createId(), tenantId, name: r.name.trim(), level: r.level.trim(), schoolYear: r.schoolYear },
-      });
-      imported += 1;
-    }
-    return imported;
+  rowSchema: (read) =>
+    z.object({ name: read.words(50), level: read.words(30), schoolYear: read.schoolYear() }),
+  async judge(rows, context) {
+    const { tenantId, db, texts } = context;
+    const years = [...new Set(rows.map(({ data }) => data.schoolYear))];
+    const classes = await db.class.findMany({
+      where: { tenantId, schoolYear: { in: years }, deletedAt: null },
+      select: { name: true, level: true, schoolYear: true },
+    });
+    const known = new Map(classes.map((item) => [classKey(item), item]));
+    const earlierLine = earlierLines();
+
+    return ({ row, data: { level, ...key } }) => {
+      const earlier = earlierLine(classKey(key), row);
+      if (earlier) return { notice: texts.line.repeats(earlier) };
+      const existing = known.get(classKey(key));
+      if (!existing) return { write: () => addClass(context, level, { tenantId, ...key }) };
+      if (changedFields(existing, { level }).length === 0) return {};
+      const remark = texts.known.otherLevel(existing.name, existing.level);
+      return { notice: { column: 'level', remark } };
+    };
   },
-};
+});
 
 // ── Subjects ─────────────────────────────────────────────────────────────────
-const subjectRow = z.object({
-  name: z.string().min(1).max(80),
-  code: z.string().max(20).optional().or(z.literal('')),
-  emoji: z.string().max(8).optional().or(z.literal('')),
-  coefficient: z.coerce.number().min(1).max(10).optional(),
-  levels: z.string().max(200).optional().or(z.literal('')),
-});
-type SubjectRow = z.infer<typeof subjectRow>;
 
-export const SUBJECTS_ENTITY: ImportEntityDef<SubjectRow> = {
+const MAX_LEVELS = 30;
+const MAX_LEVEL_LENGTH = 30;
+
+const levels = (read: CellReader) =>
+  z
+    .string()
+    .transform((text) =>
+      text
+        .split(/[;,،؛]/)
+        .map((level) => level.trim())
+        .filter(Boolean),
+    )
+    .refine(
+      (names) =>
+        names.length <= MAX_LEVELS && names.every((name) => name.length <= MAX_LEVEL_LENGTH),
+      read.texts.cell.tooManyLevels(MAX_LEVELS, MAX_LEVEL_LENGTH),
+    );
+
+export const SUBJECTS_ENTITY = recordsEntity({
   id: 'subjects',
-  label: 'Matières',
   roles: ADMIN,
   columns: [
-    { key: 'name', label: 'Nom', required: true, example: 'Mathématiques' },
-    { key: 'code', label: 'Code', required: false, example: 'MATH' },
-    { key: 'emoji', label: 'Emoji', required: false, example: '📐' },
-    { key: 'coefficient', label: 'Coefficient', required: false, example: '4', hint: 'Entre 1 et 10' },
-    {
-      key: 'levels',
-      label: 'Niveaux',
-      required: false,
-      example: 'CP;CE1;CE2',
-      hint: 'Séparés par ;  (vide = tous niveaux)',
-    },
+    { key: 'name', required: true },
+    { key: 'code', required: false },
+    { key: 'emoji', required: false },
+    { key: 'coefficient', required: false },
+    { key: 'levels', required: false },
   ],
-  rowSchema: subjectRow,
-  async insert(rows, { tenantId, tx }) {
-    let imported = 0;
-    for (const r of rows) {
-      const name = r.name.trim();
-      const exists = await tx.subject.findFirst({ where: { tenantId, name } });
-      if (exists) continue;
-      const levels = (r.levels ?? '')
-        .split(/[;,]/)
-        .map((s) => s.trim())
-        .filter(Boolean);
-      await tx.subject.create({
-        data: {
-          id: createId(),
-          tenantId,
-          name,
-          code: r.code?.trim() || null,
-          emoji: r.emoji?.trim() || null,
-          coefficient: r.coefficient ?? 1,
-          levels,
-        },
-      });
-      imported += 1;
-    }
-    return imported;
+  rowSchema: (read) =>
+    z.object({
+      name: read.words(80),
+      code: read.words(20).optional(),
+      emoji: read.words(8).optional(),
+      coefficient: read.decimalNumber(1, 10).optional(),
+      levels: levels(read).optional(),
+    }),
+  async judge(_rows, { tenantId, db, texts }) {
+    const subjects = await db.subject.findMany({
+      where: { tenantId },
+      // The last one of a name counts: a subject in use before an archived one.
+      orderBy: { deletedAt: { sort: 'desc', nulls: 'last' } },
+    });
+    const known = new Map(subjects.map((subject) => [foldName(subject.name), subject]));
+    const earlierLine = earlierLines();
+
+    return ({ row, data: { name, ...settings } }) => {
+      const earlier = earlierLine(foldName(name), row);
+      if (earlier) return { notice: texts.line.repeats(earlier) };
+      const existing = known.get(foldName(name));
+      if (!existing) {
+        return {
+          write: () =>
+            db.subject.create({
+              data: { id: createId(), tenantId, name, ...settings },
+              select: { id: true },
+            }),
+        };
+      }
+      const fields = changedFields(existing, settings);
+      if (existing.deletedAt) {
+        const { id } = existing;
+        return {
+          notice: texts.known.subjectComesBack(existing.name),
+          async write() {
+            await db.subject.update({ where: { id }, data: { ...settings, deletedAt: null } });
+            return { id, isRestored: true, fields };
+          },
+        };
+      }
+      return fields.length === 0 ? {} : { notice: texts.known.otherSettings(existing.name) };
+    };
   },
-};
+});
 
 // ── Grade periods (trimestres) ───────────────────────────────────────────────
-const periodRow = z.object({
-  name: z.string().min(1).max(40),
-  schoolYear: z.string().regex(/^\d{4}-\d{4}$/, 'Format AAAA-AAAA'),
-  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'AAAA-MM-JJ'),
-  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'AAAA-MM-JJ'),
-});
-type PeriodRow = z.infer<typeof periodRow>;
 
-export const GRADE_PERIODS_ENTITY: ImportEntityDef<PeriodRow> = {
+export const GRADE_PERIODS_ENTITY = recordsEntity({
   id: 'grade-periods',
-  label: 'Trimestres',
   roles: ADMIN,
   columns: [
-    { key: 'name', label: 'Nom', required: true, example: 'T1' },
-    { key: 'schoolYear', label: 'Année scolaire', required: true, example: '2025-2026', hint: 'AAAA-AAAA' },
-    { key: 'startDate', label: 'Début', required: true, example: '2025-09-15', hint: 'AAAA-MM-JJ' },
-    { key: 'endDate', label: 'Fin', required: true, example: '2025-12-20', hint: 'AAAA-MM-JJ' },
+    { key: 'name', required: true },
+    { key: 'schoolYear', required: true },
+    { key: 'startDate', required: true },
+    { key: 'endDate', required: true },
   ],
-  rowSchema: periodRow,
-  async insert(rows, { tenantId, tx }) {
-    let imported = 0;
-    for (const r of rows) {
-      const exists = await tx.gradePeriod.findFirst({
-        where: { tenantId, name: r.name, schoolYear: r.schoolYear },
-      });
-      if (exists) continue;
-      await tx.gradePeriod.create({
-        data: {
-          id: createId(),
-          tenantId,
-          name: r.name.trim(),
-          schoolYear: r.schoolYear,
-          startDate: new Date(r.startDate),
-          endDate: new Date(r.endDate),
-        },
-      });
-      imported += 1;
-    }
-    return imported;
+  rowSchema: (read) =>
+    z
+      .object({
+        name: read.words(40),
+        schoolYear: read.schoolYear(),
+        startDate: read.day(),
+        endDate: read.day(),
+      })
+      .refine(({ startDate, endDate }) => endDate > startDate, {
+        path: ['endDate'],
+        message: read.texts.cell.endsTooSoon,
+      }),
+  async judge(rows, { tenantId, db, texts }) {
+    const years = [...new Set(rows.map(({ data }) => data.schoolYear))];
+    const terms = await db.gradePeriod.findMany({
+      where: { tenantId, schoolYear: { in: years } },
+      select: { name: true, schoolYear: true, startDate: true, endDate: true },
+    });
+    const known = new Map(terms.map((term) => [classKey(term), term]));
+    const earlierLine = earlierLines();
+
+    return ({ row, data }) => {
+      const earlier = earlierLine(classKey(data), row);
+      if (earlier) return { notice: texts.line.repeats(earlier) };
+      const existing = known.get(classKey(data));
+      if (!existing) {
+        return {
+          write: () =>
+            db.gradePeriod.create({
+              data: { id: createId(), tenantId, ...data },
+              select: { id: true },
+            }),
+        };
+      }
+      const { startDate, endDate } = data;
+      const isTheSame = changedFields(existing, { startDate, endDate }).length === 0;
+      return isTheSame ? {} : { notice: texts.known.otherDates(existing.name) };
+    };
   },
-};
+});

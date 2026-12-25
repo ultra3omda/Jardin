@@ -13,30 +13,6 @@ export class GenerateBulletinDto {
   gradePeriodId!: string;
 }
 
-export interface BulletinGradeEntryDto {
-  evalTitle: string;
-  date: string;
-  score: number;
-  maxScore: number;
-  scaledScore: number;
-}
-
-export interface BulletinSubjectEntryDto {
-  subjectId: string;
-  subjectName: string;
-  grades: BulletinGradeEntryDto[];
-  average: number | null;
-}
-
-export interface BulletinSnapshotDto {
-  student: { id: string; firstName: string; lastName: string; classroom: string };
-  period: { id: string; name: string; schoolYear: string };
-  schoolName: string;
-  subjects: BulletinSubjectEntryDto[];
-  overallAverage: number | null;
-  generatedAt: string;
-}
-
 export class BulletinResponseDto {
   @ApiProperty() id!: string;
   @ApiProperty() studentId!: string;
@@ -51,6 +27,8 @@ export interface ChildBulletinEntryDto {
   gradePeriodId: string;
   gradePeriodName: string;
   schoolYear: string;
+  /** The class printed on the card: the one of that term. Null when the card cannot be read. */
+  className: string | null;
   generatedAt: string;
 }
 

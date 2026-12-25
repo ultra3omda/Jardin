@@ -4,18 +4,14 @@
  */
 import * as Sentry from '@sentry/nextjs';
 
-const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN_WEB;
-const nodeEnv = process.env.NODE_ENV ?? 'development';
+import { sentryOptions } from '@/lib/observability/sentry-options';
 
-if (dsn && dsn.startsWith('https://')) {
+const options = sentryOptions();
+
+if (options) {
   Sentry.init({
-    dsn,
-    environment: nodeEnv,
-    // 10% sampling in prod — fits the Sentry free tier. 0% elsewhere.
-    tracesSampleRate: nodeEnv === 'production' ? 0.1 : 0,
-    // Default off for RGPD — no PII forwarded to Sentry.
-    sendDefaultPii: false,
-    // Session Replay disabled by default (separate quota line, off-tier risk).
+    ...options,
+    // A replay would film the screens, and the pupils written on them.
     replaysSessionSampleRate: 0,
     replaysOnErrorSampleRate: 0,
   });

@@ -1,0 +1,54 @@
+{
+  "title": "Organisations",
+  "intro": "Les écoles que vous avez inscrites, leur directeur et leurs contrats.",
+  "new": "Nouvelle organisation",
+  "notLoaded": "Impossible de charger les organisations.",
+  "none": "Aucune organisation",
+  "noneText": "Les écoles que vous inscrivez apparaîtront ici.",
+  "status": "Statut",
+  "states": {
+    "PENDING_ONBOARDING": "Pas encore ouverte",
+    "ACTIVE": "Ouverte",
+    "SUSPENDED": "Suspendue"
+  },
+  "code": "Code de l'établissement",
+  "direction": {
+    "title": "Direction",
+    "active": "Direction active",
+    "invited": "Invitation en attente",
+    "expired": "Invitation expirée",
+    "missing": "Pas de directeur"
+  },
+  "contracts": "Contrats",
+  "contractCount": "{{count}} contrat",
+  "contractCount_plural": "{{count}} contrats",
+  "one": {
+    "title": "Organisation",
+    "notLoaded": "Impossible de charger l'organisation.",
+    "unknown": "Cet établissement n'existe pas ou n'existe plus.",
+    "openContract": "Ouvrir le contrat signé",
+    "notTheirs": "Cet établissement est suivi par quelqu'un d'autre.",
+    "noContract": "Ce contrat est introuvable."
+  },
+  "create": {
+    "intro": "Inscrivez l'école et invitez son directeur : il choisira son mot de passe et l'ouvrira.",
+    "codeHint": "Il figure dans l'adresse de connexion et se tape dans l'application mobile. Des lettres minuscules sans accent, des chiffres et des tirets.",
+    "codeWrong": "De {{min}} à {{max}} caractères : des lettres minuscules sans accent, des chiffres et des tirets.",
+    "codeTaken": "Ce code est déjà utilisé par un autre établissement. Choisissez-en un autre.",
+    "codeReserved": "Ce code est réservé à Klasso. Choisissez-en un autre.",
+    "director": "Directeur",
+    "byEmail": "Envoyer l'invitation par e-mail",
+    "contractOnWebsite": "Le contrat signé (PDF) s'ajoute depuis le site web.",
+    "submit": "Créer l'organisation"
+  },
+  "created": {
+    "title": "Organisation créée",
+    "text": "{{name}} ouvrira dès que son directeur aura répondu à l'invitation.",
+    "sentTo": "L'invitation est partie à {{email}}.",
+    "notSentTo": "L'e-mail d'invitation n'est pas parti. Transmettez vous-même ce lien à {{email}}.",
+    "passOn": "Transmettez vous-même ce lien à {{email}}.",
+    "link": "Lien d'invitation",
+    "forThemOnly": "Valable jusqu'au {{day}}. Ne le donnez qu'à cette personne.",
+    "done": "Terminé"
+  }
+}

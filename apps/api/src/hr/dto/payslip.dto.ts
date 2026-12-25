@@ -1,16 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { PayslipComponentKind, PayslipStatus } from '@prisma/client';
-import {
-  IsEnum,
-  IsNumber,
-  IsOptional,
-  IsString,
-  Matches,
-  Max,
-  MaxLength,
-  Min,
-  MinLength,
-} from 'class-validator';
+import { PayslipComponentKind } from '@prisma/client';
+import { IsEnum, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+
+import { IsNotBlank } from '../../attendance/classroom/not-blank';
+import { PageDto, SearchPageQueryDto } from '../../student-health/shared/list-page';
+import { IsPayAmount } from './is-pay-amount';
 
 export class GeneratePayslipDto {
   @ApiProperty({ description: 'Employee user id (TEACHER or STAFF)' })
@@ -31,7 +25,7 @@ export class GeneratePayslipDto {
 export class AddPayslipComponentDto {
   @ApiProperty({ example: 'Prime de rentrée' })
   @IsString()
-  @MinLength(1)
+  @IsNotBlank('Donnez un libellé à cette ligne.')
   @MaxLength(160)
   label!: string;
 
@@ -40,13 +34,19 @@ export class AddPayslipComponentDto {
   kind!: PayslipComponentKind;
 
   @ApiProperty({ example: 150, description: 'Amount (TND, up to 3 decimals)' })
-  @IsNumber({ maxDecimalPlaces: 3 })
-  @Min(0)
-  @Max(9_999_999)
+  @IsPayAmount()
   amount!: number;
 }
 
-export class ListPayslipsQueryDto {
+export class CancelPayslipDto {
+  @ApiProperty({ example: 'Prime de rentrée oubliée', description: 'Shown to the employee' })
+  @IsString()
+  @IsNotBlank("Donnez le motif de l'annulation.")
+  @MaxLength(500)
+  reason!: string;
+}
+
+export class ListPayslipsQueryDto extends SearchPageQueryDto {
   @ApiPropertyOptional({ description: 'Filter by employee id (admins only)' })
   @IsOptional()
   @IsString()
@@ -65,24 +65,45 @@ export class PayslipComponentResponseDto {
   @ApiProperty({ description: 'Decimal string (TND)' }) amount!: string;
 }
 
+/** A payslip that was issued then cancelled, as the employee had it. */
+export class CancelledPayslipDto {
+  @ApiProperty() reason!: string;
+  @ApiProperty() cancelledAt!: string;
+  @ApiPropertyOptional() issuedAt?: string | null;
+  @ApiProperty({ description: 'Decimal string (TND)' }) baseSalary!: string;
+  @ApiProperty({ description: 'Decimal string (TND)' }) grossSalary!: string;
+  @ApiProperty({ description: 'Decimal string (TND)' }) totalDeductions!: string;
+  @ApiProperty({ description: 'Decimal string (TND)' }) netSalary!: string;
+}
+
+export const PAYSLIP_STATES = ['DRAFT', 'ISSUED', 'CANCELLED'] as const;
+export type PayslipState = (typeof PAYSLIP_STATES)[number];
+
 export class PayslipResponseDto {
   @ApiProperty() id!: string;
   @ApiProperty() userId!: string;
+  @ApiProperty() employeeName!: string;
+  @ApiProperty({ description: 'False once the employee has left the school' })
+  employeeActive!: boolean;
   @ApiProperty() period!: string;
   @ApiProperty({ description: 'Decimal string (TND)' }) baseSalary!: string;
   @ApiProperty({ description: 'Decimal string (TND)' }) grossSalary!: string;
   @ApiProperty({ description: 'Decimal string (TND)' }) totalDeductions!: string;
   @ApiProperty({ description: 'Decimal string (TND)' }) netSalary!: string;
   @ApiProperty() currency!: string;
-  @ApiProperty({ enum: PayslipStatus }) status!: PayslipStatus;
+  @ApiProperty({ enum: PAYSLIP_STATES }) status!: PayslipState;
   @ApiPropertyOptional() issuedAt?: string | null;
-  @ApiPropertyOptional() notes?: string | null;
+  @ApiPropertyOptional({ description: 'For the direction only' }) notes?: string | null;
   @ApiProperty({ type: [PayslipComponentResponseDto] }) components!: PayslipComponentResponseDto[];
+  @ApiPropertyOptional({
+    type: [CancelledPayslipDto],
+    description: 'Given with a single payslip: what was issued before it for the same month',
+  })
+  cancelledVersions?: CancelledPayslipDto[];
   @ApiProperty() createdAt!: string;
   @ApiProperty() updatedAt!: string;
 }
 
-export class ListPayslipsResponseDto {
+export class ListPayslipsResponseDto extends PageDto {
   @ApiProperty({ type: [PayslipResponseDto] }) items!: PayslipResponseDto[];
-  @ApiProperty() total!: number;
 }

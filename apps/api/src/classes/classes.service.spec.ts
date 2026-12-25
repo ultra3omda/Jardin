@@ -1,16 +1,22 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Test } from '@nestjs/testing';
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma, UserRole } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { ClassesService } from './classes.service';
 
 /**
  * V4 — ClassesService unit tests.
- * Covers: CRUD, tenant isolation, teacher assignment, timeslot management.
+ * Covers: CRUD, tenant isolation, teacher assignment.
  *
  * Critical test: tenant B cannot access tenant A's data (NotFoundException).
  */
@@ -91,6 +97,8 @@ const tenantBAdmin: AuthenticatedUser = {
   role: UserRole.SCHOOL_ADMIN,
 };
 
+const STUDENT_COUNT = 24;
+
 // ───── Test suite ─────
 
 describe('ClassesService', () => {
@@ -101,8 +109,12 @@ describe('ClassesService', () => {
     prisma = {
       class: {
         create: vi.fn().mockResolvedValue(makeClassRow()),
-        findMany: vi.fn().mockResolvedValue([makeClassRow()]),
-        findFirst: vi.fn().mockResolvedValue(makeClassRow()),
+        findMany: vi
+          .fn()
+          .mockResolvedValue([
+            { ...makeClassRow(), _count: { students: STUDENT_COUNT, timeSlots: 0 } },
+          ]),
+        findFirst: vi.fn().mockResolvedValue(null),
         count: vi.fn().mockResolvedValue(1),
         update: vi.fn().mockResolvedValue(makeClassRow()),
       },
@@ -111,23 +123,24 @@ describe('ClassesService', () => {
         findFirst: vi.fn().mockResolvedValue(makeClassTeacherRow()),
         delete: vi.fn().mockResolvedValue(makeClassTeacherRow()),
       },
-      timeSlot: {
-        create: vi.fn().mockResolvedValue(makeTimeSlotRow()),
-        findFirst: vi.fn().mockResolvedValue(makeTimeSlotRow()),
-        update: vi.fn().mockResolvedValue(makeTimeSlotRow()),
-        delete: vi.fn().mockResolvedValue(makeTimeSlotRow()),
-      },
       user: {
         findFirst: vi.fn().mockResolvedValue(makeTeacherRow()),
       },
-      parentStudent: {
-        findMany: vi.fn().mockResolvedValue([]),
+      student: {
+        count: vi.fn().mockResolvedValue(0),
+        updateMany: vi.fn().mockResolvedValue({ count: 0 }),
       },
-      $transaction: vi.fn((calls: any[]) => Promise.all(calls)),
+      $transaction: vi.fn((work: ((tx: unknown) => unknown) | unknown[]) =>
+        typeof work === 'function' ? work(prisma) : Promise.all(work),
+      ),
     };
 
     const mod = await Test.createTestingModule({
-      providers: [ClassesService, { provide: PrismaService, useValue: prisma }],
+      providers: [
+        ClassesService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: AuditTrailService, useValue: { record: vi.fn() } },
+      ],
     }).compile();
     service = mod.get(ClassesService);
   });
@@ -158,7 +171,7 @@ describe('ClassesService', () => {
       expect(prisma.class.create).not.toHaveBeenCalled();
     });
 
-    it('throws BadRequestException (CLASS_ALREADY_EXISTS) on P2002 unique constraint', async () => {
+    it('answers 409 CLASS_ALREADY_EXISTS when the name is taken', async () => {
       const p2002 = new Prisma.PrismaClientKnownRequestError('Unique constraint', {
         code: 'P2002',
         clientVersion: '5.x',
@@ -166,8 +179,10 @@ describe('ClassesService', () => {
       prisma.class.create.mockRejectedValueOnce(p2002);
       const dto = { name: 'CP-A', level: 'CP', schoolYear: '2025-2026' };
       const err = await service.create(dto, schoolAdmin).catch((e: any) => e);
-      expect(err).toBeInstanceOf(BadRequestException);
-      expect((err as BadRequestException).getResponse()).toEqual({ code: 'CLASS_ALREADY_EXISTS' });
+      expect(err).toBeInstanceOf(ConflictException);
+      expect((err as ConflictException).getResponse()).toMatchObject({
+        code: 'CLASS_ALREADY_EXISTS',
+      });
     });
 
     it('re-throws unknown errors from prisma.class.create', async () => {
@@ -188,8 +203,7 @@ describe('ClassesService', () => {
 
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
       expect(result.total).toBe(1);
-      expect(result.items).toHaveLength(1);
-      expect(result.items[0].id).toBe('cls_1');
+      expect(result.items).toMatchObject([{ id: 'cls_1', studentCount: STUDENT_COUNT }]);
     });
 
     it('tenant isolation — tenant B list does NOT contain tenant A classes', async () => {
@@ -202,9 +216,8 @@ describe('ClassesService', () => {
     });
 
     it('filters by schoolYear when provided', async () => {
-      prisma.$transaction.mockResolvedValueOnce([[makeClassRow()], 1]);
-      const result = await service.list(schoolAdmin, '2025-2026');
-      expect(result.total).toBe(1);
+      await service.list(schoolAdmin, '2025-2026');
+      expect(prisma.class.findMany.mock.calls[0][0].where.schoolYear).toBe('2025-2026');
     });
 
     it('throws ForbiddenException when user has no tenantId', async () => {
@@ -213,18 +226,15 @@ describe('ClassesService', () => {
       );
     });
 
-    it('PARENT + mine=true → scopes to the children classes, no teacher filter', async () => {
-      prisma.parentStudent.findMany.mockResolvedValueOnce([
-        { student: { classId: 'cls_1' } },
-        { student: { classId: 'cls_2' } },
-        { student: { classId: 'cls_1' } },
-      ]);
+    it.each([true, false])('PARENT + mine=%s → only the classes of their children', async (mine) => {
       const parent: AuthenticatedUser = {
         id: 'u_par', email: 'p@demo.fr', tenantId: 't1', role: UserRole.PARENT,
       };
-      await service.list(parent, undefined, true);
+      await service.list(parent, undefined, mine);
       const where = prisma.class.findMany.mock.calls[0][0].where;
-      expect(where.id).toEqual({ in: ['cls_1', 'cls_2'] });
+      expect(where.students).toEqual({
+        some: { deletedAt: null, parentRelations: { some: { parentUserId: 'u_par' } } },
+      });
       expect(where.teachers).toBeUndefined();
     });
   });
@@ -236,8 +246,8 @@ describe('ClassesService', () => {
     it('returns the class with teachers and timeslots when found', async () => {
       const classWithRelations = {
         ...makeClassRow(),
-        teachers: [makeClassTeacherRow()],
-        timeSlots: [makeTimeSlotRow()],
+        teachers: [{ ...makeClassTeacherRow(), teacher: makeTeacherRow() }],
+        timeSlots: [{ ...makeTimeSlotRow(), teacher: null }],
       };
       prisma.class.findFirst.mockResolvedValueOnce(classWithRelations);
 
@@ -253,7 +263,7 @@ describe('ClassesService', () => {
       prisma.class.findFirst.mockResolvedValueOnce(null);
       const err = await service.findById('cls_missing', schoolAdmin).catch((e: any) => e);
       expect(err).toBeInstanceOf(NotFoundException);
-      expect((err as NotFoundException).getResponse()).toEqual({ code: 'CLASS_NOT_FOUND' });
+      expect((err as NotFoundException).getResponse()).toMatchObject({ code: 'CLASS_NOT_FOUND' });
     });
 
     it('TENANT ISOLATION — tenant B cannot read a class belonging to tenant A', async () => {
@@ -279,7 +289,6 @@ describe('ClassesService', () => {
 
       const result = await service.update('cls_1', { name: 'CP-B' }, schoolAdmin);
 
-      expect(prisma.class.findFirst).toHaveBeenCalledTimes(1);
       expect(prisma.class.update).toHaveBeenCalledTimes(1);
       expect(result.name).toBe('CP-B');
     });
@@ -321,10 +330,23 @@ describe('ClassesService', () => {
 
       await service.remove('cls_1', schoolAdmin);
 
-      expect(prisma.class.findFirst).toHaveBeenCalledTimes(1);
       expect(prisma.class.update).toHaveBeenCalledTimes(1);
       const updateArg = prisma.class.update.mock.calls[0][0];
       expect(updateArg.data.deletedAt).toBeInstanceOf(Date);
+    });
+
+    it('keeps a class that still has pupils', async () => {
+      prisma.class.findFirst.mockResolvedValueOnce(makeClassRow());
+      prisma.student.count.mockResolvedValueOnce(STUDENT_COUNT);
+
+      const err = await service.remove('cls_1', schoolAdmin).catch((e: unknown) => e);
+
+      expect(err).toBeInstanceOf(ConflictException);
+      expect((err as ConflictException).getResponse()).toMatchObject({
+        code: 'CLASS_NOT_EMPTY',
+        studentCount: STUDENT_COUNT,
+      });
+      expect(prisma.class.update).not.toHaveBeenCalled();
     });
 
     it('throws NotFoundException when class does not exist', async () => {
@@ -403,7 +425,9 @@ describe('ClassesService', () => {
         .assignTeacher('cls_1', { teacherUserId: 'u_staff', subject: 'X' }, schoolAdmin)
         .catch((e: any) => e);
       expect(err).toBeInstanceOf(BadRequestException);
-      expect((err as BadRequestException).getResponse()).toEqual({ code: 'USER_NOT_TEACHER_ROLE' });
+      expect((err as BadRequestException).getResponse()).toMatchObject({
+        code: 'USER_NOT_TEACHER_ROLE',
+      });
     });
 
     it('throws BadRequestException (TEACHER_ALREADY_ASSIGNED) on P2002', async () => {
@@ -419,7 +443,9 @@ describe('ClassesService', () => {
         .assignTeacher('cls_1', { teacherUserId: 'u_teach', subject: 'X' }, schoolAdmin)
         .catch((e: any) => e);
       expect(err).toBeInstanceOf(BadRequestException);
-      expect((err as BadRequestException).getResponse()).toEqual({ code: 'TEACHER_ALREADY_ASSIGNED' });
+      expect((err as BadRequestException).getResponse()).toMatchObject({
+        code: 'TEACHER_ALREADY_ASSIGNED',
+      });
     });
 
     it('TENANT ISOLATION — tenant B cannot assign teacher to tenant A class', async () => {
@@ -464,198 +490,6 @@ describe('ClassesService', () => {
   });
 
   // ─────────────────────────────────────────────────────────────────────────
-  // createTimeSlot
-  // ─────────────────────────────────────────────────────────────────────────
-  describe('createTimeSlot', () => {
-    const validDto = {
-      dayOfWeek: 1,
-      periodStart: '08:00',
-      periodEnd: '09:00',
-      subject: 'Mathématiques',
-    };
-
-    it('creates a timeslot and returns it', async () => {
-      prisma.class.findFirst.mockResolvedValueOnce(makeClassRow());
-
-      const result = await service.createTimeSlot('cls_1', validDto, schoolAdmin);
-
-      expect(prisma.timeSlot.create).toHaveBeenCalledTimes(1);
-      const createArg = prisma.timeSlot.create.mock.calls[0][0];
-      expect(createArg.data.classId).toBe('cls_1');
-      expect(createArg.data.tenantId).toBe('t1');
-      expect(createArg.data.dayOfWeek).toBe(1);
-      expect(result.id).toBe('ts_1');
-    });
-
-    it('throws ForbiddenException when user has no tenantId', async () => {
-      await expect(
-        service.createTimeSlot('cls_1', validDto, { ...schoolAdmin, tenantId: null }),
-      ).rejects.toThrow(ForbiddenException);
-    });
-
-    it('throws NotFoundException when class does not exist', async () => {
-      prisma.class.findFirst.mockResolvedValueOnce(null);
-      await expect(
-        service.createTimeSlot('cls_missing', validDto, schoolAdmin),
-      ).rejects.toThrow(NotFoundException);
-    });
-
-    it('throws BadRequestException when periodEnd <= periodStart', async () => {
-      prisma.class.findFirst.mockResolvedValueOnce(makeClassRow());
-      const invalidDto = { ...validDto, periodStart: '09:00', periodEnd: '08:00' };
-      const err = await service
-        .createTimeSlot('cls_1', invalidDto, schoolAdmin)
-        .catch((e: any) => e);
-      expect(err).toBeInstanceOf(BadRequestException);
-      expect((err as BadRequestException).getResponse()).toEqual({ code: 'INVALID_TIME_RANGE' });
-    });
-
-    it('throws BadRequestException when periodEnd equals periodStart', async () => {
-      prisma.class.findFirst.mockResolvedValueOnce(makeClassRow());
-      const equalDto = { ...validDto, periodStart: '09:00', periodEnd: '09:00' };
-      await expect(
-        service.createTimeSlot('cls_1', equalDto, schoolAdmin),
-      ).rejects.toThrow(BadRequestException);
-    });
-
-    it('validates teacherUserId when provided — throws NotFoundException for unknown user', async () => {
-      prisma.class.findFirst.mockResolvedValueOnce(makeClassRow());
-      prisma.user.findFirst.mockResolvedValueOnce(null);
-      const dto = { ...validDto, teacherUserId: 'u_nobody' };
-      await expect(service.createTimeSlot('cls_1', dto, schoolAdmin)).rejects.toThrow(
-        NotFoundException,
-      );
-    });
-
-    it('validates teacherUserId when provided — throws BadRequest if user is not TEACHER role', async () => {
-      prisma.class.findFirst.mockResolvedValueOnce(makeClassRow());
-      prisma.user.findFirst.mockResolvedValueOnce(makeTeacherRow({ role: UserRole.STAFF }));
-      const dto = { ...validDto, teacherUserId: 'u_staff' };
-      const err = await service.createTimeSlot('cls_1', dto, schoolAdmin).catch((e: any) => e);
-      expect(err).toBeInstanceOf(BadRequestException);
-      expect((err as BadRequestException).getResponse()).toEqual({ code: 'USER_NOT_TEACHER_ROLE' });
-    });
-
-    it('creates timeslot without optional teacherUserId and room', async () => {
-      prisma.class.findFirst.mockResolvedValueOnce(makeClassRow());
-
-      await service.createTimeSlot('cls_1', validDto, schoolAdmin);
-
-      const createArg = prisma.timeSlot.create.mock.calls[0][0];
-      expect(createArg.data.teacherUserId).toBeNull();
-      expect(createArg.data.room).toBeNull();
-    });
-
-    it('TENANT ISOLATION — tenant B cannot create timeslot for tenant A class', async () => {
-      prisma.class.findFirst.mockResolvedValueOnce(null);
-      const err = await service
-        .createTimeSlot('cls_1', validDto, tenantBAdmin)
-        .catch((e: any) => e);
-      expect(err).toBeInstanceOf(NotFoundException);
-      expect(prisma.timeSlot.create).not.toHaveBeenCalled();
-    });
-  });
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // updateTimeSlot
-  // ─────────────────────────────────────────────────────────────────────────
-  describe('updateTimeSlot', () => {
-    it('updates the timeslot and returns the updated record', async () => {
-      prisma.timeSlot.findFirst.mockResolvedValueOnce(makeTimeSlotRow());
-      prisma.timeSlot.update.mockResolvedValueOnce(makeTimeSlotRow({ subject: 'Français' }));
-
-      const result = await service.updateTimeSlot('ts_1', { subject: 'Français' }, schoolAdmin);
-
-      expect(prisma.timeSlot.update).toHaveBeenCalledTimes(1);
-      expect(result.subject).toBe('Français');
-    });
-
-    it('throws NotFoundException when timeslot does not exist', async () => {
-      prisma.timeSlot.findFirst.mockResolvedValueOnce(null);
-      await expect(
-        service.updateTimeSlot('ts_missing', { subject: 'X' }, schoolAdmin),
-      ).rejects.toThrow(NotFoundException);
-      expect(prisma.timeSlot.update).not.toHaveBeenCalled();
-    });
-
-    it('throws BadRequestException when updated time range is invalid', async () => {
-      prisma.timeSlot.findFirst.mockResolvedValueOnce(
-        makeTimeSlotRow({ periodStart: '08:00', periodEnd: '09:00' }),
-      );
-      // Providing a new periodEnd earlier than existing periodStart
-      const err = await service
-        .updateTimeSlot('ts_1', { periodEnd: '07:00' }, schoolAdmin)
-        .catch((e: any) => e);
-      expect(err).toBeInstanceOf(BadRequestException);
-      expect((err as BadRequestException).getResponse()).toEqual({ code: 'INVALID_TIME_RANGE' });
-    });
-
-    it('allows partial update (only periodEnd, keeping existing periodStart)', async () => {
-      prisma.timeSlot.findFirst.mockResolvedValueOnce(
-        makeTimeSlotRow({ periodStart: '08:00', periodEnd: '09:00' }),
-      );
-      prisma.timeSlot.update.mockResolvedValueOnce(
-        makeTimeSlotRow({ periodStart: '08:00', periodEnd: '10:00' }),
-      );
-
-      const result = await service.updateTimeSlot('ts_1', { periodEnd: '10:00' }, schoolAdmin);
-      expect(result.periodEnd).toBe('10:00');
-    });
-
-    it('only sends provided fields to prisma.timeSlot.update', async () => {
-      prisma.timeSlot.findFirst.mockResolvedValueOnce(makeTimeSlotRow());
-      prisma.timeSlot.update.mockResolvedValueOnce(makeTimeSlotRow({ room: 'Salle 12' }));
-
-      await service.updateTimeSlot('ts_1', { room: 'Salle 12' }, schoolAdmin);
-
-      const updateArg = prisma.timeSlot.update.mock.calls[0][0];
-      expect(updateArg.data.room).toBe('Salle 12');
-      expect(updateArg.data.subject).toBeUndefined();
-      expect(updateArg.data.dayOfWeek).toBeUndefined();
-    });
-
-    it('TENANT ISOLATION — tenant B cannot update tenant A timeslot', async () => {
-      // Prisma scoped to tenantId = 't2' → not found
-      prisma.timeSlot.findFirst.mockResolvedValueOnce(null);
-      const err = await service
-        .updateTimeSlot('ts_1', { subject: 'Hack' }, tenantBAdmin)
-        .catch((e: any) => e);
-      expect(err).toBeInstanceOf(NotFoundException);
-      expect(prisma.timeSlot.update).not.toHaveBeenCalled();
-    });
-  });
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // deleteTimeSlot
-  // ─────────────────────────────────────────────────────────────────────────
-  describe('deleteTimeSlot', () => {
-    it('deletes the timeslot when found within the tenant', async () => {
-      prisma.timeSlot.findFirst.mockResolvedValueOnce(makeTimeSlotRow());
-
-      await service.deleteTimeSlot('ts_1', schoolAdmin);
-
-      expect(prisma.timeSlot.findFirst).toHaveBeenCalledTimes(1);
-      expect(prisma.timeSlot.delete).toHaveBeenCalledTimes(1);
-      expect(prisma.timeSlot.delete.mock.calls[0][0].where.id).toBe('ts_1');
-    });
-
-    it('throws NotFoundException when timeslot does not exist', async () => {
-      prisma.timeSlot.findFirst.mockResolvedValueOnce(null);
-      await expect(service.deleteTimeSlot('ts_missing', schoolAdmin)).rejects.toThrow(
-        NotFoundException,
-      );
-      expect(prisma.timeSlot.delete).not.toHaveBeenCalled();
-    });
-
-    it('TENANT ISOLATION — tenant B cannot delete tenant A timeslot', async () => {
-      prisma.timeSlot.findFirst.mockResolvedValueOnce(null);
-      const err = await service.deleteTimeSlot('ts_1', tenantBAdmin).catch((e: any) => e);
-      expect(err).toBeInstanceOf(NotFoundException);
-      expect(prisma.timeSlot.delete).not.toHaveBeenCalled();
-    });
-  });
-
-  // ─────────────────────────────────────────────────────────────────────────
   // TENANT ISOLATION — consolidated where-clause assertions
   // ─────────────────────────────────────────────────────────────────────────
   describe('TENANT ISOLATION (where-clause forwarding)', () => {
@@ -687,19 +521,6 @@ describe('ClassesService', () => {
         .catch(() => {});
       const classLookupArg = prisma.class.findFirst.mock.calls[0][0];
       expect(classLookupArg.where.tenantId).toBe('t2');
-    });
-
-    it('createTimeSlot: tenantId is used to scope the class lookup', async () => {
-      prisma.class.findFirst.mockResolvedValueOnce(null);
-      await service
-        .createTimeSlot(
-          'cls_1',
-          { dayOfWeek: 1, periodStart: '08:00', periodEnd: '09:00', subject: 'X' },
-          tenantBAdmin,
-        )
-        .catch(() => {});
-      const callArg = prisma.class.findFirst.mock.calls[0][0];
-      expect(callArg.where.tenantId).toBe('t2');
     });
   });
 });

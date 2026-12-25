@@ -1,9 +1,13 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, UserRole } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { realChanges } from '../student-health/shared/entry-trace';
+import { CURRENT_STUDENT } from '../students/student-roster';
 import type {
   BusRouteResponseDto,
   CreateBusRouteDto,
@@ -12,13 +16,49 @@ import type {
   UpdateBusRouteDto,
 } from './dto/bus-route.dto';
 
-type Row = Prisma.BusRouteGetPayload<{
-  include: { stops: true; _count: { select: { assignments: true } } };
-}>;
+/** The stops in order, and each child who rides the line once, whatever the directions. */
+const WITH_STOPS_AND_PUPILS = {
+  stops: { orderBy: { order: 'asc' } },
+  assignments: {
+    where: { deletedAt: null, student: CURRENT_STUDENT },
+    select: { studentId: true },
+    distinct: ['studentId'],
+  },
+} satisfies Prisma.BusRouteInclude;
+
+type Row = Prisma.BusRouteGetPayload<{ include: typeof WITH_STOPS_AND_PUPILS }>;
+
+/** The settings of a line whose content is traced: of the driver's phone, only the change is. */
+const SHOWN_IN_TRACE = [
+  'name',
+  'driverName',
+  'vehiclePlate',
+  'departureTime',
+  'returnTime',
+  'status',
+  'capacity',
+];
+
+export function busRouteNotFound(): NotFoundException {
+  return new NotFoundException({
+    code: 'BUS_ROUTE_NOT_FOUND',
+    message: "Cette ligne de bus n'existe pas ou a été supprimée.",
+  });
+}
+
+export function busStopNotFound(): NotFoundException {
+  return new NotFoundException({
+    code: 'BUS_STOP_NOT_FOUND',
+    message: "Cet arrêt n'existe pas sur cette ligne ou a été supprimé.",
+  });
+}
 
 @Injectable()
 export class BusRoutesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditTrailService,
+  ) {}
 
   async list(user: AuthenticatedUser): Promise<ListBusRoutesResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
@@ -26,17 +66,17 @@ export class BusRoutesService {
     const [rows, total] = await Promise.all([
       this.prisma.busRoute.findMany({
         where,
-        include: { stops: { orderBy: { order: 'asc' } }, _count: { select: { assignments: true } } },
+        include: WITH_STOPS_AND_PUPILS,
         orderBy: { name: 'asc' },
       }),
       this.prisma.busRoute.count({ where }),
     ]);
-    return { items: rows.map((r) => this.toResponse(r)), total };
+    return { items: rows.map((r) => this.toResponse(r, user)), total };
   }
 
   async getById(id: string, user: AuthenticatedUser): Promise<BusRouteResponseDto> {
     const row = await this.findRouteOrThrow(id, user);
-    return this.toResponse(row);
+    return this.toResponse(row, user);
   }
 
   async create(dto: CreateBusRouteDto, user: AuthenticatedUser): Promise<BusRouteResponseDto> {
@@ -79,27 +119,49 @@ export class BusRoutesService {
     id: string,
     dto: UpdateBusRouteDto,
     user: AuthenticatedUser,
+    meta: RequestMeta = {},
   ): Promise<BusRouteResponseDto> {
-    await this.findRouteOrThrow(id, user);
-    await this.prisma.busRoute.update({
-      where: { id },
-      data: {
-        ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
-        ...(dto.driverName !== undefined ? { driverName: dto.driverName } : {}),
-        ...(dto.driverPhone !== undefined ? { driverPhone: dto.driverPhone } : {}),
-        ...(dto.vehiclePlate !== undefined ? { vehiclePlate: dto.vehiclePlate } : {}),
-        ...(dto.departureTime !== undefined ? { departureTime: dto.departureTime } : {}),
-        ...(dto.returnTime !== undefined ? { returnTime: dto.returnTime } : {}),
-        ...(dto.status !== undefined ? { status: dto.status } : {}),
-        ...(dto.capacity !== undefined ? { capacity: dto.capacity } : {}),
-      },
+    const route = await this.findRouteOrThrow(id, user);
+    const { driverName, driverPhone, vehiclePlate, departureTime, returnTime } = dto;
+    const { status, capacity } = dto;
+    // What was not sent is `undefined`: Prisma leaves it as it is.
+    const data = {
+      name: dto.name?.trim(),
+      driverName,
+      driverPhone,
+      vehiclePlate,
+      departureTime,
+      returnTime,
+      status,
+      capacity,
+    };
+    const changes = realChanges(route, data, SHOWN_IN_TRACE);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.busRoute.update({ where: { id }, data });
+      if (changes.fields.length > 0) {
+        const metadata = { routeId: id, name: route.name, ...changes };
+        const event = { action: 'bus_route.updated', resource: 'bus_route', metadata };
+        await this.audit.record(event, user, meta, tx);
+      }
     });
     return this.getById(id, user);
   }
 
-  async remove(id: string, user: AuthenticatedUser): Promise<void> {
-    await this.findRouteOrThrow(id, user);
-    await this.prisma.busRoute.update({ where: { id }, data: { deletedAt: new Date() } });
+  /** The line goes with the seats of its pupils: they have no bus any more. */
+  async remove(id: string, user: AuthenticatedUser, meta: RequestMeta = {}): Promise<void> {
+    const { tenantId, name, assignments } = await this.findRouteOrThrow(id, user);
+    const studentIds = assignments.map(({ studentId }) => studentId);
+    const deletedAt = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      await tx.busRoute.update({ where: { id }, data: { deletedAt } });
+      await tx.transportAssignment.updateMany({
+        where: { tenantId, routeId: id, deletedAt: null },
+        data: { deletedAt },
+      });
+      const metadata = { routeId: id, name, studentIds };
+      const event = { action: 'bus_route.deleted', resource: 'bus_route', metadata };
+      await this.audit.record(event, user, meta, tx);
+    });
   }
 
   async addStop(
@@ -122,17 +184,30 @@ export class BusRoutesService {
     return this.getById(routeId, user);
   }
 
+  /** The pupils who got on there keep their seat, without a stop. */
   async removeStop(
     routeId: string,
     stopId: string,
     user: AuthenticatedUser,
+    meta: RequestMeta = {},
   ): Promise<BusRouteResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    await this.findRouteOrThrow(routeId, user);
-    const res = await this.prisma.busStop.deleteMany({
-      where: { id: stopId, tenantId: user.tenantId, routeId },
+    const route = await this.findRouteOrThrow(routeId, user);
+    const { tenantId } = route;
+    const stop = route.stops.find(({ id }) => id === stopId);
+    if (!stop) throw busStopNotFound();
+    await this.prisma.$transaction(async (tx) => {
+      const seats = await tx.transportAssignment.findMany({
+        where: { tenantId, stopId, deletedAt: null, student: CURRENT_STUDENT },
+        select: { studentId: true },
+        distinct: ['studentId'],
+      });
+      const { count } = await tx.busStop.deleteMany({ where: { id: stopId, tenantId, routeId } });
+      if (count === 0) throw busStopNotFound();
+      const studentIds = seats.map(({ studentId }) => studentId);
+      const metadata = { stopId, routeId, route: route.name, name: stop.name, studentIds };
+      const event = { action: 'bus_stop.deleted', resource: 'bus_stop', metadata };
+      await this.audit.record(event, user, meta, tx);
     });
-    if (res.count === 0) throw new NotFoundException({ code: 'BUS_STOP_NOT_FOUND' });
     return this.getById(routeId, user);
   }
 
@@ -140,18 +215,19 @@ export class BusRoutesService {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const row = await this.prisma.busRoute.findFirst({
       where: { id, tenantId: user.tenantId, deletedAt: null },
-      include: { stops: { orderBy: { order: 'asc' } }, _count: { select: { assignments: true } } },
+      include: WITH_STOPS_AND_PUPILS,
     });
-    if (!row) throw new NotFoundException({ code: 'BUS_ROUTE_NOT_FOUND' });
+    if (!row) throw busRouteNotFound();
     return row;
   }
 
-  private toResponse(r: Row): BusRouteResponseDto {
+  private toResponse(r: Row, { role }: AuthenticatedUser): BusRouteResponseDto {
     return {
       id: r.id,
       name: r.name,
       driverName: r.driverName,
-      driverPhone: r.driverPhone,
+      // A driver's own number: for the school, not for every family.
+      driverPhone: role === UserRole.PARENT ? undefined : r.driverPhone,
       vehiclePlate: r.vehiclePlate,
       departureTime: r.departureTime,
       returnTime: r.returnTime,
@@ -163,7 +239,7 @@ export class BusRoutesService {
         order: s.order,
         pickupTime: s.pickupTime,
       })),
-      assignmentCount: r._count.assignments,
+      assignmentCount: r.assignments.length,
       createdAt: r.createdAt.toISOString(),
       updatedAt: r.updatedAt.toISOString(),
     };

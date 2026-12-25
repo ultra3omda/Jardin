@@ -1,7 +1,8 @@
+import type { DemoSchoolSlug } from './demo-login.tenants';
 import type { DemoPersona } from './dto/demo-login.dto';
 
 interface DemoPersonaConfig {
-  tenantSlug: string | null;
+  tenantSlug: DemoSchoolSlug;
   email: string;
 }
 

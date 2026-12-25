@@ -1,0 +1,19 @@
+import { currentPeriod, DEFAULT_TIME_ZONE, isoDateIn } from '@ecole-saas/shared';
+
+import type { GradePeriod } from '@/lib/api/grade-periods';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
+
+const useSchoolTimeZone = () => useAuthStore((s) => s.tenant?.timezone) ?? DEFAULT_TIME_ZONE;
+
+/** Today (YYYY-MM-DD) where the school is, whatever the clock of this computer. */
+export function useSchoolToday(): string {
+  return isoDateIn(useSchoolTimeZone());
+}
+
+/** The term a new test goes in: the one that runs, or the next one once it is closed. */
+export function termForNewTest(terms: GradePeriod[], today: string): GradePeriod | null {
+  const running = currentPeriod(terms, today);
+  if (!running?.isClosed) return running;
+  const next = terms.filter((term) => !term.isClosed && term.startDate > running.startDate);
+  return currentPeriod(next, today);
+}

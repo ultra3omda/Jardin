@@ -1,0 +1,41 @@
+{
+  "title": "Importer des données",
+  "intro": "Vous voyez ce que devient chaque ligne avant que rien ne soit enregistré.",
+  "list": "Liste à importer",
+  "how": "Un fichier Excel ou CSV, jusqu'à {max} lignes. Le modèle contient les colonnes attendues et une ligne d'exemple, à remplacer par les vôtres.",
+  "arabicNames": "Pour des noms en arabe, envoyez le fichier Excel lui-même plutôt qu'un CSV.",
+  "choose": "Choisir le fichier",
+  "model": {
+    "excel": "Modèle Excel",
+    "csv": "Modèle CSV",
+    "file": "Modèle - {list}"
+  },
+  "reading": "Lecture du fichier {file}…",
+  "done": "{count, plural, one {{count} ligne importée} other {{count} lignes importées}}",
+  "toCorrect": "{count, plural, one {{count} ligne à corriger} other {{count} lignes à corriger}}",
+  "toImport": "{count, plural, one {{count} ligne à importer} other {{count} lignes à importer}}",
+  "known": "{count, plural, one {{count} déjà enregistrée} other {{count} déjà enregistrées}}",
+  "correctFirst": "Rien n'est enregistré tant qu'il reste une erreur. Corrigez ces lignes dans votre fichier, puis choisissez-le de nouveau.",
+  "checkFirst": "Rien n'est encore enregistré. Vérifiez les remarques, puis importez.",
+  "nothingSaved": "Rien n'est encore enregistré.",
+  "allKnown": "Il n'y a rien à importer : votre établissement a déjà tout cela.",
+  "ignored": "Colonnes non reconnues, laissées de côté : {columns}.",
+  "confirm": "{count, plural, one {Importer {count} ligne} other {Importer {count} lignes}}",
+  "running": "Import en cours…",
+  "perLine": "Résultat par ligne",
+  "line": "Ligne",
+  "result": "Résultat",
+  "remarks": "Remarques",
+  "verdicts": {
+    "error": "À corriger",
+    "notice": "À savoir",
+    "leftAside": "Laissée de côté"
+  },
+  "passwords": {
+    "title": "Mots de passe temporaires",
+    "how": "Ils ne seront plus affichés. Chaque personne reçoit aussi un e-mail pour choisir le sien : gardez cette liste pour celles qui ne le trouvent pas.",
+    "save": "Télécharger ces mots de passe",
+    "file": "Comptes - {list}"
+  },
+  "none": "Votre compte ne peut importer aucune liste."
+}

@@ -3,7 +3,10 @@
   "include": ["src/**/*"],
   "compilerOptions": {
     "outDir": "./dist",
-    "rootDir": "./src"
+    "rootDir": "./src",
+    // `nest build` empties dist first: an incremental build would then write only
+    // the files that changed since the last one, or none.
+    "incremental": false
   },
   "exclude": [
     "node_modules",

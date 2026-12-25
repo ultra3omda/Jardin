@@ -1,67 +1,114 @@
-import type { z } from 'zod';
+import type { Prisma, UserRole } from '@prisma/client';
 
-import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
-import type { PrismaService } from '../common/prisma/prisma.service';
+import type { SchoolAccountRole } from '../users/accounts/school-account.roles';
+import type { RowsRead } from './read-rows';
+import type { ImportTexts, ListId } from './texts';
+import type { Sheet } from './workbook/first-sheet';
 
-/** A single importable column (template header + help + example value). */
+/** A column that a list reads. What it is called is in `texts`, in every language. */
 export interface ImportColumn {
-  /** Machine key — must match the Zod row schema field. */
+  /** The field of the row schema. */
   key: string;
-  /** Human header written into the template + shown in the UI. */
-  label: string;
-  /** Whether the column is required. Drives the template "required" note. */
+  /** Nothing is read of a file that does not have it. */
   required: boolean;
-  /** Example value written into the template's sample rows. */
-  example: string;
-  /** Short hint (units, allowed values, format). */
-  hint?: string;
 }
 
-/** Context handed to an entity's insert routine, inside a transaction. */
-export interface ImportInsertContext {
-  tenantId: string;
-  user: AuthenticatedUser;
-  /** Transaction-scoped Prisma client. */
-  tx: Parameters<Parameters<PrismaService['$transaction']>[0]>[0];
+/** A line of the file, once read. `row` is the number a spreadsheet shows: the titles are line 1. */
+export interface ImportRow<TRow> {
+  row: number;
+  data: TRow;
 }
 
-/**
- * Definition of one importable entity. Data-driven: adding a module = adding
- * one of these to the registry (no new controller/route).
- */
-export interface ImportEntityDef<TRow = Record<string, unknown>> {
-  /** URL-safe id, e.g. "students", "parents". */
-  id: string;
-  /** Human label, e.g. "Élèves". */
-  label: string;
-  /** Roles allowed to import this entity. */
-  roles: string[];
-  /** Columns (order = template column order). */
-  columns: ImportColumn[];
-  /** Zod schema validating ONE raw row (string-keyed). */
-  rowSchema: z.ZodType<TRow>;
-  /**
-   * Insert all validated rows for a tenant inside a transaction. Should be
-   * idempotent where reasonable and throw on any unrecoverable row so the whole
-   * import rolls back (atomic). Returns the number of rows imported.
-   *
-   * Declared as a METHOD (not an arrow property) so its parameters are checked
-   * bivariantly: the registry can store entities under a common erased row type
-   * while each entity keeps its precise TRow internally.
-   */
-  insert(rows: TRow[], ctx: ImportInsertContext): Promise<number>;
-}
-
-export interface ImportRowError {
-  row: number; // 1-based data row (excludes header)
+/** Something to say about a line. */
+export interface ImportRemark {
+  row: number;
   message: string;
 }
 
+/** What the audit trail keeps of a written record: ids and names of fields, never their content. */
+export interface WrittenRecord extends Prisma.InputJsonObject {
+  id: string;
+}
+
+export interface ImportContext {
+  tenantId: string;
+  /** The transaction of the import, or the plain client for a trial run. */
+  db: Prisma.TransactionClient;
+  /** What is said of the file, in the language of whoever sends it. */
+  texts: ImportTexts;
+}
+
+/** What a file would do to the school. Nothing is written before `write` is called. */
+export interface FileExamination {
+  /** Lines to correct. While there is one, nothing is written at all. */
+  errors: ImportRemark[];
+  /** What to know before importing: what stays as it is, and what would be lost. */
+  notices: ImportRemark[];
+  ignoredColumns: string[];
+  /** Lines that would add or change something. */
+  toImport: number;
+  write: () => Promise<WrittenRecord[]>;
+}
+
+interface ImportEntityBase {
+  /** Its place in the address of the import. */
+  id: ListId;
+  /** Roles allowed to import this entity. */
+  roles: UserRole[];
+  /** In the order of the model. */
+  columns: ImportColumn[];
+  /** The most lines a file may hold, when it is not `MAX_IMPORT_ROWS`. */
+  maxRows?: number;
+}
+
+/** What somebody chooses from before sending a file. */
+export interface ImportList {
+  id: string;
+  label: string;
+  maxRows: number;
+}
+
+/** Records the import writes itself. */
+export interface RecordsEntity extends ImportEntityBase {
+  kind: 'records';
+  /** What the file would do: the trial run and the import ask the same question. */
+  examine: (sheet: Sheet, context: ImportContext) => Promise<FileExamination>;
+}
+
+export interface PersonRow {
+  firstName: string;
+  lastName: string;
+  email: string;
+}
+
+/** People: each one gets an account of that role, through `BulkAccountsService`. */
+export interface PeopleEntity extends ImportEntityBase {
+  kind: 'people';
+  accountRole: SchoolAccountRole;
+  read: (sheet: Sheet, texts: ImportTexts) => RowsRead<PersonRow>;
+}
+
+/** Pupils: `StudentsBulkImportService` does all of it. */
+export interface PupilsEntity extends ImportEntityBase {
+  kind: 'pupils';
+}
+
+/** One importable entity. Adding one = adding it to the registry (no new route). */
+export type ImportEntity = RecordsEntity | PeopleEntity | PupilsEntity;
+
 export interface ImportResult {
   entity: string;
-  total: number; // data rows found
-  valid: number; // rows that passed validation
-  imported: number; // rows actually written (0 on dry-run)
   dryRun: boolean;
-  errors: ImportRowError[];
+  /** Lines that hold something. */
+  total: number;
+  /** Lines nothing is wrong with. */
+  valid: number;
+  /** Among them, those that add or change something. */
+  toImport: number;
+  /** What was written: 0 for a trial run, or while a line is wrong. */
+  imported: number;
+  errors: ImportRemark[];
+  notices: ImportRemark[];
+  /** Columns of the file that nothing is read from. */
+  ignoredColumns: string[];
 }

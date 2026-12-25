@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { SentryGlobalFilter, SentryModule } from '@sentry/nestjs/setup';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 import { ActivitiesModule } from './activities/activities.module';
 import { AdminModule } from './admin/admin.module';
@@ -23,16 +23,22 @@ import { DemoLoginModule } from './demo-login/demo-login.module';
 import { DemoRequestsModule } from './demo-requests/demo-requests.module';
 import { DisciplineModule } from './discipline/discipline.module';
 import { StudentHealthModule } from './student-health/student-health.module';
+import { DocumentLinksModule } from './auth/document-links/document-links.module';
+import { LinkClosedFilter } from './auth/document-links/link-closed.filter';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
 import { OnboardingGuard } from './auth/guards/onboarding.guard';
 import { TenantContextInterceptor } from './auth/interceptors/tenant-context.interceptor';
 import { configuration } from './common/config/configuration';
 import { validateEnv } from './common/config/env.validation';
+import { DemoSchoolsModule } from './common/demo/demo-schools.module';
 import { EmailModule } from './common/email/email.module';
 import { LoggerModule } from './common/logger/logger.module';
+import { AuditTrailModule } from './common/audit/audit-trail.module';
+import { PrismaExceptionFilter } from './common/errors/prisma-exception.filter';
 import { PrismaModule } from './common/prisma/prisma.module';
 import { PushModule } from './common/push/push.module';
+import { RateLimitGuard } from './common/rate-limit/rate-limit.guard';
 import { SmsModule } from './common/sms/sms.module';
 import { R2Module } from './common/r2/r2.module';
 import { TenantModule } from './common/tenant/tenant.module';
@@ -48,6 +54,7 @@ import { HrModule } from './hr/hr.module';
 import { SecurityModule } from './security/security.module';
 import { StudentsModule } from './students/students.module';
 import { PaymentsModule } from './payments/payments.module';
+import { CrashReportsModule } from './crash-reports/crash-reports.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { SubjectsModule } from './subjects/subjects.module';
 import { TenantBrandModule } from './tenant-brand/tenant-brand.module';
@@ -67,10 +74,12 @@ import { UsersModule } from './users/users.module';
     }),
     LoggerModule,
     TenantModule,
+    AuditTrailModule,
     PrismaModule,
+    DemoSchoolsModule,
     EmailModule,
     PushModule, // V10
-    SmsModule, // GTM — SMS (Twilio)
+    SmsModule, // GTM — SMS (Orange Tunisie)
     R2Module,
     // The throttler is named 'default' so that per-route `@Throttle({ default:
     // {...} })` overrides (login, register, demo-login, payments, …) actually
@@ -79,16 +88,19 @@ import { UsersModule } from './users/users.module';
     // skipIf disables throttling under NODE_ENV=test so the e2e suites (which
     // log in many times per minute from one IP) aren't rate-limited; the
     // limits still fully apply in dev and production.
+    // Each route counts apart, per person: see RateLimitGuard.
     ThrottlerModule.forRoot({
       throttlers: [{ name: 'default', ttl: 60_000, limit: 100 }],
       skipIf: () => process.env.NODE_ENV === 'test',
     }),
     AuthModule,
+    DocumentLinksModule, // PDF opened by the browser of a phone
     AdminModule,
     CommercialModule, // GTM — commercial back-office (contrats + création d'org)
     OnboardingModule, // GTM — onboarding bloquant (nom + couleurs + logo)
     ImportsModule, // Import Excel/CSV générique (tous modules)
     DemoRequestsModule,
+    CrashReportsModule, // Screens of the phone app that broke
     UsersModule,
     HealthModule,
     TenantBrandModule,
@@ -124,11 +136,14 @@ import { UsersModule } from './users/users.module';
     // V1.5 — Sentry global filter MUST be first so it catches every other
     // filter's caught exceptions and forwards them to Sentry.
     { provide: APP_FILTER, useClass: SentryGlobalFilter },
+    // Declared after it so they answer first for the errors they know.
+    { provide: APP_FILTER, useClass: PrismaExceptionFilter },
+    { provide: APP_FILTER, useClass: LinkClosedFilter },
     // Order matters: rate limit first, then auth, then role check, then the
     // onboarding gate (server-side block of writes for not-yet-onboarded
     // SCHOOL_ADMINs — ADR 0016), then wrap the request in a tenant context for
     // downstream services.
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: RateLimitGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: OnboardingGuard },

@@ -26,7 +26,7 @@ export function Button({ label, variant = 'primary', loading, disabled, ...rest 
     variant === 'primary'
       ? theme.primary
       : variant === 'danger'
-        ? colors.status.danger500
+        ? colors.danger
         : variant === 'secondary'
           ? colors.surface
           : 'transparent';
@@ -51,6 +51,9 @@ export function Button({ label, variant = 'primary', loading, disabled, ...rest 
 
   return (
     <Pressable
+      accessibilityRole="button"
+      // `aria-busy` rather than `accessibilityState`, which the web build ignores.
+      aria-busy={!!loading}
       {...rest}
       disabled={isDisabled}
       // Static style array (no style-as-function) so the background/border

@@ -7,6 +7,9 @@ import {
   selectionToArray,
   toggleStudent,
 } from '@ecole-saas/shared';
+import { useTranslations } from 'next-intl';
+
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 interface StudentLite {
   id: string;
@@ -30,17 +33,19 @@ interface StudentMultiSelectProps {
 /**
  * Reusable "pick students" control. Pair it with a parent that initialises
  * `value` to the whole roster (all checked by default) — see
- * `@ecole-saas/shared` selection helpers. Provides Tout / Aucun shortcuts,
+ * `@ecole-saas/shared` selection helpers. Provides all / none shortcuts,
  * a live counter and per-student toggles.
  */
 export function StudentMultiSelect({
   students,
   value,
   onChange,
-  label = 'Élèves',
-  emptyHint = 'Aucun élève.',
+  label,
+  emptyHint,
   maxHeightClass = 'max-h-48',
 }: StudentMultiSelectProps) {
+  const t = useSchoolTexts('fields');
+  const tCommon = useTranslations('common');
   const allIds = students.map((s) => s.id);
   const selected = new Set(value);
   const allChecked = isAllSelected(selected, allIds);
@@ -48,11 +53,15 @@ export function StudentMultiSelect({
   return (
     <fieldset className="rounded-md border p-3">
       <legend className="px-1 text-sm font-medium">
-        {label} ({value.length}/{students.length} sélectionné{value.length > 1 ? 's' : ''})
+        {t('chosenOf', {
+          label: label ?? t('students'),
+          chosen: value.length,
+          total: students.length,
+        })}
       </legend>
 
       {students.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{emptyHint}</p>
+        <p className="text-sm text-muted-foreground">{emptyHint ?? t('noStudent')}</p>
       ) : (
         <>
           <div className="mb-2 flex gap-2">
@@ -62,7 +71,7 @@ export function StudentMultiSelect({
               disabled={allChecked}
               className="rounded border px-2 py-1 text-xs font-medium hover:bg-muted disabled:opacity-40"
             >
-              Tout sélectionner
+              {tCommon('selectAll')}
             </button>
             <button
               type="button"
@@ -70,7 +79,7 @@ export function StudentMultiSelect({
               disabled={value.length === 0}
               className="rounded border px-2 py-1 text-xs font-medium hover:bg-muted disabled:opacity-40"
             >
-              Tout décocher
+              {tCommon('selectNone')}
             </button>
           </div>
 

@@ -3,17 +3,27 @@
 #
 # NEXT_PUBLIC_* values (and everything the middleware reads) are inlined at
 # build time, so each environment gets its own image. None of them is secret.
+#
+# Dependencies are installed from the manifests alone, before any source is
+# copied, so that a code change does not reinstall them.
 
-FROM node:20-bookworm-slim AS base
+FROM node:24-bookworm-slim AS base
 RUN corepack enable && corepack prepare pnpm@9.12.0 --activate
 WORKDIR /repo
 
 # ---- build stage: install the web workspace closure, build shared + web ----
 FROM base AS build
-COPY . .
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY apps/api/package.json ./apps/api/
+COPY apps/mobile/package.json ./apps/mobile/
+COPY apps/web/package.json ./apps/web/
+COPY packages/shared/package.json ./packages/shared/
+COPY packages/typescript-config/package.json ./packages/typescript-config/
+COPY packages/ui-mobile/package.json ./packages/ui-mobile/
 # `web...` = the web app plus the workspace packages it depends on. Skips the
 # mobile toolchain (and its React 19 types) entirely.
 RUN pnpm install --frozen-lockfile --filter "@ecole-saas/web..."
+COPY . .
 
 ARG NEXT_PUBLIC_API_URL
 ARG NEXT_PUBLIC_APP_URL
@@ -23,6 +33,8 @@ ARG NEXT_PUBLIC_BASE_DOMAIN
 ARG NEXT_PUBLIC_ENABLE_SUBDOMAIN
 ARG NEXT_PUBLIC_SENTRY_DSN_WEB
 ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY
+# The commit the image is built from, told to Sentry by the browser.
+ARG NEXT_PUBLIC_RELEASE
 # Read by the middleware, which bundles its environment at build time.
 ARG ENABLE_SUBDOMAIN_RESOLVER
 # 1 = real HTTPS origin: emit HSTS + upgrade-insecure-requests (security-headers.mjs).
@@ -36,6 +48,7 @@ ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
     NEXT_PUBLIC_ENABLE_SUBDOMAIN=$NEXT_PUBLIC_ENABLE_SUBDOMAIN \
     NEXT_PUBLIC_SENTRY_DSN_WEB=$NEXT_PUBLIC_SENTRY_DSN_WEB \
     NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY \
+    NEXT_PUBLIC_RELEASE=$NEXT_PUBLIC_RELEASE \
     ENABLE_SUBDOMAIN_RESOLVER=$ENABLE_SUBDOMAIN_RESOLVER \
     HTTPS_DEPLOYMENT=$HTTPS_DEPLOYMENT \
     NEXT_TELEMETRY_DISABLED=1
@@ -44,7 +57,7 @@ RUN pnpm --filter @ecole-saas/shared build \
   && pnpm --filter @ecole-saas/web build
 
 # ---- runtime stage: only the traced standalone server and static assets ----
-FROM node:20-bookworm-slim AS runner
+FROM node:24-bookworm-slim AS runner
 ENV NODE_ENV=production \
     HOSTNAME=0.0.0.0 \
     PORT=3000 \

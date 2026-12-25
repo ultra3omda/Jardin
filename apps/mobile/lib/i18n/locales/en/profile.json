@@ -1,0 +1,53 @@
+{
+  "account": "Account details",
+  "email": "Email",
+  "firstName": "First name",
+  "lastName": "Last name",
+  "role": "Role",
+  "roles": {
+    "SCHOOL_ADMIN": "Management",
+    "TEACHER": "Teacher",
+    "PARENT": "Parent",
+    "STAFF": "Staff",
+    "SUPER_ADMIN": "Super administrator",
+    "COMMERCIAL": "Sales"
+  },
+  "school": "School",
+  "schoolLogo": "{{name}} logo",
+  "schoolTypes": {
+    "KINDERGARTEN": "Kindergarten",
+    "PRIMARY_SCHOOL": "Primary school",
+    "MIXED": "Kindergarten and primary school"
+  },
+  "schoolCode": "Code: {{code}}",
+  "language": "Language",
+  "restart": {
+    "title": "Restart needed",
+    "text": "Close the app, then open it again: the page will then read in the direction of this language."
+  },
+  "signOutTitle": "Sign out",
+  "signOutQuestion": "Do you really want to sign out?",
+  "version": "Klasso, version {{version}}",
+  "security": "Security",
+  "mailsIn": "Your emails and notifications arrive in {{language}}.",
+  "receiveSo": "Receive them in this language",
+  "password": {
+    "change": "Change the password",
+    "text": "All your devices will then be signed out, this one included.",
+    "current": "Current password",
+    "new": "New password",
+    "again": "Confirm the password",
+    "hint": "At least {{min}} characters.",
+    "missing": "Enter your current password.",
+    "tooShort": "Write at least {{min}} characters.",
+    "different": "The two passwords are different.",
+    "show": "Show the passwords",
+    "hide": "Hide the passwords"
+  },
+  "closing": {
+    "question": "Delete your account?",
+    "text": "Your devices will be signed out and you will no longer be able to enter Klasso. Your upcoming appointments will be cancelled. Your school keeps the school records and the invoices that bear your name.",
+    "password": "Your current password",
+    "confirm": "Delete my account"
+  }
+}

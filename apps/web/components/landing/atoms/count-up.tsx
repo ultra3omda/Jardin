@@ -11,45 +11,51 @@ interface CountUpProps {
 }
 
 /**
- * CountUp — animates 0 → `to` via requestAnimationFrame when viewport-visible.
- * Honors prefers-reduced-motion: jumps to final value.
+ * CountUp — counts 0 → `to` when the figure scrolls into view.
+ *
+ * The page is sent with the real figure, which stays until the count starts: it is right
+ * without JavaScript, for a search engine and for a screen reader. No count for a figure
+ * already on screen when the page opens, nor under prefers-reduced-motion.
  * Uses western numerals only (locked decision D26 — no Intl.NumberFormat).
  */
-export function CountUp({ to, duration = 600, suffix = '', prefix = '', className = '' }: CountUpProps) {
-  const [value, setValue] = useState(0);
+export function CountUp({
+  to,
+  duration = 600,
+  suffix = '',
+  prefix = '',
+  className = '',
+}: CountUpProps) {
+  const [value, setValue] = useState(to);
   const ref = useRef<HTMLSpanElement>(null);
-  const started = useRef(false);
 
   useEffect(() => {
-    if (
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    ) {
-      setValue(to);
-      return;
-    }
-
     const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && !started.current) {
-          started.current = true;
-          const start = performance.now();
-          const tick = (now: number) => {
-            const t = Math.min(1, (now - start) / duration);
-            const eased = 1 - (1 - t) * (1 - t);
-            setValue(Math.round(to * eased));
-            if (t < 1) requestAnimationFrame(tick);
-          };
-          requestAnimationFrame(tick);
-          obs.disconnect();
-        }
-      },
-      { threshold: 0.5 },
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
+    const lessMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!el || lessMotion || !window.IntersectionObserver) return;
+
+    let frame = 0;
+    let wasOffScreen = false;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) {
+        wasOffScreen = true;
+        return;
+      }
+      observer.disconnect();
+      if (!wasOffScreen) return;
+      const start = performance.now();
+      const tick = (now: number) => {
+        const t = Math.min(1, Math.max(0, now - start) / duration);
+        const eased = 1 - (1 - t) * (1 - t);
+        setValue(Math.round(to * eased));
+        if (t < 1) frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [to, duration]);
 
   return (

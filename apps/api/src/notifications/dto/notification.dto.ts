@@ -1,16 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
-  IsEnum,
   IsInt,
-  IsObject,
   IsOptional,
   IsString,
   Max,
   Min,
-  MinLength,
 } from 'class-validator';
 
 /**
@@ -35,40 +32,11 @@ export type NotificationType = (typeof NotificationType)[keyof typeof Notificati
 /**
  * V8 — Notifications DTOs.
  *
- * Notifications are fan-out messages created by internal services
- * (no public POST endpoint) and consumed by the authenticated user via GET.
+ * Notifications are written by NoticeDeliveryService (no public POST endpoint)
+ * and consumed by the authenticated user via GET.
  */
 
 // ─── Input DTOs ───────────────────────────────────────────────────────────────
-
-export class CreateNotificationDto {
-  @ApiProperty({ description: 'Target user ID' })
-  @IsString()
-  @MinLength(1)
-  userId!: string;
-
-  @ApiProperty({ enum: NotificationType, description: 'Notification type' })
-  @IsEnum(NotificationType)
-  type!: NotificationType;
-
-  @ApiProperty({ description: 'Short notification title' })
-  @IsString()
-  @MinLength(1)
-  title!: string;
-
-  @ApiProperty({ description: 'Notification body text' })
-  @IsString()
-  @MinLength(1)
-  body!: string;
-
-  @ApiPropertyOptional({
-    type: Object,
-    description: 'Optional metadata payload (serialized JSON)',
-  })
-  @IsOptional()
-  @IsObject()
-  data?: Record<string, unknown>;
-}
 
 export class MarkReadDto {
   @ApiPropertyOptional({
@@ -103,12 +71,21 @@ export class NotificationQueryDto {
     description: 'When true, return only unread notifications',
   })
   @IsOptional()
-  @Type(() => Boolean)
+  // Everything in an address is text, and the pipe turns "false" into true.
+  @Transform(({ obj }: { obj: { unreadOnly?: unknown } }) => String(obj.unreadOnly) === 'true')
   @IsBoolean()
   unreadOnly?: boolean;
 }
 
 // ─── Response DTOs ────────────────────────────────────────────────────────────
+
+export class NotificationDestinationDto {
+  @ApiProperty({ example: '/absences', description: 'Page of the web app, without its language' })
+  web!: string;
+
+  @ApiProperty({ type: String, nullable: true, example: '/(app)/parent/payments' })
+  mobile!: string | null;
+}
 
 export class NotificationResponseDto {
   @ApiProperty() id!: string;
@@ -118,6 +95,12 @@ export class NotificationResponseDto {
   @ApiProperty() title!: string;
   @ApiProperty() body!: string;
   @ApiPropertyOptional({ type: Object }) data?: Record<string, unknown> | null;
+  @ApiProperty({
+    type: NotificationDestinationDto,
+    nullable: true,
+    description: 'What it is about, for this reader; null when they have no page for it',
+  })
+  destination!: NotificationDestinationDto | null;
   @ApiPropertyOptional() readAt?: Date | null;
   @ApiProperty() createdAt!: Date;
 }

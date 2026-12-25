@@ -2,7 +2,6 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
   IsArray,
-  IsBoolean,
   IsEmail,
   IsOptional,
   IsString,
@@ -11,6 +10,9 @@ import {
   MinLength,
 } from 'class-validator';
 import { UserRole } from '@prisma/client';
+
+import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
+import { MayBeLeftOut } from '../../student-health/shared/request-fields';
 
 export class CreateTeacherDto {
   @ApiProperty({ example: 'ahmed.ben.ali@ecole.tn' })
@@ -27,6 +29,12 @@ export class CreateTeacherDto {
 }
 
 export class UpdateTeacherDto {
+  @ApiPropertyOptional({
+    description: 'The person is signed out everywhere, and written to at the new address',
+  })
+  @MayBeLeftOut() @IsEmail()
+  email?: string;
+
   @ApiPropertyOptional()
   @IsOptional() @IsString() @MinLength(1) @MaxLength(100)
   firstName?: string;
@@ -36,7 +44,7 @@ export class UpdateTeacherDto {
   lastName?: string;
 
   @ApiPropertyOptional()
-  @IsOptional() @IsBoolean()
+  @IsOptional() @IsJsonBoolean()
   isActive?: boolean;
 }
 
@@ -55,6 +63,12 @@ export class CreateStaffDto {
 }
 
 export class UpdateStaffDto {
+  @ApiPropertyOptional({
+    description: 'The person is signed out everywhere, and written to at the new address',
+  })
+  @MayBeLeftOut() @IsEmail()
+  email?: string;
+
   @ApiPropertyOptional()
   @IsOptional() @IsString() @MinLength(1) @MaxLength(100)
   firstName?: string;
@@ -64,9 +78,13 @@ export class UpdateStaffDto {
   lastName?: string;
 
   @ApiPropertyOptional()
-  @IsOptional() @IsBoolean()
+  @IsOptional() @IsJsonBoolean()
   isActive?: boolean;
 }
+
+/** 8 to 40 digits, spaces or phone punctuation. */
+const PHONE_PATTERN = /^[+0-9 ().-]{8,40}$/;
+const PHONE_MESSAGE = 'phone must contain 8 to 40 digits/phone characters';
 
 export class CreateParentDto {
   @ApiProperty()
@@ -88,10 +106,34 @@ export class CreateParentDto {
   @ApiPropertyOptional({ example: '+216 22 345 678' })
   @IsOptional()
   @IsString()
-  @Matches(/^[+0-9 ().-]{8,40}$/, {
-    message: 'phone must contain 8 to 40 digits/phone characters',
-  })
+  @Matches(PHONE_PATTERN, { message: PHONE_MESSAGE })
   phone?: string;
+}
+
+export class UpdateParentDto {
+  @ApiPropertyOptional({
+    description: 'The person is signed out everywhere, and written to at the new address',
+  })
+  @MayBeLeftOut() @IsEmail()
+  email?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString() @MinLength(1) @MaxLength(100)
+  firstName?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString() @MinLength(1) @MaxLength(100)
+  lastName?: string;
+
+  @ApiPropertyOptional({ example: '+216 22 345 678', nullable: true, type: String })
+  @IsOptional()
+  @IsString()
+  @Matches(PHONE_PATTERN, { message: PHONE_MESSAGE })
+  phone?: string | null;
+
+  @ApiPropertyOptional({ description: 'false closes the account, true reopens it' })
+  @IsOptional() @IsJsonBoolean()
+  isActive?: boolean;
 }
 
 export class StaffUserResponseDto {

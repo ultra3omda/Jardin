@@ -1,0 +1,29 @@
+{
+  "billed": "المفوتر",
+  "received": "المقبوض",
+  "awaited": "المنتظَر",
+  "late": "المتأخر",
+  "new": "فاتورة جديدة",
+  "addFirst": "أنشئ فاتورة عبر «فاتورة جديدة».",
+  "titleExample": "معلوم شهر جانفي",
+  "forStudent": "اختياري: ربط تلميذ…",
+  "line": "بيان السطر",
+  "lineExample": "معاليم الدراسة",
+  "lineNeeded": "أدخل البيان",
+  "quantity": "الكمية",
+  "unitPrice": "السعر الفردي",
+  "dueDate": "تاريخ الاستحقاق",
+  "receive": "تسجيل دفعة",
+  "receiveFor": "تسجيل دفعة لـ{{title}}",
+  "receiveIt": "تسجيل",
+  "amount": "المبلغ",
+  "writeAmount": "أدخل مبلغًا أكبر من 0، مثلًا {{example}}.",
+  "writeCount": "أدخل مبلغًا، مثلًا {{example}}.",
+  "method": "وسيلة الدفع",
+  "methods": {
+    "cash": "نقدًا",
+    "bank_transfer": "تحويل بنكي",
+    "cheque": "شيك",
+    "card": "بطاقة بنكية"
+  }
+}

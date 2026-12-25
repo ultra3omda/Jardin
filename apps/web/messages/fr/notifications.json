@@ -1,0 +1,18 @@
+{
+  "title": "Notifications",
+  "intro": "Ce que l'établissement vous signale : messages, présences, annonces, factures…",
+  "show": "Notifications à afficher",
+  "all": "Toutes",
+  "unread": "Non lues",
+  "unreadNumber": "Non lues ({number})",
+  "markAllRead": "Tout marquer comme lu",
+  "loading": "Chargement des notifications",
+  "notLoaded": "Impossible de charger les notifications.",
+  "allRead": "Vous avez tout lu.",
+  "none": "Aucune notification pour le moment.",
+  "older": "Afficher les plus anciennes",
+  "isUnread": "Non lue.",
+  "withUnread": "{count, plural, one {Notifications ({count} non lue)} other {Notifications ({count} non lues)}}",
+  "close": "Fermer les notifications",
+  "seeAll": "Voir toutes les notifications"
+}

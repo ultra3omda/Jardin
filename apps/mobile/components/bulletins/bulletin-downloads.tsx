@@ -1,44 +1,24 @@
-import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useMutation } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
-import { colors, radius } from '@klasso/ui-mobile';
+import { whose } from '@ecole-saas/shared';
+import { ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
 import {
-  canDownloadBulletin,
-  downloadBulletinPdf,
+  openReportCard,
   useMyChildrenBulletins,
   type ChildBulletinEntry,
   type ChildBulletins,
 } from '@/lib/api/bulletins';
+import { savesDocuments } from '@/lib/api/documents';
+import { PROBLEM_TEXT } from '@/lib/grades/grade-tone';
 
-/**
- * Section « Bulletins officiels (PDF) » pour les parents : liste les bulletins
- * générés par l'école, téléchargeables (web). Masquée s'il n'y en a aucun.
- */
-export function BulletinDownloads() {
-  const { data, isLoading } = useMyChildrenBulletins();
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const children = (data ?? []).filter((c) => c.bulletins.length > 0);
-  if (isLoading || children.length === 0) return null;
-
-  async function download(c: ChildBulletins, b: ChildBulletinEntry) {
-    const key = `${c.studentId}:${b.gradePeriodId}`;
-    setBusy(key);
-    setError(null);
-    try {
-      await downloadBulletinPdf(
-        c.studentId,
-        b.gradePeriodId,
-        `bulletin_${c.studentName}_${b.gradePeriodName}.pdf`.replace(/\s+/g, '_'),
-      );
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Téléchargement impossible.');
-    } finally {
-      setBusy(null);
-    }
-  }
+/** Les bulletins officiels (PDF) d'un enfant : ceux que l'établissement a émis, et eux seuls. */
+export function BulletinDownloads({ studentId }: { studentId: string }) {
+  const { t } = useTranslation();
+  const { data, isError, refetch } = useMyChildrenBulletins();
+  const child = data?.find((each) => each.studentId === studentId);
 
   return (
     <View
@@ -47,56 +27,85 @@ export function BulletinDownloads() {
         backgroundColor: colors.white,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
         padding: 14,
       }}
     >
-      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900], marginBottom: 10 }}>
-        Bulletins officiels (PDF)
+      <Text
+        accessibilityRole="header"
+        style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900], marginBottom: 8 }}
+      >
+        {t('reportCards.title')}
       </Text>
-
-      {children.map((c) => (
-        <View key={c.studentId} style={{ marginBottom: 10 }}>
-          <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ink[700], marginBottom: 4 }}>
-            {c.studentName}
-          </Text>
-          {c.bulletins.map((b) => {
-            const key = `${c.studentId}:${b.gradePeriodId}`;
-            const downloading = busy === key;
-            if (!canDownloadBulletin) {
-              return (
-                <Text key={b.gradePeriodId} style={{ fontSize: 13, color: colors.ink[300], paddingVertical: 6 }}>
-                  {b.gradePeriodName} ({b.schoolYear}) — téléchargeable sur l&apos;app web
-                </Text>
-              );
-            }
-            return (
-              <Pressable
-                key={b.gradePeriodId}
-                onPress={() => download(c, b)}
-                disabled={downloading}
-                accessibilityRole="button"
-                accessibilityLabel={`Télécharger le bulletin ${b.gradePeriodName} de ${c.studentName}`}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 8,
-                  paddingVertical: 8,
-                }}
-              >
-                <Ionicons name="download-outline" size={18} color={colors.ambre[600]} />
-                <Text style={{ flex: 1, fontSize: 14, color: colors.ink[900] }}>
-                  {b.gradePeriodName} ({b.schoolYear})
-                </Text>
-                {downloading ? <ActivityIndicator size="small" color={colors.ambre[500]} /> : null}
-              </Pressable>
-            );
-          })}
+      {child && child.bulletins.length > 0 ? (
+        child.bulletins.map((bulletin) => (
+          <Bulletin key={bulletin.gradePeriodId} child={child} bulletin={bulletin} />
+        ))
+      ) : data ? (
+        <Text style={{ fontSize: 13, lineHeight: 19, color: colors.ink[500] }}>
+          {t('reportCards.none')}
+        </Text>
+      ) : isError ? (
+        <ErrorState
+          message={t('reportCards.notLoaded')}
+          onRetry={() => {
+            void refetch();
+          }}
+        />
+      ) : (
+        <View accessibilityRole="progressbar" accessibilityLabel={t('reportCards.loading')}>
+          <Skeleton height={20} />
         </View>
-      ))}
+      )}
+    </View>
+  );
+}
 
-      {error ? (
-        <Text style={{ fontSize: 13, color: colors.status.danger500, marginTop: 4 }}>{error}</Text>
+function fileName({ studentName }: ChildBulletins, bulletin: ChildBulletinEntry): string {
+  const { gradePeriodName, schoolYear } = bulletin;
+  return `bulletin_${studentName}_${gradePeriodName}_${schoolYear}`.replace(/\s+/g, '_');
+}
+
+function Bulletin({ child, bulletin }: { child: ChildBulletins; bulletin: ChildBulletinEntry }) {
+  const { t } = useTranslation();
+  const { gradePeriodId, gradePeriodName, schoolYear } = bulletin;
+  const opening = useMutation({
+    mutationFn: () =>
+      openReportCard({
+        studentId: child.studentId,
+        gradePeriodId,
+        fileName: fileName(child, bulletin),
+      }),
+  });
+  const isSaved = savesDocuments();
+
+  return (
+    <View>
+      <Pressable
+        onPress={() => opening.mutate()}
+        disabled={opening.isPending}
+        accessibilityRole="button"
+        accessibilityLabel={t(isSaved ? 'reportCards.downloadOf' : 'reportCards.openOf', {
+          term: gradePeriodName,
+          ...whose(child.studentName),
+        })}
+        aria-busy={opening.isPending}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}
+      >
+        <Ionicons
+          name={isSaved ? 'download-outline' : 'open-outline'}
+          size={18}
+          color={colors.action}
+        />
+        <Text style={{ flex: 1, fontSize: 14, color: colors.ink[900] }}>
+          {`${gradePeriodName} (${schoolYear})`}
+        </Text>
+        {opening.isPending ? <ActivityIndicator size="small" color={colors.ambre[500]} /> : null}
+      </Pressable>
+      {opening.isError ? (
+        <Text accessibilityRole="alert" style={{ fontSize: 13, color: PROBLEM_TEXT }}>
+          {opening.error.message}
+        </Text>
       ) : null}
     </View>
   );

@@ -1,0 +1,21 @@
+{
+  "closed": "Account deactivated",
+  "active": "Active",
+  "createdOn": "Created on",
+  "close": "Deactivate",
+  "reopen": "Reactivate",
+  "closeQuestion": "Deactivate {name}'s account?",
+  "closeText": {
+    "teachers": "This person will no longer be able to sign in. Their current contracts end today and their pending leave requests are withdrawn. Their lessons stay in the timetable, marked “{mark}”. Their upcoming appointments will be cancelled and the families told. You can reactivate the account.",
+    "parents": "This person will no longer be able to sign in or follow their children. Their upcoming appointments will be cancelled. The links with their children are kept, and you can reactivate the account.",
+    "staff": "This person will no longer be able to sign in. Their current contracts end today and their pending leave requests are withdrawn. Their upcoming appointments will be cancelled and the families told. You can reactivate the account."
+  },
+  "nowClosed": "{name}'s account is deactivated.",
+  "nowOpen": "{name} can sign in again.",
+  "password": "Temporary password",
+  "passwordFor": "Pass it on to {name}. It will not be shown again.",
+  "passwordNoted": "I have noted the password",
+  "noEmail": "No email address",
+  "emailHint": "If you change the address, this person is signed out, and the new address receives an email. The password they had chosen no longer works: they will choose another one.",
+  "noEmailHint": "This account has no email address yet. As soon as you save one, a message is sent there to open the account."
+}

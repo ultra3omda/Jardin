@@ -5,6 +5,7 @@
  * Zustand stores are accessed via `.getState()` / `.setState()` directly.
  */
 
+import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '../store';
 import type { AuthUser, AuthTenant } from '../types';
 
@@ -211,6 +212,35 @@ describe('useAuthStore', () => {
         useAuthStore.getState().clear();
         useAuthStore.getState().clear();
       }).not.toThrow();
+    });
+  });
+
+  // The keys of the cache do not name the account: only emptying it keeps the accounts apart.
+  describe('what was loaded for an account', () => {
+    const PUPILS = ['students', 'directory'];
+    const signInAs = (id: string) =>
+      useAuthStore
+        .getState()
+        .setSession({ accessToken: 'tok', user: { ...mockUser, id }, tenant: mockTenant });
+
+    beforeEach(() => {
+      signInAs('user-001');
+      queryClient.setQueryData(PUPILS, [{ firstName: 'Lina' }]);
+    });
+
+    it('is gone once they signed out', () => {
+      useAuthStore.getState().clear();
+      expect(queryClient.getQueryData(PUPILS)).toBeUndefined();
+    });
+
+    it('is not shown to the account that follows without a sign-out', () => {
+      signInAs('user-002');
+      expect(queryClient.getQueryData(PUPILS)).toBeUndefined();
+    });
+
+    it('stays when the session of the same person is renewed', () => {
+      signInAs('user-001');
+      expect(queryClient.getQueryData(PUPILS)).toEqual([{ firstName: 'Lina' }]);
     });
   });
 

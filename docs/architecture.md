@@ -1,83 +1,108 @@
-# Architecture — École SaaS
+# Architecture
 
-> Vague 1 — Auth multi-tenant + Backend NestJS + PostgreSQL
+> Comment les pièces s'assemblent aujourd'hui. Les raisons de chaque choix sont dans [`adr/`](adr/),
+> l'exploitation du serveur dans [`docs/deploy/vps.md`](deploy/vps.md).
 
-## High-level diagram
+## Vue d'ensemble
 
-```text
-┌──────────────────┐     ┌──────────────────┐
-│  Web (Next.js)   │     │  Mobile (Expo)   │
-│  apps/web        │     │  apps/mobile     │
-│  Vercel deploy   │     │  (Vague 2)       │
-└────────┬─────────┘     └────────┬─────────┘
-         │                        │
-         │  /api/auth/*           │
-         ▼  (Route Handler)       │
-┌─────────────────────────────┐   │
-│  Next.js Route Handler      │   │
-│  - Manages httpOnly cookie  │   │
-│  - Proxies to NestJS        │   │
-└────────┬────────────────────┘   │
-         │                        │
-         │  HTTPS                 │
-         ▼                        ▼
-┌──────────────────────────────────────┐
-│  NestJS API (apps/api)               │
-│  - JWT auth + tenant context (ALS)   │
-│  - Prisma extension (tenant filter)  │
-│  - Pino logs + Throttler + Helmet    │
-└────────┬─────────────────────────────┘
-         │
-         │  Prisma
-         ▼
-┌──────────────────────────────────────┐
-│  PostgreSQL 16                       │
-│  - Tenant, User, RefreshToken,       │
-│    AuditLog                          │
-└──────────────────────────────────────┘
+```
+ navigateur                navigateur                  téléphone
+     │                         │                           │
+ klasso.tn                app.klasso.tn                    │
+     │                         │                           │
+┌────▼─────────────────────────▼───────────────────────────▼───────┐
+│ Caddy (certificats, en-têtes de sécurité)          api.klasso.tn │
+└────┬─────────────────────────┬───────────────────────────┬───────┘
+     │                         │ fichiers statiques        │
+┌────▼────────────┐     export web d'Expo           ┌──────▼──────────────┐
+│ web, Next.js    │                                 │ api, NestJS         │
+│ vitrine et      │──────── réseau interne ────────▶│ REST et Socket.IO   │
+│ back-office     │                                 └──┬───────────────┬──┘
+└─────────────────┘                                    │               │
+                                              ┌────────▼───────┐   Resend, Cloudflare R2,
+                                              │ PostgreSQL 17  │   Expo Push, Orange SMS,
+                                              └────────────────┘   ClicToPay, Sentry
 ```
 
-## NestJS module map (Vague 1)
+Web, API et base tournent en conteneurs sur le même serveur, en deux exemplaires séparés : production et
+préprod. La base n'est joignable que par l'API.
 
-| Module                | Path                           | Role                                            |
-| --------------------- | ------------------------------ | ----------------------------------------------- |
-| ConfigModule          | `apps/api/src/common/config/`  | Validates env vars at startup (class-validator) |
-| LoggerModule          | `apps/api/src/common/logger/`  | Pino + redaction (passwords, tokens, cookies)   |
-| TenantModule (global) | `apps/api/src/common/tenant/`  | AsyncLocalStorage tenant context                |
-| PrismaModule (global) | `apps/api/src/common/prisma/`  | Raw `PrismaService` + `TenantPrismaService`     |
-| AuthModule            | `apps/api/src/auth/`           | Register / login / refresh / logout / me        |
-| HealthModule          | `apps/api/src/health/`         | Liveness probe (`GET /health`)                  |
-| ThrottlerModule       | wired in `AppModule`           | Rate limiting (100 req/min/ip global)           |
+## Parcours d'une requête du back-office
 
-## Data flow — authenticated request
+1. Le navigateur appelle `klasso.tn/api/…`, jamais l'API directement.
+2. La route Next.js transmet l'appel par le réseau interne, avec l'adresse du visiteur
+   (`apps/web/lib/api/upstream.ts` : toute nouvelle route passe par `upstreamFetch`).
+3. L'API applique, dans cet ordre : limite de débit, vérification du jeton, contrôle du rôle, contrôle de
+   l'inscription de l'établissement (`apps/api/src/app.module.ts`).
+4. `TenantContextInterceptor` retient l'établissement du compte pour toute la durée de la requête.
+5. L'extension Prisma ajoute cet établissement à **chaque** lecture et écriture.
 
-1. Browser sends request with `Authorization: Bearer <access>`
-2. NestJS receives the request
-3. `JwtAuthGuard` validates the JWT signature + expiry, attaches `req.user`
-4. `RolesGuard` checks `@Roles(...)` metadata on the controller
-5. `TenantContextInterceptor` wraps the handler in `tenantContext.run({...})`
-6. Controller method runs; tenant-scoped services call
-   `tenantPrisma.client.<model>.findMany(...)` (or `findFirst`, etc.)
-7. Prisma extension reads context via AsyncLocalStorage, injects
-   `where: { tenantId: <current> }`
-8. SQL query is automatically scoped — impossible to read another
-   tenant's data, regardless of a bug in business logic
+L'application mobile appelle l'API directement et suit les étapes 3 à 5.
 
-## Threat model — Vague 1
+## Séparation des établissements
 
-| Threat                  | Mitigation                                                                        |
-| ----------------------- | --------------------------------------------------------------------------------- |
-| Stolen refresh token    | Rotation + reuse detection (chain wipe) — see ADR 0001 §3                         |
-| XSS exfiltrating tokens | Refresh token in httpOnly cookie; access token in memory only                     |
-| Cross-tenant data read  | Prisma extension auto-inject; e2e isolation test                                  |
-| Brute force on login    | bcrypt 12 rounds + Throttler (100 req/min/ip); per-endpoint throttling planned    |
-| Replay of expired JWT   | `ignoreExpiration: false` in passport-jwt                                         |
-| SQL injection           | Prisma parameterized queries everywhere; no raw SQL in business code              |
-| Secret leak in logs     | Pino redact paths: passwords, tokens, cookies, authorization header               |
+- Tout modèle qui porte `tenantId` figure dans `TENANT_SCOPED_MODELS`. Le test
+  `tenant-scoped-models.spec.ts` échoue si l'un d'eux est oublié.
+- Le client Prisma injecté dans les services **est** le client protégé, y compris dans une transaction.
+- Les accès volontairement globaux (console Klasso, tâches de fond) passent par `skipTenantFilter`.
+- Chaque nouvelle table de ce type a son test dans `multi-tenant-isolation.e2e-spec.ts`.
+- Les politiques PostgreSQL (RLS) sont écrites et essayées en CI ; elles ne sont pas encore actives en
+  production.
 
-## See also
+## Sessions
 
-- [docs/adr/0001-auth-strategy.md](./adr/0001-auth-strategy.md) — auth decisions detail
-- [apps/api/README.md](../apps/api/README.md) — API setup, env vars
-- [README.md](../README.md) — monorepo overview, local setup
-- [docker-compose.yml](../docker-compose.yml) — local Postgres
+- Jeton d'accès de 15 minutes, gardé en mémoire ; jeton de renouvellement de 30 jours, dans un cookie
+  `httpOnly` sur le web et dans le stockage sécurisé du téléphone.
+- Chaque renouvellement remplace le jeton. Un ancien jeton qui revient ferme toutes les sessions du
+  compte, sauf s'il vient de l'appareil qui n'a jamais reçu la réponse (téléphone dans un tunnel) : il en
+  obtient un autre. Les onglets d'un même navigateur ne forment qu'une session.
+- Chaque nuit, le serveur retire les jetons échus depuis 30 jours et les renouvellements écrits dans le
+  journal il y a plus de 90 jours. Les connexions, elles, y restent
+  ([ce qui est retiré, et quand](deploy/vps.md#retirer-les-anciennes-sessions)).
+- La partie connectée du site est rendue dans le navigateur : ce renouvellement ne se prête pas au rendu
+  côté serveur (`app/[locale]/(app)/layout.tsx`).
+
+Un téléphone montre les PDF (bulletins, rapports d'activité, fiches de paie) avec son navigateur,
+qui n'a pas de session : l'application lui donne une adresse qui n'ouvre que ce document, pendant deux minutes
+([ADR 0017](adr/0017-document-links.md)).
+
+Détails : [ADR 0001](adr/0001-auth-strategy.md).
+
+## Modules de l'API
+
+| Domaine                    | Modules (`apps/api/src/`)                                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Comptes et établissements  | `auth`, `users`, `admin`, `tenant-brand`, `commercial`, `onboarding`, `demo-login`, `demo-requests`, `dns`          |
+| Scolarité                  | `students`, `classes`, `subjects`, `grade-periods`, `evaluations`, `bulletins`, `homework`, `attendance`, `imports` |
+| Vie scolaire               | `journal`, `observations`, `activities`, `discipline`, `student-health`, `canteen`, `transport`, `security`         |
+| Relations et communication | `parent-relations`, `messaging`, `announcements`, `appointments`, `notifications`                                   |
+| Gestion                    | `hr`, `billing`, `payments`, `cash-register`, `dashboard`                                                           |
+| Transversal                | `common/*` (configuration, e-mail, journaux, Prisma, push, R2, SMS, contexte d'établissement), `health`             |
+
+## Fichiers
+
+Photos, logos, documents et exports vont dans Cloudflare R2. Le navigateur envoie les fichiers directement
+à R2 avec une adresse signée par l'API ; ils ne passent pas par le serveur.
+
+Cette adresse vaut cinq minutes et ne prend que le fichier annoncé : son type et son poids sont signés, R2
+refuse tout autre fichier. Avant de signer, l'API refuse :
+
+- ce qui dépasse la limite de sa sorte (`apps/api/src/common/r2/announced-file.ts`) : photo 10 Mo, document
+  20 Mo, film 200 Mo, logo et icône 2 Mo ;
+- tout fichier d'une école de démonstration : n'importe qui y entre, et ces fichiers sont publics.
+
+L'API ne lit pas les fichiers : elle n'en connaît que le type et le poids annoncés, et rien ne limite le
+nombre de fichiers d'une école.
+
+## Menaces et parades
+
+| Menace                                        | Parade                                                                           |
+| --------------------------------------------- | -------------------------------------------------------------------------------- |
+| Lire les données d'une autre école            | filtre automatique, tests d'isolation                                            |
+| Voler un jeton par une page piégée            | politique de contenu (CSP), jeton de renouvellement hors de portée du JavaScript |
+| Rejouer un jeton volé                         | rotation, détection de réutilisation                                             |
+| Deviner un mot de passe                       | bcrypt 12, limite par adresse, blocage du compte après dix échecs en 15 minutes  |
+| Lire des données personnelles dans un journal | masquage Pino, aucun envoi de données personnelles à Sentry                      |
+| Prendre la main par la CI                     | clé SSH limitée à une commande, qui n'accepte qu'une liste fermée de verbes      |
+| Faire de Klasso un hébergeur de fichiers      | adresse signée pour un type et un poids, aucun fichier dans une démonstration    |
+| Perdre la base                                | sauvegardes quotidiennes, essai mensuel de restauration                          |

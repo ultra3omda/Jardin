@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 
 import { ExpoPushService } from './expo-push.service';
+import { PushTokensService } from './push-tokens.service';
 
 /**
  * V10 — Exposes the Expo push sender app-wide. @Global() so feature modules
@@ -10,7 +11,7 @@ import { ExpoPushService } from './expo-push.service';
  */
 @Global()
 @Module({
-  providers: [ExpoPushService],
-  exports: [ExpoPushService],
+  providers: [ExpoPushService, PushTokensService],
+  exports: [ExpoPushService, PushTokensService],
 })
 export class PushModule {}

@@ -25,4 +25,17 @@ describe('PageHeader', () => {
     render(<PageHeader title="Élèves" actions={<button type="button">Ajouter</button>} />);
     expect(screen.getByRole('button', { name: 'Ajouter' })).toBeInTheDocument();
   });
+
+  it('leaves the actions beside a long description', () => {
+    render(<PageHeader title="Périodes" description="Les trimestres de chaque année…" />);
+
+    // As wide as its text on one line, it pushed the button under the title.
+    expect(screen.getByRole('heading').parentElement).toHaveClass('flex-1', 'basis-60');
+  });
+
+  it('leaves the actions beside a title alone, however narrow the phone', () => {
+    render(<PageHeader title="Élèves" />);
+
+    expect(screen.getByRole('heading').parentElement).not.toHaveClass('basis-60');
+  });
 });

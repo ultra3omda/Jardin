@@ -2,8 +2,6 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Locale, TenantType } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
-  IsBoolean,
-  IsDateString,
   IsEmail,
   IsEnum,
   IsOptional,
@@ -14,48 +12,8 @@ import {
   ValidateNested,
 } from 'class-validator';
 
-/** Signed contract attached to the organization the commercial just closed. */
-export class ContractInputDto {
-  @ApiPropertyOptional({ example: 'KL-2026-0042', description: 'Référence interne du contrat.' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(64)
-  reference?: string;
-
-  @ApiProperty({
-    example: 'contracts/abc123.pdf',
-    description: 'Clé R2 du PDF signé (obtenue via POST /commercial/contracts/upload-url).',
-  })
-  @IsString()
-  @MinLength(1)
-  @MaxLength(512)
-  fileKey!: string;
-
-  @ApiProperty({ example: 'contrat-ecole-saint-pierre.pdf', maxLength: 255 })
-  @IsString()
-  @MinLength(1)
-  @MaxLength(255)
-  fileName!: string;
-
-  @ApiProperty({ example: '2026-05-30', description: 'Date de signature (ISO).' })
-  @IsDateString()
-  signedAt!: string;
-
-  @ApiProperty({ example: '2026-06-01', description: "Début de l'engagement (ISO)." })
-  @IsDateString()
-  startDate!: string;
-
-  @ApiPropertyOptional({ example: '2027-06-01', description: "Fin de l'engagement (ISO)." })
-  @IsOptional()
-  @IsDateString()
-  endDate?: string;
-
-  @ApiPropertyOptional({ maxLength: 1000 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(1000)
-  notes?: string;
-}
+import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
+import { ContractInputDto } from './contract-input.dto';
 
 /**
  * Payload sent by a COMMERCIAL (or SUPER_ADMIN) to register a signed
@@ -122,6 +80,6 @@ export class CreateOrganizationDto {
     description: "Si false, l'org est créée sans email Resend (lien transmis out-of-band).",
   })
   @IsOptional()
-  @IsBoolean()
+  @IsJsonBoolean()
   sendInviteEmail?: boolean;
 }

@@ -7,66 +7,109 @@
 # Certificates are issued per host name (HTTP-01), so a name must already
 # point at the server before its block can obtain one.
 
-(klasso_static_headers) {
+# A container of Klasso, on a port of this machine. While a deployment replaces
+# it, visitors wait a few seconds for the new one instead of getting an error.
+#
+# A form sent during those seconds is refused, and has to be sent again. Never add
+# `buffer_requests` to make it wait: with this version of Caddy (2.6.2), a body
+# that is sent a second time may be the one of another visitor.
+#
+# The largest thing sent through here is a file to import (8 MB); photos and
+# documents go straight to the storage. The site keeps what it receives in memory:
+# without a limit, one visitor could use up all it has. When the size is not
+# announced, the request is cut at the limit.
+(klasso_app) {
+	@too_large header_regexp Content-Length ^[1-9][0-9]{7,}$
+	respond @too_large 413
+	request_body {
+		max_size 10MB
+	}
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:{args.0} {
+		lb_try_duration 30s
+		lb_try_interval 500ms
+	}
+}
+
+# The mobile app exported for the web: a folder, and the API it talks to.
+(klasso_mobile_web) {
+	encode zstd gzip
+	root * {args.0}
 	header {
+		Strict-Transport-Security "max-age=31536000"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.r2.dev https://klasso.tn https://*.klasso.tn; font-src 'self' data:; connect-src 'self' https://{args.1} wss://{args.1} https://*.r2.cloudflarestorage.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 		X-Frame-Options "SAMEORIGIN"
 		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=()"
+	}
+
+	# Named after their content: once downloaded, they never change.
+	@hashed {
+		path /_expo/static/* /assets/*
+		file
+	}
+	handle @hashed {
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# A missing one is an error, not the app, and nobody should remember it. Said
+	# here and not with handle_errors: a single site that has it makes this version
+	# of Caddy stop logging the errors of every site of the server.
+	@missing path /_expo/static/* /assets/*
+	handle @missing {
+		header Cache-Control "no-store"
+		respond "404 Not Found" 404
+	}
+
+	# Client-side routes: anything else that is not a file is the app itself.
+	# The browser checks it at every visit, so a new version is seen at once.
+	handle {
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
 	}
 }
 
 # ----------------------------------------------------------------- preprod --
 
 preprod.klasso.tn {
-	encode zstd gzip
 	header X-Robots-Tag "noindex, nofollow"
-	reverse_proxy 127.0.0.1:3400
+	import klasso_app 3400
 }
 
 api-preprod.klasso.tn {
-	encode zstd gzip
 	header X-Robots-Tag "noindex, nofollow"
-	reverse_proxy 127.0.0.1:4200
+	import klasso_app 4200
 }
 
 app-preprod.klasso.tn {
-	encode zstd gzip
 	header X-Robots-Tag "noindex, nofollow"
-	import klasso_static_headers
-	root * /mnt/klasso/preprod/mobile/courant
-	# Client-side routes: anything that is not a file falls back to the app.
-	try_files {path} /index.html
-	file_server
+	import klasso_mobile_web /mnt/klasso/preprod/mobile/courant api-preprod.klasso.tn
 }
 
 # -------------------------------------------------------------- production --
-# Enabled one name at a time, once its DNS record points at the server.
-# In service: api (plan B). Still to come with plan C: next, then klasso.tn,
-# www and app.
+# All in service since plan C. `next` is the temporary name the production
+# site was checked under before klasso.tn moved; it goes away with plan D.
 
 api.klasso.tn {
-	encode zstd gzip
-	reverse_proxy 127.0.0.1:4100
+	import klasso_app 4100
 }
 
-# next.klasso.tn {
-# 	encode zstd gzip
-# 	header X-Robots-Tag "noindex, nofollow"
-# 	reverse_proxy 127.0.0.1:3300
-# }
+next.klasso.tn {
+	header X-Robots-Tag "noindex, nofollow"
+	import klasso_app 3300
+}
 
-# klasso.tn {
-# 	encode zstd gzip
-# 	reverse_proxy 127.0.0.1:3300
-# }
+klasso.tn {
+	import klasso_app 3300
+}
 
-# www.klasso.tn {
-# 	redir https://klasso.tn{uri} permanent
-# }
+www.klasso.tn {
+	redir https://klasso.tn{uri} permanent
+}
 
-# app.klasso.tn {
-# 	encode zstd gzip
-# 	import klasso_static_headers
-# 	root * /mnt/klasso/prod/mobile/courant
-# 	try_files {path} /index.html
-# 	file_server
-# }
+app.klasso.tn {
+	import klasso_mobile_web /mnt/klasso/prod/mobile/courant api.klasso.tn
+}

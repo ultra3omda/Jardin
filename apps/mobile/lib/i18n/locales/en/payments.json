@@ -1,0 +1,16 @@
+{
+  "title": "Payments",
+  "notLoaded": "The invoices could not be loaded.",
+  "none": "No invoices",
+  "nothingDue": "Nothing to pay for now.",
+  "balance": "Balance due",
+  "due": "Due on {{day}}",
+  "payAtSchool": "Online payment is not open yet: please pay at the school.",
+  "status": {
+    "PENDING": "To pay",
+    "PARTIAL": "Partly paid",
+    "PAID": "Paid",
+    "OVERDUE": "Overdue",
+    "CANCELLED": "Cancelled"
+  }
+}

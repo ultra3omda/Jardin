@@ -23,6 +23,7 @@ function buildPrisma() {
         },
       ]),
       count: vi.fn().mockResolvedValue(1),
+      findFirst: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue({}),
     },
   };
@@ -57,11 +58,19 @@ describe('AuditService', () => {
   it('builds a filtered where clause and paginates', async () => {
     await service.list('super-1', { action: 'tenant', tenantId: 't1', page: 2, pageSize: 10 }, meta);
     const args = prisma.auditLog.findMany.mock.calls[0][0];
-    expect(args.where.action).toEqual({ contains: 'tenant', mode: 'insensitive' });
-    expect(args.where.tenantId).toBe('t1');
+    expect(args.where.AND).toEqual([
+      { action: { contains: 'tenant', mode: 'insensitive' } },
+      { NOT: { action: 'admin.audit.viewed' } },
+      {
+        OR: [
+          { tenantId: 't1' },
+          { tenantId: null, metadata: { path: ['tenantId'], equals: 't1' } },
+        ],
+      },
+    ]);
     expect(args.skip).toBe(10);
     expect(args.take).toBe(10);
-    expect(args.orderBy).toEqual({ createdAt: 'desc' });
+    expect(args.orderBy).toEqual([{ createdAt: 'desc' }, { id: 'desc' }]);
   });
 
   it('clamps pageSize to the maximum', async () => {

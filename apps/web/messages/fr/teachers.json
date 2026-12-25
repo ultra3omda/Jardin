@@ -1,0 +1,15 @@
+{
+  "intro": "{schoolType, select, kindergarten {Les comptes des animateurs de votre établissement.} other {Les comptes des enseignants de votre établissement.}}",
+  "add": "{schoolType, select, kindergarten {Ajouter un animateur} other {Ajouter un enseignant}}",
+  "notLoaded": "{schoolType, select, kindergarten {Impossible de charger les animateurs.} other {Impossible de charger les enseignants.}}",
+  "none": "{schoolType, select, kindergarten {Aucun animateur} other {Aucun enseignant}}",
+  "noneText": "{schoolType, select, kindergarten {Commencez par ajouter un animateur à votre établissement.} other {Commencez par ajouter un enseignant à votre établissement.}}",
+  "list": "{schoolType, select, kindergarten {Liste des animateurs} other {Liste des enseignants}}",
+  "edit": "{schoolType, select, kindergarten {Modifier l'animateur} other {Modifier l'enseignant}}",
+  "subjectsOf": "Matières {ofName}",
+  "subjectsText": "Cochez les matières que cette personne peut enseigner.",
+  "noSubject": "Aucune matière n'est définie dans l'établissement.",
+  "subjectsSaved": "Matières enregistrées.",
+  "saved": "{schoolType, select, kindergarten {Animateur enregistré.} other {Enseignant enregistré.}}",
+  "notSaved": "{schoolType, select, kindergarten {L'animateur n'est pas enregistré.} other {L'enseignant n'est pas enregistré.}}"
+}

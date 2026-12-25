@@ -1,44 +1,61 @@
 'use client';
 
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Globe } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 
-import { usePathname, useRouter } from '@/i18n/routing';
-import { locales, type Locale } from '@/i18n';
+import { Link, usePathname } from '@/i18n/routing';
+import { locales } from '@/i18n';
+import { LANGUAGES } from '@/lib/i18n/languages';
 
-const LABELS: Record<Locale, string> = {
-  fr: 'FR',
-  en: 'EN',
-  es: 'ES',
-  ar: 'العربية',
-};
-
+/**
+ * This page in the other languages, with what follows it in the address: the token of an
+ * invitation, the page to open after signing in. Only the browser knows that part; the page the
+ * server sends has the plain links.
+ */
 export function LanguageSwitcher() {
+  return (
+    <Suspense fallback={<LanguageLinks />}>
+      <LanguageLinksOfThisAddress />
+    </Suspense>
+  );
+}
+
+function LanguageLinksOfThisAddress() {
+  return <LanguageLinks query={useSearchParams()?.toString()} />;
+}
+
+/** Links rather than buttons, so that search engines find the page in the other languages. */
+function LanguageLinks({ query }: { query?: string }) {
+  const t = useTranslations('common');
   const locale = useLocale();
   const pathname = usePathname();
-  const router = useRouter();
-
-  const handleSwitch = (newLocale: Locale) => {
-    router.replace(pathname, { locale: newLocale });
-  };
 
   return (
-    <div className="inline-flex items-center gap-2 rounded-md border bg-background p-1">
-      <Globe className="ml-2 h-4 w-4 text-muted-foreground" aria-hidden />
+    <div
+      role="group"
+      aria-label={t('siteLanguage')}
+      className="inline-flex items-center gap-1 rounded-md border bg-background p-1"
+    >
+      <Globe className="ms-2 h-4 w-4 text-muted-foreground" aria-hidden />
       {locales.map((loc) => (
-        <button
+        <Link
           key={loc}
-          type="button"
-          onClick={() => handleSwitch(loc)}
+          href={query ? `${pathname}?${query}` : pathname}
+          locale={loc}
+          replace
+          lang={loc}
+          aria-label={LANGUAGES[loc].name}
           aria-current={locale === loc ? 'true' : undefined}
-          className={`rounded px-3 py-1 text-sm font-medium transition ${
+          className={`rounded px-2.5 py-1 text-sm font-medium transition ${
             locale === loc
               ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:text-foreground'
           }`}
         >
-          {LABELS[loc]}
-        </button>
+          {LANGUAGES[loc].short}
+        </Link>
       ))}
     </div>
   );

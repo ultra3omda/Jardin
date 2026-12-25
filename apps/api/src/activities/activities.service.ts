@@ -1,257 +1,241 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { matchesSearch } from '@ecole-saas/shared';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
+import { UserRole, type Prisma, type Student } from '@prisma/client';
 
+import { childrenOf, schoolOf } from '../attendance/classroom/school-checks';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { findActivity } from './activity-lookup';
+import { toActivityDto, WITH_DETAILS } from './activity.mapper';
 import type {
   ActivityResponseDto,
-  AddParticipationDto,
   CreateActivityDto,
+  ListActivitiesQueryDto,
   ListActivitiesResponseDto,
-  ParticipationResponseDto,
   UpdateActivityDto,
 } from './dto/activity.dto';
 
-const ACTIVITY_INCLUDE = {
-  _count: { select: { participations: true } },
-  responsible: { select: { firstName: true, lastName: true } },
-  class: { select: { name: true } },
-} satisfies Prisma.ActivityInclude;
+const STAFF_ROLES = [UserRole.TEACHER, UserRole.STAFF, UserRole.SCHOOL_ADMIN];
 
-type ActivityRow = Prisma.ActivityGetPayload<{ include: typeof ACTIVITY_INCLUDE }>;
+type Child = Pick<Student, 'id' | 'classId'>;
+
+/** A choice sent by a form: undefined leaves it as it is, null or '' takes it away. */
+type Choice = string | null | undefined;
+
+function toInstant(chosen: Choice): Date | null | undefined {
+  if (chosen === undefined) return undefined;
+  return chosen ? new Date(chosen) : null;
+}
+
+/** What a parent is told about: what their children do, and what is open to the whole school. */
+function concerning(children: readonly Child[]): Prisma.ActivityWhereInput[] {
+  return [
+    { participations: { some: { studentId: { in: children.map(({ id }) => id) } } } },
+    { classId: { in: children.flatMap(({ classId }) => classId ?? []) } },
+    { classId: null, participations: { none: {} } },
+  ];
+}
 
 @Injectable()
 export class ActivitiesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditTrailService,
+  ) {}
 
-  /**
-   * Validates that `responsibleUserId` (if provided) is a non-deleted
-   * TEACHER/STAFF/SCHOOL_ADMIN of the current tenant. Returns the value to
-   * persist: a string id, null (explicit clear), or undefined (leave as is).
-   */
-  private async resolveResponsible(
-    responsibleUserId: string | null | undefined,
-    tenantId: string,
-  ): Promise<string | null | undefined> {
-    if (responsibleUserId === undefined) return undefined;
-    if (responsibleUserId === null || responsibleUserId === '') return null;
-    const staff = await this.prisma.user.findFirst({
-      where: {
-        id: responsibleUserId,
-        tenantId,
-        deletedAt: null,
-        role: { in: ['TEACHER', 'STAFF', 'SCHOOL_ADMIN'] },
-      },
-      select: { id: true },
-    });
-    if (!staff) throw new BadRequestException({ code: 'RESPONSIBLE_NOT_FOUND' });
-    return staff.id;
-  }
-
-  /** Validate an optional classId belongs to the tenant. */
-  private async resolveClass(
-    classId: string | null | undefined,
-    tenantId: string,
-  ): Promise<string | null | undefined> {
-    if (classId === undefined) return undefined;
-    if (classId === null || classId === '') return null;
-    const cls = await this.prisma.class.findFirst({
-      where: { id: classId, tenantId, deletedAt: null },
-      select: { id: true },
-    });
-    if (!cls) throw new BadRequestException({ code: 'CLASS_NOT_FOUND' });
-    return cls.id;
-  }
-
-  async list(user: AuthenticatedUser): Promise<ListActivitiesResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const where: Prisma.ActivityWhereInput = { tenantId: user.tenantId, deletedAt: null };
+  /** The latest first; those without a date come after, the last added first. */
+  async list(
+    { search, page, pageSize }: ListActivitiesQueryDto,
+    user: AuthenticatedUser,
+  ): Promise<ListActivitiesResponseDto> {
+    const tenantId = schoolOf(user);
+    const children =
+      user.role === UserRole.PARENT ? await childrenOf(this.prisma, tenantId, user.id) : null;
+    const where: Prisma.ActivityWhereInput = {
+      tenantId,
+      deletedAt: null,
+      ...(search?.trim() ? { id: { in: await this.called(tenantId, search) } } : {}),
+      ...(children ? { OR: concerning(children) } : {}),
+    };
     const [rows, total] = await Promise.all([
       this.prisma.activity.findMany({
         where,
-        include: ACTIVITY_INCLUDE,
-        orderBy: { name: 'asc' },
+        include: WITH_DETAILS,
+        orderBy: [
+          { scheduledAt: { sort: 'desc', nulls: 'last' } },
+          { createdAt: 'desc' },
+          { id: 'asc' },
+        ],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
       }),
       this.prisma.activity.count({ where }),
     ]);
-    return { items: rows.map((r) => this.toResponse(r)), total };
+    const ids = rows.map(({ id }) => id);
+    const joined = children && (await this.joinedBy(tenantId, children, ids));
+    return {
+      items: rows.map((row) =>
+        toActivityDto(row, !joined || (row.report?.visibleToParent === true && joined.has(row.id))),
+      ),
+      total,
+    };
+  }
+
+  /** Matched here rather than in SQL, which does not see through accents: « eveil » finds « Éveil ». */
+  private async called(tenantId: string, search: string): Promise<string[]> {
+    const activities = await this.prisma.activity.findMany({
+      where: { tenantId, deletedAt: null },
+      select: { id: true, name: true },
+    });
+    return activities.filter(({ name }) => matchesSearch(name, search.trim())).map(({ id }) => id);
   }
 
   async create(dto: CreateActivityDto, user: AuthenticatedUser): Promise<ActivityResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const responsibleUserId = await this.resolveResponsible(dto.responsibleUserId, user.tenantId);
-    const classId = await this.resolveClass(dto.classId, user.tenantId);
+    const tenantId = schoolOf(user);
     const row = await this.prisma.activity.create({
       data: {
         id: createId(),
-        tenantId: user.tenantId,
+        tenantId,
         name: dto.name.trim(),
         description: dto.description ?? null,
         category: dto.category ?? 'OTHER',
-        scheduledAt: dto.scheduledAt ? new Date(dto.scheduledAt) : null,
+        scheduledAt: toInstant(dto.scheduledAt),
         durationMin: dto.durationMin ?? null,
         location: dto.location ?? null,
-        responsibleUserId: responsibleUserId ?? null,
-        classId: classId ?? null,
+        responsibleUserId: await this.checkResponsible(
+          this.prisma,
+          tenantId,
+          dto.responsibleUserId,
+        ),
+        classId: await this.checkClass(this.prisma, tenantId, dto.classId),
       },
-      include: ACTIVITY_INCLUDE,
+      include: WITH_DETAILS,
     });
-    return this.toResponse(row);
+    return toActivityDto(row, true);
   }
 
-  async update(id: string, dto: UpdateActivityDto, user: AuthenticatedUser): Promise<ActivityResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const existing = await this.prisma.activity.findFirst({
-      where: { id, tenantId: user.tenantId, deletedAt: null },
-    });
-    if (!existing) throw new NotFoundException({ code: 'ACTIVITY_NOT_FOUND' });
-    const responsibleUserId = await this.resolveResponsible(dto.responsibleUserId, user.tenantId);
-    const classId = await this.resolveClass(dto.classId, user.tenantId);
-    const row = await this.prisma.activity.update({
-      where: { id },
-      data: {
-        ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
-        ...(dto.description !== undefined ? { description: dto.description } : {}),
-        ...(dto.category !== undefined ? { category: dto.category } : {}),
-        ...(dto.scheduledAt !== undefined ? { scheduledAt: dto.scheduledAt ? new Date(dto.scheduledAt) : null } : {}),
-        ...(dto.durationMin !== undefined ? { durationMin: dto.durationMin } : {}),
-        ...(dto.location !== undefined ? { location: dto.location } : {}),
-        ...(responsibleUserId !== undefined ? { responsibleUserId } : {}),
-        ...(classId !== undefined ? { classId } : {}),
-      },
-      include: ACTIVITY_INCLUDE,
-    });
-    return this.toResponse(row);
-  }
-
-  async remove(id: string, user: AuthenticatedUser): Promise<void> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const existing = await this.prisma.activity.findFirst({
-      where: { id, tenantId: user.tenantId, deletedAt: null },
-    });
-    if (!existing) throw new NotFoundException({ code: 'ACTIVITY_NOT_FOUND' });
-    await this.prisma.activity.update({ where: { id }, data: { deletedAt: new Date() } });
-  }
-
-  async listParticipations(activityId: string, user: AuthenticatedUser): Promise<ParticipationResponseDto[]> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const activity = await this.prisma.activity.findFirst({
-      where: { id: activityId, tenantId: user.tenantId, deletedAt: null },
-    });
-    if (!activity) throw new NotFoundException({ code: 'ACTIVITY_NOT_FOUND' });
-    const where: Prisma.ActivityParticipationWhereInput = { tenantId: user.tenantId, activityId };
-    if (user.role === 'PARENT') {
-      const owned = await this.prisma.parentStudent.findMany({
-        where: { tenantId: user.tenantId, parentUserId: user.id },
-        select: { studentId: true },
-      });
-      where.studentId = { in: owned.map((o) => o.studentId) };
-    }
-    const rows = await this.prisma.activityParticipation.findMany({ where, include: { student: true } });
-    return rows.map((r) => ({
-      id: r.id,
-      studentId: r.studentId,
-      studentName: `${r.student.firstName} ${r.student.lastName}`,
-    }));
-  }
-
-  async addParticipation(
-    activityId: string,
-    dto: AddParticipationDto,
+  async update(
+    id: string,
+    dto: UpdateActivityDto,
     user: AuthenticatedUser,
-  ): Promise<ParticipationResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const activity = await this.prisma.activity.findFirst({
-      where: { id: activityId, tenantId: user.tenantId, deletedAt: null },
-    });
-    if (!activity) throw new NotFoundException({ code: 'ACTIVITY_NOT_FOUND' });
-    const student = await this.prisma.student.findFirst({
-      where: { id: dto.studentId, tenantId: user.tenantId, deletedAt: null },
-    });
-    if (!student) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
-    try {
-      const row = await this.prisma.activityParticipation.create({
-        data: { id: createId(), tenantId: user.tenantId, activityId, studentId: dto.studentId },
-      });
-      return {
-        id: row.id,
-        studentId: student.id,
-        studentName: `${student.firstName} ${student.lastName}`,
+    meta: RequestMeta,
+  ): Promise<ActivityResponseDto> {
+    const tenantId = schoolOf(user);
+    return this.prisma.$transaction(async (tx) => {
+      const stored = await findActivity(tx, tenantId, id);
+      const changes = {
+        name: dto.name?.trim(),
+        description: dto.description,
+        category: dto.category,
+        scheduledAt: toInstant(dto.scheduledAt),
+        durationMin: dto.durationMin,
+        location: dto.location,
+        responsibleUserId: await this.checkResponsible(
+          tx,
+          tenantId,
+          dto.responsibleUserId,
+          stored.responsibleUserId,
+        ),
+        classId: await this.checkClass(tx, tenantId, dto.classId, stored.classId),
       };
-    } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-        throw new BadRequestException({ code: 'PARTICIPATION_ALREADY_EXISTS' });
+      const row = await tx.activity.update({
+        where: { id, tenantId },
+        data: changes,
+        include: WITH_DETAILS,
+      });
+      const { fields, values } = describeChanges(stored, changes, {
+        show: [
+          'name',
+          'category',
+          'scheduledAt',
+          'durationMin',
+          'location',
+          'responsibleUserId',
+          'classId',
+        ],
+        hide: ['description'],
+      });
+      if (fields.length > 0) {
+        const metadata = { activityId: id, fields, values };
+        const event = { action: 'activity.updated', resource: 'activity', metadata };
+        await this.audit.record(event, user, meta, tx);
       }
-      throw e;
-    }
+      return toActivityDto(row, true);
+    });
+  }
+
+  async remove(id: string, user: AuthenticatedUser, meta: RequestMeta): Promise<void> {
+    const tenantId = schoolOf(user);
+    await this.prisma.$transaction(async (tx) => {
+      const { name } = await findActivity(tx, tenantId, id);
+      await tx.activity.update({ where: { id, tenantId }, data: { deletedAt: new Date() } });
+      const metadata = { activityId: id, name };
+      const event = { action: 'activity.deleted', resource: 'activity', metadata };
+      await this.audit.record(event, user, meta, tx);
+    });
+  }
+
+  /** Among these activities, those at least one of these children took part in. */
+  private async joinedBy(
+    tenantId: string,
+    children: readonly Child[],
+    activityIds: string[],
+  ): Promise<Set<string>> {
+    const rows = await this.prisma.activityParticipation.findMany({
+      where: {
+        tenantId,
+        activityId: { in: activityIds },
+        studentId: { in: children.map(({ id }) => id) },
+      },
+      select: { activityId: true },
+    });
+    return new Set(rows.map(({ activityId }) => activityId));
   }
 
   /**
-   * Remplit les participations depuis le pointage : ajoute (idempotent) tous les
-   * élèves de la classe de l'atelier marqués PRÉSENTS le jour donné (ou today).
-   * Évite la sélection 1-par-1. On peut ensuite retirer un élève manuellement.
+   * A person newly put in charge must work at the school. The one already there
+   * is taken away once they have left: no form can offer them any more.
    */
-  async fillFromAttendance(
-    activityId: string,
-    date: string | undefined,
-    user: AuthenticatedUser,
-  ): Promise<ParticipationResponseDto[]> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const activity = await this.prisma.activity.findFirst({
-      where: { id: activityId, tenantId: user.tenantId, deletedAt: null },
-      select: { id: true, classId: true },
+  private async checkResponsible(
+    db: Prisma.TransactionClient,
+    tenantId: string,
+    chosen: Choice,
+    current: string | null = null,
+  ): Promise<Choice> {
+    if (!chosen) return chosen === undefined ? undefined : null;
+    const person = await db.user.findFirst({
+      where: { id: chosen, tenantId, deletedAt: null, role: { in: STAFF_ROLES } },
+      select: { id: true },
     });
-    if (!activity) throw new NotFoundException({ code: 'ACTIVITY_NOT_FOUND' });
-    if (!activity.classId) throw new BadRequestException({ code: 'ACTIVITY_HAS_NO_CLASS' });
-
-    const day = date ? new Date(date) : new Date();
-    day.setHours(0, 0, 0, 0);
-    const present = await this.prisma.attendance.findMany({
-      where: { tenantId: user.tenantId, classId: activity.classId, date: day, status: 'PRESENT' },
-      select: { studentId: true },
+    if (person) return person.id;
+    if (chosen === current) return null;
+    throw new BadRequestException({
+      code: 'RESPONSIBLE_NOT_FOUND',
+      message:
+        "Le responsable choisi ne travaille pas dans votre établissement. Choisissez quelqu'un d'autre.",
     });
-    for (const p of present) {
-      await this.prisma.activityParticipation.upsert({
-        where: { unique_participation: { activityId, studentId: p.studentId } },
-        update: {},
-        create: { id: createId(), tenantId: user.tenantId, activityId, studentId: p.studentId },
-      });
-    }
-    return this.listParticipations(activityId, user);
   }
 
-  async removeParticipation(activityId: string, studentId: string, user: AuthenticatedUser): Promise<void> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const res = await this.prisma.activityParticipation.deleteMany({
-      where: { tenantId: user.tenantId, activityId, studentId },
+  /** Same rule for the class. */
+  private async checkClass(
+    db: Prisma.TransactionClient,
+    tenantId: string,
+    chosen: Choice,
+    current: string | null = null,
+  ): Promise<Choice> {
+    if (!chosen) return chosen === undefined ? undefined : null;
+    const group = await db.class.findFirst({
+      where: { id: chosen, tenantId, deletedAt: null },
+      select: { id: true },
     });
-    if (res.count === 0) throw new NotFoundException({ code: 'PARTICIPATION_NOT_FOUND' });
-  }
-
-  private toResponse(r: ActivityRow): ActivityResponseDto {
-    return {
-      id: r.id,
-      name: r.name,
-      description: r.description,
-      category: r.category,
-      scheduledAt: r.scheduledAt ? r.scheduledAt.toISOString() : null,
-      durationMin: r.durationMin,
-      location: r.location,
-      responsibleUserId: r.responsibleUserId,
-      responsibleName: r.responsible
-        ? `${r.responsible.firstName} ${r.responsible.lastName}`
-        : null,
-      classId: r.classId,
-      className: r.class?.name ?? null,
-      participantCount: r._count.participations,
-      createdAt: r.createdAt.toISOString(),
-      updatedAt: r.updatedAt.toISOString(),
-    };
+    if (group) return group.id;
+    if (chosen === current) return null;
+    throw new BadRequestException({
+      code: 'CLASS_NOT_FOUND',
+      message: 'La classe choisie est introuvable. Choisissez-en une autre.',
+    });
   }
 }

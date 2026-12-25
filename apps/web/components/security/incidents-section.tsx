@@ -1,15 +1,20 @@
 'use client';
 
+import { changedFields, onlyChanged } from '@ecole-saas/shared';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
-import { useResource } from '@/lib/hooks/use-resource';
+import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useToast } from '@/lib/ui/use-toast';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
-import { ResourceListPage } from '@/components/crud/resource-list-page';
+import { DeleteDialog } from '@/components/crud/delete-dialog';
+import { SearchableList } from '@/components/crud/searchable-list';
 import { SecurityIncidentForm } from '@/components/crud/security-incident-form';
+import { WideTable } from '@/components/ui/wide-table';
 import {
   listSecurityIncidents,
   createSecurityIncident,
@@ -17,206 +22,241 @@ import {
   resolveSecurityIncident,
   deleteSecurityIncident,
   type SecurityIncident,
-  type SecurityIncidentType,
   type SecuritySeverity,
 } from '@/lib/api/security';
+import { useSchoolClock, type SchoolClock } from '@/lib/api/school-clock';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import type { SecurityIncidentValues } from '@/lib/validation/security.schemas';
 
 const INCIDENTS_KEY = ['security-incidents', 'list'] as const;
 
-const TYPE_LABELS: Record<SecurityIncidentType, string> = {
-  INTRUSION: 'Intrusion',
-  THEFT: 'Vol',
-  INJURY: 'Blessure',
-  FIRE: 'Incendie',
-  OTHER: 'Autre',
-};
-const SEVERITY_CONFIG: Record<SecuritySeverity, { label: string; color: string }> = {
-  LOW: { label: 'Faible', color: 'bg-slate-100 text-slate-700' },
-  MEDIUM: { label: 'Moyenne', color: 'bg-yellow-100 text-yellow-800' },
-  HIGH: { label: 'Élevée', color: 'bg-red-100 text-red-800' },
+const SEVERITY_COLOURS: Record<SecuritySeverity, string> = {
+  LOW: 'bg-slate-100 text-slate-700',
+  MEDIUM: 'bg-yellow-100 text-yellow-800',
+  HIGH: 'bg-red-100 text-red-800',
 };
 
-function toFormValues(i: SecurityIncident): Partial<SecurityIncidentValues> {
+function toFormValues(i: SecurityIncident, clock: SchoolClock): Partial<SecurityIncidentValues> {
   return {
     type: i.type,
     severity: i.severity,
     location: i.location ?? '',
-    occurredAt: i.occurredAt.slice(0, 16),
+    occurredAt: clock.toField(i.occurredAt),
     description: i.description,
   };
 }
 
 export function IncidentsSection() {
+  const t = useTranslations('security');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
+  const { moment, list: listed } = useFormats();
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
+  const clock = useSchoolClock();
 
-  const { data, isLoading, isError, refetch } = useResource(INCIDENTS_KEY, listSecurityIncidents);
-  const incidents = data?.items ?? [];
+  const list = usePagedList(INCIDENTS_KEY, listSecurityIncidents);
+  const incidents = list.items;
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<SecurityIncident | null>(null);
+  const [deleting, setDeleting] = useState<SecurityIncident | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: INCIDENTS_KEY });
-  const errMsg = (err: unknown, fallback: string) =>
-    err instanceof Error ? err.message : fallback;
+  const errorMessage = useErrorMessage();
 
   const createMut = useMutation({
     mutationFn: (values: SecurityIncidentValues) =>
-      createSecurityIncident(requireToken(accessToken), values),
+      createSecurityIncident(requireToken(accessToken), {
+        ...values,
+        occurredAt: clock.toInstant(values.occurredAt),
+      }),
     onSuccess: () => {
       invalidate();
       setCreateOpen(false);
-      toast.success('Incident enregistré.');
+      toast.success(t('incidentReported'));
     },
-    onError: (err) => toast.error(errMsg(err, 'Création impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   const editMut = useMutation({
-    mutationFn: (vars: { id: string; values: SecurityIncidentValues }) =>
-      updateSecurityIncident(requireToken(accessToken), vars.id, vars.values),
+    mutationFn: ({
+      incident,
+      values,
+    }: {
+      incident: SecurityIncident;
+      values: SecurityIncidentValues;
+    }) =>
+      updateSecurityIncident(
+        requireToken(accessToken),
+        incident.id,
+        onlyChanged(
+          { ...values, occurredAt: clock.toInstant(values.occurredAt, incident.occurredAt) },
+          changedFields(toFormValues(incident, clock), values),
+        ),
+      ),
     onSuccess: () => {
       invalidate();
       setEditing(null);
-      toast.success('Incident mis à jour.');
+      toast.success(t('incidentSaved'));
     },
-    onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   const resolveMut = useMutation({
     mutationFn: (id: string) => resolveSecurityIncident(requireToken(accessToken), id),
     onSuccess: () => {
       invalidate();
-      toast.success('Incident résolu.');
+      toast.success(t('incidentResolved'));
     },
-    onError: (err) => toast.error(errMsg(err, 'Résolution impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteSecurityIncident(requireToken(accessToken), id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Incident supprimé.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Suppression impossible.')),
-  });
+  const about = ({ type, occurredAt }: SecurityIncident) =>
+    listed([t(`types.${type}`), moment(occurredAt)]);
 
   return (
     <>
-      <ResourceListPage
-        title="Incidents de sécurité"
-        description="Intrusions, vols, blessures et autres incidents."
-        action={<Button onClick={() => setCreateOpen(true)}>Signaler un incident</Button>}
-        isLoading={isLoading}
-        isError={isError}
-        isEmpty={incidents.length === 0}
-        onRetry={refetch}
-        errorMessage="Impossible de charger les incidents."
-        emptyTitle="Aucun incident"
-        emptyDescription="Les incidents de sécurité apparaîtront ici."
-        emptyAction={{ label: 'Signaler un incident', onClick: () => setCreateOpen(true) }}
+      <SearchableList
+        title={t('incidentsTitle')}
+        description={t('incidentsIntro')}
+        action={<Button onClick={() => setCreateOpen(true)}>{t('reportIncident')}</Button>}
+        list={list}
+        counted={(count) => t('incidentCount', { count })}
+        searchLabel={t('searchIncident')}
+        errorMessage={t('incidentsNotLoaded')}
+        emptyTitle={t('noIncident')}
+        emptyDescription={t('noIncidentText')}
+        emptyAction={{ label: t('reportIncident'), onClick: () => setCreateOpen(true) }}
         skeletonCols={6}
       >
-        <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-navy-700">
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3">Gravité</th>
-                <th className="px-4 py-3">Lieu</th>
-                <th className="px-4 py-3">Statut</th>
-                <th className="px-4 py-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {incidents.map((inc) => {
-                const sev = SEVERITY_CONFIG[inc.severity];
-                return (
-                  <tr key={inc.id} className="border-b last:border-0 hover:bg-slate-50">
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {new Date(inc.occurredAt).toLocaleString('fr-FR', {
-                        day: '2-digit',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit',
+        <WideTable label={t('incidentsTitle')}>
+          <thead>
+            <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
+              <th className="px-4 py-3">{tField('date')}</th>
+              <th className="px-4 py-3">{tField('type')}</th>
+              <th className="px-4 py-3">{t('severity')}</th>
+              <th className="px-4 py-3">{tField('place')}</th>
+              <th className="px-4 py-3">{tField('status')}</th>
+              <th className="px-4 py-3">{tCommon('actions')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {incidents.map((inc) => (
+              <tr key={inc.id} className="border-b last:border-0 hover:bg-slate-50">
+                <td className="px-4 py-3 text-muted-foreground">{moment(inc.occurredAt)}</td>
+                <td className="px-4 py-3 font-medium">{t(`types.${inc.type}`)}</td>
+                <td className="px-4 py-3">
+                  <span
+                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${SEVERITY_COLOURS[inc.severity]}`}
+                  >
+                    {t(`severities.${inc.severity}`)}
+                  </span>
+                </td>
+                <td className="px-4 py-3 text-xs text-muted-foreground">{inc.location ?? '—'}</td>
+                <td className="px-4 py-3">
+                  <span
+                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                      inc.status === 'RESOLVED'
+                        ? 'bg-green-100 text-green-800'
+                        : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    {t(`status.${inc.status}`)}
+                  </span>
+                </td>
+                <td className="px-4 py-3">
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={tCommon('labelled', {
+                        label: tCommon('edit'),
+                        value: about(inc),
                       })}
-                    </td>
-                    <td className="px-4 py-3 font-medium">{TYPE_LABELS[inc.type]}</td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${sev.color}`}
+                      onClick={() => setEditing(inc)}
+                    >
+                      {tCommon('edit')}
+                    </Button>
+                    {inc.status === 'OPEN' && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={tCommon('labelled', {
+                          label: t('resolve'),
+                          value: about(inc),
+                        })}
+                        onClick={() => resolveMut.mutate(inc.id)}
+                        disabled={resolveMut.isPending}
                       >
-                        {sev.label}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">{inc.location ?? '—'}</td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
-                          inc.status === 'RESOLVED'
-                            ? 'bg-green-100 text-green-800'
-                            : 'bg-slate-100 text-slate-700'
-                        }`}
-                      >
-                        {inc.status === 'RESOLVED' ? 'Résolu' : 'En cours'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex gap-2">
-                        <Button variant="outline" size="sm" onClick={() => setEditing(inc)}>
-                          Modifier
-                        </Button>
-                        {inc.status === 'OPEN' && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => resolveMut.mutate(inc.id)}
-                            disabled={resolveMut.isPending}
-                          >
-                            Résoudre
-                          </Button>
-                        )}
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => deleteMut.mutate(inc.id)}
-                          disabled={deleteMut.isPending}
-                        >
-                          Supprimer
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </ResourceListPage>
+                        {t('resolve')}
+                      </Button>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={tCommon('labelled', {
+                        label: tCommon('delete'),
+                        value: about(inc),
+                      })}
+                      onClick={() => setDeleting(inc)}
+                    >
+                      {tCommon('delete')}
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </WideTable>
+      </SearchableList>
 
-      <CrudModal open={createOpen} title="Signaler un incident" onClose={() => setCreateOpen(false)}>
+      <CrudModal
+        open={createOpen}
+        title={t('reportIncident')}
+        onClose={() => setCreateOpen(false)}
+        isBusy={createMut.isPending}
+      >
         <SecurityIncidentForm
-          submitLabel="Créer"
+          submitLabel={t('report')}
           pending={createMut.isPending}
           onSubmit={(values) => createMut.mutate(values)}
           onCancel={() => setCreateOpen(false)}
         />
       </CrudModal>
 
-      <CrudModal open={!!editing} title="Modifier l&apos;incident" onClose={() => setEditing(null)}>
+      <CrudModal
+        open={!!editing}
+        title={t('editIncident')}
+        onClose={() => setEditing(null)}
+        isBusy={editMut.isPending}
+      >
         {editing && (
           <SecurityIncidentForm
             key={editing.id}
-            defaultValues={toFormValues(editing)}
-            submitLabel="Enregistrer"
+            defaultValues={toFormValues(editing, clock)}
+            submitLabel={tCommon('save')}
             pending={editMut.isPending}
-            onSubmit={(values) => editMut.mutate({ id: editing.id, values })}
+            onSubmit={(values) => editMut.mutate({ incident: editing, values })}
             onCancel={() => setEditing(null)}
           />
         )}
       </CrudModal>
+
+      <DeleteDialog
+        item={deleting}
+        title={(inc) => t('removeIncidentQuestion', { type: t(`types.${inc.type}`) })}
+        consequence={(inc) => {
+          const lost = t('incidentLost', { moment: moment(inc.occurredAt) });
+          return inc.status === 'OPEN' ? `${lost} ${t('resolveInstead')}` : lost;
+        }}
+        remove={(token, inc) => deleteSecurityIncident(token, inc.id)}
+        done={t('incidentRemoved')}
+        refresh={[INCIDENTS_KEY]}
+        onClose={() => setDeleting(null)}
+      />
     </>
   );
 }

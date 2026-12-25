@@ -1,0 +1,53 @@
+{
+  "account": "Informations du compte",
+  "email": "E-mail",
+  "firstName": "Prénom",
+  "lastName": "Nom",
+  "role": "Rôle",
+  "roles": {
+    "SCHOOL_ADMIN": "Direction",
+    "TEACHER": "Enseignant",
+    "PARENT": "Parent",
+    "STAFF": "Personnel",
+    "SUPER_ADMIN": "Super administrateur",
+    "COMMERCIAL": "Commercial"
+  },
+  "school": "Établissement",
+  "schoolLogo": "Logo {{ofName}}",
+  "schoolTypes": {
+    "KINDERGARTEN": "Jardin d'enfants",
+    "PRIMARY_SCHOOL": "École primaire",
+    "MIXED": "Jardin d'enfants et école primaire"
+  },
+  "schoolCode": "Code : {{code}}",
+  "language": "Langue",
+  "restart": {
+    "title": "Redémarrage requis",
+    "text": "Fermez l'application, puis rouvrez-la : la page se lira alors dans le sens de cette langue."
+  },
+  "signOutTitle": "Déconnexion",
+  "signOutQuestion": "Voulez-vous vraiment vous déconnecter ?",
+  "version": "Klasso, version {{version}}",
+  "security": "Sécurité",
+  "mailsIn": "Vos e-mails et vos notifications arrivent en {{language}}.",
+  "receiveSo": "Les recevoir dans cette langue",
+  "password": {
+    "change": "Changer le mot de passe",
+    "text": "Tous vos appareils seront ensuite déconnectés, celui-ci compris.",
+    "current": "Mot de passe actuel",
+    "new": "Nouveau mot de passe",
+    "again": "Confirmez le mot de passe",
+    "hint": "Au moins {{min}} caractères.",
+    "missing": "Écrivez votre mot de passe actuel.",
+    "tooShort": "Écrivez au moins {{min}} caractères.",
+    "different": "Les deux mots de passe sont différents.",
+    "show": "Afficher les mots de passe",
+    "hide": "Masquer les mots de passe"
+  },
+  "closing": {
+    "question": "Supprimer votre compte ?",
+    "text": "Vos appareils seront déconnectés et vous ne pourrez plus entrer dans Klasso. Vos rendez-vous à venir seront annulés. Votre établissement garde les dossiers scolaires et les factures où votre nom figure.",
+    "password": "Votre mot de passe actuel",
+    "confirm": "Supprimer mon compte"
+  }
+}

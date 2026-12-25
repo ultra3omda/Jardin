@@ -4,6 +4,8 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { fetchApi } from '@/lib/api/client';
+import { forgetPushesLeft, hasPushesLeft, rememberPushesLeft } from '@/lib/auth/secure-storage';
+import i18n from '@/lib/i18n';
 
 /**
  * Foreground display behaviour. Without an explicit handler, notifications that
@@ -39,22 +41,31 @@ function resolveProjectId(): string | undefined {
 }
 
 /**
- * Request permission and resolve this device's Expo push token.
+ * Resolve this device's Expo push token, after asking for the permission if
+ * `mayAsk`.
  *
- * Returns `null` (never throws) when:
- *  - running on a simulator/emulator (remote push tokens require a real device),
- *  - the user denies the notification permission,
+ * Returns `null` when:
+ *  - running in a browser (web push is not configured) or on a
+ *    simulator/emulator (remote push tokens require a real device),
+ *  - the notification permission is not granted,
  *  - the EAS projectId is missing (e.g. Expo Go without project config).
+ *
+ * Throws when a token should exist and cannot be issued, e.g. on an Android
+ * build made without the Firebase configuration.
  */
-export async function registerForPushNotificationsAsync(): Promise<string | null> {
-  // Remote push tokens are only issued to physical devices.
-  if (!Device.isDevice) {
+export async function registerForPushNotificationsAsync({
+  mayAsk,
+}: {
+  mayAsk: boolean;
+}): Promise<string | null> {
+  if (Platform.OS === 'web' || !Device.isDevice) {
     return null;
   }
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
-      name: 'Notifications',
+      // Its name in the settings of the phone; given again, it changes there too.
+      name: i18n.t('shell.notifications'),
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 250, 250, 250],
       lightColor: ACCENT_COLOR,
@@ -63,7 +74,7 @@ export async function registerForPushNotificationsAsync(): Promise<string | null
 
   const existing = await Notifications.getPermissionsAsync();
   let status = existing.status;
-  if (status !== 'granted') {
+  if (status !== 'granted' && mayAsk) {
     const requested = await Notifications.requestPermissionsAsync();
     status = requested.status;
   }
@@ -76,12 +87,8 @@ export async function registerForPushNotificationsAsync(): Promise<string | null
     return null;
   }
 
-  try {
-    const { data } = await Notifications.getExpoPushTokenAsync({ projectId });
-    return data;
-  } catch {
-    return null;
-  }
+  const { data } = await Notifications.getExpoPushTokenAsync({ projectId });
+  return data;
 }
 
 /** Persist the device push token on the backend (`PUT /api/users/me/push-token`). */
@@ -93,13 +100,34 @@ export async function savePushTokenToServer(token: string): Promise<void> {
 }
 
 /**
- * Remove the device push token on the backend (`DELETE /api/users/me/push-token`).
- * Best-effort: logout must succeed even if this network call fails.
+ * Remove the device push token on the backend (`DELETE /api/users/me/push-token`), and say
+ * whether it is gone. Best-effort: logout must succeed even if this network call fails.
+ *
+ * Nothing to do on the web build: it registers no token, and the API keeps one
+ * per user, so the call would silence that person's phone.
  */
-export async function deletePushTokenFromServer(): Promise<void> {
+export async function deletePushTokenFromServer(): Promise<boolean> {
+  if (Platform.OS === 'web') return true;
   try {
     await fetchApi<void>('/api/users/me/push-token', { method: 'DELETE' });
+    return true;
   } catch {
-    // Intentionally ignored — a stale token is self-healed server-side.
+    return false;
   }
+}
+
+/**
+ * When the API could not be told, the phone gives up its address: whoever holds it next must not
+ * read what is still sent there. Android needs the network for that too, so it is remembered
+ * until it works.
+ */
+export async function giveUpPushes(): Promise<void> {
+  await rememberPushesLeft();
+  await Notifications.unregisterForNotificationsAsync();
+  await forgetPushesLeft();
+}
+
+/** Tries again what the last logout could not do. */
+export async function giveUpPushesLeft(): Promise<void> {
+  if (Platform.OS !== 'web' && (await hasPushesLeft())) await giveUpPushes();
 }

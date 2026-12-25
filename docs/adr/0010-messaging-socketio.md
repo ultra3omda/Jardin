@@ -1,7 +1,7 @@
 # 0010 — V3-B Messaging : Socket.IO + Conversation 1:1
 
 **Date:** 2026-05-26
-**Status:** Accepted
+**Status:** Accepted, amended 2026-12-23 (see the end)
 **Deciders:** User (D33, this session)
 
 ## Context
@@ -99,3 +99,28 @@ The web client uses Socket.IO when connected, falls back to HTTP otherwise (see 
   - `apps/web/app/[locale]/(app)/messages/` (list + thread)
   - `apps/web/app/api/messaging/[...action]/route.ts` (REST proxy)
 - NestJS WebSockets docs : `https://docs.nestjs.com/websockets/gateways`
+
+## Amendment — 2026-12-23: the connection only listens
+
+What users see is unchanged: a message still appears at once on the other
+person's screen. What changed is how it is sent.
+
+- **Pages write over HTTP only** (`POST /api/messaging/messages`, `…/read`). The
+  `message:send` and `conversation:read` events are gone: they repeated the REST
+  routes without their session renewal, validation, error texts and limits, and
+  a refusal never reached the page, which waited eight seconds for nothing.
+- **The connection carries news only**: `message:new` to both people (the writer
+  may have a second page open), `message:read` to the other one. A message sent
+  over HTTP is now live too.
+- **It ends with the access token** (15 min), and at once when a session of the
+  account is closed: sign-out, new password, access taken away. Before, a
+  removed account went on reading and writing for as long as its page stayed
+  open. The page comes back by itself with its next token
+  (`apps/web/lib/messaging/live-messages.ts`).
+- **Refusals** arrive as `connect_error`, with the HTTP status in
+  `error.data.status`.
+- **30 messages a minute per person** (`RATE_LIMITED`), and one notification for
+  messages that follow each other: twenty short lines were twenty e-mails.
+- The API and the site now run on our own server, not on Railway and Vercel. The
+  API still runs as a single copy: both the open connections and the message
+  count live in its memory.

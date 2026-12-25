@@ -1,0 +1,15 @@
+{
+  "intro": "{schoolType, select, kindergarten {The accounts of your school's educators.} other {The accounts of your school's teachers.}}",
+  "add": "{schoolType, select, kindergarten {Add an educator} other {Add a teacher}}",
+  "notLoaded": "{schoolType, select, kindergarten {The educators could not be loaded.} other {The teachers could not be loaded.}}",
+  "none": "{schoolType, select, kindergarten {No educators} other {No teachers}}",
+  "noneText": "{schoolType, select, kindergarten {Start by adding an educator to your school.} other {Start by adding a teacher to your school.}}",
+  "list": "{schoolType, select, kindergarten {List of educators} other {List of teachers}}",
+  "edit": "{schoolType, select, kindergarten {Edit the educator} other {Edit the teacher}}",
+  "subjectsOf": "{name}'s subjects",
+  "subjectsText": "Tick the subjects that this person can teach.",
+  "noSubject": "The school has no subjects yet.",
+  "subjectsSaved": "Subjects saved.",
+  "saved": "{schoolType, select, kindergarten {Educator saved.} other {Teacher saved.}}",
+  "notSaved": "{schoolType, select, kindergarten {The educator has not been saved.} other {The teacher has not been saved.}}"
+}

@@ -1,16 +1,17 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
-  IsBoolean,
   IsInt,
   IsMilitaryTime,
   IsOptional,
   IsString,
-  Matches,
   Max,
   MaxLength,
   Min,
   MinLength,
 } from 'class-validator';
+
+import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
+import { IsSchoolYear, Trimmed } from './class-fields';
 
 /**
  * V4 — Class / ClassTeacher / TimeSlot DTOs.
@@ -18,26 +19,28 @@ import {
 
 export class CreateClassDto {
   @ApiProperty({ example: 'CP-A' })
+  @Trimmed()
   @IsString()
   @MinLength(1)
   @MaxLength(50)
   name!: string;
 
   @ApiProperty({ example: 'CP' })
+  @Trimmed()
   @IsString()
   @MinLength(1)
   @MaxLength(30)
   level!: string;
 
-  @ApiProperty({ example: '2025-2026' })
-  @IsString()
-  @Matches(/^\d{4}-\d{4}$/, { message: 'schoolYear must match "YYYY-YYYY"' })
+  @ApiProperty({ example: '2026-2027' })
+  @IsSchoolYear()
   schoolYear!: string;
 }
 
 export class UpdateClassDto {
   @ApiPropertyOptional()
   @IsOptional()
+  @Trimmed()
   @IsString()
   @MinLength(1)
   @MaxLength(50)
@@ -45,10 +48,19 @@ export class UpdateClassDto {
 
   @ApiPropertyOptional()
   @IsOptional()
+  @Trimmed()
   @IsString()
   @MinLength(1)
   @MaxLength(30)
   level?: string;
+
+  @ApiPropertyOptional({
+    example: '2026-2027',
+    description: '409 CLASS_YEAR_LOCKED once the class has an evaluation or an attendance',
+  })
+  @IsOptional()
+  @IsSchoolYear()
+  schoolYear?: string;
 }
 
 export class AssignTeacherDto {
@@ -57,15 +69,19 @@ export class AssignTeacherDto {
   @MinLength(1)
   teacherUserId!: string;
 
-  @ApiProperty({ example: 'Mathématiques' })
+  @ApiPropertyOptional({
+    example: 'Mathématiques',
+    description: 'Left out, the teacher is in charge of the whole group',
+  })
+  @IsOptional()
+  @Trimmed()
   @IsString()
-  @MinLength(1)
   @MaxLength(80)
-  subject!: string;
+  subject?: string;
 
   @ApiPropertyOptional({ default: false })
   @IsOptional()
-  @IsBoolean()
+  @IsJsonBoolean()
   isMainTeacher?: boolean;
 }
 
@@ -85,6 +101,7 @@ export class CreateTimeSlotDto {
   periodEnd!: string;
 
   @ApiProperty({ example: 'Mathématiques' })
+  @Trimmed()
   @IsString()
   @MinLength(1)
   @MaxLength(80)
@@ -98,9 +115,15 @@ export class CreateTimeSlotDto {
 
   @ApiPropertyOptional()
   @IsOptional()
+  @Trimmed()
   @IsString()
   @MaxLength(50)
   room?: string;
+
+  @ApiPropertyOptional({ default: false, description: 'Share a room already used at that time' })
+  @IsOptional()
+  @IsJsonBoolean()
+  allowRoomConflict?: boolean;
 }
 
 export class UpdateTimeSlotDto {
@@ -123,28 +146,37 @@ export class UpdateTimeSlotDto {
 
   @ApiPropertyOptional()
   @IsOptional()
+  @Trimmed()
   @IsString()
   @MinLength(1)
   @MaxLength(80)
   subject?: string;
 
-  @ApiPropertyOptional({ description: 'null to unassign' })
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'null to unassign' })
   @IsOptional()
   @IsString()
   teacherUserId?: string | null;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'null for no room' })
   @IsOptional()
+  @Trimmed()
   @IsString()
   @MaxLength(50)
-  room?: string;
+  room?: string | null;
+
+  @ApiPropertyOptional({ default: false, description: 'Share a room already used at that time' })
+  @IsOptional()
+  @IsJsonBoolean()
+  allowRoomConflict?: boolean;
 }
 
-export interface TeacherSummary {
-  id: string;
-  email: string;
-  firstName: string;
-  lastName: string;
+export class TeacherSummary {
+  @ApiProperty() id!: string;
+  @ApiPropertyOptional({ description: 'Not given to parents' }) email?: string;
+  @ApiProperty() firstName!: string;
+  @ApiProperty() lastName!: string;
+  @ApiProperty({ description: 'false: the account is closed. Only the direction still sees it' })
+  isActive!: boolean;
 }
 
 export class ClassTeacherResponseDto {
@@ -154,7 +186,7 @@ export class ClassTeacherResponseDto {
   @ApiProperty() subject!: string;
   @ApiProperty() isMainTeacher!: boolean;
   @ApiProperty() createdAt!: Date;
-  @ApiPropertyOptional() teacher?: TeacherSummary;
+  @ApiPropertyOptional({ type: TeacherSummary }) teacher?: TeacherSummary;
 }
 
 export class TimeSlotResponseDto {
@@ -168,7 +200,7 @@ export class TimeSlotResponseDto {
   @ApiPropertyOptional() room?: string | null;
   @ApiProperty() createdAt!: Date;
   @ApiProperty() updatedAt!: Date;
-  @ApiPropertyOptional() teacher?: TeacherSummary | null;
+  @ApiPropertyOptional({ type: TeacherSummary, nullable: true }) teacher?: TeacherSummary | null;
 }
 
 export class ClassResponseDto {
@@ -178,8 +210,12 @@ export class ClassResponseDto {
   @ApiProperty() schoolYear!: string;
   @ApiProperty() createdAt!: Date;
   @ApiProperty() updatedAt!: Date;
-  @ApiPropertyOptional({ description: 'Nombre d’élèves rattachés (non supprimés).' })
+  @ApiPropertyOptional({ description: 'Pupils of today: neither gone nor archived' })
   studentCount?: number;
+  @ApiPropertyOptional({
+    description: 'Lessons whose teacher has a closed account: in the list of the direction only',
+  })
+  lessonsToReassign?: number;
   @ApiPropertyOptional({ type: [ClassTeacherResponseDto] })
   teachers?: ClassTeacherResponseDto[];
   @ApiPropertyOptional({ type: [TimeSlotResponseDto] })
@@ -206,6 +242,8 @@ export class MyScheduleSlotDto {
 }
 
 export class MyScheduleResponseDto {
+  @ApiProperty({ example: '2026-2027' })
+  schoolYear!: string;
   @ApiProperty({ type: [MyScheduleSlotDto] })
   items!: MyScheduleSlotDto[];
   @ApiProperty()

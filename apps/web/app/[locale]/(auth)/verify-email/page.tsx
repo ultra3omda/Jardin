@@ -1,158 +1,116 @@
 'use client';
 
-import { AlertCircle, ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
-import { Link } from '@/i18n/routing';
+import { CheckCircle2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Link } from '@/i18n/routing';
 import { ApiError, verifyEmail } from '@/lib/api/client';
+import { apiFailure } from '@/lib/api/error-message';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 
-const VERIFY_ERROR_COPY: Record<string, string> = {
-  EMAIL_VERIFICATION_TOKEN_UNKNOWN:
-    "Ce lien de vérification n'est pas reconnu. Demandez-en un nouveau depuis votre profil.",
-  EMAIL_VERIFICATION_TOKEN_EXPIRED:
-    'Ce lien de vérification a expiré (validité : 48h). Demandez-en un nouveau.',
-  EMAIL_VERIFICATION_TOKEN_CONSUMED:
-    'Ce lien de vérification a déjà été utilisé. Votre email est probablement déjà confirmé.',
-};
+import { AuthCard } from '../_components/auth-card';
+import { NewPasswordHint } from '../_components/new-password-hint';
+import { Refusal } from '../_components/refusal';
+import { useAuthPath } from '../_components/school-of-address';
+import { WaitingCard } from '../_components/waiting-card';
 
-type Status = 'loading' | 'success' | 'error';
+/** Shorter than that, the link was cut by the mail program. */
+const TOKEN_MIN_LENGTH = 20;
 
-function VerifyEmailContent() {
-  const params = useSearchParams();
-  const token = params.get('token');
-  const [status, setStatus] = useState<Status>('loading');
-  const [errorMessage, setErrorMessage] = useState<string>('');
+function useAddressCheck(token: string) {
+  const [status, setStatus] = useState<'checking' | 'done' | 'failed'>('checking');
+  const [error, setError] = useState<unknown>(null);
   const hasAttempted = useRef(false);
 
+  const check = useCallback(async () => {
+    setStatus('checking');
+    try {
+      if (token.length < TOKEN_MIN_LENGTH) {
+        throw apiFailure(400, 'EMAIL_VERIFICATION_TOKEN_UNKNOWN');
+      }
+      await verifyEmail(token);
+      setStatus('done');
+    } catch (err) {
+      setError(err);
+      setStatus('failed');
+    }
+  }, [token]);
+
+  // Once only: the link serves a single time, and a second try would say that it is used.
   useEffect(() => {
     if (hasAttempted.current) return;
     hasAttempted.current = true;
+    void check();
+  }, [check]);
 
-    if (!token || token.length < 20) {
-      setStatus('error');
-      setErrorMessage('Lien de vérification invalide ou tronqué.');
-      return;
-    }
+  return { status, error, check };
+}
 
-    verifyEmail(token)
-      .then(() => setStatus('success'))
-      .catch((err: unknown) => {
-        setStatus('error');
-        if (err instanceof ApiError) {
-          const code = err.code;
-          if (code && VERIFY_ERROR_COPY[code]) {
-            setErrorMessage(VERIFY_ERROR_COPY[code] ?? err.message);
-            return;
-          }
-          setErrorMessage(err.message);
-          return;
-        }
-        setErrorMessage('Erreur réseau. Réessayez dans un instant.');
-      });
-  }, [token]);
-
-  if (status === 'loading') {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Confirmation en cours…</CardTitle>
-          <CardDescription>Validation de votre adresse email.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            Patientez un instant…
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (status === 'success') {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-hidden="true" />
-            Email confirmé
-          </CardTitle>
-          <CardDescription>Votre adresse email est désormais vérifiée.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            Vous pouvez maintenant vous connecter à votre espace École SaaS.
-          </p>
-        </CardContent>
-        <CardFooter>
-          <Button asChild className="w-full">
-            <Link href="/login">
-              Se connecter
-              <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-            </Link>
-          </Button>
-        </CardFooter>
-      </Card>
-    );
-  }
+function Confirmed() {
+  const t = useTranslations('auth');
+  const authPath = useAuthPath();
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Vérification impossible</CardTitle>
-        <CardDescription>
-          Nous n&apos;avons pas pu valider votre adresse email.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" aria-hidden="true" />
-          <AlertTitle>Erreur</AlertTitle>
-          <AlertDescription>{errorMessage}</AlertDescription>
-        </Alert>
-      </CardContent>
-      <CardFooter className="flex flex-col gap-2">
-        <p className="text-sm text-muted-foreground">
-          Connectez-vous puis demandez un nouvel email depuis votre profil.
-        </p>
-        <Button asChild variant="outline" className="w-full">
-          <Link href="/login">Aller à la connexion</Link>
-        </Button>
-      </CardFooter>
-    </Card>
+    <AuthCard
+      title={t('verify.done')}
+      icon={CheckCircle2}
+      isResult
+      description={t('verify.doneText')}
+    >
+      <Button asChild className="w-full">
+        <Link href={authPath('login')}>{t('signIn')}</Link>
+      </Button>
+    </AuthCard>
   );
 }
 
-function VerifyEmailFallback() {
+function NotConfirmed({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const t = useTranslations('auth');
+  const tCommon = useTranslations('common');
+  const authPath = useAuthPath();
+  const errorMessage = useErrorMessage();
+  // Without a refusal of the link itself, the same link may work in a moment.
+  const isLinkRefused =
+    error instanceof ApiError && error.code?.startsWith('EMAIL_VERIFICATION_TOKEN_');
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Chargement…</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          Patientez un instant…
+    <AuthCard title={t('verify.failed')} isResult>
+      <Refusal>{errorMessage(error)}</Refusal>
+      {isLinkRefused ? (
+        <div className="text-sm text-muted-foreground">
+          <NewPasswordHint />
         </div>
-      </CardContent>
-    </Card>
+      ) : (
+        <Button className="w-full" onClick={onRetry}>
+          {tCommon('retry')}
+        </Button>
+      )}
+      <Button asChild variant="outline" className="w-full">
+        <Link href={authPath('login')}>{t('signIn')}</Link>
+      </Button>
+    </AuthCard>
   );
+}
+
+function AddressCheck() {
+  const t = useTranslations('auth');
+  const token = useSearchParams().get('token') ?? '';
+  const { status, error, check } = useAddressCheck(token);
+
+  if (status === 'checking') return <WaitingCard>{t('verify.checking')}</WaitingCard>;
+  if (status === 'done') return <Confirmed />;
+  return <NotConfirmed error={error} onRetry={() => void check()} />;
 }
 
 export default function VerifyEmailPage() {
+  const t = useTranslations('auth');
+
   return (
-    <Suspense fallback={<VerifyEmailFallback />}>
-      <VerifyEmailContent />
+    <Suspense fallback={<WaitingCard>{t('verify.checking')}</WaitingCard>}>
+      <AddressCheck />
     </Suspense>
   );
 }

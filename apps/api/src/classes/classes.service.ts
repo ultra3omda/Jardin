@@ -1,188 +1,157 @@
+import { namedRefusal } from '@ecole-saas/shared';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
-  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
-import { Prisma, UserRole } from '@prisma/client';
+import { type Class, Prisma, TenantType, UserRole } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
-import type {
-  AssignTeacherDto,
-  ClassResponseDto,
-  ClassTeacherResponseDto,
-  CreateClassDto,
-  CreateTimeSlotDto,
-  ListClassesResponseDto,
-  MyScheduleResponseDto,
-  MyScheduleSlotDto,
-  TimeSlotResponseDto,
-  UpdateClassDto,
-  UpdateTimeSlotDto,
+import { rosterOf } from '../students/student-roster';
+import { childrenOf } from '../students/student-visibility';
+import { CLASS_NOT_FOUND } from './class-lookup';
+import { releaseName, retiredName, withFreeName } from './class-names';
+import {
+  CLASS_DETAIL_INCLUDE,
+  CLASS_LIST_INCLUDE,
+  toAssignment,
+  toClassDetail,
+  toClassResponse,
+  toListedClass,
+} from './class-response';
+import {
+  type AssignTeacherDto,
+  type ClassResponseDto,
+  type ClassTeacherResponseDto,
+  type CreateClassDto,
+  type ListClassesResponseDto,
+  type UpdateClassDto,
 } from './dto/class.dto';
+import { teacherOrThrow } from './teacher-check';
+import { GROUP_EDUCATOR, HOMEROOM_TEACHER } from './whole-class';
 
 /**
- * V4 — Classes / EDT service.
+ * V4 — Classes and the teachers assigned to them. Lessons are in TimetableService.
  *
  * Authorization:
  *  - SCHOOL_ADMIN : full CRUD
  *  - TEACHER / STAFF : read only
- *  - SUPER_ADMIN : cross-tenant (requires explicit tenant scoping — TBD V11)
+ *  - PARENT : read only, the classes of their children
  */
 @Injectable()
 export class ClassesService {
-  private readonly logger = new Logger(ClassesService.name);
-
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditTrailService,
+  ) {}
 
   // ───── Classes ─────
 
-  async create(dto: CreateClassDto, user: AuthenticatedUser): Promise<ClassResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    try {
-      const created = await this.prisma.class.create({
-        data: {
-          id: createId(),
-          tenantId: user.tenantId,
-          name: dto.name,
-          level: dto.level,
-          schoolYear: dto.schoolYear,
-        },
-      });
-      return this.toClassResponse(created);
-    } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-        throw new BadRequestException({ code: 'CLASS_ALREADY_EXISTS' });
-      }
-      throw e;
-    }
+  async create(
+    dto: CreateClassDto,
+    user: AuthenticatedUser,
+    meta: RequestMeta = {},
+  ): Promise<ClassResponseDto> {
+    const tenantId = tenantOf(user);
+    const { name, level, schoolYear } = dto;
+    const key = { tenantId, schoolYear, name };
+    const created = await withFreeName(key, () =>
+      this.prisma.$transaction(async (tx) => {
+        await releaseName(tx, key);
+        const row = await tx.class.create({ data: { id: createId(), ...key, level } });
+        await this.trace(tx, 'class.created', factsOf(row), user, meta);
+        return row;
+      }),
+    );
+    return toClassResponse(created);
   }
 
   async list(
     user: AuthenticatedUser,
     schoolYear?: string,
-    mine?: boolean,
+    mine = false,
   ): Promise<ListClassesResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    // `mine=true` for a PARENT → only the classes where their children are
-    // enrolled, so a parent never sees the whole school's class list.
-    let parentClassIds: string[] | null = null;
-    if (mine && user.role === UserRole.PARENT) {
-      const links = await this.prisma.parentStudent.findMany({
-        where: { tenantId: user.tenantId, parentUserId: user.id },
-        select: { student: { select: { classId: true } } },
-      });
-      parentClassIds = [
-        ...new Set(links.map((l) => l.student.classId).filter((id): id is string => !!id)),
-      ];
-    }
     const where: Prisma.ClassWhereInput = {
-      tenantId: user.tenantId,
+      tenantId: tenantOf(user),
       deletedAt: null,
       ...(schoolYear ? { schoolYear } : {}),
-      // `mine=true` (used by teachers) → only classes where the caller is
-      // assigned as a ClassTeacher.
+      ...visibleTo(user),
       ...(mine && user.role === UserRole.TEACHER
         ? { teachers: { some: { teacherUserId: user.id } } }
         : {}),
-      ...(parentClassIds ? { id: { in: parentClassIds } } : {}),
     };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.class.findMany({
         where,
         orderBy: [{ schoolYear: 'desc' }, { level: 'asc' }, { name: 'asc' }],
-        include: { _count: { select: { students: { where: { deletedAt: null } } } } },
+        include: CLASS_LIST_INCLUDE,
       }),
       this.prisma.class.count({ where }),
     ]);
-    return {
-      items: items.map((c) =>
-        this.toClassResponse(c, undefined, undefined, c._count?.students),
-      ),
-      total,
-    };
-  }
-
-  /**
-   * A teacher's own timetable: every TimeSlot whose `teacherUserId` is the
-   * caller, across all classes, with the class name attached. Tenant-scoped.
-   * Used by the schedule page for TEACHER / STAFF so each only sees their own.
-   */
-  async mySchedule(
-    user: AuthenticatedUser,
-    schoolYear?: string,
-  ): Promise<MyScheduleResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const rows = await this.prisma.timeSlot.findMany({
-      where: {
-        tenantId: user.tenantId,
-        teacherUserId: user.id,
-        ...(schoolYear ? { class: { schoolYear } } : {}),
-        class: { deletedAt: null, ...(schoolYear ? { schoolYear } : {}) },
-      },
-      orderBy: [{ dayOfWeek: 'asc' }, { periodStart: 'asc' }],
-      include: { class: { select: { name: true } } },
-    });
-    const items: MyScheduleSlotDto[] = rows.map((s) => ({
-      id: s.id,
-      classId: s.classId,
-      className: s.class.name,
-      dayOfWeek: s.dayOfWeek,
-      periodStart: s.periodStart,
-      periodEnd: s.periodEnd,
-      subject: s.subject,
-      room: s.room,
-    }));
-    return { items, total: items.length };
+    return { items: items.map((row) => toListedClass(row, user)), total };
   }
 
   async findById(id: string, user: AuthenticatedUser): Promise<ClassResponseDto> {
-    const c = await this.prisma.class.findFirst({
-      where: { id, tenantId: user.tenantId ?? undefined, deletedAt: null },
-      include: {
-        teachers: {
-          include: {
-            teacher: { select: { id: true, email: true, firstName: true, lastName: true } },
-          },
-        },
-        timeSlots: {
-          include: {
-            teacher: { select: { id: true, email: true, firstName: true, lastName: true } },
-          },
-          orderBy: [{ dayOfWeek: 'asc' }, { periodStart: 'asc' }],
-        },
-      },
+    const found = await this.prisma.class.findFirst({
+      where: { id, tenantId: tenantOf(user), deletedAt: null, ...visibleTo(user) },
+      include: CLASS_DETAIL_INCLUDE,
     });
-    if (!c) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
-    return this.toClassResponse(c, c.teachers, c.timeSlots);
+    if (!found) throw new NotFoundException(CLASS_NOT_FOUND);
+    return toClassDetail(found, user);
   }
 
-  async update(id: string, dto: UpdateClassDto, user: AuthenticatedUser): Promise<ClassResponseDto> {
-    const existing = await this.prisma.class.findFirst({
-      where: { id, tenantId: user.tenantId ?? undefined, deletedAt: null },
-    });
-    if (!existing) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
-    const updated = await this.prisma.class.update({
-      where: { id },
-      data: {
-        ...(dto.name !== undefined ? { name: dto.name } : {}),
-        ...(dto.level !== undefined ? { level: dto.level } : {}),
-      },
-    });
-    return this.toClassResponse(updated);
+  async update(
+    id: string,
+    dto: UpdateClassDto,
+    user: AuthenticatedUser,
+    meta: RequestMeta = {},
+  ): Promise<ClassResponseDto> {
+    const before = await this.findOwn(id, user);
+    const { name = before.name, schoolYear = before.schoolYear, level } = dto;
+    const key = { tenantId: before.tenantId, schoolYear, name };
+    const isRenamed = name !== before.name;
+    const isOtherYear = schoolYear !== before.schoolYear;
+    const changes = describeChanges(before, dto, { show: ['name', 'level', 'schoolYear'] });
+
+    const updated = await withFreeName(key, () =>
+      this.prisma.$transaction(async (tx) => {
+        if (isOtherYear) await refuseLockedYear(tx, before);
+        if (isRenamed || isOtherYear) await releaseName(tx, key);
+        if (isRenamed) {
+          await tx.student.updateMany({
+            where: { tenantId: before.tenantId, classId: id },
+            data: { classroom: name },
+          });
+        }
+        if (changes.fields.length > 0) {
+          await this.trace(tx, 'class.updated', { classId: id, ...changes }, user, meta);
+        }
+        return tx.class.update({
+          where: { id },
+          data: { name: dto.name, level, schoolYear: dto.schoolYear },
+        });
+      }),
+    );
+    return toClassResponse(updated);
   }
 
-  async remove(id: string, user: AuthenticatedUser): Promise<void> {
-    const existing = await this.prisma.class.findFirst({
-      where: { id, tenantId: user.tenantId ?? undefined, deletedAt: null },
-    });
-    if (!existing) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
-    await this.prisma.class.update({
-      where: { id },
-      data: { deletedAt: new Date() },
+  /** An empty class only: its pupils would vanish with it from every roster. */
+  async remove(id: string, user: AuthenticatedUser, meta: RequestMeta = {}): Promise<void> {
+    const schoolClass = await this.findOwn(id, user);
+    await this.prisma.$transaction(async (tx) => {
+      const studentCount = await tx.student.count({ where: rosterOf(schoolClass.tenantId, id) });
+      if (studentCount > 0) throw notEmpty(studentCount);
+      await tx.class.update({
+        where: { id },
+        data: { deletedAt: new Date(), name: await retiredName(tx, schoolClass) },
+      });
+      await this.trace(tx, 'class.deleted', factsOf(schoolClass), user, meta);
     });
   }
 
@@ -192,218 +161,123 @@ export class ClassesService {
     classId: string,
     dto: AssignTeacherDto,
     user: AuthenticatedUser,
+    meta: RequestMeta = {},
   ): Promise<ClassTeacherResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const klass = await this.prisma.class.findFirst({
-      where: { id: classId, tenantId: user.tenantId, deletedAt: null },
-      select: { id: true },
-    });
-    if (!klass) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
-
-    const teacher = await this.prisma.user.findFirst({
-      where: { id: dto.teacherUserId, tenantId: user.tenantId, deletedAt: null },
-      select: { id: true, role: true },
-    });
-    if (!teacher) throw new NotFoundException({ code: 'TEACHER_NOT_FOUND' });
-    if (teacher.role !== UserRole.TEACHER) {
-      throw new BadRequestException({ code: 'USER_NOT_TEACHER_ROLE' });
-    }
+    const { tenantId } = await this.findOwn(classId, user);
+    await teacherOrThrow(this.prisma, tenantId, dto.teacherUserId);
+    const assignment = {
+      classId,
+      teacherUserId: dto.teacherUserId,
+      subject: dto.subject || (await this.usualRole(tenantId)),
+      isMainTeacher: dto.isMainTeacher ?? false,
+    };
 
     try {
-      const created = await this.prisma.classTeacher.create({
-        data: {
-          id: createId(),
-          tenantId: user.tenantId,
-          classId,
-          teacherUserId: dto.teacherUserId,
-          subject: dto.subject,
-          isMainTeacher: dto.isMainTeacher ?? false,
-        },
+      const created = await this.prisma.$transaction(async (tx) => {
+        await this.trace(tx, 'class.teacher_assigned', assignment, user, meta);
+        return tx.classTeacher.create({ data: { id: createId(), tenantId, ...assignment } });
       });
-      return this.toClassTeacherResponse(created);
+      return toAssignment(created);
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-        throw new BadRequestException({ code: 'TEACHER_ALREADY_ASSIGNED' });
+        throw new BadRequestException({
+          code: 'TEACHER_ALREADY_ASSIGNED',
+          message: 'Cet enseignant est déjà affecté à cette classe pour cette matière.',
+        });
       }
       throw e;
     }
   }
 
-  async unassignTeacher(assignmentId: string, user: AuthenticatedUser): Promise<void> {
+  async unassignTeacher(
+    assignmentId: string,
+    user: AuthenticatedUser,
+    meta: RequestMeta = {},
+  ): Promise<void> {
     const existing = await this.prisma.classTeacher.findFirst({
-      where: { id: assignmentId, tenantId: user.tenantId ?? undefined },
+      where: { id: assignmentId, tenantId: tenantOf(user) },
     });
-    if (!existing) throw new NotFoundException({ code: 'ASSIGNMENT_NOT_FOUND' });
-    await this.prisma.classTeacher.delete({ where: { id: assignmentId } });
-  }
-
-  // ───── TimeSlots ─────
-
-  async createTimeSlot(
-    classId: string,
-    dto: CreateTimeSlotDto,
-    user: AuthenticatedUser,
-  ): Promise<TimeSlotResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const klass = await this.prisma.class.findFirst({
-      where: { id: classId, tenantId: user.tenantId, deletedAt: null },
-      select: { id: true },
-    });
-    if (!klass) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
-
-    if (dto.periodEnd <= dto.periodStart) {
-      throw new BadRequestException({ code: 'INVALID_TIME_RANGE' });
-    }
-
-    if (dto.teacherUserId) {
-      const teacher = await this.prisma.user.findFirst({
-        where: { id: dto.teacherUserId, tenantId: user.tenantId, deletedAt: null },
-        select: { id: true, role: true },
+    if (!existing) {
+      throw new NotFoundException({
+        code: 'ASSIGNMENT_NOT_FOUND',
+        message: "Cette affectation n'existe plus.",
       });
-      if (!teacher) throw new NotFoundException({ code: 'TEACHER_NOT_FOUND' });
-      if (teacher.role !== UserRole.TEACHER) {
-        throw new BadRequestException({ code: 'USER_NOT_TEACHER_ROLE' });
-      }
     }
-
-    const created = await this.prisma.timeSlot.create({
-      data: {
-        id: createId(),
-        tenantId: user.tenantId,
-        classId,
-        dayOfWeek: dto.dayOfWeek,
-        periodStart: dto.periodStart,
-        periodEnd: dto.periodEnd,
-        subject: dto.subject,
-        teacherUserId: dto.teacherUserId ?? null,
-        room: dto.room ?? null,
-      },
+    const { classId, teacherUserId, subject, isMainTeacher } = existing;
+    const details = { assignmentId, classId, teacherUserId, subject, isMainTeacher };
+    await this.prisma.$transaction(async (tx) => {
+      await tx.classTeacher.delete({ where: { id: assignmentId } });
+      await this.trace(tx, 'class.teacher_removed', details, user, meta);
     });
-    return this.toTimeSlotResponse(created);
-  }
-
-  async updateTimeSlot(
-    slotId: string,
-    dto: UpdateTimeSlotDto,
-    user: AuthenticatedUser,
-  ): Promise<TimeSlotResponseDto> {
-    const existing = await this.prisma.timeSlot.findFirst({
-      where: { id: slotId, tenantId: user.tenantId ?? undefined },
-    });
-    if (!existing) throw new NotFoundException({ code: 'SLOT_NOT_FOUND' });
-    const start = dto.periodStart ?? existing.periodStart;
-    const end = dto.periodEnd ?? existing.periodEnd;
-    if (end <= start) {
-      throw new BadRequestException({ code: 'INVALID_TIME_RANGE' });
-    }
-    const updated = await this.prisma.timeSlot.update({
-      where: { id: slotId },
-      data: {
-        ...(dto.dayOfWeek !== undefined ? { dayOfWeek: dto.dayOfWeek } : {}),
-        ...(dto.periodStart !== undefined ? { periodStart: dto.periodStart } : {}),
-        ...(dto.periodEnd !== undefined ? { periodEnd: dto.periodEnd } : {}),
-        ...(dto.subject !== undefined ? { subject: dto.subject } : {}),
-        ...(dto.teacherUserId !== undefined ? { teacherUserId: dto.teacherUserId } : {}),
-        ...(dto.room !== undefined ? { room: dto.room } : {}),
-      },
-    });
-    return this.toTimeSlotResponse(updated);
-  }
-
-  async deleteTimeSlot(slotId: string, user: AuthenticatedUser): Promise<void> {
-    const existing = await this.prisma.timeSlot.findFirst({
-      where: { id: slotId, tenantId: user.tenantId ?? undefined },
-    });
-    if (!existing) throw new NotFoundException({ code: 'SLOT_NOT_FOUND' });
-    await this.prisma.timeSlot.delete({ where: { id: slotId } });
   }
 
   // ───── Helpers ─────
 
-  private toClassResponse(
-    c: { id: string; name: string; level: string; schoolYear: string; createdAt: Date; updatedAt: Date },
-    teachers?: Array<{
-      id: string;
-      classId: string;
-      teacherUserId: string;
-      subject: string;
-      isMainTeacher: boolean;
-      createdAt: Date;
-      teacher?: { id: string; email: string; firstName: string; lastName: string } | null;
-    }>,
-    timeSlots?: Array<{
-      id: string;
-      classId: string;
-      dayOfWeek: number;
-      periodStart: string;
-      periodEnd: string;
-      subject: string;
-      teacherUserId: string | null;
-      room: string | null;
-      createdAt: Date;
-      updatedAt: Date;
-      teacher?: { id: string; email: string; firstName: string; lastName: string } | null;
-    }>,
-    studentCount?: number,
-  ): ClassResponseDto {
-    return {
-      id: c.id,
-      name: c.name,
-      level: c.level,
-      schoolYear: c.schoolYear,
-      createdAt: c.createdAt,
-      updatedAt: c.updatedAt,
-      ...(studentCount !== undefined ? { studentCount } : {}),
-      ...(teachers ? { teachers: teachers.map((t) => this.toClassTeacherResponse(t)) } : {}),
-      ...(timeSlots ? { timeSlots: timeSlots.map((s) => this.toTimeSlotResponse(s)) } : {}),
-    };
+  private trace(
+    tx: Prisma.TransactionClient,
+    action: string,
+    metadata: Prisma.InputJsonObject,
+    user: AuthenticatedUser,
+    meta: RequestMeta,
+  ): Promise<void> {
+    return this.audit.record({ action, resource: 'class', metadata }, user, meta, tx);
   }
 
-  private toClassTeacherResponse(t: {
-    id: string;
-    classId: string;
-    teacherUserId: string;
-    subject: string;
-    isMainTeacher: boolean;
-    createdAt: Date;
-    teacher?: { id: string; email: string; firstName: string; lastName: string } | null;
-  }): ClassTeacherResponseDto {
-    return {
-      id: t.id,
-      classId: t.classId,
-      teacherUserId: t.teacherUserId,
-      subject: t.subject,
-      isMainTeacher: t.isMainTeacher,
-      createdAt: t.createdAt,
-      ...(t.teacher ? { teacher: t.teacher } : {}),
-    };
+  private async findOwn(id: string, user: AuthenticatedUser): Promise<Class> {
+    const found = await this.prisma.class.findFirst({
+      where: { id, tenantId: tenantOf(user), deletedAt: null },
+    });
+    if (!found) throw new NotFoundException(CLASS_NOT_FOUND);
+    return found;
   }
 
-  private toTimeSlotResponse(s: {
-    id: string;
-    classId: string;
-    dayOfWeek: number;
-    periodStart: string;
-    periodEnd: string;
-    subject: string;
-    teacherUserId: string | null;
-    room: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-    teacher?: { id: string; email: string; firstName: string; lastName: string } | null;
-  }): TimeSlotResponseDto {
-    return {
-      id: s.id,
-      classId: s.classId,
-      dayOfWeek: s.dayOfWeek,
-      periodStart: s.periodStart,
-      periodEnd: s.periodEnd,
-      subject: s.subject,
-      teacherUserId: s.teacherUserId,
-      room: s.room,
-      createdAt: s.createdAt,
-      updatedAt: s.updatedAt,
-      ...(s.teacher !== undefined ? { teacher: s.teacher } : {}),
-    };
+  /** A nursery has no subjects, and one teacher often has a whole primary class. */
+  private async usualRole(tenantId: string): Promise<string> {
+    const school = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { type: true },
+    });
+    return school?.type === TenantType.KINDERGARTEN ? GROUP_EDUCATOR : HOMEROOM_TEACHER;
   }
+}
+
+function tenantOf(user: AuthenticatedUser): string {
+  if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
+  return user.tenantId;
+}
+
+/** What the audit trail keeps of a class: once removed, it gives its name back. */
+const factsOf = ({ id, name, level, schoolYear }: Class) => ({
+  classId: id,
+  name,
+  level,
+  schoolYear,
+});
+
+/** A parent never sees another class than those of their children, whatever they ask for. */
+function visibleTo(user: AuthenticatedUser): Prisma.ClassWhereInput {
+  if (user.role !== UserRole.PARENT) return {};
+  return { students: { some: { ...childrenOf(user.id), deletedAt: null } } };
+}
+
+/** Marks and attendance belong to the year they were recorded in. */
+async function refuseLockedYear(tx: Prisma.TransactionClient, schoolClass: Class): Promise<void> {
+  const where = { tenantId: schoolClass.tenantId, classId: schoolClass.id };
+  const record =
+    (await tx.evaluation.findFirst({ where, select: { id: true } })) ??
+    (await tx.attendance.findFirst({ where, select: { id: true } }));
+  if (!record) return;
+  throw new ConflictException({
+    code: 'CLASS_YEAR_LOCKED',
+    message:
+      "L'année de cette classe ne peut plus changer : des évaluations ou des présences y sont déjà enregistrées.",
+  });
+}
+
+function notEmpty(studentCount: number): ConflictException {
+  return new ConflictException({
+    code: 'CLASS_NOT_EMPTY',
+    message: namedRefusal('fr', 'CLASS_NOT_EMPTY', { studentCount }),
+    studentCount,
+  });
 }

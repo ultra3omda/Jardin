@@ -1,56 +1,88 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+
+import { EmployeeSelect, type EmployeeOption } from '@/components/hr/employee-select';
+import { LEAVE_TYPES, namesOf } from '@/components/hr/labels';
 import { Button } from '@/components/ui/button';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { leaveRequestSchema, LEAVE_TYPES, type LeaveRequestValues } from '@/lib/validation/hr.schemas';
+import { ModalActions } from '@/components/ui/modal';
+import { leaveSchema, type LeaveValues } from '@/lib/validation/hr.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
-const TYPE_LABELS: Record<(typeof LEAVE_TYPES)[number], string> = {
-  PAID: 'Congé payé',
-  SICK: 'Maladie',
-  UNPAID: 'Sans solde',
-  OTHER: 'Autre',
-};
-
-const SELECT_CLASS =
-  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+import { SELECT_CLASS, TEXTAREA_CLASS } from './field-class';
 
 export interface LeaveRequestFormProps {
-  defaultValues?: Partial<LeaveRequestValues>;
+  /** Whom it can be for, besides oneself. Left out, it is for oneself. */
+  employees?: EmployeeOption[];
+  /** What to say of the days somebody has left; an empty `userId` is the person who is signed in. */
+  balanceOf?: (leave: Pick<LeaveValues, 'userId' | 'startDate'>) => ReactNode;
   submitLabel: string;
   pending: boolean;
-  onSubmit: (values: LeaveRequestValues) => void;
+  /** Says above the buttons that the last attempt failed, and why. */
+  notSaved?: ReactNode;
+  onSubmit: (values: LeaveValues) => void;
   onCancel: () => void;
 }
 
 export function LeaveRequestForm({
-  defaultValues,
+  employees,
+  balanceOf,
   submitLabel,
   pending,
+  notSaved,
   onSubmit,
   onCancel,
 }: LeaveRequestFormProps) {
-  const form = useForm<LeaveRequestValues>({
-    resolver: zodResolver(leaveRequestSchema),
-    defaultValues: { type: 'PAID', startDate: '', endDate: '', reason: '', ...defaultValues },
+  const t = useTranslations('hr');
+  const tFields = useTranslations('fields');
+  const tCommon = useTranslations('common');
+  const form = useForm<LeaveValues>({
+    resolver: useSchemaResolver(leaveSchema),
+    defaultValues: { userId: '', type: 'PAID', startDate: '', endDate: '', reason: '' },
   });
+  const [userId, startDate] = form.watch(['userId', 'startDate']);
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        {employees && (
+          <FormField
+            control={form.control}
+            name="userId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('leave.for')}</FormLabel>
+                <FormControl>
+                  <EmployeeSelect employees={employees} oneself={t('leave.myself')} {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
+        {balanceOf?.({ userId, startDate })}
         <FormField
           control={form.control}
           name="type"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Type de congé</FormLabel>
+              <FormLabel>{t('leave.type')}</FormLabel>
               <FormControl>
-                <select className={SELECT_CLASS} {...field} value={field.value ?? 'PAID'}>
-                  {LEAVE_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {TYPE_LABELS[t]}
+                <select className={SELECT_CLASS} {...field}>
+                  {Object.entries(namesOf(LEAVE_TYPES, t)).map(([type, label]) => (
+                    <option key={type} value={type}>
+                      {label}
                     </option>
                   ))}
                 </select>
@@ -64,10 +96,10 @@ export function LeaveRequestForm({
             control={form.control}
             name="startDate"
             render={({ field }) => (
-              <FormItem>
-                <FormLabel>Début</FormLabel>
+              <FormItem required>
+                <FormLabel>{tFields('start')}</FormLabel>
                 <FormControl>
-                  <Input type="date" {...field} value={field.value ?? ''} />
+                  <Input type="date" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -77,10 +109,10 @@ export function LeaveRequestForm({
             control={form.control}
             name="endDate"
             render={({ field }) => (
-              <FormItem>
-                <FormLabel>Fin</FormLabel>
+              <FormItem required>
+                <FormLabel>{tFields('end')}</FormLabel>
                 <FormControl>
-                  <Input type="date" {...field} value={field.value ?? ''} />
+                  <Input type="date" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -92,22 +124,25 @@ export function LeaveRequestForm({
           name="reason"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Motif (optionnel)</FormLabel>
+              <FormLabel>
+                {tFields('reason')} {tCommon('optional')}
+              </FormLabel>
               <FormControl>
-                <Input placeholder="Congé annuel" {...field} value={field.value ?? ''} />
+                <textarea rows={2} className={TEXTAREA_CLASS} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-        <div className="flex justify-end gap-2 pt-2">
+        {notSaved}
+        <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'En cours…' : submitLabel}
+            {pending ? tCommon('pleaseWait') : submitLabel}
           </Button>
-        </div>
+        </ModalActions>
       </form>
     </Form>
   );

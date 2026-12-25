@@ -1,0 +1,18 @@
+{
+  "title": "Notificaciones",
+  "intro": "Lo que te comunica el centro: mensajes, asistencia, avisos, facturas…",
+  "show": "Notificaciones que mostrar",
+  "all": "Todas",
+  "unread": "No leídas",
+  "unreadNumber": "No leídas ({number})",
+  "markAllRead": "Marcar todo como leído",
+  "loading": "Cargando las notificaciones",
+  "notLoaded": "No se han podido cargar las notificaciones.",
+  "allRead": "Lo has leído todo.",
+  "none": "No hay notificaciones por ahora.",
+  "older": "Mostrar las más antiguas",
+  "isUnread": "No leída.",
+  "withUnread": "{count, plural, one {Notificaciones ({count} no leída)} other {Notificaciones ({count} no leídas)}}",
+  "close": "Cerrar las notificaciones",
+  "seeAll": "Ver todas las notificaciones"
+}

@@ -8,7 +8,7 @@
     --foreground: 222.2 47.4% 11.2%;
 
     --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted-foreground: 215.4 16.3% 43%;
 
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 47.4% 11.2%;
@@ -16,12 +16,15 @@
     --card: 0 0% 100%;
     --card-foreground: 222.2 47.4% 11.2%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
+    --border: 214.3 31.8% 91.4%;   /* cards, separators */
+    --input: 215 16% 56%;          /* outline of a field: 3:1 at least */
 
     /* Médina moderne (B) — teal primary brand, used app-wide (buttons, rings) */
-    --primary: 181 83% 28%;
+    --primary: 181 83% 25%;
     --primary-foreground: 0 0% 100%;
+    /* Same colour as a link; a school with a pale brand gets a darker shade here
+       (lib/tenant/brand-style-tag.ts). */
+    --primary-text: var(--primary);
 
     --secondary: 192 30% 96%;
     --secondary-foreground: 192 45% 16%;
@@ -29,10 +32,10 @@
     --accent: 38 92% 95%;
     --accent-foreground: 28 60% 28%;
 
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 72% 42%;
     --destructive-foreground: 210 40% 98%;
 
-    --ring: 181 83% 28%;
+    --ring: 181 83% 25%;
 
     --radius: 0.85rem;
 
@@ -44,14 +47,14 @@
 
     --ink:          0.26 0.035 215;    /* deep navy ink (headings) */
     --ink-2:        0.45 0.030 210;    /* muted */
-    --ink-mute:     0.58 0.022 205;    /* faded */
+    --ink-mute:     0.49 0.022 205;    /* faded */
 
     /* "terracotta" token kept as the landing PRIMARY name, now médina teal */
-    --terracotta:   0.60 0.105 192;    /* médina teal (landing primary) */
-    --terracotta-2: 0.52 0.110 193;    /* darker hover */
+    --terracotta:   0.49 0.083 192;    /* médina teal (landing primary) */
+    --terracotta-2: 0.42 0.071 193;    /* darker hover */
     --ochre:        0.685 0.155 34;    /* warm coral accent (badges) — complements teal */
     --teal-deep:    0.42 0.075 200;    /* deep teal (featured) */
-    --olive:        0.55 0.085 160;    /* success/trust (teal-green) */
+    --olive:        0.47 0.085 160;    /* success/trust (teal-green) */
     --rose-dust:    0.72 0.09 30;      /* dusty coral (AR accents) */
 
     /* ─── V7 sidebar navy (Klasio-inspired) ──────────────── */
@@ -60,13 +63,20 @@
     --navy-700: #4b5563;
     --navy-600: #6b7280;
     --navy-500: #94a3b8;
+    --navy-400: #b6c2d1;
+    --navy-300: #cbd5e1;
+    --navy-50:  #f1f5f9;
 
     /* ─── Accent corail (remplace l'ancien ambre/jaune) ──── */
     /* Coral/terracotta — warm complement to the Médina teal brand. */
     --ambre-50:  #fff3ef;
     --ambre-100: #ffe1d7;
-    --ambre-500: #f2683f;
+    --ambre-200: #fcc3b1;
+    --ambre-300: #f9a58b;
+    --ambre-400: #f58665;
+    --ambre-500: #f2683f;   /* the brand coral: icons, gradients, highlights */
     --ambre-600: #df4f2a;
+    --ambre-action: #c2461f; /* the same coral where it carries text: buttons, links */
     --ambre-700: #b03a1d;
 
     /* ─── V7 surface ─────────────────────────────────────── */
@@ -125,6 +135,26 @@
   * {
     @apply border-border;
   }
+  /* The outline is what tells a field from plain text, so it is darker than a separator. */
+  input,
+  select,
+  textarea {
+    @apply border-input;
+  }
+  /* A browser centres a heading unless its row says left or right, and `text-start` does not count:
+     the heading of a column starts where its cells start. */
+  th {
+    text-align: start;
+  }
+  /* A radio or a file input is often hidden inside the label that is styled in its place:
+     the label is then what shows the keyboard focus. */
+  label:has(input.sr-only:focus-visible) {
+    @apply rounded-md outline outline-2 outline-offset-2 outline-ring;
+  }
+  /* The dark teal of the light sections would not be readable on the dark bands. */
+  .bg-navy-900 {
+    --terracotta: 0.60 0.105 192;
+  }
   /* Guard against horizontal overflow on mobile: a stray wide element (mockup,
      monospace line, decorative absolute) must never push a horizontal scroll /
      right-hand gutter. Applied on <html> only (the root scroll container) so
@@ -132,9 +162,17 @@
   html {
     @apply overflow-x-hidden;
   }
+  /* While a dialog is open, scrolling belongs to it: the page behind must not move. */
+  html:has(dialog:modal) {
+    @apply overflow-hidden;
+  }
   body {
     @apply bg-background text-foreground antialiased;
     max-width: 100%;
+  }
+  /* The letters of an Arabic word are joined: any space between them takes the word apart. */
+  :lang(ar) {
+    letter-spacing: 0 !important;
   }
 
   /* Paper grain — subtle SVG noise overlay for landing sections on --paper bg */

@@ -1,0 +1,20 @@
+{
+  "title": "Mes classes",
+  "mine": "Vos classes assignées",
+  "all": "Toutes les classes",
+  "noneInSchool": "Aucune classe dans cet établissement.",
+  "noneMine": "Aucune classe assignée.",
+  "average": "Moyenne : {{value}}/20",
+  "yours": "Votre classe, {{year}}",
+  "new": "Nouvelle classe",
+  "createFirst": "Créez-en une avec « Nouvelle classe ».",
+  "currentYear": "{{year}} (en cours)",
+  "nextYear": "{{year}} (à venir)",
+  "assign": "Affecter",
+  "assignTeacher": "Affecter un enseignant",
+  "assignTeacherTo": "Affecter un enseignant à {{name}}",
+  "allSubjects": "Toutes les matières",
+  "goesWith": "La classe disparaît avec son emploi du temps et ses affectations. Son nom redevient disponible.",
+  "nameExample": "CP-A",
+  "levelExample": "CP"
+}

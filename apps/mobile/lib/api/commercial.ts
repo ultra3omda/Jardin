@@ -1,8 +1,7 @@
-import { Platform } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { fetchApi } from './client';
-import { useAuthStore } from '@/lib/auth/store';
+import { openInBrowser } from './documents';
 
 /**
  * Pipeline commercial (rôle COMMERCIAL / SUPER_ADMIN). Miroir mobile de
@@ -13,7 +12,6 @@ import { useAuthStore } from '@/lib/auth/store';
  * contrat (presigned R2 PUT) est web-only ; sur natif la création se fait sans
  * contrat (rattachable plus tard côté web).
  */
-const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
 
 export type TenantType = 'KINDERGARTEN' | 'PRIMARY_SCHOOL' | 'MIXED';
 export type TenantStatus = 'PENDING_ONBOARDING' | 'ACTIVE' | 'SUSPENDED';
@@ -115,23 +113,10 @@ export function useCreateOrganization() {
   });
 }
 
-export const canDownloadContract = Platform.OS === 'web';
-
-/**
- * Web-only : récupère l'URL signée du dernier contrat (PDF privé R2) puis ouvre
- * le PDF dans un nouvel onglet. Natif différé (cohérent avec le reste du
- * mobile : pas d'écriture fichier locale pour l'instant).
- */
+/** Opens the last contract of a school, a private PDF, at an address that works for a while. */
 export async function openContractPdf(id: string): Promise<void> {
-  if (Platform.OS !== 'web') return;
-  const token = useAuthStore.getState().accessToken;
-  const res = await fetch(
-    `${API_BASE}/api/commercial/organizations/${encodeURIComponent(id)}/contract`,
-    { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+  const { url } = await fetchApi<{ url: string; fileName: string }>(
+    `/api/commercial/organizations/${encodeURIComponent(id)}/contract`,
   );
-  if (!res.ok) throw new Error(`Contrat indisponible (${res.status})`);
-  const { url } = (await res.json()) as { url: string; fileName: string };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const w: any = globalThis;
-  w.open(url, '_blank', 'noopener,noreferrer');
+  await openInBrowser(url);
 }

@@ -1,0 +1,20 @@
+# Sends the end of a failed unit's journal to the owner. Never enabled: other
+# units name it in OnFailure=.
+#
+# notify.sh is on the data disk: when that disk is missing, nothing leaves. Only
+# an outside service sees it, see docs/operations/monitoring.md.
+[Unit]
+Description=Klasso alert about %i
+# The watch runs every five minutes: one that keeps failing must not fill a mailbox.
+StartLimitIntervalSec=6h
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+User=klasso-deploy
+Group=klasso-deploy
+SupplementaryGroups=systemd-journal
+WorkingDirectory=/
+ExecStart=/mnt/klasso/bin/notify.sh "Klasso : échec de %i" %i
+TimeoutStartSec=1min
+NoNewPrivileges=true

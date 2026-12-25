@@ -1,16 +1,30 @@
 'use client';
 
+import { changedFields, onlyChanged } from '@ecole-saas/shared';
+import { useTranslations } from 'next-intl';
+import { useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { ModalActions } from '@/components/ui/modal';
+import type { StaffEditInput, StaffUser } from '@/lib/api/staff';
+import { shownAddress } from '@/lib/validation/account-address';
 import {
   createStaffSchema,
   editStaffSchema,
   type CreateStaffValues,
   type EditStaffValues,
 } from '@/lib/validation/staff.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 export interface StaffCreateFormProps {
   submitLabel: string;
@@ -20,22 +34,24 @@ export interface StaffCreateFormProps {
 }
 
 export function StaffCreateForm({ submitLabel, pending, onSubmit, onCancel }: StaffCreateFormProps) {
+  const tFields = useTranslations('fields');
+  const tCommon = useTranslations('common');
   const form = useForm<CreateStaffValues>({
-    resolver: zodResolver(createStaffSchema),
+    resolver: useSchemaResolver(createStaffSchema),
     defaultValues: { firstName: '', lastName: '', email: '' },
   });
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField
           control={form.control}
           name="firstName"
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Prénom</FormLabel>
+            <FormItem required>
+              <FormLabel>{tFields('firstName')}</FormLabel>
               <FormControl>
-                <Input placeholder="Amine" {...field} />
+                <Input {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -45,10 +61,10 @@ export function StaffCreateForm({ submitLabel, pending, onSubmit, onCancel }: St
           control={form.control}
           name="lastName"
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Nom</FormLabel>
+            <FormItem required>
+              <FormLabel>{tFields('lastName')}</FormLabel>
               <FormControl>
-                <Input placeholder="Ben Salah" {...field} />
+                <Input {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -58,50 +74,74 @@ export function StaffCreateForm({ submitLabel, pending, onSubmit, onCancel }: St
           control={form.control}
           name="email"
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>E-mail</FormLabel>
+            <FormItem required>
+              <FormLabel>{tFields('email')}</FormLabel>
               <FormControl>
-                <Input type="email" placeholder="amine@ecole.tn" {...field} />
+                <Input type="email" dir="ltr" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-        <div className="flex justify-end gap-2 pt-2">
+        <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'En cours…' : submitLabel}
+            {pending ? tCommon('saving') : submitLabel}
           </Button>
-        </div>
+        </ModalActions>
       </form>
     </Form>
   );
 }
 
 export interface StaffEditFormProps {
-  defaultValues: EditStaffValues;
+  person: Pick<StaffUser, 'firstName' | 'lastName' | 'email'>;
   pending: boolean;
-  onSubmit: (values: EditStaffValues) => void;
+  /** Says above the buttons that the last attempt failed, and why. */
+  notSaved?: ReactNode;
+  /** Is given what was touched, and nothing else. */
+  onSubmit: (changes: StaffEditInput) => void;
   onCancel: () => void;
 }
 
-export function StaffEditForm({ defaultValues, pending, onSubmit, onCancel }: StaffEditFormProps) {
+export function StaffEditForm({
+  person,
+  pending,
+  notSaved,
+  onSubmit,
+  onCancel,
+}: StaffEditFormProps) {
+  const t = useTranslations('accounts');
+  const tFields = useTranslations('fields');
+  const tCommon = useTranslations('common');
+  const [opened] = useState<EditStaffValues>(() => ({
+    firstName: person.firstName,
+    lastName: person.lastName,
+    email: shownAddress(person.email),
+  }));
+  const hasEmail = opened.email !== '';
+  const [schema] = useState(() => editStaffSchema({ hasEmail }));
   const form = useForm<EditStaffValues>({
-    resolver: zodResolver(editStaffSchema),
-    defaultValues,
+    resolver: useSchemaResolver(schema),
+    defaultValues: opened,
+  });
+  const submit = form.handleSubmit((typed) => {
+    const changed = changedFields(opened, typed);
+    if (changed.length === 0) return onCancel();
+    onSubmit(onlyChanged(typed, changed));
   });
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={submit} className="space-y-4">
         <FormField
           control={form.control}
           name="firstName"
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Prénom</FormLabel>
+            <FormItem required>
+              <FormLabel>{tFields('firstName')}</FormLabel>
               <FormControl>
                 <Input {...field} />
               </FormControl>
@@ -113,8 +153,8 @@ export function StaffEditForm({ defaultValues, pending, onSubmit, onCancel }: St
           control={form.control}
           name="lastName"
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Nom</FormLabel>
+            <FormItem required>
+              <FormLabel>{tFields('lastName')}</FormLabel>
               <FormControl>
                 <Input {...field} />
               </FormControl>
@@ -122,14 +162,29 @@ export function StaffEditForm({ defaultValues, pending, onSubmit, onCancel }: St
             </FormItem>
           )}
         />
-        <div className="flex justify-end gap-2 pt-2">
+        <FormField
+          control={form.control}
+          name="email"
+          render={({ field }) => (
+            <FormItem required={hasEmail}>
+              <FormLabel>{tFields('email')}</FormLabel>
+              <FormControl>
+                <Input type="email" dir="ltr" {...field} />
+              </FormControl>
+              <FormDescription>{t(hasEmail ? 'emailHint' : 'noEmailHint')}</FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        {notSaved}
+        <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'En cours…' : 'Enregistrer'}
+            {tCommon(pending ? 'saving' : 'save')}
           </Button>
-        </div>
+        </ModalActions>
       </form>
     </Form>
   );

@@ -1,15 +1,21 @@
 'use client';
 
+import { changedFields, onlyChanged, whose } from '@ecole-saas/shared';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
-import { useResource } from '@/lib/hooks/use-resource';
+import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useToast } from '@/lib/ui/use-toast';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
+import { WrittenText } from '@/components/ui/written-text';
 import { CrudModal } from '@/components/crud/crud-modal';
-import { ResourceListPage } from '@/components/crud/resource-list-page';
+import { DeleteDialog } from '@/components/crud/delete-dialog';
+import { SearchableList } from '@/components/crud/searchable-list';
 import { InfirmaryVisitForm } from '@/components/crud/infirmary-visit-form';
+import { WideTable } from '@/components/ui/wide-table';
 import {
   listInfirmaryVisits,
   createInfirmaryVisit,
@@ -17,22 +23,26 @@ import {
   deleteInfirmaryVisit,
   type InfirmaryVisit,
   type InfirmaryOutcome,
+  type SavedInfirmaryVisit,
 } from '@/lib/api/health';
+import { useSchoolClock, type SchoolClock } from '@/lib/api/school-clock';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import type { InfirmaryVisitValues } from '@/lib/validation/health.schemas';
 
 const VISITS_KEY = ['infirmary-visits', 'list'] as const;
 
-const OUTCOME_CONFIG: Record<InfirmaryOutcome, { label: string; color: string }> = {
-  RETURNED_TO_CLASS: { label: 'Retour en classe', color: 'bg-green-100 text-green-800' },
-  SENT_HOME: { label: 'Renvoyé à la maison', color: 'bg-orange-100 text-orange-800' },
-  REFERRED: { label: 'Orienté (médecin)', color: 'bg-blue-100 text-blue-800' },
-  EMERGENCY: { label: 'Urgence', color: 'bg-red-100 text-red-800' },
+const OUTCOME_COLOURS: Record<InfirmaryOutcome, string> = {
+  RETURNED_TO_CLASS: 'bg-green-100 text-green-800',
+  SENT_HOME: 'bg-orange-100 text-orange-800',
+  REFERRED: 'bg-blue-100 text-blue-800',
+  EMERGENCY: 'bg-red-100 text-red-800',
 };
 
-function toFormValues(visit: InfirmaryVisit): Partial<InfirmaryVisitValues> {
+function toFormValues(visit: InfirmaryVisit, clock: SchoolClock): Partial<InfirmaryVisitValues> {
   return {
     studentId: visit.studentId,
-    visitedAt: visit.visitedAt.slice(0, 16),
+    visitedAt: clock.toField(visit.visitedAt),
     reason: visit.reason,
     treatment: visit.treatment ?? '',
     temperature: visit.temperature ?? undefined,
@@ -41,156 +51,191 @@ function toFormValues(visit: InfirmaryVisit): Partial<InfirmaryVisitValues> {
 }
 
 export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
+  const t = useSchoolTexts('health');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
+  const format = useFormats();
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
+  const clock = useSchoolClock();
 
-  const { data, isLoading, isError, refetch } = useResource(VISITS_KEY, listInfirmaryVisits);
-  const visits = data?.items ?? [];
+  const list = usePagedList(VISITS_KEY, listInfirmaryVisits);
+  const visits = list.items;
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<InfirmaryVisit | null>(null);
+  const [deleting, setDeleting] = useState<InfirmaryVisit | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: VISITS_KEY });
-  const errMsg = (err: unknown, fallback: string) =>
-    err instanceof Error ? err.message : fallback;
+  const errorMessage = useErrorMessage();
+
+  /** The family of a pupil sent home has to know, by telephone if Klasso reaches none of them. */
+  const sayItIsSaved = ({ studentName, reachedParents }: SavedInfirmaryVisit) => {
+    toast.success(
+      reachedParents ? t('visitSavedAndTold', { count: reachedParents }) : t('visitSaved'),
+    );
+    if (reachedParents === 0) toast.error(t('nobodyTold', whose(studentName)), 'family');
+  };
 
   const createMut = useMutation({
     mutationFn: (values: InfirmaryVisitValues) =>
-      createInfirmaryVisit(requireToken(accessToken), values),
-    onSuccess: () => {
+      createInfirmaryVisit(requireToken(accessToken), {
+        ...values,
+        visitedAt: clock.toInstant(values.visitedAt),
+      }),
+    onSuccess: (saved) => {
       invalidate();
       setCreateOpen(false);
-      toast.success('Passage enregistré.');
+      sayItIsSaved(saved);
     },
-    onError: (err) => toast.error(errMsg(err, 'Création impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   const editMut = useMutation({
-    mutationFn: (vars: { id: string; values: InfirmaryVisitValues }) =>
-      updateInfirmaryVisit(requireToken(accessToken), vars.id, {
-        visitedAt: vars.values.visitedAt,
-        reason: vars.values.reason,
-        treatment: vars.values.treatment,
-        temperature: vars.values.temperature,
-        outcome: vars.values.outcome,
-      }),
-    onSuccess: () => {
+    mutationFn: ({ visit, values }: { visit: InfirmaryVisit; values: InfirmaryVisitValues }) =>
+      updateInfirmaryVisit(
+        requireToken(accessToken),
+        visit.id,
+        onlyChanged(
+          {
+            ...values,
+            visitedAt: clock.toInstant(values.visitedAt, visit.visitedAt),
+            temperature: values.temperature ?? null,
+          },
+          changedFields(toFormValues(visit, clock), values),
+        ),
+      ),
+    onSuccess: (saved) => {
       invalidate();
       setEditing(null);
-      toast.success('Passage mis à jour.');
+      sayItIsSaved(saved);
     },
-    onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
-  });
-
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteInfirmaryVisit(requireToken(accessToken), id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Passage supprimé.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Suppression impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   return (
     <>
-      <ResourceListPage
-        title="Infirmerie"
-        description="Journal des passages et soins."
+      <SearchableList
+        title={t('infirmary')}
+        description={t('visitsIntro')}
         action={
-          canManage ? <Button onClick={() => setCreateOpen(true)}>Nouveau passage</Button> : undefined
+          canManage ? (
+            <Button onClick={() => setCreateOpen(true)}>{t('newVisit')}</Button>
+          ) : undefined
         }
-        isLoading={isLoading}
-        isError={isError}
-        isEmpty={visits.length === 0}
-        onRetry={refetch}
-        errorMessage="Impossible de charger les passages."
-        emptyTitle="Aucun passage à l'infirmerie"
-        emptyDescription="Les passages enregistrés apparaîtront ici."
+        list={list}
+        counted={(count) => t('visitCount', { count })}
+        searchLabel={canManage ? tField('searchStudent') : undefined}
+        errorMessage={t('visitsNotLoaded')}
+        emptyTitle={t('noVisit')}
+        emptyDescription={t('noVisitText')}
         emptyAction={
-          canManage ? { label: 'Nouveau passage', onClick: () => setCreateOpen(true) } : undefined
+          canManage ? { label: t('newVisit'), onClick: () => setCreateOpen(true) } : undefined
         }
         skeletonCols={5}
       >
-        <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-navy-700">
-                <th className="px-4 py-3">Élève</th>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Motif</th>
-                <th className="px-4 py-3">Issue</th>
-                {canManage && <th className="px-4 py-3">Actions</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {visits.map((v) => {
-                const cfg = OUTCOME_CONFIG[v.outcome];
-                return (
-                  <tr key={v.id} className="border-b last:border-0 hover:bg-slate-50">
-                    <td className="px-4 py-3 font-medium">{v.studentName}</td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {new Date(v.visitedAt).toLocaleString('fr-FR', {
-                        day: '2-digit',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </td>
-                    <td className="max-w-xs px-4 py-3 text-xs text-muted-foreground">{v.reason}</td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${cfg.color}`}
+        <WideTable label={t('infirmary')}>
+          <thead>
+            <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
+              <th className="px-4 py-3">{tField('student')}</th>
+              <th className="px-4 py-3">{tField('date')}</th>
+              <th className="px-4 py-3">{tField('reason')}</th>
+              <th className="px-4 py-3">{t('outcome')}</th>
+              {canManage && <th className="px-4 py-3">{tCommon('actions')}</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {visits.map((v) => (
+              <tr key={v.id} className="border-b last:border-0 hover:bg-slate-50">
+                <td className="px-4 py-3 font-medium">{v.studentName}</td>
+                <td className="px-4 py-3 text-muted-foreground">{format.moment(v.visitedAt)}</td>
+                <td className="max-w-xs px-4 py-3 text-xs text-muted-foreground">
+                  <WrittenText>{v.reason}</WrittenText>
+                </td>
+                <td className="px-4 py-3">
+                  <span
+                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${OUTCOME_COLOURS[v.outcome]}`}
+                  >
+                    {t(`outcomes.${v.outcome}`)}
+                  </span>
+                </td>
+                {canManage && (
+                  <td className="px-4 py-3">
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={tCommon('labelled', {
+                          label: tCommon('edit'),
+                          value: v.studentName,
+                        })}
+                        onClick={() => setEditing(v)}
                       >
-                        {cfg.label}
-                      </span>
-                    </td>
-                    {canManage && (
-                      <td className="px-4 py-3">
-                        <div className="flex gap-2">
-                          <Button variant="outline" size="sm" onClick={() => setEditing(v)}>
-                            Modifier
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => deleteMut.mutate(v.id)}
-                            disabled={deleteMut.isPending}
-                          >
-                            Supprimer
-                          </Button>
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </ResourceListPage>
+                        {tCommon('edit')}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={tCommon('labelled', {
+                          label: tCommon('delete'),
+                          value: v.studentName,
+                        })}
+                        onClick={() => setDeleting(v)}
+                      >
+                        {tCommon('delete')}
+                      </Button>
+                    </div>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </WideTable>
+      </SearchableList>
 
-      <CrudModal open={createOpen} title="Nouveau passage" onClose={() => setCreateOpen(false)}>
+      <CrudModal
+        open={createOpen}
+        title={t('newVisit')}
+        onClose={() => setCreateOpen(false)}
+        isBusy={createMut.isPending}
+      >
         <InfirmaryVisitForm
-          submitLabel="Créer"
+          submitLabel={tCommon('save')}
           pending={createMut.isPending}
           onSubmit={(values) => createMut.mutate(values)}
           onCancel={() => setCreateOpen(false)}
         />
       </CrudModal>
 
-      <CrudModal open={!!editing} title="Modifier le passage" onClose={() => setEditing(null)}>
+      <CrudModal
+        open={!!editing}
+        title={editing && t('editVisit', whose(editing.studentName))}
+        onClose={() => setEditing(null)}
+        isBusy={editMut.isPending}
+      >
         {editing && (
           <InfirmaryVisitForm
             key={editing.id}
-            defaultValues={toFormValues(editing)}
-            submitLabel="Enregistrer"
+            defaultValues={toFormValues(editing, clock)}
+            hideStudentId
+            submitLabel={tCommon('save')}
             pending={editMut.isPending}
-            onSubmit={(values) => editMut.mutate({ id: editing.id, values })}
+            onSubmit={(values) => editMut.mutate({ visit: editing, values })}
             onCancel={() => setEditing(null)}
           />
         )}
       </CrudModal>
+
+      <DeleteDialog
+        item={deleting}
+        title={(v) => t('removeVisitQuestion', whose(v.studentName))}
+        consequence={(v) => t('visitLost', { moment: format.moment(v.visitedAt) })}
+        remove={(token, v) => deleteInfirmaryVisit(token, v.id)}
+        done={t('visitRemoved')}
+        refresh={[VISITS_KEY]}
+        onClose={() => setDeleting(null)}
+      />
     </>
   );
 }

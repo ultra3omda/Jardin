@@ -32,10 +32,7 @@ export interface AuthUser {
   locale: Locale;
 }
 
-/**
- * V1.6 — Brand JSON returned by the API on auth responses.
- * Can be null (use DEFAULT_BRAND) or a fully-merged TenantBrand.
- */
+/** What the school chose of its look, as the server keeps it: read it with `brandOf`. */
 export type AuthTenantBrand = TenantBrand | Record<string, unknown> | null;
 
 export interface AuthTenant {

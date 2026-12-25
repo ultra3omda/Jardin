@@ -1,29 +1,26 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { ModalActions } from '@/components/ui/modal';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import {
   securityIncidentSchema,
   INCIDENT_TYPES,
   SEVERITIES,
   type SecurityIncidentValues,
 } from '@/lib/validation/security.schemas';
-
-const TYPE_LABELS: Record<(typeof INCIDENT_TYPES)[number], string> = {
-  INTRUSION: 'Intrusion',
-  THEFT: 'Vol',
-  INJURY: 'Blessure',
-  FIRE: 'Incendie',
-  OTHER: 'Autre',
-};
-const SEVERITY_LABELS: Record<(typeof SEVERITIES)[number], string> = {
-  LOW: 'Faible',
-  MEDIUM: 'Moyenne',
-  HIGH: 'Élevée',
-};
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 const SELECT_CLASS =
   'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
@@ -43,8 +40,11 @@ export function SecurityIncidentForm({
   onSubmit,
   onCancel,
 }: SecurityIncidentFormProps) {
+  const t = useTranslations('security');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
   const form = useForm<SecurityIncidentValues>({
-    resolver: zodResolver(securityIncidentSchema),
+    resolver: useSchemaResolver(securityIncidentSchema),
     defaultValues: {
       type: 'INTRUSION',
       severity: 'LOW',
@@ -57,18 +57,18 @@ export function SecurityIncidentForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField
           control={form.control}
           name="type"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Type</FormLabel>
+              <FormLabel>{tField('type')}</FormLabel>
               <FormControl>
                 <select className={SELECT_CLASS} {...field} value={field.value ?? 'INTRUSION'}>
-                  {INCIDENT_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {TYPE_LABELS[t]}
+                  {INCIDENT_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {t(`types.${type}`)}
                     </option>
                   ))}
                 </select>
@@ -82,12 +82,12 @@ export function SecurityIncidentForm({
           name="severity"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Gravité</FormLabel>
+              <FormLabel>{t('severity')}</FormLabel>
               <FormControl>
                 <select className={SELECT_CLASS} {...field} value={field.value ?? 'LOW'}>
-                  {SEVERITIES.map((s) => (
-                    <option key={s} value={s}>
-                      {SEVERITY_LABELS[s]}
+                  {SEVERITIES.map((severity) => (
+                    <option key={severity} value={severity}>
+                      {t(`severities.${severity}`)}
                     </option>
                   ))}
                 </select>
@@ -101,9 +101,9 @@ export function SecurityIncidentForm({
           name="location"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Lieu</FormLabel>
+              <FormLabel>{tField('place')}</FormLabel>
               <FormControl>
-                <Input placeholder="Zone nord" {...field} value={field.value ?? ''} />
+                <Input placeholder={t('placeExample')} {...field} value={field.value ?? ''} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -113,8 +113,8 @@ export function SecurityIncidentForm({
           control={form.control}
           name="occurredAt"
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Date & heure</FormLabel>
+            <FormItem required>
+              <FormLabel>{tField('dateAndTime')}</FormLabel>
               <FormControl>
                 <Input type="datetime-local" {...field} value={field.value ?? ''} />
               </FormControl>
@@ -126,23 +126,23 @@ export function SecurityIncidentForm({
           control={form.control}
           name="description"
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Description</FormLabel>
+            <FormItem required>
+              <FormLabel>{tField('description')}</FormLabel>
               <FormControl>
-                <Input placeholder="Individu non identifié observé près de la clôture." {...field} />
+                <Input placeholder={t('descriptionExample')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-        <div className="flex justify-end gap-2 pt-2">
+        <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'En cours…' : submitLabel}
+            {pending ? tCommon('saving') : submitLabel}
           </Button>
-        </div>
+        </ModalActions>
       </form>
     </Form>
   );

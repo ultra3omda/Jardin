@@ -1,0 +1,29 @@
+{
+  "billed": "Facturé",
+  "received": "Encaissé",
+  "awaited": "En attente",
+  "late": "En retard",
+  "new": "Nouvelle facture",
+  "addFirst": "Créez-en une avec « Nouvelle facture ».",
+  "titleExample": "Scolarité de janvier",
+  "forStudent": "Facultatif : rattacher un élève…",
+  "line": "Libellé de la ligne",
+  "lineExample": "Frais de scolarité",
+  "lineNeeded": "Libellé requis",
+  "quantity": "Quantité",
+  "unitPrice": "Prix unitaire",
+  "dueDate": "Échéance",
+  "receive": "Encaisser un paiement",
+  "receiveFor": "Encaisser un paiement pour {{title}}",
+  "receiveIt": "Encaisser",
+  "amount": "Montant",
+  "writeAmount": "Tapez un montant supérieur à 0, par exemple {{example}}.",
+  "writeCount": "Tapez un montant, par exemple {{example}}.",
+  "method": "Moyen de paiement",
+  "methods": {
+    "cash": "Espèces",
+    "bank_transfer": "Virement",
+    "cheque": "Chèque",
+    "card": "Carte"
+  }
+}

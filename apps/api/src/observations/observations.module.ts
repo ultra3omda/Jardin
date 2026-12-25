@@ -1,14 +1,16 @@
 import { Module } from '@nestjs/common';
 
+import { ClassroomModule } from '../attendance/classroom/classroom.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { ObservationNoticesService } from './observation-notices.service';
+import { ObservationWritingService } from './observation-writing.service';
 import { ObservationsController } from './observations.controller';
 import { ObservationsService } from './observations.service';
 
-/** G3 — Observations structurées. R2 (médias) est @Global ; fanout via NotificationsModule. */
+/** G3 — Observations structurées. */
 @Module({
-  imports: [NotificationsModule],
+  imports: [ClassroomModule, NotificationsModule],
   controllers: [ObservationsController],
-  providers: [ObservationsService],
-  exports: [ObservationsService],
+  providers: [ObservationsService, ObservationWritingService, ObservationNoticesService],
 })
 export class ObservationsModule {}

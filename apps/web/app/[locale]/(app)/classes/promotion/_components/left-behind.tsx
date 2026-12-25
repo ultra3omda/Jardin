@@ -1,0 +1,69 @@
+'use client';
+
+import type { Route } from 'next';
+import { useTranslations } from 'next-intl';
+import { useId } from 'react';
+
+import { Link } from '@/i18n/routing';
+import type { LeftBehindPupil, LeftBehindReason } from '@/lib/api/class-promotion';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+
+const REASONS: LeftBehindReason[] = ['NO_CLASS', 'CLASS_DELETED', 'CLASS_IGNORED', 'OTHER_YEAR'];
+
+interface Props {
+  pupils: readonly LeftBehindPupil[];
+  toYear: string;
+}
+
+/** Those nobody would call in September: in no class of the new year, and not gone either. */
+export function LeftBehind({ pupils, toYear }: Props) {
+  const id = useId();
+  const t = useSchoolTexts('promotion');
+  if (pupils.length === 0) return null;
+
+  return (
+    <section
+      aria-labelledby={id}
+      className="space-y-3 rounded-md border border-ambre-300 bg-accent px-4 py-3 text-sm text-accent-foreground"
+    >
+      <h3 id={id} className="font-semibold">
+        {t('leftBehind', { count: pupils.length, year: toYear })}
+      </h3>
+      {REASONS.map((reason) => (
+        <Group
+          key={reason}
+          label={t(`reasons.${reason}`)}
+          pupils={pupils.filter((pupil) => pupil.reason === reason)}
+        />
+      ))}
+    </section>
+  );
+}
+
+function Group({ label, pupils }: { label: string; pupils: readonly LeftBehindPupil[] }) {
+  const t = useTranslations('common');
+  if (pupils.length === 0) return null;
+  return (
+    <div>
+      <p className="font-medium">
+        {label} ({pupils.length})
+      </p>
+      <ul className="mt-1 flex max-h-40 flex-wrap gap-x-4 gap-y-1 overflow-y-auto">
+        {pupils.map(({ studentId, firstName, lastName, className }) => (
+          <li key={studentId}>
+            {/* In another tab: leaving the page would lose the choices already made. */}
+            <Link
+              href={`/students/${studentId}` as Route}
+              target="_blank"
+              className="underline underline-offset-2"
+            >
+              {firstName} {lastName}
+              <span className="sr-only"> {t('newTab')}</span>
+            </Link>
+            {className && ` (${className})`}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

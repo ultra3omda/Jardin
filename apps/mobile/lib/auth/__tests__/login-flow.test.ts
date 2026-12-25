@@ -1,26 +1,19 @@
 /**
- * Tests for interpretLoginError — the pure decision function that maps a
- * failed login() call to the next UI action:
- *   - 'tenant-required'      → show the establishment picker (multi-tenant email)
- *   - 'invalid-credentials'  → show "Email ou mot de passe incorrect."
- *   - 'generic'              → show a generic connection error
- *
- * Keeping this logic pure (no React) lets us test the whole branching without
- * rendering the screen.
+ * What a failed login leads to. The logic is pure (no React), so that every
+ * branch is tested without rendering the screen.
  */
-
-import { ApiError } from '../../api/client';
-import { interpretLoginError, TENANT_SLUG_REQUIRED } from '../login-flow';
+import { ApiError, NETWORK_ERROR_CODE } from '../../api/client';
+import { interpretDemoError, interpretLoginError, TENANT_SLUG_REQUIRED } from '../login-flow';
 
 describe('interpretLoginError', () => {
   it('asks for tenant selection with the available slugs', () => {
     const err = new ApiError(400, 'Multiple accounts', TENANT_SLUG_REQUIRED, {
-      availableTenantSlugs: ['smiley', 'demo-ecole'],
+      availableTenantSlugs: ['les-jasmins', 'demo-ecole'],
     });
 
     expect(interpretLoginError(err)).toEqual({
       type: 'tenant-required',
-      slugs: ['smiley', 'demo-ecole'],
+      slugs: ['les-jasmins', 'demo-ecole'],
     });
   });
 
@@ -30,17 +23,28 @@ describe('interpretLoginError', () => {
     expect(interpretLoginError(err)).toEqual({ type: 'tenant-required', slugs: [] });
   });
 
-  it('reports invalid credentials on 401', () => {
-    expect(interpretLoginError(new ApiError(401, 'Invalid credentials'))).toEqual({
-      type: 'invalid-credentials',
-    });
+  it.each([
+    ['invalidCredentials', new ApiError(401, 'Invalid credentials')],
+    ['invalidCredentials', new ApiError(400, 'email must be an email')],
+    ['locked', new ApiError(403, 'Locked', 'ACCOUNT_TEMPORARILY_LOCKED')],
+    ['emailNotVerified', new ApiError(403, 'Not verified', 'EMAIL_NOT_VERIFIED')],
+    ['givenPasswordExpired', new ApiError(403, 'Too easy', 'GIVEN_PASSWORD_EXPIRED')],
+    ['tooManyTries', new ApiError(429, 'Too Many Requests')],
+    ['offline', new ApiError(0, 'No network', NETWORK_ERROR_CODE)],
+    ['unavailable', new ApiError(502, 'Bad gateway')],
+    ['unavailable', new Error('something else')],
+  ])('says "%s"', (reason, err) => {
+    expect(interpretLoginError(err)).toEqual({ type: 'failed', reason });
   });
+});
 
-  it('reports a generic error for network/unknown failures', () => {
-    expect(interpretLoginError(new Error('network down'))).toEqual({ type: 'generic' });
-  });
-
-  it('treats a non-401 ApiError without a known code as generic', () => {
-    expect(interpretLoginError(new ApiError(500, 'Server error'))).toEqual({ type: 'generic' });
+describe('interpretDemoError', () => {
+  it.each([
+    ['offline', new ApiError(0, 'No network', NETWORK_ERROR_CODE)],
+    ['tooManyTries', new ApiError(429, 'Too Many Requests')],
+    ['demoUnavailable', new ApiError(503, 'Demo not seeded')],
+    ['demoUnavailable', new ApiError(401, 'Unknown persona')],
+  ])('says "%s"', (reason, err) => {
+    expect(interpretDemoError(err)).toBe(reason);
   });
 });

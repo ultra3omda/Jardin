@@ -1,31 +1,10 @@
 import { expect, test } from '@playwright/test';
 
-/**
- * Billing page E2E smoke tests (@smoke).
- *
- * Prerequisites (local):
- *   docker compose up -d
- *   pnpm --filter=@ecole-saas/api prisma migrate deploy
- *   pnpm --filter=@ecole-saas/api dev   # API on :4000
- *   (web auto-starts via playwright.config.ts webServer)
- *
- * Auth strategy: 1-click demo-login as "Direction" (admin-primary / SCHOOL_ADMIN).
- * The DemoAccountsBlock on /login exposes persona buttons without needing
- * real credentials — works out-of-the-box against a seeded DB.
- */
+import { openDemoAs } from './demo-account';
 
-async function loginAsAdmin(page: import('@playwright/test').Page) {
-  await page.goto('/login');
-  // Click the "Direction" demo persona button (admin-primary = SCHOOL_ADMIN).
-  await page.getByRole('button', { name: /Direction/i }).click();
-  // Wait until we land on /dashboard (locale-prefixed URL).
-  await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
-}
-
+/** The invoices of the school, for its direction. */
 test.describe('Billing @smoke', () => {
-  test.beforeEach(async ({ page }) => {
-    await loginAsAdmin(page);
-  });
+  test.beforeEach(({ page }) => openDemoAs(page, 'management'));
 
   test('KPI cards are visible on /billing', async ({ page }) => {
     await page.goto('/billing');

@@ -1,0 +1,14 @@
+# Runs klasso-watch.service every five minutes.
+#   systemctl enable --now klasso-watch.timer
+[Unit]
+Description=Klasso watch, every five minutes
+
+[Timer]
+# Counted from the start of the server, which leaves the containers time to start
+# after a reboot, then from the previous run.
+OnBootSec=5min
+OnUnitActiveSec=5min
+Unit=klasso-watch.service
+
+[Install]
+WantedBy=timers.target

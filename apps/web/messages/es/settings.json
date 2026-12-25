@@ -1,0 +1,56 @@
+{
+  "look": {
+    "title": "Apariencia",
+    "intro": "Los colores, el logotipo y el icono que ven las familias y el equipo.",
+    "loading": "Cargando la apariencia",
+    "colours": "Colores",
+    "coloursIntro": "Los de las pantallas y los correos de tu centro.",
+    "main": "Color principal",
+    "mainHint": "Los botones y los enlaces.",
+    "second": "Color secundario",
+    "secondHint": "Los botones y las etiquetas menos importantes.",
+    "mails": "Encabezado de los correos",
+    "mailsHint": "La franja superior de los correos de tu centro.",
+    "notColour": "Escribe un # seguido de seis cifras o letras de la A a la F, por ejemplo #0B7A75.",
+    "pictures": "Logotipo e icono",
+    "picturesIntro": "{schoolType, select, kindergarten {Imágenes de {max} KB como máximo. Sin fotos de niños: todo el mundo puede verlas.} other {Imágenes de {max} KB como máximo. Sin fotos de alumnos: todo el mundo puede verlas.}}",
+    "logo": {
+      "title": "Logotipo",
+      "change": "Cambiar el logotipo",
+      "add": "Añadir un logotipo",
+      "remove": "Quitar el logotipo",
+      "file": "Archivo del logotipo",
+      "notSent": "El logotipo no se ha enviado.",
+      "format": "Elige una imagen PNG, JPEG o SVG."
+    },
+    "favicon": {
+      "title": "Icono de la pestaña del navegador",
+      "change": "Cambiar el icono",
+      "add": "Añadir un icono",
+      "remove": "Quitar el icono",
+      "file": "Archivo del icono",
+      "notSent": "El icono no se ha enviado.",
+      "format": "Elige una imagen PNG, JPEG, SVG o ICO."
+    },
+    "sent": "Imagen enviada. Guarda para aplicarla.",
+    "tooHeavy": "Elige una imagen de {max} KB como máximo: esta ocupa {size}.",
+    "notSaved": "La apariencia de tu centro no ha cambiado.",
+    "saved": "La apariencia de tu centro está guardada.",
+    "back": "Volver a la apariencia de Klasso",
+    "backQuestion": "¿Volver a la apariencia de Klasso?",
+    "backText": "Se quitan los colores, el logotipo y el icono de tu centro, para todo el mundo. Habrá que elegirlos de nuevo para recuperarlos."
+  },
+  "school": {
+    "title": "Centro",
+    "intro": "Lo que Klasso sabe de tu centro, y lo que hay que dar a las familias y al equipo para entrar.",
+    "facts": "Información general",
+    "language": "Idioma de las cuentas nuevas",
+    "timeZone": "Zona horaria",
+    "reference": "Referencia para el soporte",
+    "askSupport": "Para cambiar el nombre o el tipo del centro, escribe a <mail>{email}</mail>.",
+    "changeLook": "Cambiar la apariencia",
+    "you": "Tu cuenta",
+    "fullName": "Nombre completo",
+    "role": "Función"
+  }
+}

@@ -1,11 +1,10 @@
-export type AttendanceStatus = 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED';
+'use client';
 
-export const ATTENDANCE_STATUS_LABELS: Record<AttendanceStatus, string> = {
-  PRESENT: 'Présent',
-  ABSENT: 'Absent',
-  LATE: 'Retard',
-  EXCUSED: 'Excusé',
-};
+import { useTranslations } from 'next-intl';
+
+/** In the order a roll call offers them. */
+export const ATTENDANCE_STATUSES = ['PRESENT', 'ABSENT', 'LATE', 'EXCUSED'] as const;
+export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
 
 export const ATTENDANCE_STATUS_TONE: Record<AttendanceStatus, string> = {
   PRESENT: 'bg-green-100 text-green-800 border-green-300',
@@ -14,13 +13,13 @@ export const ATTENDANCE_STATUS_TONE: Record<AttendanceStatus, string> = {
   EXCUSED: 'bg-slate-100 text-slate-700 border-slate-300',
 };
 
-/** Pastille de statut de présence — libellé FR + ton. */
 export function AttendanceStatusBadge({ status }: { status: AttendanceStatus }) {
+  const t = useTranslations('rollCall.status');
   return (
     <span
       className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${ATTENDANCE_STATUS_TONE[status]}`}
     >
-      {ATTENDANCE_STATUS_LABELS[status]}
+      {t(status)}
     </span>
   );
 }

@@ -1,9 +1,9 @@
 'use client';
 
-import type {
-  CreateStudentFormValues,
-  UpdateStudentFormValues,
-} from '@/lib/validation/student.schemas';
+import type { CreateStudentFormValues } from '@/lib/validation/student.schemas';
+
+import { apiDelete, apiGet, apiPatch, apiPost, sendToStorage, type UploadedFile } from './http';
+import { type FileSending, sendFile } from './imports';
 
 /**
  * V2 — Module Élèves : API client web.
@@ -13,28 +13,47 @@ import type {
  */
 const BASE = '/api/students';
 
+/** `ALUMNI`: graduated or left the school. */
+export type StudentStatus = 'ACTIVE' | 'ALUMNI';
+
+/** Whom a list shows. `ARCHIVED`: removed from the lists by the direction, who can bring them back. */
+export type StudentListStatus = StudentStatus | 'ARCHIVED';
+
+/** Value of `classId` that asks for the pupils without a class. */
+export const WITHOUT_CLASS = 'none';
+
+/** What a list shows of a pupil: never the medical notes nor the address. */
 export interface StudentSummary {
   id: string;
-  tenantId: string;
   firstName: string;
   lastName: string;
   dateOfBirth: string;
   sex: 'M' | 'F';
-  nationality: string | null;
+  /** Copy of the name of the class. */
   classroom: string;
   classId: string | null;
   class: { id: string; name: string; level: string } | null;
   enrollmentDate: string;
-  previousSchooling: string | null;
-  parentEmail: string;
-  siblingsCount: number;
-  addressLine: string | null;
-  city: string | null;
-  postalCode: string | null;
-  country: string | null;
-  motherTongue: string | null;
-  medicalNotes: string | null;
   photoUrl: string | null;
+  status: StudentStatus;
+  /** When the direction archived the file; `null` otherwise. */
+  archivedAt: string | null;
+  /** Left out for whoever may not read it. */
+  parentEmail?: string;
+}
+
+/** The file of a pupil. What the reader may not see is left out, not emptied. */
+export interface StudentFile extends StudentSummary {
+  tenantId: string;
+  nationality: string | null;
+  siblingsCount: number;
+  motherTongue: string | null;
+  previousSchooling?: string | null;
+  addressLine?: string | null;
+  city?: string | null;
+  postalCode?: string | null;
+  country?: string | null;
+  medicalNotes?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -46,75 +65,52 @@ export interface ListStudentsResponse {
   pageSize: number;
 }
 
+/** What a line of the file would become: a new pupil, one already there, or nothing. */
+export type ImportVerdict = 'new' | 'known' | 'error';
+
+export interface ImportedRow {
+  /** Line of the file, the headings being line 1. */
+  row: number;
+  name: string;
+  verdict: ImportVerdict;
+  messages: string[];
+}
+
 export interface BulkImportResponse {
+  dryRun: boolean;
   imported: number;
   valid: number;
+  known: number;
   errors: { row: number; message: string }[];
-  dryRun: boolean;
+  rows: ImportedRow[];
+  /** Headings of the file that nothing was read from. */
+  ignoredColumns: string[];
 }
 
-export interface PhotoUploadResponse {
-  uploadUrl: string;
-  finalUrl: string;
-  expiresIn: number;
-}
-
-export class StudentsApiError extends Error {
-  constructor(
-    public readonly status: number,
-    message: string,
-    public readonly code?: string,
-  ) {
-    super(message);
-  }
-}
-
-async function jsonRequest<T>(
-  path: string,
-  init: RequestInit & { auth: string },
-): Promise<T> {
-  const headers = new Headers(init.headers);
-  headers.set('Authorization', `Bearer ${init.auth}`);
-  if (
-    init.method &&
-    !['GET', 'DELETE'].includes(init.method) &&
-    !(init.body instanceof FormData)
-  ) {
-    headers.set('Content-Type', 'application/json');
-  }
-  const response = await fetch(path, { ...init, headers });
-  if (!response.ok) {
-    let body: { message?: string; code?: string } = {};
-    try {
-      body = await response.json();
-    } catch {
-      /* noop */
-    }
-    throw new StudentsApiError(
-      response.status,
-      body.message ?? `Request failed with ${response.status}`,
-      body.code,
-    );
-  }
-  if (response.status === 204) return undefined as T;
-  return (await response.json()) as T;
+interface ListStudentsParams {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  classId?: string;
+  status?: StudentListStatus;
 }
 
 export async function listStudents(
   token: string,
-  params: { page?: number; pageSize?: number; search?: string; classId?: string } = {},
+  params: ListStudentsParams = {},
 ): Promise<ListStudentsResponse> {
   const qs = new URLSearchParams();
   if (params.page) qs.set('page', String(params.page));
   if (params.pageSize) qs.set('pageSize', String(params.pageSize));
   if (params.search) qs.set('search', params.search);
   if (params.classId) qs.set('classId', params.classId);
+  if (params.status) qs.set('status', params.status);
   const q = qs.toString();
-  return jsonRequest(`${BASE}${q ? `?${q}` : ''}`, { method: 'GET', auth: token });
+  return apiGet(`${BASE}${q ? `?${q}` : ''}`, token);
 }
 
-export async function getStudent(token: string, id: string): Promise<StudentSummary> {
-  return jsonRequest(`${BASE}/${id}`, { method: 'GET', auth: token });
+export async function getStudent(token: string, id: string): Promise<StudentFile> {
+  return apiGet(`${BASE}/${id}`, token);
 }
 
 /** The connected parent's children (with their class). */
@@ -129,68 +125,92 @@ export interface MyChild {
 }
 
 export async function getMyChildren(token: string): Promise<MyChild[]> {
-  return jsonRequest(`${BASE}/my-children`, { method: 'GET', auth: token });
+  return apiGet(`${BASE}/my-children`, token);
 }
 
 export async function createStudent(
   token: string,
   values: CreateStudentFormValues,
-): Promise<StudentSummary> {
-  return jsonRequest(BASE, {
-    method: 'POST',
-    auth: token,
-    body: JSON.stringify(stripEmpty(values)),
-  });
+): Promise<StudentFile> {
+  return apiPost(BASE, token, withoutBlanks(values));
 }
+
+/** What an update may change. `null` empties the field; what is left out stays as it is. */
+export type StudentChanges = Partial<{
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  sex: 'M' | 'F';
+  enrollmentDate: string;
+  siblingsCount: number;
+  parentEmail: string;
+  /** `null` takes the pupil out of their class. */
+  classId: string | null;
+  status: StudentStatus;
+  nationality: string | null;
+  previousSchooling: string | null;
+  addressLine: string | null;
+  city: string | null;
+  postalCode: string | null;
+  country: string | null;
+  motherTongue: string | null;
+  medicalNotes: string | null;
+  photoUrl: string | null;
+}>;
 
 export async function updateStudent(
   token: string,
   id: string,
-  values: UpdateStudentFormValues,
-): Promise<StudentSummary> {
-  return jsonRequest(`${BASE}/${id}`, {
-    method: 'PATCH',
-    auth: token,
-    body: JSON.stringify(stripEmpty(values)),
-  });
+  changes: StudentChanges,
+): Promise<StudentFile> {
+  return apiPatch(`${BASE}/${id}`, token, changes);
 }
 
+/** Archives the file: it leaves every list, and the direction can bring it back. */
 export async function deleteStudent(token: string, id: string): Promise<void> {
-  return jsonRequest(`${BASE}/${id}`, { method: 'DELETE', auth: token });
+  return apiDelete(`${BASE}/${id}`, token);
 }
 
-export async function bulkImportStudents(
+export async function restoreStudent(token: string, id: string): Promise<StudentFile> {
+  return apiPost(`${BASE}/${id}/restore`, token);
+}
+
+export interface ExportedStudent {
+  lastName: string;
+  firstName: string;
+  classroom: string;
+  parentEmail: string;
+  dateOfBirth: string;
+}
+
+/** What goes into a file of pupils. Asked to the API, which records who took it and for whom. */
+export async function exportStudents(
   token: string,
-  file: File,
-  dryRun: boolean,
-): Promise<BulkImportResponse> {
-  const fd = new FormData();
-  fd.append('file', file);
-  return jsonRequest(`${BASE}/bulk-import?dryRun=${dryRun ? 'true' : 'false'}`, {
-    method: 'POST',
-    auth: token,
-    body: fd,
+  studentIds: string[],
+): Promise<ExportedStudent[]> {
+  const { items } = await apiPost<{ items: ExportedStudent[] }>(`${BASE}/export`, token, {
+    studentIds,
   });
+  return items;
 }
 
-export async function getPhotoUploadUrl(
-  token: string,
-  id: string,
-  contentType: 'image/jpeg' | 'image/png' | 'image/webp',
-): Promise<PhotoUploadResponse> {
-  return jsonRequest(`${BASE}/${id}/photo-upload-url`, {
-    method: 'POST',
-    auth: token,
-    body: JSON.stringify({ contentType }),
-  });
+export function importStudents(token: string, sending: FileSending): Promise<BulkImportResponse> {
+  return sendFile(`${BASE}/bulk-import`, token, sending);
 }
 
-/** Drop empty strings / undefined so the API doesn't see them as explicit nulls. */
-function stripEmpty(o: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(o)) {
-    if (v === '' || v === undefined) continue;
-    out[k] = v;
-  }
-  return out;
+/**
+ * Sends the photo to the storage and returns its address. The file of the pupil only shows
+ * it once `updateStudent` has written that address.
+ */
+export async function uploadStudentPhoto(token: string, id: string, photo: File): Promise<string> {
+  const path = `${BASE}/${id}/photo-upload-url`;
+  const { finalUrl } = await sendToStorage<UploadedFile>(token, path, photo);
+  return finalUrl;
+}
+
+/** A new file only carries what was filled in: the API has its own defaults for the rest. */
+function withoutBlanks(values: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(values).filter(([, value]) => value !== '' && value !== undefined),
+  );
 }

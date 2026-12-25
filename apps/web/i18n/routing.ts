@@ -1,7 +1,6 @@
 import { createNavigation } from 'next-intl/navigation';
-import { defineRouting } from 'next-intl/routing';
 
-import { defaultLocale, locales } from '@/i18n';
+import { routing } from './locale-routing';
 
 /**
  * V0 Landing — next-intl v4 routing helpers.
@@ -11,11 +10,5 @@ import { defaultLocale, locales } from '@/i18n';
  *   import Link from '@/i18n/routing'  — locale-aware <Link>
  *   import { useRouter, usePathname } from '@/i18n/routing'  — locale-aware hooks
  */
-export const routing = defineRouting({
-  locales: [...locales],
-  defaultLocale,
-  localePrefix: 'always',
-});
-
 export const { Link, redirect, usePathname, useRouter, getPathname } =
   createNavigation(routing);

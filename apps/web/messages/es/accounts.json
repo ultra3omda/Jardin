@@ -1,0 +1,21 @@
+{
+  "closed": "Cuenta desactivada",
+  "active": "Activa",
+  "createdOn": "Creada el",
+  "close": "Desactivar",
+  "reopen": "Reactivar",
+  "closeQuestion": "¿Desactivar la cuenta de {name}?",
+  "closeText": {
+    "teachers": "Esta persona ya no podrá iniciar sesión. Sus contratos en curso terminan hoy y sus solicitudes de permiso pendientes se retiran. Sus clases siguen en el horario, con la indicación «{mark}». Sus próximas citas se cancelarán y se avisará a las familias. Podrás reactivar la cuenta.",
+    "parents": "Esta persona ya no podrá iniciar sesión ni seguir a sus hijos. Sus próximas citas se cancelarán. Los vínculos con sus hijos se conservan, y podrás reactivar la cuenta.",
+    "staff": "Esta persona ya no podrá iniciar sesión. Sus contratos en curso terminan hoy y sus solicitudes de permiso pendientes se retiran. Sus próximas citas se cancelarán y se avisará a las familias. Podrás reactivar la cuenta."
+  },
+  "nowClosed": "La cuenta de {name} está desactivada.",
+  "nowOpen": "{name} ya puede volver a iniciar sesión.",
+  "password": "Contraseña provisional",
+  "passwordFor": "Entrégasela a {name}. No volverá a mostrarse.",
+  "passwordNoted": "He anotado la contraseña",
+  "noEmail": "Sin correo electrónico",
+  "emailHint": "Si cambias la dirección, se cierra la sesión de esta persona y la nueva dirección recibe un correo electrónico. La contraseña que había elegido ya no funciona: tendrá que elegir otra.",
+  "noEmailHint": "Esta cuenta todavía no tiene correo electrónico. En cuanto lo guardes, se enviará un mensaje para abrir la cuenta."
+}

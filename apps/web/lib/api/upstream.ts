@@ -2,6 +2,8 @@ import { headers } from 'next/headers';
 
 const LOCAL_API_URL = 'http://localhost:4000';
 const FORWARDED_FOR = 'x-forwarded-for';
+const USER_AGENT = 'user-agent';
+const USER_AGENT_MAX_LENGTH = 512;
 const BAD_GATEWAY = 502;
 
 /**
@@ -34,24 +36,28 @@ export const API_URL = resolveUpstreamUrl(
 
 /**
  * `fetch` towards the API, on behalf of the visitor whose request is being
- * handled: it passes on the address the reverse proxy reported for them.
+ * handled: it passes on the address the reverse proxy reported for them, and
+ * their browser.
  *
- * Without it the API sees every visitor of the site as one client — the web
- * server — and they all share a single rate-limit counter and audit address.
- * Only for code that runs inside a request (route handlers, dynamic rendering).
+ * Without the address, the API sees every visitor of the site as one client —
+ * the web server — and they all share a single rate-limit counter and audit
+ * address. Without the browser, all their sessions have the same name in the
+ * profile. Only for code that runs inside a request (route handlers, dynamic
+ * rendering).
  *
- * `x-forwarded-for` is the only header read: the reverse proxy overwrites it,
- * whereas a client can send its own `x-real-ip`.
+ * The address comes from `x-forwarded-for` only: the reverse proxy overwrites
+ * it, whereas a client can send its own `x-real-ip`.
  *
  * When the API cannot be reached at all (restarting, network), the answer is a
  * 502 the caller relays like any other upstream status, not an exception.
  */
 export async function upstreamFetch(input: string | URL, init?: RequestInit): Promise<Response> {
+  const incoming = headers();
   const outgoing = new Headers(init?.headers);
-  if (!outgoing.has(FORWARDED_FOR)) {
-    const visitor = headers().get(FORWARDED_FOR);
-    if (visitor) outgoing.set(FORWARDED_FOR, visitor);
-  }
+  const visitor = incoming.get(FORWARDED_FOR);
+  if (visitor && !outgoing.has(FORWARDED_FOR)) outgoing.set(FORWARDED_FOR, visitor);
+  const browser = incoming.get(USER_AGENT)?.slice(0, USER_AGENT_MAX_LENGTH);
+  if (browser && !outgoing.has(USER_AGENT)) outgoing.set(USER_AGENT, browser);
   try {
     return await fetch(input, { ...init, headers: outgoing });
   } catch {

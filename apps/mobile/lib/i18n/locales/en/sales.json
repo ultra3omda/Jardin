@@ -1,0 +1,54 @@
+{
+  "title": "Organisations",
+  "intro": "The schools you have registered, their head teachers and their contracts.",
+  "new": "New organisation",
+  "notLoaded": "The organisations could not be loaded.",
+  "none": "No organisations",
+  "noneText": "The schools you register will appear here.",
+  "status": "Status",
+  "states": {
+    "PENDING_ONBOARDING": "Not open yet",
+    "ACTIVE": "Open",
+    "SUSPENDED": "Suspended"
+  },
+  "code": "School code",
+  "direction": {
+    "title": "School management",
+    "active": "Management in place",
+    "invited": "Invitation pending",
+    "expired": "Invitation expired",
+    "missing": "No head teacher"
+  },
+  "contracts": "Contracts",
+  "contractCount": "{{count}} contract",
+  "contractCount_plural": "{{count}} contracts",
+  "one": {
+    "title": "Organisation",
+    "notLoaded": "The organisation could not be loaded.",
+    "unknown": "This school does not exist, or no longer does.",
+    "openContract": "Open the signed contract",
+    "notTheirs": "Someone else looks after this school.",
+    "noContract": "This contract cannot be found."
+  },
+  "create": {
+    "intro": "Register the school and invite its head teacher, who will choose a password and open it.",
+    "codeHint": "It appears in the sign-in address and is typed in the mobile app. Lower-case letters without accents, digits and hyphens.",
+    "codeWrong": "{{min}} to {{max}} characters: lower-case letters without accents, digits and hyphens.",
+    "codeTaken": "Another school already uses this code. Choose another one.",
+    "codeReserved": "This code is reserved for Klasso. Choose another one.",
+    "director": "Head teacher",
+    "byEmail": "Send the invitation by email",
+    "contractOnWebsite": "The signed contract (PDF) is added on the website.",
+    "submit": "Create the organisation"
+  },
+  "created": {
+    "title": "Organisation created",
+    "text": "{{name}} will open as soon as its head teacher answers the invitation.",
+    "sentTo": "The invitation has been sent to {{email}}.",
+    "notSentTo": "The invitation email was not sent. Pass this link on to {{email}} yourself.",
+    "passOn": "Pass this link on to {{email}} yourself.",
+    "link": "Invitation link",
+    "forThemOnly": "Valid until {{day}}. Give it to this person only.",
+    "done": "Done"
+  }
+}

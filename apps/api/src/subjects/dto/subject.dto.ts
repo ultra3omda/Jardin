@@ -11,6 +11,8 @@ import {
   MinLength,
 } from 'class-validator';
 
+import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
+
 export class CreateSubjectDto {
   @ApiProperty({ example: 'Mathématiques' })
   @IsString()
@@ -84,7 +86,15 @@ export class UpdateSubjectDto {
   @IsString({ each: true })
   @MaxLength(30, { each: true })
   levels?: string[];
+
+  @ApiPropertyOptional({
+    description: 'true: no longer offered, grades kept; false: offered again',
+  })
+  @IsOptional()
+  @IsJsonBoolean()
+  archived?: boolean;
 }
+
 
 export class SubjectResponseDto {
   @ApiProperty() id!: string;
@@ -93,6 +103,9 @@ export class SubjectResponseDto {
   @ApiPropertyOptional() emoji?: string | null;
   @ApiProperty() coefficient!: number;
   @ApiProperty({ type: [String] }) levels!: string[];
+  @ApiPropertyOptional({ type: Date, nullable: true }) archivedAt!: Date | null;
+  @ApiProperty({ description: 'Has tests or homework: can be archived, not deleted' })
+  isUsed!: boolean;
   @ApiProperty() createdAt!: Date;
   @ApiProperty() updatedAt!: Date;
 }

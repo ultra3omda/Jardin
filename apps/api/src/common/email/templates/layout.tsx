@@ -10,15 +10,25 @@ import {
   Text,
 } from '@react-email/components';
 import type { ReactNode } from 'react';
-import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
+import {
+  DEFAULT_BRAND,
+  DEFAULT_LOCALE,
+  textOn,
+  type Locale,
+  type TenantBrand,
+} from '@ecole-saas/shared';
 
 interface EmailLayoutProps {
   preview: string;
   children: ReactNode;
-  /** Tenant-specific branding. Defaults to indigo / "École SaaS" wordmark. */
+  /** The look of the school. Without it, the colours and the name of Klasso. */
   brand?: TenantBrand;
-  /** Display name of the tenant. Falls back to "École SaaS". */
+  /** Display name of the tenant. Falls back to "Klasso". */
   tenantName?: string;
+  /** Language of the text; Arabic is laid out from right to left. */
+  locale?: Locale;
+  /** The last lines, when the mail does not answer a request of its reader. */
+  footer?: string;
 }
 
 /**
@@ -26,30 +36,42 @@ interface EmailLayoutProps {
  * header (logo if Tenant.brand.logoUrl set, else tenant name).
  * Keep it minimal — gmail and outlook strip most CSS anyway.
  *
- * V1.6 — brand + tenantName are optional for backward compatibility.
- * V1.5 callers without those props get the indigo/"École SaaS" defaults.
+ * A school picks any colour: the text on it is computed, so that it can be read.
  */
-export function EmailLayout({ preview, children, brand, tenantName }: EmailLayoutProps) {
+export function EmailLayout({
+  preview,
+  children,
+  brand,
+  tenantName,
+  locale = DEFAULT_LOCALE,
+  footer,
+}: EmailLayoutProps) {
   const b = brand ?? DEFAULT_BRAND;
-  const name = tenantName ?? 'École SaaS';
+  const name = tenantName ?? 'Klasso';
+  const direction = locale === 'ar' ? 'rtl' : 'ltr';
   return (
-    <Html lang="fr">
+    <Html lang={locale} dir={direction}>
       <Head />
       <Preview>{preview}</Preview>
       <Body style={bodyStyle}>
-        <Container style={containerStyle}>
+        {/* Some readers drop the <html> tag: the direction is said again here. */}
+        <Container dir={direction} style={{ ...containerStyle, direction }}>
           <Section style={{ ...headerStyle, backgroundColor: b.emailHeaderColor }}>
             {b.logoUrl ? (
               <Img src={b.logoUrl} alt={name} width="120" style={{ display: 'block' }} />
             ) : (
-              <Text style={brandStyle}>{name}</Text>
+              <Text style={{ ...brandStyle, color: textOn(b.emailHeaderColor) }}>{name}</Text>
             )}
           </Section>
           <Section style={{ padding: '24px' }}>{children}</Section>
           <Hr style={hrStyle} />
           <Text style={footerStyle}>
-            Cet email a été envoyé automatiquement par {name}. Si vous n&apos;êtes
-            pas à l&apos;origine de cette demande, vous pouvez l&apos;ignorer.
+            {footer ?? (
+              <>
+                Cet e-mail a été envoyé automatiquement par {name}. Si vous n&apos;êtes
+                pas à l&apos;origine de cette demande, vous pouvez l&apos;ignorer.
+              </>
+            )}
           </Text>
         </Container>
       </Body>
@@ -81,7 +103,6 @@ const headerStyle = {
 const brandStyle = {
   fontSize: '20px',
   fontWeight: 600,
-  color: '#ffffff',
   margin: 0,
 };
 
@@ -109,7 +130,7 @@ const footerStyle = {
 export function ctaButtonStyle(brand: TenantBrand) {
   return {
     backgroundColor: brand.primaryColor,
-    color: '#ffffff',
+    color: textOn(brand.primaryColor),
     fontSize: '14px',
     fontWeight: 600,
     textDecoration: 'none' as const,

@@ -1,18 +1,51 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PartialType } from '@nestjs/mapped-types';
 import { SubmissionStatus } from '@prisma/client';
+import { Type } from 'class-transformer';
 import {
-  IsDateString,
   IsEnum,
   IsIn,
+  IsInt,
   IsOptional,
   IsString,
-  IsUrl,
+  Max,
   MaxLength,
+  Min,
   MinLength,
 } from 'class-validator';
 
+import { IsCalendarDayOrTime } from '../../attendance/classroom/calendar-day';
+import { AnnouncedSizeDto } from '../../common/r2/announced-size.dto';
+
 /** Devoirs (TAF) — DTOs. */
+
+/** Phones already installed ask for no page and read only the first: it must be a long one. */
+const MAX_PAGE_SIZE = 100;
+
+export class ListChildHomeworkQueryDto {
+  @ApiPropertyOptional({ default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page: number = 1;
+
+  @ApiPropertyOptional({ default: MAX_PAGE_SIZE, maximum: MAX_PAGE_SIZE })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(MAX_PAGE_SIZE)
+  pageSize: number = MAX_PAGE_SIZE;
+}
+
+export class ListHomeworkQueryDto extends ListChildHomeworkQueryDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  classId?: string;
+}
 
 export class CreateHomeworkDto {
   @ApiProperty()
@@ -25,7 +58,7 @@ export class CreateHomeworkDto {
   @IsOptional()
   @IsString()
   @MaxLength(40)
-  subjectId?: string;
+  subjectId?: string | null;
 
   @ApiProperty({ example: 'Exercices p.42' })
   @IsString()
@@ -39,14 +72,14 @@ export class CreateHomeworkDto {
   @MaxLength(5000)
   instructions!: string;
 
-  @ApiPropertyOptional({ description: 'Pièce jointe (URL publique R2)' })
+  @ApiPropertyOptional({ description: 'The finalUrl given by POST /homework/attachment-upload-url' })
   @IsOptional()
-  @IsUrl({ require_tld: false })
+  @IsString()
   @MaxLength(1000)
-  attachmentUrl?: string;
+  attachmentUrl?: string | null;
 
-  @ApiProperty({ example: '2026-06-15', description: 'Échéance (ISO 8601)' })
-  @IsDateString()
+  @ApiProperty({ example: '2026-06-15', description: 'A day: the time sent with it is ignored' })
+  @IsCalendarDayOrTime()
   dueDate!: string;
 }
 
@@ -62,11 +95,11 @@ export class UpsertSubmissionDto {
   @IsEnum(SubmissionStatus)
   status!: SubmissionStatus;
 
-  @ApiPropertyOptional({ description: 'Mot du prof' })
+  @ApiPropertyOptional({ description: 'Mot du prof. Left out, it stays; null removes it' })
   @IsOptional()
   @IsString()
   @MaxLength(2000)
-  feedback?: string;
+  feedback?: string | null;
 }
 
 const ATTACHMENT_MIMES = [
@@ -76,7 +109,7 @@ const ATTACHMENT_MIMES = [
   'application/pdf',
 ] as const;
 
-export class HomeworkAttachmentUploadDto {
+export class HomeworkAttachmentUploadDto extends AnnouncedSizeDto {
   @ApiProperty({ enum: ATTACHMENT_MIMES })
   @IsString()
   @IsIn(ATTACHMENT_MIMES as unknown as string[])
@@ -112,6 +145,7 @@ export class HomeworkSubmissionResponseDto {
   @ApiProperty() id!: string;
   @ApiProperty() studentId!: string;
   @ApiProperty() studentName!: string;
+  @ApiProperty({ description: 'False for a pupil who has changed class since' }) inClass!: boolean;
   @ApiProperty({ enum: SubmissionStatus }) status!: SubmissionStatus;
   @ApiPropertyOptional() submittedAt?: Date | null;
   @ApiPropertyOptional() feedback?: string | null;
@@ -140,6 +174,8 @@ export class ChildHomeworkDto {
   @ApiPropertyOptional() attachmentUrl?: string | null;
   @ApiProperty() dueDate!: Date;
   @ApiProperty({ enum: SubmissionStatus }) status!: SubmissionStatus;
+  @ApiProperty({ description: 'Whether the teacher said so: PENDING is also what nobody recorded' })
+  recorded!: boolean;
 }
 
 export class ListChildHomeworkResponseDto {

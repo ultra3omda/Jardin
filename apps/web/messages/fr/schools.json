@@ -1,0 +1,46 @@
+{
+  "school": "École",
+  "director": "Directeur",
+  "directorEmail": "Adresse e-mail du directeur",
+  "directorEmailHint": "L'invitation à diriger l'école y sera envoyée.",
+  "codeIs": "Code de l'établissement : <ltr>{code}</ltr>",
+  "direction": {
+    "title": "Direction",
+    "active": "Direction active",
+    "invited": "Invitation en attente",
+    "expired": "Invitation expirée",
+    "missing": "Pas de directeur"
+  },
+  "invitation": {
+    "title": "Invitation du directeur",
+    "directorLink": "Lien d'invitation du directeur",
+    "link": "Lien d'invitation",
+    "forThemOnly": "Valable jusqu'au {day}. Ne le donnez qu'à cette personne.",
+    "opensSchool": "Valable jusqu'au {day}. Il ouvre l'établissement : ne le donnez qu'à cette personne.",
+    "send": "Envoyer l'invitation",
+    "sendAgain": "Renvoyer l'invitation",
+    "sent": "Invitation envoyée",
+    "sentTo": "L'invitation est partie à <ltr>{email}</ltr>.",
+    "notSent": "L'e-mail n'est pas parti",
+    "passOn": "Transmettez vous-même ce lien à <ltr>{email}</ltr>.",
+    "notSentTo": "L'e-mail d'invitation n'est pas parti. Transmettez vous-même ce lien à <ltr>{email}</ltr>."
+  },
+  "created": {
+    "title": "L'école « {name} » est créée",
+    "text": "Elle ouvrira dès que son directeur aura répondu à l'invitation.",
+    "another": "Créer une autre école"
+  },
+  "addresses": {
+    "title": "Adresses à communiquer",
+    "signIn": "Page de connexion",
+    "app": "Application mobile",
+    "appCode": "L'application demande le code de l'établissement : <ltr>{code}</ltr>"
+  },
+  "copy": {
+    "copy": "Copier",
+    "copied": "Copié",
+    "refused": "Copie refusée par le navigateur : copiez la sélection.",
+    "open": "Ouvrir",
+    "openNamed": "Ouvrir : {label} (nouvel onglet)"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "title": "School transport",
+  "notLoaded": "The bus lines could not be loaded.",
+  "none": "No lines",
+  "addFirst": "Add a bus line with “New line”.",
+  "new": "New line",
+  "name": "Name of the line",
+  "nameExample": "North line",
+  "departure": "Departure time",
+  "return": "Return time",
+  "driver": "Driver",
+  "driverPhone": "Driver's phone",
+  "leavesAt": "Leaves {{time}}",
+  "comesBackAt": "returns {{time}}",
+  "stopCount": "{{count}} stop",
+  "stopCount_plural": "{{count}} stops",
+  "assign": "Assign students",
+  "removeQuestion": "Delete “{{name}}”?",
+  "emptyLine": "No student is assigned to it. Its stops will be deleted with it.",
+  "seatsLost": "{{count}} student is assigned to this line and will lose their seat.",
+  "seatsLost_plural": "{{count}} students are assigned to this line and will lose their seats.",
+  "nothingSaved": "Nothing is saved.",
+  "savedOf": "{{count}} student of {{total}} saved.",
+  "savedOf_plural": "{{count}} students of {{total}} saved.",
+  "ridersNotLoaded": "The students of the line could not be loaded.",
+  "family": {
+    "notRiding": "{{name}} does not use school transport.",
+    "inactive": "Inactive",
+    "journeys": {
+      "MORNING": "Morning",
+      "EVENING": "Evening",
+      "BOTH": "Both ways"
+    },
+    "departure": "Departure",
+    "stop": "Stop",
+    "withoutStop": "No particular stop",
+    "stopTime": "Time at the stop",
+    "return": "Return",
+    "timeNotGiven": "Time not given",
+    "plate": "Number plate"
+  },
+  "stopOfAdded": "Stop of the students added"
+}

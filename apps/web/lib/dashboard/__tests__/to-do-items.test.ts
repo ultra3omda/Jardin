@@ -1,43 +1,125 @@
-import { describe, it, expect } from 'vitest';
-import { buildToDoItems } from '@/lib/dashboard/to-do-items';
+import { afterEach, describe, expect, it } from 'vitest';
 
-const data = { pendingPayments: 2, amountDue: 1250, todayAttendance: { absent: 3, late: 1 } };
+import type { Locale } from '@/i18n';
+import { closeSchool } from '@/lib/api/__tests__/fake-school-api';
+import type { DashboardOverview } from '@/lib/api/dashboard';
+import type { UserRole } from '@/lib/auth/types';
+import { toDoItems } from '@/lib/dashboard/to-do-items';
 
-describe('buildToDoItems', () => {
-  it('retourne [] sans data', () => {
-    expect(buildToDoItems('PARENT', undefined)).toEqual([]);
+import { anOverview } from './an-overview';
+import { wordsFor } from './words';
+
+const SIX_INVOICES_ONE_LATE = {
+  pendingPayments: 6,
+  amountDue: 2700,
+  overduePayments: 1,
+  overdueAmount: 450.125,
+};
+const ONE_ABSENT_ONE_LATE = {
+  attendanceTaken: true,
+  todayAttendance: { present: 20, absent: 1, late: 1, excused: 3 },
+};
+
+const spaced = (text: string | undefined) => text?.replace(/\s/g, ' ');
+
+const waitingFor = (role: UserRole, known: Partial<DashboardOverview>, locale: Locale = 'fr') =>
+  toDoItems(role, anOverview(known), wordsFor('PRIMARY_SCHOOL', locale));
+
+afterEach(closeSchool);
+
+describe('invoices', () => {
+  it('asks the direction to chase only the ones that are past their due day', () => {
+    const [invoices, ...others] = waitingFor('SCHOOL_ADMIN', SIX_INVOICES_ONE_LATE);
+
+    expect(others).toEqual([]);
+    expect(invoices).toMatchObject({
+      label: '1 facture en retard',
+      // The list it counts, not every invoice of the school.
+      href: '/billing?status=OVERDUE',
+      cta: 'Voir',
+      ctaName: 'Voir les factures en retard',
+    });
+    expect(spaced(invoices?.detail)).toBe('450,125 TND à recouvrer');
   });
 
-  it('PARENT : une facture à régler vers /payments', () => {
-    const items = buildToDoItems('PARENT', data);
-    expect(items).toHaveLength(1);
-    expect(items[0]).toMatchObject({
-      id: 'unpaid',
-      label: 'factures à régler',
+  it('asks nothing when no due day is past, however many invoices are open', () => {
+    const open = { ...SIX_INVOICES_ONE_LATE, overduePayments: 0, overdueAmount: 0 };
+
+    expect(waitingFor('SCHOOL_ADMIN', open)).toEqual([]);
+  });
+
+  it('tells a parent all that is left to pay, and what is late in it', () => {
+    const [invoices] = waitingFor('PARENT', SIX_INVOICES_ONE_LATE);
+
+    expect(invoices).toMatchObject({
+      label: '6 factures à régler',
       href: '/payments',
-      cta: 'Régler',
-      tone: 'danger',
+      ctaName: 'Voir les factures à régler',
+    });
+    expect(spaced(invoices?.detail)).toBe('2 700,000 TND, dont 1 en retard');
+  });
+
+  it('does not call late an invoice that a parent still has time to pay', () => {
+    const one = { pendingPayments: 1, amountDue: 150, overduePayments: 0, overdueAmount: 0 };
+    const [invoice] = waitingFor('PARENT', one);
+
+    expect(invoice).toMatchObject({ label: '1 facture à régler', tone: 'warn' });
+    expect(spaced(invoice?.detail)).toBe('150,000 TND');
+  });
+
+  it('says nothing of the money of the school to those who cannot open it', () => {
+    expect(waitingFor('STAFF', SIX_INVOICES_ONE_LATE)).toEqual([]);
+    expect(waitingFor('TEACHER', SIX_INVOICES_ONE_LATE)).toEqual([]);
+  });
+});
+
+describe('absences', () => {
+  it('counts who is missing or late today', () => {
+    const [absences] = waitingFor('SCHOOL_ADMIN', ONE_ABSENT_ONE_LATE);
+
+    expect(absences).toMatchObject({
+      label: "2 absences ou retards aujourd'hui",
+      href: '/absences',
+      cta: 'Pointer',
+      ctaName: 'Pointer les absences et les retards du jour',
     });
   });
 
-  it('PARENT singulier quand 1 facture', () => {
-    expect(buildToDoItems('PARENT', { ...data, pendingPayments: 1 })[0]).toMatchObject({
-      label: 'facture à régler',
+  it('lets the staff see them: only the classroom marks them', () => {
+    expect(waitingFor('STAFF', ONE_ABSENT_ONE_LATE)[0]).toMatchObject({
+      cta: 'Voir',
+      ctaName: 'Voir les absences et les retards du jour',
     });
   });
 
-  it('SCHOOL_ADMIN : impayés (/frais/impayes) + absences du jour', () => {
-    const items = buildToDoItems('SCHOOL_ADMIN', data);
-    expect(items.map((i) => i.id)).toEqual(['unpaid', 'absences']);
-    expect(items[0]).toMatchObject({ href: '/frais/impayes', cta: 'Voir', label: 'paiements en retard' });
-    expect(items[1]).toMatchObject({ id: 'absences', value: '4', href: '/absences' });
+  it('says nothing before the register is called', () => {
+    expect(waitingFor('SCHOOL_ADMIN', {})).toEqual([]);
   });
 
-  it('autres rôles : aucun item', () => {
-    expect(buildToDoItems('TEACHER', data)).toEqual([]);
-  });
+  it('writes one as one', () => {
+    const one = {
+      attendanceTaken: true,
+      todayAttendance: { present: 20, absent: 1, late: 0, excused: 0 },
+    };
 
-  it('PARENT sans impayé : aucun item (panneau vide positif)', () => {
-    expect(buildToDoItems('PARENT', { ...data, pendingPayments: 0 })).toEqual([]);
+    expect(waitingFor('STAFF', one)[0]).toMatchObject({
+      label: "1 absence ou retard aujourd'hui",
+    });
   });
+});
+
+describe('in every language', () => {
+  it.each(['fr', 'en', 'es', 'ar'] as const)(
+    'says on the button the first word of its whole name (%s)',
+    (locale) => {
+      const known = { ...SIX_INVOICES_ONE_LATE, ...ONE_ABSENT_ONE_LATE };
+      const items = (['SCHOOL_ADMIN', 'STAFF', 'PARENT'] as const).flatMap((role) =>
+        waitingFor(role, known, locale),
+      );
+
+      expect(items).toHaveLength(4);
+      // Somebody who speaks to their computer says what is written on the button.
+      for (const { cta, ctaName } of items) expect(ctaName.startsWith(`${cta} `)).toBe(true);
+    },
+  );
 });

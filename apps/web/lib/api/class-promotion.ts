@@ -1,124 +1,96 @@
 'use client';
 
-/**
- * G7 — Passage de classe (end-of-year promotion) API + TanStack Query hooks.
- *
- * Mirrors the mutation conventions in `lib/api/appointments.ts` (fetch helper,
- * error class, `useMutation` + `requireToken`). The classes list itself is read
- * through the existing `lib/api/classes.ts` client; this module only adds the
- * two promotion endpoints.
- *
- * All requests go through the existing Next.js passthrough proxy `/api/classes/*`
- * → NestJS `/api/classes/*`.
- */
+import { apiGet, apiPost } from './http';
 
-import { useMutation } from '@tanstack/react-query';
-
-import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { requireToken } from '@/lib/auth/require-token';
-
+/** G7 — Moving the pupils of every class to the next school year, or out of the school. */
 const BASE = '/api/classes/promote';
 
-/** Sentinel target value meaning "graduate / leave the school". */
-export const GRADUATED = 'GRADUATED' as const;
+/** The target of the pupils who leave the school. */
+export const GRADUATED = 'GRADUATED';
 
-// ─── Domain types ────────────────────────────────────────────────────────────
+/** `{ id: target }`: the id of a class of the target year, or `GRADUATED`. */
+export type PromotionTargets = Record<string, string>;
 
-export type PromotionTarget = string; // toClassId | 'GRADUATED'
-
-/** Mapping from a source class id to its target (a toYear class id or GRADUATED). */
-export type PromotionMapping = Record<string, PromotionTarget>;
-
-export type PromotionAction = 'PROMOTE' | 'GRADUATE' | 'SKIP';
+export interface PromotionInput {
+  fromYear: string;
+  toYear: string;
+  /** By class. One that is left out is ignored. */
+  mapping: PromotionTargets;
+  /** By pupil, for those who do not follow their class. */
+  exceptions: PromotionTargets;
+}
 
 export interface PromotionPlanRow {
   fromClassId: string;
   fromClassName: string;
   studentCount: number;
-  action: PromotionAction;
+  action: 'PROMOTE' | 'GRADUATE' | 'SKIP';
   toClassId: string | null;
+  toClassName: string | null;
+  /** The target is not a class of the target year: the promotion would be refused. */
+  isTargetMissing: boolean;
+}
+
+export type LeftBehindReason = 'NO_CLASS' | 'CLASS_DELETED' | 'CLASS_IGNORED' | 'OTHER_YEAR';
+
+/** A current pupil who would be in no class of the target year. */
+export interface LeftBehindPupil {
+  studentId: string;
+  firstName: string;
+  lastName: string;
+  className: string | null;
+  schoolYear: string | null;
+  reason: LeftBehindReason;
 }
 
 export interface PromotionPreview {
   plan: PromotionPlanRow[];
+  /** Pupils who would move or leave. */
   total: number;
+  leftBehind: LeftBehindPupil[];
 }
 
-export interface PromotionCommitResult {
+export interface PromotionResult {
+  /** Pupils who moved, those who left the school included. */
   promoted: number;
+  graduated: number;
   logId: string;
 }
 
-export interface PromotionInput {
+export interface PastPromotion {
+  id: string;
   fromYear: string;
   toYear: string;
-  mapping: PromotionMapping;
+  studentCount: number;
+  executedAt: string;
+  executedBy: { firstName: string; lastName: string } | null;
+  undoneAt: string | null;
+  /** `false` once undone, and for those done before the moves were recorded. */
+  canBeUndone: boolean;
 }
 
-// ─── Error ───────────────────────────────────────────────────────────────────
-
-export class ClassPromotionApiError extends Error {
-  constructor(
-    public readonly status: number,
-    message: string,
-  ) {
-    super(message);
-    this.name = 'ClassPromotionApiError';
-  }
+export interface PromotionUndone {
+  /** Pupils back in their former class. */
+  restored: number;
+  /** Pupils left where they are, because they have moved since. */
+  left: number;
 }
 
-// ─── Internal fetch helper ───────────────────────────────────────────────────
-
-async function apiFetch<T>(path: string, token: string, body: unknown): Promise<T> {
-  const res = await fetch(path, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) {
-    let msg = `Request failed with status ${res.status}`;
-    try {
-      const parsed = (await res.json()) as { message?: string };
-      if (parsed.message) msg = parsed.message;
-    } catch {
-      /* noop */
-    }
-    throw new ClassPromotionApiError(res.status, msg);
-  }
-  return (await res.json()) as T;
+/** What a promotion would do. Writes nothing. */
+export function previewPromotion(token: string, input: PromotionInput): Promise<PromotionPreview> {
+  return apiPost(`${BASE}/preview`, token, input);
 }
 
-// ─── Data layer ──────────────────────────────────────────────────────────────
-
-export async function promotePreview(
-  token: string,
-  input: PromotionInput,
-): Promise<PromotionPreview> {
-  return apiFetch(`${BASE}/preview`, token, input);
+export function commitPromotion(token: string, input: PromotionInput): Promise<PromotionResult> {
+  return apiPost(`${BASE}/commit`, token, input);
 }
 
-export async function promoteCommit(
-  token: string,
-  input: PromotionInput,
-): Promise<PromotionCommitResult> {
-  return apiFetch(`${BASE}/commit`, token, input);
+/** The latest promotions, the most recent first. */
+export async function listPromotions(token: string): Promise<PastPromotion[]> {
+  const { items } = await apiGet<{ items: PastPromotion[] }>(`${BASE}/history`, token);
+  return items;
 }
 
-// ─── Write hooks ─────────────────────────────────────────────────────────────
-
-export function usePromotePreview() {
-  const token = useAuthStore((s) => s.accessToken);
-  return useMutation<PromotionPreview, Error, PromotionInput>({
-    mutationFn: (input) => promotePreview(requireToken(token), input),
-  });
-}
-
-export function usePromoteCommit() {
-  const token = useAuthStore((s) => s.accessToken);
-  return useMutation<PromotionCommitResult, Error, PromotionInput>({
-    mutationFn: (input) => promoteCommit(requireToken(token), input),
-  });
+export function undoPromotion(token: string, id: string): Promise<PromotionUndone> {
+  return apiPost(`${BASE}/${id}/undo`, token);
 }

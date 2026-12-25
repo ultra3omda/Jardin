@@ -1,6 +1,7 @@
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
-import { EmptyState, ScheduleGrid, colors } from '@klasso/ui-mobile';
+import { EmptyState, ErrorState, ScheduleGrid, colors } from '@klasso/ui-mobile';
 import { useMySchedule } from '@/lib/api/classes';
 
 /**
@@ -8,7 +9,8 @@ import { useMySchedule } from '@/lib/api/classes';
  * ses classes, dans la même grille jour × créneau que le web et les parents.
  */
 export default function TeacherScheduleScreen() {
-  const { data, isLoading, isError, refetch } = useMySchedule();
+  const { t } = useTranslation();
+  const { data, isLoading, isLoadingError, refetch } = useMySchedule();
   const slots = data ?? [];
 
   return (
@@ -18,22 +20,18 @@ export default function TeacherScheduleScreen() {
     >
       {isLoading ? (
         <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />
-      ) : isError ? (
-        <Pressable onPress={() => void refetch()} style={{ marginTop: 24 }}>
-          <Text style={{ color: colors.status.danger500, textAlign: 'center' }}>
-            Erreur de chargement. Toucher pour réessayer.
-          </Text>
-        </Pressable>
+      ) : isLoadingError ? (
+        <ErrorState message={t('schedule.notLoaded')} onRetry={() => void refetch()} />
       ) : slots.length === 0 ? (
         <EmptyState
           icon="calendar-outline"
-          title="Aucun créneau"
-          description="Aucun créneau ne vous est affecté pour l'instant."
+          title={t('schedule.noLesson')}
+          description={t('schedule.noLessonMine')}
         />
       ) : (
         <View>
           <Text style={{ fontSize: 13, color: colors.ink[500], marginBottom: 12 }}>
-            Vos créneaux, toutes classes confondues.
+            {t('schedule.mineHint')}
           </Text>
           <ScheduleGrid slots={slots} secondary="class" />
         </View>

@@ -4,8 +4,8 @@
  * Plain ESM (not TypeScript) because `next.config.mjs` imports it before any
  * transpilation happens. Types live in `security-headers.d.mts`.
  *
- * CSP is intentionally permissive on script/style to accommodate shadcn/ui
- * inline styles and next-intl; tighten per-route as needed.
+ * The CSP lists what the product uses and nothing else: a new outside service
+ * needs its origin here, with a test, or the browser blocks it silently.
  */
 
 const HSTS_VALUE = 'max-age=63072000; includeSubDomains';
@@ -25,22 +25,69 @@ export function isHttpsDeployment(env) {
   return env.VERCEL === '1' || env.HTTPS_DEPLOYMENT === '1';
 }
 
+/** Anti-spam check of the demo form: a script and the frame it opens. */
+const TURNSTILE = 'https://challenges.cloudflare.com';
+
 /**
- * @param {{ httpsDeployment: boolean }} options
+ * Signed links to stored files (uploads from the browser). The bucket name is
+ * part of the host, hence the wildcard.
+ */
+const STORAGE_SIGNED = 'https://*.r2.cloudflarestorage.com';
+
+/** Stored images: the public storage address, or a Klasso domain in front of it. */
+const STORED_IMAGES = 'https://*.r2.dev https://klasso.tn https://*.klasso.tn';
+
+/**
+ * Origin the browser sends error reports to, read from the Sentry DSN of the
+ * build. Null without a usable DSN: Sentry is then switched off.
+ *
+ * @param {string | undefined} dsn
+ * @returns {string | null}
+ */
+function sentryIngestOrigin(dsn) {
+  if (!dsn || !URL.canParse(dsn)) return null;
+  const { protocol, origin } = new URL(dsn);
+  return protocol === 'https:' ? origin : null;
+}
+
+/**
+ * The API the site was built with, and its live messages: another address than a Klasso one on
+ * the computer of a developer and in the CI.
+ *
+ * @param {string | undefined} apiUrl
  * @returns {string[]}
  */
-function buildCspDirectives({ httpsDeployment }) {
+function apiOrigins(apiUrl) {
+  if (!apiUrl || !URL.canParse(apiUrl)) return [];
+  const { origin } = new URL(apiUrl);
+  return [origin, origin.replace(/^http/, 'ws')];
+}
+
+/**
+ * @param {import('./security-headers.mjs').SecurityHeaderOptions} options
+ * @returns {string[]}
+ */
+function buildCspDirectives({ httpsDeployment, development = false, sentryDsn, apiUrl }) {
+  const connect = [
+    "'self'",
+    'https://*.klasso.tn',
+    'wss://*.klasso.tn',
+    ...apiOrigins(apiUrl),
+    STORAGE_SIGNED,
+    sentryIngestOrigin(sentryDsn),
+  ];
   return [
     "default-src 'self'",
-    // Next.js requires 'unsafe-eval' in dev; 'unsafe-inline' covers
-    // shadcn/ui CSS-in-JS and Tailwind inline styles.
-    "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
+    // 'unsafe-inline': Next.js inlines the page data. 'unsafe-eval': hot
+    // reload of `next dev`, nothing in a production build.
+    `script-src 'self' 'unsafe-inline'${development ? " 'unsafe-eval'" : ''} ${TURNSTILE}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: https:",
-    "font-src 'self' https://fonts.gstatic.com",
-    // API (custom domain api.klasso.tn, covered by *.klasso.tn) + Vercel preview URLs + Sentry tunnel.
-    "connect-src 'self' https://*.klasso.tn wss://*.klasso.tn https://*.vercel.app https://o4505000000000000.ingest.sentry.io",
-    "frame-src 'none'",
+    // blob: preview of a photo being chosen.
+    `img-src 'self' data: blob: ${STORED_IMAGES}`,
+    // next/font serves the Google fonts from our own origin.
+    "font-src 'self'",
+    `connect-src ${connect.filter(Boolean).join(' ')}`,
+    `frame-src ${TURNSTILE}`,
     "object-src 'none'",
     // Hardening: lock the document base, restrict form posts to same-origin
     // (all mutations go through fetch, never an HTML form action), and block
@@ -53,14 +100,15 @@ function buildCspDirectives({ httpsDeployment }) {
 }
 
 /**
- * @param {{ httpsDeployment: boolean }} options
+ * @param {import('./security-headers.mjs').SecurityHeaderOptions} options
  * @returns {Array<{ key: string, value: string }>}
  */
-export function buildSecurityHeaders({ httpsDeployment }) {
+export function buildSecurityHeaders(options) {
+  const { httpsDeployment } = options;
   return [
     {
       key: 'Content-Security-Policy',
-      value: buildCspDirectives({ httpsDeployment }).join('; '),
+      value: buildCspDirectives(options).join('; '),
     },
     {
       key: 'X-Frame-Options',

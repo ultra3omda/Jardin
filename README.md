@@ -1,195 +1,86 @@
-# 🏫 École SaaS
+# Klasso
 
-> Plateforme SaaS de gestion complète pour écoles et jardins d'enfants
-> (Web + Mobile iOS/Android, multi-tenant, multi-langue)
+Gestion complète des écoles primaires et des jardins d'enfants : direction, enseignants et parents, sur
+le web et sur mobile. Un seul service pour tous les établissements, chacun avec ses données et ses
+couleurs. Français, arabe, anglais, espagnol.
 
----
+|                 | Production                                           | Préprod                         |
+| --------------- | ---------------------------------------------------- | ------------------------------- |
+| Site            | [klasso.tn](https://klasso.tn)                       | `https://preprod.klasso.tn`     |
+| Application web | [app.klasso.tn](https://app.klasso.tn)               | `https://app-preprod.klasso.tn` |
+| API             | [api.klasso.tn/health](https://api.klasso.tn/health) | `https://api-preprod.klasso.tn` |
 
-## 📦 Architecture
+Le dépôt garde son nom d'origine, `ecole-saas`, dans le code et les paquets.
 
-Monorepo géré par **Turborepo + pnpm** :
+## Contenu
 
 ```
-ecole-saas/
-├── apps/
-│   ├── web/        # Next.js 14 — Back-office (Vague 0 ✅)
-│   ├── mobile/     # Expo / React Native (Vague 2 🚧)
-│   └── api/        # NestJS + Prisma (Vague 1 🚧)
-├── packages/
-│   ├── shared/             # Types & utils communs
-│   ├── typescript-config/  # tsconfig partagés
-│   └── eslint-config/      # configs lint
-└── .github/workflows/      # CI/CD
+apps/web                     Next.js 14, React 18 : vitrine et back-office
+apps/api                     NestJS 10, Prisma 5, PostgreSQL : API REST et temps réel (Socket.IO)
+apps/mobile                  Expo 54, React Native, React 19 : application parents, enseignants, direction
+packages/shared              types et règles communs (calendrier, langues, marque)
+packages/ui-mobile           composants et jetons de style de l'application mobile
+packages/typescript-config   réglages TypeScript
+deploy/                      tout ce qui tourne sur le serveur
+docs/                        guides, décisions, plans
 ```
 
----
+`apps/web` et `apps/mobile` n'ont pas la même version de React : c'est voulu.
 
-## 🚀 Démarrage rapide (local)
+## Démarrer sur son poste
 
-### Prérequis
-
-- **Node.js** 20.18.0 (cf. `.nvmrc`) — installer via [fnm](https://github.com/Schniz/fnm) ou nvm
-- **pnpm** 9.12.0 → `corepack enable && corepack prepare pnpm@9.12.0 --activate`
-- **Docker** + Docker Compose (pour Postgres local — Vague 1+)
-- **OpenSSL** (pour générer les secrets JWT)
-
-> 💡 **Windows** : utiliser **WSL2** (Ubuntu) pour éviter les blocages
-> Smart App Control sur les binaires natifs (esbuild, bcrypt, Prisma engines).
-
-### Installation
+Il faut Node.js 24 (`.nvmrc`), pnpm 9.12 (`corepack enable`) et Docker.
 
 ```bash
-git clone <votre-repo-url> ecole-saas
-cd ecole-saas
-
-# Activer la bonne version de Node
-fnm use   # ou: nvm use
-
-# Installer les dépendances du monorepo
 pnpm install
-
-# Préparer les variables d'environnement
-cp .env.example .env
-# Génère des secrets JWT >= 256 bits :
-#   openssl rand -base64 48   (deux fois, pour JWT_ACCESS_SECRET et JWT_REFRESH_SECRET)
-# Et reporte-les dans .env
-
-# Démarrer Postgres (Vague 1+)
-docker compose up -d
-docker compose ps   # postgres doit être "healthy"
-
-# Appliquer le schéma Prisma (Vague 1+)
-pnpm --filter=@ecole-saas/api prisma migrate dev
-pnpm --filter=@ecole-saas/api prisma db seed
-
-# Lancer web + api en parallèle
+cp .env.example .env                    # puis deux secrets JWT : openssl rand -base64 48
+docker compose up -d                    # PostgreSQL
+pnpm --filter=@ecole-saas/api exec prisma migrate dev
+pnpm --filter=@ecole-saas/api exec prisma db seed
 pnpm dev
 ```
 
-| Service | URL                                              |
-| ------- | ------------------------------------------------ |
-| Web     | [http://localhost:3000](http://localhost:3000)   |
-| API     | [http://localhost:4000](http://localhost:4000)   |
-| Swagger | [http://localhost:4000/api/docs](http://localhost:4000/api/docs) |
-| Health  | [http://localhost:4000/health](http://localhost:4000/health)     |
+| Service           | Adresse                          |
+| ----------------- | -------------------------------- |
+| Site              | `http://localhost:3000`          |
+| API               | `http://localhost:4000`          |
+| Documentation API | `http://localhost:4000/api/docs` |
 
-### Arrêter / nettoyer
+Comptes de démonstration : [docs/DEMO_CREDENTIALS.md](docs/DEMO_CREDENTIALS.md).
 
-```bash
-docker compose down              # arrête postgres (données conservées)
-docker compose down -v           # arrête + supprime le volume (RAZ totale)
+## Commandes
+
+| Commande                                       | Effet                                                         |
+| ---------------------------------------------- | ------------------------------------------------------------- |
+| `pnpm dev`                                     | site et API en développement                                  |
+| `pnpm dev:mobile`                              | application mobile                                            |
+| `pnpm lint` · `pnpm type-check` · `pnpm build` | contrôles, sur tout le dépôt                                  |
+| `pnpm test`                                    | tests unitaires, et tests d'intégration de l'API (PostgreSQL) |
+| `bash deploy/tests/run.sh`                     | tests des scripts du serveur (Linux ou WSL)                   |
+
+## Livrer
+
+```
+branche courte ──PR──▶ fatma (préprod) ──PR──▶ main (production)
 ```
 
-### Commandes disponibles
+- Rien n'arrive sur `main` sans être passé par `fatma`.
+- Une fusion déclenche `deploy-vps.yml` : les images sont compilées par GitHub Actions, puis lancées sur
+  le serveur.
+- Messages de commit : [Conventional Commits](https://www.conventionalcommits.org/).
 
-| Commande | Description |
-|----------|-------------|
-| `pnpm dev` | Lance tous les serveurs de dev en parallèle |
-| `pnpm build` | Build production de toutes les apps |
-| `pnpm lint` | Lint tout le monorepo |
-| `pnpm type-check` | Vérifie les types TypeScript |
-| `pnpm test` | Lance les tests |
-| `pnpm format` | Formate avec Prettier |
-| `pnpm clean` | Supprime tous les `node_modules` et `dist` |
+Détails : [docs/deploy/preprod.md](docs/deploy/preprod.md) et [docs/deploy/vps.md](docs/deploy/vps.md).
 
----
+## Documentation
 
-## 🔄 CI/CD
+| Sujet                                        | Où                                                                             |
+| -------------------------------------------- | ------------------------------------------------------------------------------ |
+| Fonctionnement d'ensemble                    | [docs/architecture.md](docs/architecture.md)                                   |
+| Utilisation, rôle par rôle                   | [docs/GUIDE_UTILISATION.md](docs/GUIDE_UTILISATION.md)                         |
+| Serveur, sauvegardes, supervision, dépannage | [docs/deploy/vps.md](docs/deploy/vps.md), [docs/operations/](docs/operations/) |
+| Décisions d'architecture                     | [docs/adr/](docs/adr/)                                                         |
+| Style graphique                              | [docs/design-system.md](docs/design-system.md)                                 |
+| Publication sur les stores                   | [apps/mobile/STORE_SUBMISSION.md](apps/mobile/STORE_SUBMISSION.md)             |
+| Avant le premier client payant               | [docs/GTM_CHECKLIST.md](docs/GTM_CHECKLIST.md)                                 |
 
-### GitHub Actions
-
-Deux workflows automatiques :
-
-- **`ci.yml`** — Lint + Type-check + Build à chaque PR et push sur `main`/`develop`
-- **`deploy-vps.yml`** — Images Docker compilées puis déployées sur le VPS : `fatma` → préprod, `main` → production (voir `docs/deploy/vps.md`)
-
-### Secrets GitHub à configurer
-
-Dans **Settings → Secrets and variables → Actions** de votre repo :
-
-| Secret | Description | Où le trouver |
-|--------|-------------|---------------|
-| `VERCEL_TOKEN` | Token d'API Vercel | [vercel.com/account/tokens](https://vercel.com/account/tokens) |
-| `VERCEL_ORG_ID` | ID de votre organisation Vercel | `.vercel/project.json` après `vercel link` |
-| `VERCEL_PROJECT_ID` | ID du projet Vercel | `.vercel/project.json` après `vercel link` |
-
----
-
-## ☁️ Setup Vercel (1ère fois)
-
-```bash
-# Installer Vercel CLI
-pnpm add -g vercel
-
-# Se connecter
-vercel login
-
-# Lier le projet (à faire dans apps/web)
-cd apps/web
-vercel link
-
-# Récupérer org-id et project-id générés
-cat .vercel/project.json
-```
-
-Copiez les valeurs dans les secrets GitHub.
-
-**Important** : Dans le dashboard Vercel du projet :
-- **Root Directory** = `apps/web`
-- **Framework Preset** = Next.js
-- **Build Command** = (laisser vide, géré par `vercel.json`)
-
----
-
-## 🌊 Roadmap des Vagues
-
-| Vague | Contenu | Statut |
-|-------|---------|--------|
-| **0** | Monorepo + CI/CD + Hello World déployé | ✅ |
-| **1** | Backend NestJS + Auth multi-tenant + PostgreSQL | 🚧 |
-| **2** | App Mobile Expo + Module Élèves | 🚧 |
-| **3** | Module Parents + Communication (Slack-like) | 🚧 |
-| **4** | RH + Paie + Enseignants | 🚧 |
-| **5** | Stock + Cantine + Transport | 🚧 |
-| **6** | Finance + Facturation + Paiements en ligne | 🚧 |
-| **7** | Module Pédagogique + Évaluations + Bulletins | 🚧 |
-| **8** | Notifications push + WhatsApp/SMS | 🚧 |
-
-Chaque vague = livrable testable et déployé en production.
-
----
-
-## 📝 Conventions
-
-### Branches
-- `main` → production (auto-deploy)
-- `develop` → staging
-- `feature/*` → features
-- `fix/*` → bugfixes
-
-### Commits
-Convention [Conventional Commits](https://www.conventionalcommits.org/) :
-```
-feat(web): add login page
-fix(api): correct tenant isolation bug
-chore: bump dependencies
-```
-
----
-
-## 🤝 Stack technique complète
-
-**Frontend Web** : Next.js 14 (App Router) · TypeScript · Tailwind CSS · shadcn/ui (Vague 1+)
-**Mobile** : Expo SDK 51 · React Native · Expo Router · NativeWind
-**Backend** : NestJS 10 · Prisma · PostgreSQL 16 · Redis · BullMQ
-**Auth** : JWT + Refresh tokens · NextAuth.js (web)
-**Infrastructure** : Vercel (web) · Railway/Render (api) · Neon (db) · Upstash (redis)
-**Monitoring** : Sentry · PostHog (analytics)
-**Email** : Resend
-**Stockage fichiers** : Cloudflare R2 / AWS S3
-
----
-
-## 📄 Licence
-
-Propriétaire — Tous droits réservés.
+Propriétaire. Tous droits réservés.

@@ -2,7 +2,6 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { InfirmaryOutcome } from '@prisma/client';
 import {
   IsEnum,
-  IsISO8601,
   IsNumber,
   IsOptional,
   IsString,
@@ -12,9 +11,12 @@ import {
   MinLength,
 } from 'class-validator';
 
+import { PageDto, PupilListQueryDto } from '../shared/list-page';
+import { IsInstant, MayBeLeftOut } from '../shared/request-fields';
+
 export class CreateInfirmaryVisitDto {
   @ApiProperty() @IsString() @MinLength(1) studentId!: string;
-  @ApiProperty({ example: '2026-05-30T09:30:00.000Z' }) @IsISO8601() visitedAt!: string;
+  @ApiProperty({ example: '2026-05-30T09:30:00.000Z' }) @IsInstant() visitedAt!: string;
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(2000) reason!: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(2000) treatment?: string;
   @ApiPropertyOptional({ minimum: 30, maximum: 45 })
@@ -32,8 +34,8 @@ export class CreateInfirmaryVisitDto {
 
 export class UpdateInfirmaryVisitDto {
   @ApiPropertyOptional({ example: '2026-05-30T09:30:00.000Z' })
-  @IsOptional()
-  @IsISO8601()
+  @MayBeLeftOut()
+  @IsInstant()
   visitedAt?: string;
 
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(2000) reason?: string;
@@ -51,9 +53,7 @@ export class UpdateInfirmaryVisitDto {
   outcome?: InfirmaryOutcome;
 }
 
-export class ListInfirmaryVisitsQueryDto {
-  @ApiPropertyOptional() @IsOptional() @IsString() studentId?: string;
-}
+export class ListInfirmaryVisitsQueryDto extends PupilListQueryDto {}
 
 export class InfirmaryVisitResponseDto {
   @ApiProperty() id!: string;
@@ -69,7 +69,14 @@ export class InfirmaryVisitResponseDto {
   @ApiProperty() updatedAt!: string;
 }
 
-export class ListInfirmaryVisitsResponseDto {
+export class SavedInfirmaryVisitResponseDto extends InfirmaryVisitResponseDto {
+  @ApiPropertyOptional({
+    description:
+      'When the parents are told of it, how many of them a push or a mail gets to. At 0, the family has to be called.',
+  })
+  reachedParents?: number;
+}
+
+export class ListInfirmaryVisitsResponseDto extends PageDto {
   @ApiProperty({ type: [InfirmaryVisitResponseDto] }) items!: InfirmaryVisitResponseDto[];
-  @ApiProperty() total!: number;
 }

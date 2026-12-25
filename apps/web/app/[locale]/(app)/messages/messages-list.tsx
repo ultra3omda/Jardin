@@ -1,21 +1,26 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
 import { MessageSquare } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
+import { ListPagination } from '@/components/crud/list-pagination';
 import { Link } from '@/i18n/routing';
-import { listConversations } from '@/lib/api/messaging';
-import { otherParticipant, formatConversationPreview } from '@/lib/messaging/conversation';
+import { CONVERSATIONS_KEY, listConversations, type Conversation } from '@/lib/api/messaging';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { usePagedList } from '@/lib/hooks/use-paged-list';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { fullName, otherParticipant, previewOf } from '@/lib/messaging/conversation';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 
 function ConversationSkeleton() {
+  const t = useTranslations('conversations');
   return (
     <div
       className="divide-y divide-border overflow-hidden rounded-lg border bg-card"
       role="status"
+      aria-label={t('loading')}
       aria-busy="true"
     >
       {[0, 1, 2, 3].map((i) => (
@@ -31,79 +36,93 @@ function ConversationSkeleton() {
   );
 }
 
-export function MessagesList() {
-  const accessToken = useAuthStore((s) => s.accessToken);
-  const currentUser = useAuthStore((s) => s.user);
+/** The conversations, the latest exchange first. `onWrite` starts one. */
+export function MessagesList({ onWrite }: { onWrite: () => void }): JSX.Element {
+  const t = useTranslations('conversations');
+  const list = usePagedList(CONVERSATIONS_KEY, listConversations);
 
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['messaging', 'conversations'],
-    queryFn: () => listConversations(accessToken!),
-    enabled: !!accessToken,
-    refetchOnWindowFocus: true,
-  });
-
-  if (!accessToken || !currentUser) {
-    return <p className="text-sm text-muted-foreground">Authentification requise.</p>;
-  }
-  if (isLoading) return <ConversationSkeleton />;
-  if (isError) {
-    return (
-      <ErrorRetry message="Impossible de charger les conversations." onRetry={() => void refetch()} />
-    );
-  }
-
-  const items = data?.items ?? [];
-  if (items.length === 0) {
+  if (list.isLoading) return <ConversationSkeleton />;
+  if (list.isError) return <ErrorRetry message={t('notLoaded')} onRetry={list.refetch} />;
+  if (list.total === 0) {
     return (
       <EmptyState
         icon={<MessageSquare className="h-8 w-8" aria-hidden="true" />}
-        title="Aucune conversation"
-        description="Démarrez une conversation depuis la fiche d'un parent ou d'un élève."
+        title={t('none')}
+        description={t('noneText')}
+        action={{ label: t('writeToSomebody'), onClick: onWrite }}
       />
     );
   }
 
   return (
-    <ul className="divide-y divide-border overflow-hidden rounded-lg border bg-card">
-      {items.map((c) => {
-        const other = otherParticipant(c, currentUser.id);
-        return (
-          <li key={c.id}>
-            <Link
-              href={`/messages/${c.id}` as never}
-              className="flex items-start gap-4 px-4 py-4 transition hover:bg-muted/40"
-            >
-              <div className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-primary/10 text-sm font-medium text-primary">
-                {(other?.firstName?.[0] ?? '?').toUpperCase()}
-                {(other?.lastName?.[0] ?? '').toUpperCase()}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="truncate text-sm font-medium">
-                    {other ? `${other.firstName} ${other.lastName}` : 'Conversation'}
-                  </p>
-                  <span className="flex-none text-xs text-muted-foreground">
-                    {new Date(c.updatedAt).toLocaleString('fr-FR', {
-                      day: '2-digit',
-                      month: '2-digit',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </span>
-                </div>
-                <p className="mt-1 truncate text-sm text-muted-foreground">
-                  {formatConversationPreview(c, currentUser.id)}
-                </p>
-              </div>
-              {c.unreadCount > 0 && (
-                <span className="ms-auto flex-none rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
-                  {c.unreadCount}
-                </span>
-              )}
-            </Link>
+    <div className="space-y-4">
+      <ul
+        aria-busy={list.isStale}
+        className="divide-y divide-border overflow-hidden rounded-lg border bg-card"
+      >
+        {list.items.map((conversation) => (
+          <li key={conversation.id}>
+            <ConversationLink conversation={conversation} />
           </li>
-        );
-      })}
-    </ul>
+        ))}
+      </ul>
+      <ListPagination {...list} counted={t('count', { count: list.total })} />
+    </div>
+  );
+}
+
+function ConversationLink({ conversation }: { conversation: Conversation }): JSX.Element {
+  const t = useTranslations('conversations');
+  const tCommon = useTranslations('common');
+  const { moment } = useFormats();
+  const userId = useAuthStore((s) => s.user?.id ?? '');
+  const other = otherParticipant(conversation, userId);
+  const { id, lastMessage, unreadCount, updatedAt } = conversation;
+
+  return (
+    <Link
+      href={`/messages/${id}`}
+      className="flex items-start gap-4 px-4 py-4 transition hover:bg-muted/40"
+    >
+      <div
+        aria-hidden="true"
+        className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-primary/10 text-sm font-medium text-primary"
+      >
+        {(other?.firstName[0] ?? '?').toUpperCase()}
+        {(other?.lastName[0] ?? '').toUpperCase()}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <p className="max-w-full truncate text-sm font-medium">
+            {other ? fullName(other) : t('untitled')}
+          </p>{' '}
+          <span dir="auto" className="flex-none text-xs text-muted-foreground">
+            {moment(lastMessage?.createdAt ?? updatedAt)}
+          </span>
+        </div>{' '}
+        {other?.active === false && (
+          <p className="mt-1 text-xs font-medium text-ink-700">{t('hasLeft')}</p>
+        )}
+        <p className="mt-1 flex gap-1 text-sm text-muted-foreground">
+          {lastMessage?.senderId === userId && (
+            <span className="flex-none">{tCommon('label', { label: t('you') })}</span>
+          )}{' '}
+          <span dir="auto" className="min-w-0 truncate">
+            {lastMessage ? previewOf(lastMessage) : t('notStarted')}
+          </span>
+        </p>
+      </div>
+      {unreadCount > 0 && (
+        <>
+          <span
+            aria-hidden="true"
+            className="ms-auto flex-none rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground"
+          >
+            {unreadCount}
+          </span>
+          <span className="sr-only">{t('unread', { count: unreadCount })}</span>
+        </>
+      )}
+    </Link>
   );
 }

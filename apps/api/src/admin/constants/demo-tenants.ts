@@ -1,3 +1,5 @@
+import { DEMO_SLUG_PREFIX } from '@ecole-saas/shared';
+
 /**
  * Demo tenants are seeded with a `demo-` slug prefix (`demo-ecole`,
  * `demo-maternelle`, `demo-lycee-avenir`). They power the public "Comptes démo"
@@ -7,4 +9,4 @@
  * exclude them so the super-admin only ever sees real establishments —
  * never the seeded demo data.
  */
-export const DEMO_TENANT_SLUG_PREFIX = 'demo-';
+export const DEMO_TENANT_SLUG_PREFIX = DEMO_SLUG_PREFIX;

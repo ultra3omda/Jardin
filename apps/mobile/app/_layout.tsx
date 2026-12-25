@@ -1,5 +1,6 @@
 import '../global.css';
 import '../lib/i18n'; // initialise i18next au démarrage
+import '../lib/i18n/typeset';
 import { useEffect, useMemo } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -7,9 +8,15 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { ThemeProvider, buildTheme } from '@klasso/ui-mobile';
+import { ThemeProvider } from '@klasso/ui-mobile';
+import { PageDirection } from '@/components/ui/page-direction';
+import { TranslatedUi } from '@/components/ui/translated-ui';
+import { hideLaunchScreen } from '@/lib/launch-screen';
 import { useTenantStore } from '@/lib/tenant/store';
+import { themeOf } from '@/lib/tenant/theme';
 import { queryClient } from '@/lib/query-client';
+
+export { AppCrash as ErrorBoundary } from '@/components/ui/app-crash';
 
 // Keep the splash up until the brand fonts are ready (or fail) so headings
 // never flash in the fallback face first.
@@ -32,9 +39,7 @@ export default function RootLayout() {
   useEffect(() => {
     // Hide the splash once fonts resolve — OR on error, so a font failure can
     // never strand the app on the splash (text just falls back to system).
-    if (fontsLoaded || fontError) {
-      SplashScreen.hideAsync().catch(() => {});
-    }
+    if (fontsLoaded || fontError) hideLaunchScreen();
   }, [fontsLoaded, fontError]);
 
   if (!fontsLoaded && !fontError) {
@@ -59,11 +64,15 @@ export default function RootLayout() {
  * when the tenant has no custom brand.
  */
 function ThemedApp() {
-  const primary = useTenantStore((s) => s.brand?.primaryColor);
-  const theme = useMemo(() => buildTheme(primary), [primary]);
+  const brand = useTenantStore((s) => s.brand);
+  const theme = useMemo(() => themeOf(brand), [brand]);
   return (
     <ThemeProvider value={theme}>
-      <Stack screenOptions={{ headerShown: false }} />
+      <TranslatedUi>
+        <PageDirection>
+          <Stack screenOptions={{ headerShown: false }} />
+        </PageDirection>
+      </TranslatedUi>
       <StatusBar style="auto" />
     </ThemeProvider>
   );

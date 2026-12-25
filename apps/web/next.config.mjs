@@ -5,7 +5,7 @@ import createNextIntlPlugin from 'next-intl/plugin';
 import { buildSecurityHeaders, isHttpsDeployment } from './security-headers.mjs';
 
 // V0 — i18n. Bilingual FR/AR via /fr and /ar sub-paths (next-intl middleware).
-const withNextIntl = createNextIntlPlugin('./i18n.ts');
+const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 
 // Monorepo root: lets the standalone output trace files hoisted to the
 // workspace root (pnpm) and the `@ecole-saas/shared` package.
@@ -14,6 +14,9 @@ const MONOREPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '.
 // Security headers live in ./security-headers.mjs (unit-tested there).
 const securityHeaders = buildSecurityHeaders({
   httpsDeployment: isHttpsDeployment(process.env),
+  development: process.env.NODE_ENV === 'development',
+  sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN_WEB,
+  apiUrl: process.env.NEXT_PUBLIC_API_URL,
 });
 
 /** @type {import('next').NextConfig} */
@@ -21,7 +24,9 @@ const nextConfig = {
   reactStrictMode: true,
   // Self-contained server bundle (.next/standalone) for the Docker image.
   output: 'standalone',
-  transpilePackages: ['@ecole-saas/shared'],
+  // The second one is on every page, and written for Safari 16.4: on an older iPhone, nothing
+  // answered any more (e2e/older-phones.spec.ts).
+  transpilePackages: ['@ecole-saas/shared', 'intl-messageformat'],
   async headers() {
     return [
       {
@@ -29,22 +34,22 @@ const nextConfig = {
         source: '/(.*)',
         headers: securityHeaders,
       },
+      {
+        // Next asks a browser to check a picture again on every page: the logo of a demo school
+        // came half a second after the menu.
+        source: '/:folder(demo|landing)/:picture*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }],
+      },
     ];
   },
-  // V0.7 — Allow Unsplash CDN for landing hero + trust accent photos.
-  // Vercel Image Optimizer handles resize/format on its end; we ship no local
-  // photo binary. CC0 license honored per ADR 0008 (Unsplash License).
-  images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'images.unsplash.com',
-        pathname: '/**',
-      },
-    ],
-  },
+  // Every picture is shipped at its final size, so nothing needs the image
+  // converter: this turns off its public address, /_next/image.
+  images: { unoptimized: true },
   experimental: {
     outputFileTracingRoot: MONOREPO_ROOT,
+    // Pages are built once, with the site: nothing visitors ask for may add
+    // files to the disk of the server.
+    isrFlushToDisk: false,
     // V1.6 — typedRoutes désactivé. Les re-exports thin `/t/[slug]/X` →
     // import de `/X/page` cassent l'inférence du union Route (next-typed-routes
     // n'attend pas qu'un page.tsx en importe un autre). Trade-off accepté :

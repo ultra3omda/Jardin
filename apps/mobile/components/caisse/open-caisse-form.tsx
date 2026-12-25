@@ -1,58 +1,47 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
-import { Button, EmptyState, FormField, colors, radius } from '@klasso/ui-mobile';
+import { Button, EmptyState, FormField, parseDecimal } from '@klasso/ui-mobile';
+import { Refusal } from '@/components/ui/refusal';
 import { useOpenSession } from '@/lib/api/cash-register';
+import { typedAmount } from '@/lib/school/money';
+import { FormCard } from './form-card';
 
-/** Formulaire d'ouverture de la caisse du jour (quand aucune session ouverte). */
+/** Opens the cash desk of the day, with what it holds in the morning. */
 export function OpenCaisseForm() {
-  const openM = useOpenSession();
-  const [openingFloat, setOpeningFloat] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const { t } = useTranslation();
+  const opening = useOpenSession();
+  const [float, setFloat] = useState('');
+  const [error, setError] = useState<string>();
 
   function submit() {
-    const amount = Number(openingFloat.replace(',', '.').trim());
-    if (openingFloat.trim().length === 0 || Number.isNaN(amount) || amount < 0) {
-      setError('Saisissez un fonds d’ouverture valide.');
+    const openingFloat = parseDecimal(float);
+    if (openingFloat === null) {
+      setError(t('finance.writeCount', { example: typedAmount(120.5) }));
       return;
     }
-    setError(null);
-    openM.mutate({ openingFloat: amount });
+    setError(undefined);
+    opening.mutate({ openingFloat });
   }
 
   return (
     <View>
-      <EmptyState icon="cash-outline" title="Aucune caisse ouverte" description="Ouvrez la caisse du jour pour enregistrer les mouvements." />
-      <View
-        style={{
-          marginTop: 8,
-          backgroundColor: colors.white,
-          borderRadius: radius.lg,
-          borderWidth: 1,
-          borderColor: colors.paper[100],
-          padding: 16,
-        }}
-      >
-        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900], marginBottom: 12 }}>
-          Ouvrir la caisse
-        </Text>
+      <EmptyState icon="cash-outline" title={t('caisse.none')} description={t('caisse.noneText')} />
+      <FormCard title={t('caisse.open')}>
         <FormField
-          label="Fonds d'ouverture (TND)"
+          label={t('caisse.inDinars', { label: t('caisse.float') })}
           required
-          value={openingFloat}
-          onChangeText={setOpeningFloat}
+          value={float}
+          onChangeText={setFloat}
           keyboardType="decimal-pad"
-          placeholder="0.000"
-          error={error ?? undefined}
-          hint="Montant en caisse au démarrage de la journée."
+          placeholder={typedAmount(0)}
+          error={error}
+          hint={t('caisse.floatHint')}
         />
-        <Button label="Ouvrir la caisse" onPress={submit} loading={openM.isPending} />
-        {openM.error ? (
-          <Text style={{ fontSize: 13, color: colors.status.danger500, marginTop: 8 }}>
-            Erreur : {(openM.error as Error).message}
-          </Text>
-        ) : null}
-      </View>
+        <Button label={t('caisse.open')} onPress={submit} loading={opening.isPending} />
+        <Refusal error={opening.error} />
+      </FormCard>
     </View>
   );
 }

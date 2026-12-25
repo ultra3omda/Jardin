@@ -90,13 +90,36 @@ Préparation du contrat partagé `TenantBrand` dans `packages/shared`. Le shell 
 | Cache CDN obsolète post-PATCH | Tag `tenant-brand:<slug>` dans Next.js fetch revalidate. API peut déclencher `revalidateTag` en V11+ via webhook. |
 | Multi-tenant leak | Prisma extension TENANT_SCOPED_MODELS + JWT `tenantId` extraction. Cross-tenant SUPER_ADMIN rejeté avec `TENANT_CONTEXT_REQUIRED` (V11 admin panel). E2E test couvre l'isolation. |
 | Browser CORS sur PUT direct R2 | Configuré côté Cloudflare R2 bucket (allowlist `https://ecole-saas-*.vercel.app` + localhost). |
-| Upload abuse (gros fichiers) | MIME allowlist client + serveur, max 500KB côté client. Server-side max via R2 bucket settings. |
+| Upload abuse (gros fichiers) | MIME allowlist client + serveur, max 500KB côté client, 2 Mo côté API : voir la révision du 2026-12-25. |
+
+> **Depuis le 2026-12-25** : le lien d'envoi est signé pour le poids annoncé, 2 Mo au plus pour un logo
+> (`apps/api/src/common/r2/announced-file.ts`), et une école de démonstration ne prend aucun fichier.
+> La règle CORS à poser est dans [`file-storage.md`](../operations/file-storage.md).
 
 ## Migration
 
 Migration `20260523000000_v1_6_tenant_brand` : `ALTER TABLE "tenants" ADD COLUMN "brand" JSONB;`. Tous les tenants existants restent sur DEFAULT_BRAND automatiquement (`brand` NULL → service merge sur DEFAULT_BRAND à la lecture).
 
 **À appliquer en prod Neon via** `pnpm --filter=api prisma migrate deploy` après merge V1.6 (checkpoint user confirmation).
+
+## Révision du 2026-12-24
+
+- `DEFAULT_BRAND` reprend les couleurs de Klasso (bleu-vert `#0b7375`) à la place de l'indigo d'origine,
+  que personne n'avait choisi : les écoles sans couleur à elles voyaient un site et des e-mails indigo,
+  hors du design system V7.
+- `Tenant.brand` ne contient plus que ce que l'école a choisi. `brandOf` (`packages/shared`) est la seule
+  lecture : elle complète avec `DEFAULT_BRAND`, écarte les anciennes valeurs par défaut enregistrées avec
+  un logo, et les couleurs illisibles (`#fff`), qui rendaient toutes les pages de l'école inaccessibles.
+- La session n'est plus lue côté serveur (`getMeFromCookies` est supprimé, cf. PR #13) : les couleurs
+  sont posées par `AppShellClient`.
+
+## Révision du 2026-12-25
+
+- La limite de poids est posée par l'API, et non par les réglages du bucket : `POST …/upload-url` demande
+  `size`, refuse au-delà de 2 Mo et signe `content-length` avec `content-type`. L'adresse ne vaut que pour le
+  fichier annoncé. La règle vaut pour tous les envois (`apps/api/src/common/r2/announced-file.ts`).
+- La règle CORS ne change pas : le navigateur écrit `Content-Length` lui-même et ne le demande pas.
+- Une école de démonstration n'envoie aucun fichier (`DEMO_TAKES_NO_FILE`).
 
 ## Liens
 

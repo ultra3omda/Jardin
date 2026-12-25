@@ -1,0 +1,141 @@
+{
+  "schools": {
+    "title": "Schools",
+    "intro": "The schools that use Klasso, and whether their head teacher has joined.",
+    "notLoaded": "The schools could not be loaded.",
+    "none": "No schools",
+    "noneText": "The schools created on the platform will appear here.",
+    "all": "All schools",
+    "accounts": "Accounts"
+  },
+  "school": {
+    "notFound": "School not found",
+    "about": "School",
+    "language": "Language",
+    "createdOn": "Created on"
+  },
+  "direction": {
+    "invite": "Invite the head teacher",
+    "inviteText": "The person you invite will choose a password and run the school.",
+    "checkAddress": "Check the address before sending. The link sent earlier will stop working.",
+    "nameAnother": "Name another head teacher",
+    "nameAnotherText": "The person you invite will have the same rights as the current management, which keeps its own.",
+    "nobody": "Nobody runs this school at the moment.",
+    "waiting": "<ltr>{email}</ltr> has not answered the invitation yet.",
+    "lapsed": "The invitation sent to <ltr>{email}</ltr> is no longer valid.",
+    "otherWaiting": "Another person has been invited: <ltr>{email}</ltr> has not answered yet.",
+    "otherLapsed": "Another person was invited: the link sent to <ltr>{email}</ltr> is no longer valid.",
+    "inUse": "The management of the school uses Klasso."
+  },
+  "address": {
+    "title": "The school's own address",
+    "off": "Creating addresses automatically is not turned on. The school uses the sign-in page above.",
+    "inProgress": "The address is being created. This can take half an hour.",
+    "create": "Create the school's own address",
+    "createAgain": "Create the school's own address again",
+    "states": {
+      "PROVISIONING": "Domain in progress…",
+      "ACTIVE": "Domain active",
+      "FAILED": "Domain failed"
+    }
+  },
+  "newSchool": {
+    "title": "New school",
+    "intro": "Its head teacher will receive an invitation to choose a password and open it.",
+    "submit": "Create the school",
+    "see": "See the school's page",
+    "settings": "Starting settings",
+    "language": "Default language",
+    "colour": "Main colour (optional)",
+    "colourHint": "The head teacher can change it in Settings, Appearance.",
+    "colourInvalid": "Write the colour as #1A2B3C.",
+    "sendNow": "Send the invitation by email as soon as the school is created",
+    "sentLater": "The address <ltr>{address}</ltr> is being created. The invitation will be sent to <ltr>{email}</ltr> as soon as it works.",
+    "passOn": "Pass this link on to <ltr>{email}</ltr>: no email has been sent."
+  },
+  "invites": {
+    "title": "Invitations",
+    "intro": "The links sent to run a school, or to create one.",
+    "notLoaded": "The invitations could not be loaded.",
+    "none": "No invitations",
+    "noneText": "The invitations sent to head teachers will appear here.",
+    "address": "Address",
+    "anyAddress": "Any address",
+    "toCreate": "School to be created",
+    "createdOn": "Created on",
+    "expiresOn": "Expires on",
+    "state": "Status",
+    "states": {
+      "pending": "Pending",
+      "consumed": "Used",
+      "expired": "Expired"
+    },
+    "revoke": "Revoke",
+    "revokeTitle": "Revoke this invitation?",
+    "revokeText": "The link sent to {email} will stop working.",
+    "revokeOpenText": "This link, valid for any address, will stop working.",
+    "revoked": "The invitation has been revoked.",
+    "new": "Invite somebody to create a school",
+    "newText": "The person you invite will register their own school and run it.",
+    "email": "Email address",
+    "validFor": "Link valid for",
+    "hours": "{count, plural, one {{count} hour} other {{count} hours}}",
+    "days": "{count, plural, one {{count} day} other {{count} days}}",
+    "submit": "Create the invitation",
+    "created": "Invitation created",
+    "createdText": "Pass this link on to <ltr>{email}</ltr>: no email is sent, and it will not be shown again.",
+    "validUntil": "Valid until {day}."
+  },
+  "overview": {
+    "title": "Platform dashboard",
+    "intro": "An overview of all the schools.",
+    "notLoaded": "The figures of the platform could not be loaded.",
+    "schools": "Schools",
+    "users": "Users",
+    "waitingDemos": "Demo requests waiting",
+    "manageSchools": "Manage the schools",
+    "auditLog": "Audit log"
+  },
+  "revenue": {
+    "title": "Revenue (active subscriptions)",
+    "monthly": "Monthly recurring revenue",
+    "yearly": "Annual recurring revenue",
+    "subscriptions": "Active subscriptions",
+    "subscriptionCount": "{count, plural, one {{count} active subscription} other {{count} active subscriptions}}",
+    "loading": "Loading the revenue…",
+    "notLoaded": "The revenue could not be loaded."
+  },
+  "analytics": {
+    "title": "Analytics",
+    "link": "Analytics",
+    "intro": "Growth and breakdown of the schools and users.",
+    "notLoaded": "The analytics could not be loaded.",
+    "none": "No data.",
+    "growth": "Growth in the number of schools",
+    "growthByMonth": "Cumulative growth by month",
+    "schoolsIn": "{count, plural, one {{month}: {count} school} other {{month}: {count} schools}}",
+    "byType": "By type of school",
+    "byLanguage": "By language",
+    "byRole": "Users by role"
+  },
+  "demo": {
+    "title": "Demo requests",
+    "intro": "People who asked for a demo on the public site.",
+    "notLoaded": "The demo requests could not be loaded.",
+    "none": "No requests",
+    "noneText": "No demo request has been received yet.",
+    "contact": "Contact",
+    "size": "Students",
+    "message": "Message",
+    "language": "Language",
+    "receivedOn": "Received on",
+    "states": {
+      "NEW": "New",
+      "CONTACTED": "Contacted",
+      "SCHEDULED": "Scheduled",
+      "DONE": "Done",
+      "DECLINED": "Declined"
+    },
+    "updated": "Status updated: {status}"
+  }
+}

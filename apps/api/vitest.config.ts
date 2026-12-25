@@ -1,17 +1,27 @@
+import { availableParallelism } from 'node:os';
+
 import swc from 'unplugin-swc';
 import { defineConfig } from 'vitest/config';
+
+/**
+ * Files run at the same time, each worker on its own copy of the test database. PostgreSQL and
+ * Vitest itself need a processor too, and more of them would run out of connections.
+ */
+const WORKERS = Math.min(4, Math.max(1, availableParallelism() - 1));
 
 export default defineConfig({
   test: {
     globals: true,
     root: '.',
     include: ['src/**/*.spec.ts', 'test/**/*.e2e-spec.ts'],
-    setupFiles: [],
-    // V1.5 — multiple e2e specs share the same Postgres test DB. Running
-    // them in parallel races on shared tables (e.g. one file's afterAll
-    // cascade-delete trips another file's mid-flight transaction).
-    // Force sequential file execution. Slower (~1.5×) but correct.
-    fileParallelism: false,
+    globalSetup: ['./test/support/databases.ts'],
+    setupFiles: ['./test/support/own-database.ts'],
+    maxWorkers: WORKERS,
+    minWorkers: 1,
+    // Reading a workbook or opening a school takes seconds on a busy machine, and a runner
+    // of GitHub is one. Not a goal for speed: only what ends a test that waits for ever.
+    testTimeout: 30_000,
+    hookTimeout: 60_000,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov', 'html'],

@@ -1,0 +1,34 @@
+{
+  "title": "Take the roll call",
+  "of": "Take the roll call of {{name}}",
+  "status": {
+    "PRESENT": "Present",
+    "ABSENT": "Absent",
+    "LATE": "Late",
+    "EXCUSED": "Excused"
+  },
+  "presentCount": "{{count}} present",
+  "presentCount_plural": "{{count}} present",
+  "neverSaved": "The roll call has not been saved yet.",
+  "notMarked": "Students not marked yet: {{number}}.",
+  "lastSaved": "Last saved: {{at}}, by {{by}}.",
+  "notLoaded": "The roll call of this class could not be loaded.",
+  "notSaved": "The roll call has not been saved. {{reason}}",
+  "save": "Save the roll call",
+  "leaveQuestion": "Change day without saving the roll call?",
+  "leave": "Change without saving",
+  "markedIn": "{{status}}, marked in {{name}} ({{year}})",
+  "family": {
+    "title": "My children's attendance",
+    "notLoaded": "The attendance could not be loaded.",
+    "none": "No attendance records",
+    "noneText": "Your children's attendance will appear here.",
+    "earlier": "Show earlier days"
+  },
+  "read": {
+    "title": "Attendance",
+    "see": "See the roll call",
+    "of": "See the roll call of {{name}}"
+  },
+  "notMarkedYet": "Not marked yet"
+}

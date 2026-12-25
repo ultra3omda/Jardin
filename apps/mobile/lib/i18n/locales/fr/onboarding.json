@@ -1,0 +1,13 @@
+{
+  "title": "Code de votre établissement",
+  "subtitle": "Votre établissement vous l'a donné. La connexion affiche alors son nom et ses couleurs.",
+  "code": "Code de l'établissement",
+  "placeholder": "ex. : mon-ecole",
+  "continue": "Continuer",
+  "withoutCode": "Se connecter sans code",
+  "demo": "Établissements de démonstration",
+  "demo-ecole": "École primaire",
+  "demo-maternelle": "Jardin d'enfants",
+  "errorNotFound": "Aucun établissement avec ce code. Vérifiez-le, ou connectez-vous sans code.",
+  "errorNetwork": "Klasso est injoignable. Vérifiez votre connexion internet, puis réessayez."
+}

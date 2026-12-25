@@ -1,19 +1,47 @@
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
+import type { Request } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { getRequestMeta } from '../auth/utils/request-meta.utils';
+import { PageQueryDto } from '../student-health/shared/list-page';
+import { AppointmentSlotsService } from './appointment-slots.service';
 import { AppointmentsService } from './appointments.service';
-import { BookDto, CreateSlotDto, CreateTypeDto, StatusDto } from './dto/appointments.dto';
+import {
+  AppointmentDto,
+  AppointmentSlotDto,
+  AppointmentsPageDto,
+  AppointmentStaffDto,
+  BookDto,
+  CreateSlotDto,
+  CreateTypeDto,
+  StatusDto,
+} from './dto/appointments.dto';
 
 /** G6 — Rendez-vous parents. */
 @ApiTags('appointments')
 @ApiBearerAuth()
 @Controller('appointments')
 export class AppointmentsController {
-  constructor(private readonly service: AppointmentsService) {}
+  constructor(
+    private readonly service: AppointmentsService,
+    private readonly slots: AppointmentSlotsService,
+  ) {}
 
   // ─── Types ────────────────────────────────────────────────────────────────
 
@@ -31,40 +59,97 @@ export class AppointmentsController {
 
   // ─── Slots ────────────────────────────────────────────────────────────────
 
+  @Get('staff')
+  @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF, UserRole.TEACHER)
+  @ApiOperation({
+    summary: 'The people the caller may open a slot for',
+    description: 'The whole team; themselves only for a teacher.',
+  })
+  staff(@CurrentUser() u: AuthenticatedUser): Promise<AppointmentStaffDto[]> {
+    return this.slots.staff(u);
+  }
+
   @Post('slots')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF, UserRole.TEACHER)
   @ApiOperation({ summary: 'Crée un créneau' })
-  createSlot(@CurrentUser() u: AuthenticatedUser, @Body() dto: CreateSlotDto) {
-    return this.service.createSlot(u.tenantId!, dto);
+  createSlot(
+    @CurrentUser() u: AuthenticatedUser,
+    @Body() dto: CreateSlotDto,
+  ): Promise<AppointmentSlotDto> {
+    return this.slots.open(dto, u);
   }
 
   @Get('slots')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF, UserRole.TEACHER, UserRole.PARENT)
-  availableSlots(@CurrentUser() u: AuthenticatedUser) {
-    return this.service.availableSlots(u.tenantId!);
+  @ApiOperation({
+    summary: 'The free slots to come, the next one first',
+    description: 'Those of the whole school; of their own agenda only for a teacher.',
+  })
+  availableSlots(@CurrentUser() u: AuthenticatedUser): Promise<AppointmentSlotDto[]> {
+    return this.slots.available(u);
+  }
+
+  @Delete('slots/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Takes back a slot that nobody has booked' })
+  takeSlotBack(
+    @CurrentUser() u: AuthenticatedUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.slots.takeBack(id, u, getRequestMeta(req));
   }
 
   // ─── Parent ─────────────────────────────────────────────────────────────────
 
   @Get('mine')
   @Roles(UserRole.PARENT)
-  mine(@CurrentUser() u: AuthenticatedUser) {
-    return this.service.listForParent(u.tenantId!, u.id);
+  mine(@CurrentUser() u: AuthenticatedUser): Promise<AppointmentDto[]> {
+    return this.service.listMine(u);
   }
 
   @Post()
   @Roles(UserRole.PARENT)
   @ApiOperation({ summary: 'Réserve un créneau (anti double-booking)' })
-  book(@CurrentUser() u: AuthenticatedUser, @Body() dto: BookDto) {
-    return this.service.book(u.tenantId!, u.id, dto);
+  book(@CurrentUser() u: AuthenticatedUser, @Body() dto: BookDto): Promise<AppointmentDto> {
+    return this.service.book(dto, u);
+  }
+
+  @Post(':id/cancel')
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.PARENT)
+  @ApiOperation({ summary: 'Cancels an appointment of their own, until its time comes' })
+  cancelOwn(@CurrentUser() u: AuthenticatedUser, @Param('id') id: string): Promise<AppointmentDto> {
+    return this.service.cancelOwn(id, u);
   }
 
   // ─── Staff ──────────────────────────────────────────────────────────────────
 
   @Get()
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF, UserRole.TEACHER)
-  staffList(@CurrentUser() u: AuthenticatedUser) {
-    return this.service.listForStaff(u.tenantId!);
+  @ApiOperation({
+    summary: 'The appointments to come, the next one first',
+    description: 'Of their own agenda only for a teacher.',
+  })
+  agenda(
+    @CurrentUser() u: AuthenticatedUser,
+    @Query() query: PageQueryDto,
+  ): Promise<AppointmentsPageDto> {
+    return this.service.agenda('upcoming', query, u);
+  }
+
+  @Get('past')
+  @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF, UserRole.TEACHER)
+  @ApiOperation({
+    summary: 'The appointments whose time has passed, the latest first',
+    description: 'Of their own agenda only for a teacher.',
+  })
+  pastAgenda(
+    @CurrentUser() u: AuthenticatedUser,
+    @Query() query: PageQueryDto,
+  ): Promise<AppointmentsPageDto> {
+    return this.service.agenda('past', query, u);
   }
 
   @Patch(':id')
@@ -74,7 +159,7 @@ export class AppointmentsController {
     @CurrentUser() u: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: StatusDto,
-  ) {
-    return this.service.setStatus(u.tenantId!, id, dto.status);
+  ): Promise<AppointmentDto> {
+    return this.service.setStatus(id, dto.status, u);
   }
 }

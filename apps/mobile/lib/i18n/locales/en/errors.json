@@ -1,0 +1,14 @@
+{
+  "offline": "The server cannot be reached. Check your connection, then try again.",
+  "sessionEnded": "Your session has expired. Sign in again.",
+  "unavailable": "The server is not responding properly. Try again in a few moments.",
+  "status": {
+    "400": "Some information is not valid. Check what you entered, then try again.",
+    "401": "Your session has expired, sign in again.",
+    "403": "You do not have permission to do this.",
+    "404": "This item cannot be found. It may have been deleted.",
+    "409": "This action conflicts with existing data. Open the screen again, then retry.",
+    "413": "This file is too large.",
+    "429": "Too many requests in a short time. Wait a while, then try again."
+  }
+}

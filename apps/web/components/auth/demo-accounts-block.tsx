@@ -1,101 +1,147 @@
 'use client';
 
-import { GraduationCap, Loader2, ShieldCheck, Sparkles, Users } from 'lucide-react';
+import {
+  Briefcase,
+  Building2,
+  GraduationCap,
+  HeartHandshake,
+  Loader2,
+  type LucideIcon,
+  Sparkles,
+} from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useId, useState } from 'react';
+
+import { Button } from '@/components/ui/button';
+import { Tabs } from '@/components/ui/tabs';
 import { useRouter } from '@/i18n/routing';
-import { useState } from 'react';
-
 import { demoLogin, type DemoPersona } from '@/lib/api/client';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useIsReady } from '@/lib/ui/use-is-ready';
+import { cn } from '@/lib/utils';
 
-interface PersonaButton {
-  persona: DemoPersona;
-  label: string;
-  email: string;
-  icon: typeof Users;
-}
+type School = 'primary' | 'kindergarten';
+type Role = 'management' | 'teacher' | 'educator' | 'parent' | 'staff';
 
-const PERSONAS_PRIMARY: PersonaButton[] = [
-  { persona: 'admin-primary',   label: 'Direction',  email: 'admin@demo-ecole.klasso.tn',  icon: ShieldCheck },
-  { persona: 'teacher-primary', label: 'Enseignant', email: 'prof@demo-ecole.klasso.tn',   icon: GraduationCap },
-  { persona: 'parent-primary',  label: 'Parent',     email: 'parent@demo-ecole.klasso.tn', icon: Users },
-  { persona: 'teacher-kindergarten', label: 'Animateur', email: 'anim@demo-maternelle.klasso.tn', icon: Sparkles },
-];
+/** The accounts of each demo school, from the one that sees the most of it. */
+const ACCOUNTS: Record<School, [Role, DemoPersona][]> = {
+  primary: [
+    ['management', 'admin-primary'],
+    ['teacher', 'teacher-primary'],
+    ['parent', 'parent-primary'],
+    ['staff', 'staff'],
+  ],
+  kindergarten: [
+    ['management', 'admin-kindergarten'],
+    ['educator', 'teacher-kindergarten'],
+    ['parent', 'parent-kindergarten'],
+    ['staff', 'staff-kindergarten'],
+  ],
+};
+const SCHOOLS = Object.keys(ACCOUNTS) as School[];
 
-const PERSONAS_MORE: PersonaButton[] = [
-  { persona: 'admin-kindergarten',  label: 'Dir. Maternelle',   email: 'admin@demo-maternelle.klasso.tn',  icon: ShieldCheck },
-  { persona: 'parent-kindergarten', label: 'Parent maternelle', email: 'parent@demo-maternelle.klasso.tn', icon: Users },
-  { persona: 'staff',               label: 'Personnel',         email: 'staff@demo-ecole.klasso.tn',       icon: Users },
-];
+const ICONS: Record<Role, LucideIcon> = {
+  management: Building2,
+  teacher: GraduationCap,
+  educator: Sparkles,
+  parent: HeartHandshake,
+  staff: Briefcase,
+};
 
-export function DemoAccountsBlock() {
+/** Signs in to a demo account, one at a time, and leads to its first page. */
+function useDemoLogin() {
   const router = useRouter();
   const setSession = useAuthStore((s) => s.setSession);
-  const [loadingPersona, setLoadingPersona] = useState<DemoPersona | null>(null);
-  const [showMore, setShowMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [opening, setOpening] = useState<DemoPersona | null>(null);
+  const [error, setError] = useState<unknown>(null);
 
-  async function handleClick(persona: DemoPersona) {
-    if (loadingPersona) return;
-    setLoadingPersona(persona);
+  async function open(persona: DemoPersona) {
+    setOpening(persona);
     setError(null);
     try {
-      const session = await demoLogin(persona);
-      setSession(session);
-      router.push('/dashboard' as never);
+      setSession(await demoLogin(persona));
+      router.push('/dashboard');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur démo. Réessaye.');
-      setLoadingPersona(null);
+      setError(err);
+      setOpening(null);
     }
   }
 
-  function renderButton(p: PersonaButton) {
-    const Icon = p.icon;
-    const loading = loadingPersona === p.persona;
-    return (
-      <button
-        key={p.persona}
-        type="button"
-        disabled={!!loadingPersona}
-        onClick={() => handleClick(p.persona)}
-        className="flex items-center gap-2 rounded-lg border border-slate-200 bg-surface p-2.5 text-left text-xs transition hover:border-ambre-500 hover:bg-ambre-50 disabled:opacity-50"
-      >
-        <span className="flex h-7 w-7 items-center justify-center rounded-md bg-ambre-50 text-ambre-600">
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Icon className="h-4 w-4" />}
-        </span>
-        <span className="min-w-0">
-          <span className="block font-semibold text-ink-900">{p.label}</span>
-          <span className="block truncate text-[10px] text-ink-300">{p.email}</span>
-        </span>
-      </button>
-    );
-  }
+  return { open, opening, error };
+}
+
+interface AccountButtonProps {
+  role: Role;
+  isOpening: boolean;
+  isDisabled: boolean;
+  onOpen: () => void;
+}
+
+function AccountButton({ role, isOpening, isDisabled, onOpen }: AccountButtonProps) {
+  const t = useTranslations('demo.roles');
+  const Icon = isOpening ? Loader2 : ICONS[role];
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      disabled={isDisabled}
+      onClick={onOpen}
+      className="h-auto min-h-10 justify-start gap-2 whitespace-normal px-3 text-start"
+    >
+      <Icon
+        className={cn('h-4 w-4 shrink-0', isOpening ? 'animate-spin' : 'text-ambre-600')}
+        aria-hidden="true"
+      />
+      {t(role)}
+    </Button>
+  );
+}
+
+/** The demo schools, open to anybody in one press: pick the kind of school, then who to be. */
+export function DemoAccountsBlock() {
+  const t = useTranslations('demo');
+  const errorMessage = useErrorMessage();
+  const titleId = useId();
+  const [school, setSchool] = useState<School>('primary');
+  const { open, opening, error } = useDemoLogin();
+  const isReady = useIsReady();
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-paper-100 p-4">
-      <p className="mb-3 text-center text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-500">
-        Comptes de démonstration
-      </p>
-      <div className="grid grid-cols-2 gap-2">
-        {PERSONAS_PRIMARY.map(renderButton)}
-      </div>
+    <section
+      aria-labelledby={titleId}
+      className="space-y-3 rounded-lg border border-border bg-surface p-4"
+    >
+      <h2 id={titleId} className="text-sm font-semibold text-ink-900">
+        {t('title')}
+      </h2>
+      <p className="text-sm text-ink-500">{t('intro')}</p>
+      <p className="text-sm font-medium text-ink-700">{t('notice')}</p>
 
-      {showMore && (
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          {PERSONAS_MORE.map(renderButton)}
-        </div>
-      )}
-
-      <button
-        type="button"
-        onClick={() => setShowMore((v) => !v)}
-        className="mt-3 w-full text-center text-[11px] font-semibold text-ambre-600 hover:text-ambre-700"
+      <Tabs
+        label={t('schoolLabel')}
+        tabs={SCHOOLS.map((id) => ({ id, label: t(`schools.${id}`) }))}
+        active={school}
+        onChange={(id) => setSchool(id as School)}
       >
-        {showMore ? '— Moins de démos' : '+ Plus de démos (3 autres personas)'}
-      </button>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {ACCOUNTS[school].map(([role, persona]) => (
+            <AccountButton
+              key={persona}
+              role={role}
+              isOpening={opening === persona}
+              isDisabled={!isReady || opening !== null}
+              onOpen={() => void open(persona)}
+            />
+          ))}
+        </div>
+      </Tabs>
 
-      {error && (
-        <p role="alert" className="mt-2 text-center text-xs text-red-600">{error}</p>
+      {Boolean(error) && (
+        <p role="alert" className="text-sm text-destructive">
+          {errorMessage(error)}
+        </p>
       )}
-    </div>
+    </section>
   );
 }

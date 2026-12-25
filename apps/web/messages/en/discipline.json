@@ -1,0 +1,40 @@
+{
+  "count": "{count, plural, one {{count} incident} other {{count} incidents}}",
+  "title": "Behaviour",
+  "report": "Report an incident",
+  "send": "Report",
+  "severityOf": "Severity",
+  "severity": {
+    "MINOR": "Minor",
+    "MAJOR": "Serious",
+    "SUSPENSION": "Suspension"
+  },
+  "status": {
+    "OPEN": "Open",
+    "RESOLVED": "Resolved"
+  },
+  "sanction": "Sanction",
+  "openCount": "{count, plural, one {{count} open incident} other {{count} open incidents}}",
+  "resolvedCount": "{count, plural, one {{count} resolved} other {{count} resolved}}",
+  "notLoaded": "The incidents could not be loaded.",
+  "none": "No incidents",
+  "noneText": "Nothing has been reported.",
+  "noneOpen": "No open incidents",
+  "noneResolved": "No resolved incidents",
+  "otherStatus": "Choose another status to see the others.",
+  "descriptionExample": "Keeps talking during the activity.",
+  "sanctionExample": "Spoken warning",
+  "editTitle": "Edit the incident",
+  "saved": "Incident saved.",
+  "reported": "Incident reported.",
+  "notSaved": "The incident has not been saved.",
+  "resolve": "Resolve",
+  "resolveQuestion": "Mark this incident as resolved?",
+  "resolveText": "{about}. A resolved incident cannot be reopened.",
+  "resolved": "Incident resolved.",
+  "stillOpen": "The incident is still open.",
+  "removeQuestion": "Delete this incident?",
+  "removeText": "{about}: it also disappears for the parents.",
+  "removed": "Incident deleted.",
+  "notRemoved": "The incident has not been deleted."
+}

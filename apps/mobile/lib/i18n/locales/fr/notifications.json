@@ -1,0 +1,13 @@
+{
+  "title": "Notifications",
+  "markAllRead": "Tout marquer comme lu",
+  "loading": "Chargement des notifications",
+  "notLoaded": "Impossible de charger les notifications.",
+  "none": "Aucune notification pour le moment",
+  "noneText": "Ce que l'établissement vous signale apparaîtra ici.",
+  "older": "Afficher les plus anciennes",
+  "olderNotLoaded": "Impossible de charger les plus anciennes.",
+  "isUnread": "Non lue.",
+  "unread": "{{count}} non lue",
+  "unread_plural": "{{count}} non lues"
+}

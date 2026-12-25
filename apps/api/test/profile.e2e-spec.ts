@@ -159,6 +159,27 @@ describe('Profile + sessions (e2e)', () => {
         .expect(401);
     });
 
+    it.each([{ firstName: '   ' }, { lastName: null }, { locale: null }, { locale: 'de' }])(
+      'keeps what is stored when sent %o',
+      async (change) => {
+        const { accessToken } = await bootstrapAdmin();
+        const me = () =>
+          request(app.getHttpServer())
+            .get('/api/users/me')
+            .set('Authorization', `Bearer ${accessToken}`)
+            .expect(200);
+        const before = (await me()).body.user;
+
+        await request(app.getHttpServer())
+          .patch('/api/users/me')
+          .set('Authorization', `Bearer ${accessToken}`)
+          .send(change)
+          .expect(400);
+
+        expect((await me()).body.user).toEqual(before);
+      },
+    );
+
     it('rejects firstName too short via ValidationPipe', async () => {
       const { accessToken } = await bootstrapAdmin();
       await request(app.getHttpServer())
@@ -298,30 +319,6 @@ describe('Profile + sessions (e2e)', () => {
 
       await prisma.refreshToken.delete({ where: { id: otherToken.id } });
       await prisma.user.delete({ where: { id: otherUser.id } });
-    });
-  });
-
-  describe('DELETE /me', () => {
-    it('soft-deletes the user + revokes all sessions', async () => {
-      const { userId, accessToken, refreshToken } = await bootstrapAdmin();
-
-      await request(app.getHttpServer())
-        .delete('/api/users/me')
-        .set('Authorization', `Bearer ${accessToken}`)
-        .expect(204);
-
-      const u = await prisma.user.findUnique({ where: { id: userId } });
-      expect(u?.deletedAt).toBeInstanceOf(Date);
-
-      await request(app.getHttpServer())
-        .post('/api/auth/refresh')
-        .send({ refreshToken })
-        .expect(401);
-
-      await request(app.getHttpServer())
-        .post('/api/auth/login')
-        .send({ email: adminPayload.email, password: adminPassword })
-        .expect(401);
     });
   });
 });

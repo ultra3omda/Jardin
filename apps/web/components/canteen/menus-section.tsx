@@ -1,25 +1,33 @@
 'use client';
 
+import { changedFields, onlyChanged } from '@ecole-saas/shared';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
-import { useResource } from '@/lib/hooks/use-resource';
+import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useToast } from '@/lib/ui/use-toast';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
-import { ResourceListPage } from '@/components/crud/resource-list-page';
+import { DeleteDialog } from '@/components/crud/delete-dialog';
+import { SearchableList } from '@/components/crud/searchable-list';
 import { CanteenMenuForm } from '@/components/crud/canteen-menu-form';
+import { MenuContents } from '@/components/canteen/menu-contents';
 import {
   listCanteenMenus,
   createCanteenMenu,
   updateCanteenMenu,
   deleteCanteenMenu,
+  MENUS_KEY,
   type CanteenMenu,
 } from '@/lib/api/canteen';
+import { MEALS_KEY } from '@/lib/api/canteen-reservation';
+import { useFormats } from '@/lib/i18n/use-formats';
 import type { CanteenMenuValues } from '@/lib/validation/canteen.schemas';
 
-const MENUS_KEY = ['canteen-menus', 'list'] as const;
+const LIST_KEY = [...MENUS_KEY, 'list'] as const;
 
 function toFormValues(menu: CanteenMenu): Partial<CanteenMenuValues> {
   return {
@@ -28,147 +36,155 @@ function toFormValues(menu: CanteenMenu): Partial<CanteenMenuValues> {
     main: menu.main ?? '',
     dessert: menu.dessert ?? '',
     vegetarian: menu.vegetarian ?? '',
+    dishIds: menu.dishes.map((dish) => dish.id),
   };
 }
 
 export function MenusSection({ canManage }: { canManage: boolean }) {
+  const t = useTranslations('canteen');
+  const tCommon = useTranslations('common');
+  const { longDay } = useFormats();
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
 
-  const { data, isLoading, isError, refetch } = useResource(MENUS_KEY, listCanteenMenus);
-  const menus = data?.items ?? [];
+  const list = usePagedList(LIST_KEY, listCanteenMenus);
+  const menus = list.items;
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<CanteenMenu | null>(null);
+  const [deleting, setDeleting] = useState<CanteenMenu | null>(null);
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: MENUS_KEY });
-  const errMsg = (err: unknown, fallback: string) =>
-    err instanceof Error ? err.message : fallback;
+  const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: MENUS_KEY });
+    void queryClient.invalidateQueries({ queryKey: MEALS_KEY });
+  };
+  const errorMessage = useErrorMessage();
 
   const createMut = useMutation({
     mutationFn: (values: CanteenMenuValues) => createCanteenMenu(requireToken(accessToken), values),
     onSuccess: () => {
       invalidate();
       setCreateOpen(false);
-      toast.success('Menu ajouté.');
+      toast.success(t('menuAdded'));
     },
-    onError: (err) => toast.error(errMsg(err, 'Création impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   const editMut = useMutation({
-    mutationFn: (vars: { id: string; values: CanteenMenuValues }) =>
-      updateCanteenMenu(requireToken(accessToken), vars.id, {
-        starter: vars.values.starter,
-        main: vars.values.main,
-        dessert: vars.values.dessert,
-        vegetarian: vars.values.vegetarian,
-      }),
+    mutationFn: ({ menu, values }: { menu: CanteenMenu; values: CanteenMenuValues }) =>
+      updateCanteenMenu(
+        requireToken(accessToken),
+        menu.id,
+        onlyChanged(values, changedFields(toFormValues(menu), values)),
+      ),
     onSuccess: () => {
       invalidate();
       setEditing(null);
-      toast.success('Menu mis à jour.');
+      toast.success(t('menuSaved'));
     },
-    onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
-  });
-
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteCanteenMenu(requireToken(accessToken), id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Menu supprimé.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Suppression impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   return (
     <>
-      <ResourceListPage
-        title="Menus de la cantine"
-        description="Menus servis par date."
-        action={canManage ? <Button onClick={() => setCreateOpen(true)}>Ajouter un menu</Button> : undefined}
-        isLoading={isLoading}
-        isError={isError}
-        isEmpty={menus.length === 0}
-        onRetry={refetch}
-        errorMessage="Impossible de charger les menus."
-        emptyTitle="Aucun menu"
-        emptyDescription="Les menus de la cantine apparaîtront ici."
-        emptyAction={canManage ? { label: 'Ajouter un menu', onClick: () => setCreateOpen(true) } : undefined}
+      <SearchableList
+        title={t('menusTitle')}
+        description={t('menusIntro')}
+        action={
+          canManage ? (
+            <Button onClick={() => setCreateOpen(true)}>{t('addMenu')}</Button>
+          ) : undefined
+        }
+        list={list}
+        counted={(count) => t('menuCount', { count })}
+        errorMessage={t('menusNotLoaded')}
+        emptyTitle={t('noMenu')}
+        emptyDescription={t('menusToCome')}
+        emptyAction={
+          canManage ? { label: t('addMenu'), onClick: () => setCreateOpen(true) } : undefined
+        }
         skeletonCols={4}
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {menus.map((m) => (
-            <div key={m.id} className="space-y-3 rounded-xl border bg-white p-4 shadow-sm">
-              <h3 className="border-b pb-2 font-semibold text-navy-900">
-                {new Date(m.date).toLocaleDateString('fr-FR', {
-                  weekday: 'long',
-                  day: 'numeric',
-                  month: 'short',
-                })}
-              </h3>
-              <div className="space-y-2 text-sm">
-                <div>
-                  <p className="text-xs font-medium uppercase text-muted-foreground">Entrée</p>
-                  <p>{m.starter ?? '—'}</p>
-                </div>
-                <div>
-                  <p className="text-xs font-medium uppercase text-muted-foreground">Plat</p>
-                  <p>{m.main ?? '—'}</p>
-                </div>
-                <div>
-                  <p className="text-xs font-medium uppercase text-muted-foreground">Dessert</p>
-                  <p>{m.dessert ?? '—'}</p>
-                </div>
-                {m.vegetarian && (
-                  <div className="rounded-md bg-green-50 px-2 py-1">
-                    <p className="text-xs font-medium uppercase text-green-700">Végétarien</p>
-                    <p className="text-xs text-green-800">{m.vegetarian}</p>
-                  </div>
-                )}
-              </div>
+            <article key={m.id} className="space-y-3 rounded-xl border bg-white p-4 shadow-sm">
+              <h3 className="border-b pb-2 font-semibold text-navy-900">{longDay(m.date)}</h3>
+              <MenuContents menu={m} className="space-y-2" />
               {canManage && (
                 <div className="flex gap-2 pt-1">
-                  <Button variant="outline" size="sm" onClick={() => setEditing(m)}>
-                    Modifier
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label={tCommon('labelled', {
+                      label: tCommon('edit'),
+                      value: longDay(m.date),
+                    })}
+                    onClick={() => setEditing(m)}
+                  >
+                    {tCommon('edit')}
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => deleteMut.mutate(m.id)}
-                    disabled={deleteMut.isPending}
+                    aria-label={tCommon('labelled', {
+                      label: tCommon('delete'),
+                      value: longDay(m.date),
+                    })}
+                    onClick={() => setDeleting(m)}
                   >
-                    Supprimer
+                    {tCommon('delete')}
                   </Button>
                 </div>
               )}
-            </div>
+            </article>
           ))}
         </div>
-      </ResourceListPage>
+      </SearchableList>
 
-      <CrudModal open={createOpen} title="Nouveau menu" onClose={() => setCreateOpen(false)}>
+      <CrudModal
+        open={createOpen}
+        title={t('addMenu')}
+        onClose={() => setCreateOpen(false)}
+        isBusy={createMut.isPending}
+      >
         <CanteenMenuForm
-          submitLabel="Créer"
+          submitLabel={tCommon('add')}
           pending={createMut.isPending}
           onSubmit={(values) => createMut.mutate(values)}
           onCancel={() => setCreateOpen(false)}
         />
       </CrudModal>
 
-      <CrudModal open={!!editing} title="Modifier le menu" onClose={() => setEditing(null)}>
+      <CrudModal
+        open={!!editing}
+        title={editing && t('editMenu', { day: longDay(editing.date) })}
+        onClose={() => setEditing(null)}
+        isBusy={editMut.isPending}
+      >
         {editing && (
           <CanteenMenuForm
             key={editing.id}
             defaultValues={toFormValues(editing)}
+            servedDishes={editing.dishes}
             hideDate
-            submitLabel="Enregistrer"
+            submitLabel={tCommon('save')}
             pending={editMut.isPending}
-            onSubmit={(values) => editMut.mutate({ id: editing.id, values })}
+            onSubmit={(values) => editMut.mutate({ menu: editing, values })}
             onCancel={() => setEditing(null)}
           />
         )}
       </CrudModal>
+
+      <DeleteDialog
+        item={deleting}
+        title={(m) => t('removeMenuQuestion', { day: longDay(m.date) })}
+        consequence={() => t('menuLost')}
+        remove={(token, m) => deleteCanteenMenu(token, m.id)}
+        done={t('menuRemoved')}
+        refresh={[MENUS_KEY, MEALS_KEY]}
+        onClose={() => setDeleting(null)}
+      />
     </>
   );
 }

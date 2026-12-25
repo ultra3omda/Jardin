@@ -1,4 +1,6 @@
+import * as Sentry from '@sentry/nextjs';
 import { NextRequest, NextResponse } from 'next/server';
+import { NO_SESSION, SESSION_EXPIRED } from '@/lib/api/api-error';
 import { REFRESH_COOKIE_NAME, clearRefreshCookie, setRefreshCookie } from '@/lib/auth/cookies';
 import type { AuthResponse } from '@/lib/auth/types';
 import { API_URL, upstreamFetch } from '@/lib/api/upstream';
@@ -10,7 +12,18 @@ interface Context {
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
+/** The 4xx answers that say nothing about the session: too slow, too many requests. */
+const TEMPORARY_REFUSALS = [408, 429];
+
+/** How long signing out waits for the API (ms): the person must not be kept from leaving. */
+const LOGOUT_TIMEOUT = 5_000;
+
 export async function POST(request: NextRequest, ctx: Context): Promise<NextResponse> {
+  // Any page of the web can make a browser send us a form. Signed in that way to
+  // somebody else's account, a visitor would hand over what they type there.
+  if (request.headers.get('sec-fetch-site') === 'cross-site') {
+    return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
+  }
   const action = ctx.params.action?.join('/') ?? '';
   switch (action) {
     case 'login':
@@ -23,6 +36,7 @@ export async function POST(request: NextRequest, ctx: Context): Promise<NextResp
       return proxyLogout(request);
     // V1.5 — public endpoints (no cookie, no upstream auth required)
     case 'email/verify':
+    case 'invites/lookup':
     case 'password/forgot':
     case 'password/reset':
       return proxyPassthroughPost(request, action, false);
@@ -76,13 +90,17 @@ async function proxyAuthAction(request: NextRequest, action: string): Promise<Ne
 
 /**
  * Proxies /refresh. The browser doesn't send the token in the body — we
- * pull it from the httpOnly cookie and forward it to the API. On 401
- * (token reuse, expired, etc.) we clear the cookie to force re-login.
+ * pull it from the httpOnly cookie and forward it to the API.
+ *
+ * The browser gets a 401 when it has no valid session, and only then: expired,
+ * revoked, or a damaged cookie, which the API refuses with a 400. The cookie is
+ * cleared, or the middleware would take the visitor for signed in and keep them
+ * away from the login page. Any other failure is temporary and keeps it.
  */
 async function proxyRefresh(request: NextRequest): Promise<NextResponse> {
   const cookie = request.cookies.get(REFRESH_COOKIE_NAME);
   if (!cookie) {
-    return NextResponse.json({ message: 'No refresh session' }, { status: 401 });
+    return NextResponse.json({ code: NO_SESSION }, { status: 401 });
   }
   const upstream = await upstreamFetch(`${API_URL}/api/auth/refresh`, {
     method: 'POST',
@@ -90,13 +108,12 @@ async function proxyRefresh(request: NextRequest): Promise<NextResponse> {
     body: JSON.stringify({ refreshToken: cookie.value }),
   });
 
-  if (!upstream.ok) {
-    const response = await forwardJson(upstream);
-    if (upstream.status === 401) {
-      clearRefreshCookie(response);
-    }
+  if (isSessionRefused(upstream.status)) {
+    const response = NextResponse.json({ code: SESSION_EXPIRED }, { status: 401 });
+    clearRefreshCookie(response);
     return response;
   }
+  if (!upstream.ok) return forwardJson(upstream);
 
   const data = (await upstream.json()) as AuthResponse;
   const { refreshToken, ...session } = data;
@@ -105,18 +122,30 @@ async function proxyRefresh(request: NextRequest): Promise<NextResponse> {
   return response;
 }
 
+function isSessionRefused(status: number): boolean {
+  return status >= 400 && status < 500 && !TEMPORARY_REFUSALS.includes(status);
+}
+
 /**
- * Proxies /logout. Best-effort upstream revocation; we always clear the
+ * Proxies /logout. The refresh token of the cookie is what tells the API which
+ * session to close: the access token may have expired. We always clear the
  * local cookie so the user is logged out on this device regardless.
  */
 async function proxyLogout(request: NextRequest): Promise<NextResponse> {
   const cookie = request.cookies.get(REFRESH_COOKIE_NAME);
   if (cookie) {
-    await upstreamFetch(`${API_URL}/api/auth/logout`, {
+    const upstream = await upstreamFetch(`${API_URL}/api/auth/logout`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refreshToken: cookie.value }),
-    }).catch(() => undefined);
+      signal: AbortSignal.timeout(LOGOUT_TIMEOUT),
+    });
+    if (!upstream.ok) {
+      Sentry.captureMessage('A session stays open on the API after signing out', {
+        level: 'warning',
+        extra: { status: upstream.status },
+      });
+    }
   }
   const response = new NextResponse(null, { status: 204 });
   clearRefreshCookie(response);
@@ -135,7 +164,7 @@ async function forwardJson(upstream: Response): Promise<NextResponse> {
 
 /**
  * Generic body+optional-Bearer passthrough for endpoints that don't touch
- * the refresh cookie (V1.5: email verify/resend, password forgot/reset).
+ * the refresh cookie (email verify/resend, invitation lookup, password forgot/reset).
  * The request body is forwarded verbatim; the Authorization header is only
  * forwarded when `requireAuth` is true.
  */

@@ -1,16 +1,37 @@
 'use client';
 
+import type { UserRole } from '@/lib/auth/types';
+
+import { apiGet, apiPost } from './http';
+import { pagePath, type PageRequest } from './list-page';
+
 /**
- * V3-B — Messaging API client (REST).
- * Pour le temps réel : voir `lib/messaging/socket.ts`.
+ * Conversations between two people of a school. To hear about new messages as
+ * they arrive, see `lib/messaging/live-messages.ts`.
  */
 const BASE = '/api/messaging';
 
-export interface ParticipantSummary {
+/** First part of the query keys of the conversations. */
+const MESSAGING = 'messaging';
+/** The list of conversations, its messages just written or read included. */
+export const CONVERSATIONS_KEY = [MESSAGING, 'conversations'] as const;
+export const CONTACTS_KEY = [MESSAGING, 'contacts'] as const;
+export const conversationKey = (id: string) => [MESSAGING, 'conversation', id] as const;
+export const threadKey = (id: string) => [MESSAGING, 'thread', id] as const;
+
+export interface Participant {
   userId: string;
   firstName: string;
   lastName: string;
-  email: string;
+  role: UserRole;
+  /** False once they have left the school: nobody would read them. */
+  active: boolean;
+}
+
+/** Somebody the person signed in may write to. */
+export interface Contact extends Omit<Participant, 'active'> {
+  /** Who they are to the reader: the children of a parent, the classes of a teacher. */
+  about: string[];
 }
 
 export interface MessagePreview {
@@ -24,7 +45,7 @@ export interface Conversation {
   id: string;
   createdAt: string;
   updatedAt: string;
-  participants: ParticipantSummary[];
+  participants: Participant[];
   lastMessage?: MessagePreview;
   unreadCount: number;
 }
@@ -38,72 +59,60 @@ export interface Message {
   readAt?: string | null;
 }
 
-function authHeaders(token: string): HeadersInit {
-  return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  };
+/** The messages of a conversation, in the order of time: the latest ones, or those before. */
+export interface MessagePage {
+  items: Message[];
+  hasMore: boolean;
 }
 
-async function ok<T>(res: Response): Promise<T> {
-  if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { code?: string; message?: string };
-    throw new Error(body?.code ?? body?.message ?? `HTTP ${res.status}`);
-  }
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+export async function listConversations(
+  token: string,
+  request: PageRequest,
+): Promise<{ items: Conversation[]; total: number }> {
+  return apiGet(pagePath(`${BASE}/conversations`, request), token);
 }
 
-export async function listConversations(token: string): Promise<{ items: Conversation[] }> {
-  const res = await fetch(`${BASE}/conversations`, { headers: authHeaders(token) });
-  return ok(res);
+export async function getConversation(token: string, id: string): Promise<Conversation> {
+  return apiGet(`${BASE}/conversations/${id}`, token);
 }
 
+/** Searched by their name, or by the one of their child. */
+export async function listContacts(
+  token: string,
+  request: PageRequest,
+): Promise<{ items: Contact[]; total: number }> {
+  return apiGet(pagePath(`${BASE}/contacts`, request), token);
+}
+
+/** A new conversation with somebody, or the one they already have. */
 export async function openConversation(
   token: string,
   recipientUserId: string,
 ): Promise<Conversation> {
-  const res = await fetch(`${BASE}/conversations`, {
-    method: 'POST',
-    headers: authHeaders(token),
-    body: JSON.stringify({ recipientUserId }),
-  });
-  return ok(res);
+  return apiPost(`${BASE}/conversations`, token, { recipientUserId });
 }
 
 export async function listMessages(
   token: string,
   conversationId: string,
   query: { before?: string; limit?: number } = {},
-): Promise<{ items: Message[]; hasMore: boolean }> {
+): Promise<MessagePage> {
   const sp = new URLSearchParams();
   if (query.before) sp.set('before', query.before);
   if (query.limit) sp.set('limit', String(query.limit));
   const qs = sp.toString();
   const url = `${BASE}/conversations/${conversationId}/messages${qs ? `?${qs}` : ''}`;
-  const res = await fetch(url, { headers: authHeaders(token) });
-  return ok(res);
+  return apiGet(url, token);
 }
 
-export async function sendMessageHttp(
+export async function sendMessage(
   token: string,
   conversationId: string,
   body: string,
 ): Promise<Message> {
-  const res = await fetch(`${BASE}/messages`, {
-    method: 'POST',
-    headers: authHeaders(token),
-    body: JSON.stringify({ conversationId, body }),
-  });
-  return ok(res);
+  return apiPost(`${BASE}/messages`, token, { conversationId, body });
 }
 
 export async function markConversationRead(token: string, conversationId: string): Promise<void> {
-  const res = await fetch(`${BASE}/conversations/${conversationId}/read`, {
-    method: 'POST',
-    headers: authHeaders(token),
-  });
-  if (!res.ok && res.status !== 204) {
-    throw new Error(`HTTP ${res.status}`);
-  }
+  return apiPost(`${BASE}/conversations/${conversationId}/read`, token);
 }

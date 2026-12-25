@@ -56,7 +56,7 @@ L'API tourne sur `http://localhost:4000`.
 | `GET  /api/docs`     | Swagger UI                         |
 | `POST /api/auth/*`   | Auth endpoints (Vague 1, en cours) |
 | `POST /api/commercial/agents`           | SUPER_ADMIN crée un sous-admin COMMERCIAL |
-| `POST /api/commercial/contracts/upload-url` | URL R2 présignée pour le PDF du contrat |
+| `POST /api/commercial/contracts/upload-url` | URL R2 présignée pour le PDF du contrat, de ce poids seulement (20 Mo au plus) |
 | `POST /api/commercial/organizations`    | COMMERCIAL/SUPER_ADMIN crée une org signée + contrat + invitation |
 | `GET  /api/commercial/organizations`    | Liste des organisations (siennes / toutes) |
 | `GET  /api/onboarding/status`           | État de l'onboarding de l'org courante (SCHOOL_ADMIN) |
@@ -73,6 +73,12 @@ L'API tourne sur `http://localhost:4000`.
 | `pnpm type-check`  | TypeScript strict check              |
 | `pnpm test`        | Vitest (unit + e2e)                  |
 | `pnpm test:cov`    | Coverage (seuil 70%)                 |
+
+Les tests lisent `DATABASE_URL` (dans l'environnement, ou dans le `.env` de l'API), une base où les migrations
+sont passées. Plusieurs fichiers tournent à la fois, chacun sur une copie de cette base, faite au début et
+supprimée à la fin (`test/support/databases.ts`) : le compte doit pouvoir créer des bases, et rien d'autre
+ne doit être connecté à celle-ci (ni l'API, ni Prisma Studio). Sans base, seuls passent les tests qui n'en
+ont pas besoin : `npx vitest run src`.
 
 ## Variables d'environnement
 

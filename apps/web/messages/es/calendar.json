@@ -1,0 +1,26 @@
+{
+  "title": "Calendario escolar",
+  "intro": "Vacaciones, festivos, exámenes, reuniones y eventos del año.",
+  "new": "Nuevo evento",
+  "loading": "Cargando el calendario",
+  "notLoaded": "No se ha podido cargar el calendario.",
+  "noneIn": "No hay eventos en {year}",
+  "addFirst": "Añade las vacaciones, los festivos y las fechas que las familias deben conocer.",
+  "noneForReaders": "Las fechas importantes del centro aparecerán aquí.",
+  "past": "{count, plural, one {{count} evento pasado} other {{count} eventos pasados}}",
+  "types": {
+    "VACATION": "Vacaciones",
+    "HOLIDAY": "Festivo",
+    "EVENT": "Evento",
+    "EXAM": "Examen",
+    "MEETING": "Reunión"
+  },
+  "fromTo": "del {start} al {end}",
+  "titleExample": "Vacaciones de invierno",
+  "oneDayHint": "El mismo día si solo dura uno.",
+  "details": "Detalles",
+  "added": "Evento añadido.",
+  "removeText": "Nadie volverá a ver este evento. Esta acción no se puede deshacer.",
+  "remove": "Eliminar el evento",
+  "removed": "Evento eliminado."
+}

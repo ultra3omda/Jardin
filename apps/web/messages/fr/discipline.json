@@ -1,0 +1,40 @@
+{
+  "count": "{count, plural, one {{count} incident} other {{count} incidents}}",
+  "title": "Discipline",
+  "report": "Signaler un incident",
+  "send": "Signaler",
+  "severityOf": "Gravité",
+  "severity": {
+    "MINOR": "Mineur",
+    "MAJOR": "Majeur",
+    "SUSPENSION": "Suspension"
+  },
+  "status": {
+    "OPEN": "En cours",
+    "RESOLVED": "Résolu"
+  },
+  "sanction": "Sanction",
+  "openCount": "{count, plural, one {{count} incident en cours} other {{count} incidents en cours}}",
+  "resolvedCount": "{count, plural, one {{count} résolu} other {{count} résolus}}",
+  "notLoaded": "Impossible de charger les incidents.",
+  "none": "Aucun incident",
+  "noneText": "Rien n'a été signalé.",
+  "noneOpen": "Aucun incident en cours",
+  "noneResolved": "Aucun incident résolu",
+  "otherStatus": "Choisissez un autre statut pour voir les autres.",
+  "descriptionExample": "Bavardage répété pendant l'activité.",
+  "sanctionExample": "Avertissement oral",
+  "editTitle": "Modifier l'incident",
+  "saved": "Incident enregistré.",
+  "reported": "Incident signalé.",
+  "notSaved": "L'incident n'est pas enregistré.",
+  "resolve": "Résoudre",
+  "resolveQuestion": "Marquer cet incident comme résolu ?",
+  "resolveText": "{about}. Un incident résolu ne peut pas être rouvert.",
+  "resolved": "Incident résolu.",
+  "stillOpen": "L'incident est toujours en cours.",
+  "removeQuestion": "Supprimer cet incident ?",
+  "removeText": "{about} : il disparaît aussi pour ses parents.",
+  "removed": "Incident supprimé.",
+  "notRemoved": "L'incident n'est pas supprimé."
+}
