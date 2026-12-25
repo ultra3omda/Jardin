@@ -1,5 +1,6 @@
 import '../global.css';
 import '../lib/i18n'; // initialise i18next au démarrage
+import '../lib/i18n/typeset';
 import { useEffect, useMemo } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';

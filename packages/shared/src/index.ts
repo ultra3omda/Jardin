@@ -131,6 +131,8 @@ export * from './text-search';
 
 export * from './of-name';
 
+export * from './french-spaces';
+
 // ============================================================================
 // Corriger une fiche sans toucher à ce qu'un autre y écrit entre-temps
 // ============================================================================
