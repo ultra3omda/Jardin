@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
 import type { Prisma } from '@prisma/client';
 import { createElement } from 'react';
-import { brandOf, isUndeliverableEmail } from '@ecole-saas/shared';
+import { brandOf } from '@ecole-saas/shared';
 
 import { WorkQueue } from '../../common/async/work-queue';
 import { ResendService, type SendResult } from '../../common/email/resend.service';
@@ -19,6 +19,7 @@ import { recordOf } from './notice-record';
 import { noticeText, type NoticeText } from './notice-text';
 import { schoolSender } from './school-sender';
 import { MAIL_WORDS } from './texts/mail';
+import { isWithinReach, WITHIN_REACH } from './within-reach';
 
 const PUSHES_AT_ONCE = 5;
 
@@ -36,10 +37,7 @@ const READER = {
   role: true,
   locale: true,
   firstName: true,
-  email: true,
-  emailNotificationsEnabled: true,
-  expoPushToken: true,
-  pushEnabled: true,
+  ...WITHIN_REACH,
   tenant: { select: { id: true, name: true, timezone: true, brand: true } },
 } satisfies Prisma.UserSelect;
 
@@ -253,10 +251,6 @@ export class NoticeDeliveryService {
 
 const textFor = ({ locale, school }: Reader, notice: Notice): NoticeText =>
   noticeText(notice, { locale, timeZone: school.timezone });
-
-const isWithinReach = (reader: Reader): boolean =>
-  (reader.pushEnabled && !!reader.expoPushToken) ||
-  (reader.emailNotificationsEnabled && !isUndeliverableEmail(reader.email));
 
 function rowFor(reader: Reader, notice: Notice): Prisma.NotificationCreateManyInput {
   const { title, body } = textFor(reader, notice);

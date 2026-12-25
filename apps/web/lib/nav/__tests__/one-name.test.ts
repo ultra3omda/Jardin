@@ -4,7 +4,7 @@ import { LOCALES, MESSAGES } from '@/lib/test-utils/in-locale';
 
 /**
  * The title of the page behind each entry of the menu, or the name of its list of tabs. Not here:
- * the home pages, which greet their reader, and the finance pages, whose texts are still in the code.
+ * the home pages, which greet their reader.
  */
 const TITLES: Record<string, string> = {
   myChildren: 'children.mine',
@@ -36,6 +36,17 @@ const TITLES: Record<string, string> = {
   announcements: 'announcements.title',
   calendar: 'calendar.title',
   appointments: 'appointments.title',
+  billing: 'invoices.title',
+  feeTypes: 'fees.title',
+  feeAssign: 'fees.owed.title',
+  feeUnpaid: 'unpaid.title',
+  payments: 'invoices.paymentsTitle',
+  myInvoices: 'invoices.familyTitle',
+  cashRegister: 'caisse.title',
+  cashClosures: 'caisse.closuresTitle',
+  expenses: 'expenses.title',
+  suppliers: 'suppliers.title',
+  subscription: 'subscription.title',
   hr: 'hr.title',
   ownFile: 'hr.ownTitle',
   establishment: 'settings.school.title',

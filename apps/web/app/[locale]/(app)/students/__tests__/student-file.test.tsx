@@ -328,15 +328,14 @@ describe('Archiving a pupil', () => {
 
   it('says why it was refused', async () => {
     school(aStudentFile(), {
-      'DELETE /api/students/s1': () =>
-        refuseWith(409, 'STUDENT_HAS_OPEN_BALANCE', 'Il reste 120 DT.'),
+      'DELETE /api/students/s1': () => refuseWith(403, 'FORBIDDEN_ROLE', 'Réservé à la direction.'),
     });
     const user = await openFile();
 
     await user.click(screen.getByRole('button', { name: 'Archiver' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Archiver' }));
 
-    await waitFor(() => expect(toasts()).toEqual(['Il reste 120 DT.']));
+    await waitFor(() => expect(toasts()).toEqual(['Réservé à la direction.']));
     expect(useRouter().push).not.toHaveBeenCalled();
   });
 

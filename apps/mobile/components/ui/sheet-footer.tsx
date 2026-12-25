@@ -11,6 +11,8 @@ interface SheetFooterProps {
   saving: { isPending: boolean; error: Error | null };
   /** It cannot be undone: the button is red. */
   destructive?: boolean;
+  /** An answer is missing: there is nothing to send yet. */
+  disabled?: boolean;
 }
 
 /**
@@ -23,6 +25,7 @@ export function SheetFooter({
   onCancel,
   saving,
   destructive = false,
+  disabled = false,
 }: SheetFooterProps) {
   const { t } = useTranslation();
   return (
@@ -47,6 +50,7 @@ export function SheetFooter({
             variant={destructive ? 'danger' : 'primary'}
             onPress={onSubmit}
             loading={saving.isPending}
+            disabled={disabled}
           />
         </View>
       </View>

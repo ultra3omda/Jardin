@@ -14,16 +14,6 @@ const DOORS = new Set([
   'components/landing/send-demo-request.ts',
 ]);
 
-/**
- * Screens written before `lib/api/http.ts` was the only door. They lose the
- * session after fifteen minutes and read errors their own way: take a file off
- * this list when it is moved to the helpers, never add one.
- */
-const NOT_MOVED_YET = new Set([
-  'app/[locale]/(app)/payments/[id]/page.tsx',
-  'app/[locale]/(app)/payments/page.tsx',
-]);
-
 /** The files, but those of a list, whose code matches. */
 function filesWith(pattern: RegExp, except: Set<string>): string[] {
   return clientSources
@@ -39,7 +29,7 @@ describe('requests of the web client', () => {
   it('all go through lib/api/http.ts', () => {
     const directCall = /(?<![A-Za-z.])fetch\s*\(|(?:globalThis|window)\.fetch/;
 
-    expect(filesWith(directCall, new Set([...DOORS, ...NOT_MOVED_YET]))).toEqual([]);
+    expect(filesWith(directCall, DOORS)).toEqual([]);
   });
 
   it('announce every file they send to the storage', () => {

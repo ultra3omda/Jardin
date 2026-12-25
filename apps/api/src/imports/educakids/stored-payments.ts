@@ -1,4 +1,4 @@
-import { beyond } from './group-by';
+import { beyond } from '../../common/group-by';
 import { legacyPaymentMethod, paymentPrint, type PaymentRef, readPaymentRef } from './payment-key';
 import type { PaymentRow } from './payment-rows';
 import type { KnownPayment } from './school-snapshot';

@@ -21,11 +21,25 @@ export const AMOUNTS = [
   'netBefore',
   'netAfter',
   'amount',
+  'openingFloat',
+  'expectedAmount',
+  'countedAmount',
+  'variance',
+  'defaultAmount',
+  'amountPerStudent',
+  'totalAmount',
+  'advanceAmount',
+  'due',
+  'upcoming',
 ];
 
 /** What a detail of a trace is called; one that has no text is shown under its own name. */
 export const detailName = (detail: string, t: JournalTexts): string =>
   textFor('details', detail, t) ?? detail;
+
+/** Its name after one action, when it has one: whoever is `skipped` by a fee had it already. */
+export const detailOfAction = (action: string, detail: string, t: JournalTexts): string | null =>
+  textFor('details', `${action}_${detail}`, t);
 
 /**
  * The details in the order in which they are read, which is that of their texts: the database gives

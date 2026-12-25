@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { remindUnpaid } from './fees';
 import {
   ANSWER_TIMEOUT_MS,
   ApiError,
@@ -245,7 +244,6 @@ describe('when no answer comes back', () => {
     ['a form with files', FILE_TIMEOUT_MS, () => apiUpload('/api/x', 'tok', new FormData())],
     ['a file to read', FILE_TIMEOUT_MS, () => apiBlob('/api/x', 'tok')],
     ['a file to keep', FILE_TIMEOUT_MS, () => uploadToStorage('https://r2.test/x', FILE)],
-    ['the reminders of a school', FILE_TIMEOUT_MS, () => remindUnpaid('tok', ['i1', 'i2'])],
   ])('gives up %s that the server leaves without an answer', async (_what, patience, ask) => {
     vi.useFakeTimers();
     fetchMock.mockImplementation(neverAnswers);

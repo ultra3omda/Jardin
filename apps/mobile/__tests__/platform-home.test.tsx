@@ -16,8 +16,8 @@ const FIGURES = {
   users: 1200,
   students: 600,
   activeSubscriptions: 2,
-  mrr: '500.5',
-  arr: '6006',
+  mrr: 500.5,
+  arr: 6006,
   currency: 'TND',
   pendingDemoRequests: 0,
 };

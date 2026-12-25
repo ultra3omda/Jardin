@@ -44,7 +44,7 @@ export function AuditTable({ entries }: { entries: AuditEntry[] }) {
             ]}
             details={
               <TraceDetails
-                trace={{ details: { ...metadata, resource }, listLengths }}
+                trace={{ action, details: { ...metadata, resource }, listLengths }}
                 words={{ ...words, names, isTechnical: true }}
                 ip={null}
               />

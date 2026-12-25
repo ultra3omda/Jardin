@@ -41,8 +41,8 @@ const PLATFORM: Routes = {
       students: 600,
       pendingDemoRequests: 3,
       activeSubscriptions: 2,
-      mrr: '500.5',
-      arr: '6006',
+      mrr: 500.5,
+      arr: 6006,
       currency: 'TND',
     }),
   'GET /api/admin/audit': () =>

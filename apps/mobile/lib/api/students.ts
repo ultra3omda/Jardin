@@ -1,4 +1,4 @@
-import { fetchApi } from './client';
+import { ApiError, fetchApi } from './client';
 
 /**
  * V2 — Module Élèves : mobile API client.
@@ -127,12 +127,44 @@ export function updateStudent(id: string, changes: UpdateStudentInput): Promise<
   return authed(`/api/students/${id}`, { method: 'PATCH', body: JSON.stringify(changes) });
 }
 
-/** Archives the pupil: out of every list, nothing erased. */
-export function deleteStudent(id: string): Promise<void> {
-  return authed(`/api/students/${id}`, { method: 'DELETE' });
+/** What a pupil still owes: what is due already, and the instalments to come. */
+export interface OpenBalance {
+  due: number;
+  upcoming: number;
 }
 
-/** Brings an archived pupil back, with their class, their parents and their marks. */
-export function restoreStudent(id: string): Promise<StudentFile> {
+/** What becomes of the instalments to come of a pupil who leaves. */
+export type OpenBalanceChoice = 'cancel' | 'keep';
+
+/**
+ * Archives the pupil: out of every list, nothing erased. The school keeps a pupil who still owes
+ * something until it is told what becomes of it: see `openBalanceIn`.
+ */
+export function deleteStudent(id: string, openBalance?: OpenBalanceChoice): Promise<void> {
+  const choice = openBalance ? `?openBalance=${openBalance}` : '';
+  return authed(`/api/students/${id}${choice}`, { method: 'DELETE' });
+}
+
+/** The debt that kept a pupil in the school; `null` when the archiving failed for another reason. */
+export function openBalanceIn(error: Error | null): OpenBalance | null {
+  if (!(error instanceof ApiError) || error.code !== 'STUDENT_HAS_OPEN_BALANCE') return null;
+  const { due, upcoming } = error.details ?? {};
+  return typeof due === 'number' && typeof upcoming === 'number' ? { due, upcoming } : null;
+}
+
+/** The instalments that the archiving had cancelled, and that a pupil who is back owes again. */
+export interface OwedAgain {
+  count: number;
+  amount: number;
+  /** How many have fallen due in between. */
+  late: number;
+}
+
+export interface RestoredStudent extends StudentFile {
+  owedAgain: OwedAgain | null;
+}
+
+/** Brings an archived pupil back, with their class, their parents, their marks and their fees. */
+export function restoreStudent(id: string): Promise<RestoredStudent> {
   return authed(`/api/students/${id}/restore`, { method: 'POST' });
 }

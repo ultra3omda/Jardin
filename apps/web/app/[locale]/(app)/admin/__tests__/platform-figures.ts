@@ -7,8 +7,8 @@ export const FIGURES: Overview = {
   students: 640,
   pendingDemoRequests: 5,
   activeSubscriptions: 2,
-  mrr: '89.833',
-  arr: '1077.996',
+  mrr: 89.833,
+  arr: 1077.996,
   currency: 'TND',
 };
 

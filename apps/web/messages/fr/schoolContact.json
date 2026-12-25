@@ -1,0 +1,13 @@
+{
+  "title": "Coordonnées sur les factures et les reçus",
+  "text": "Elles sont imprimées en haut de chaque document remis aux familles. Laissez vide ce que vous ne voulez pas montrer.",
+  "notLoaded": "Impossible de charger les coordonnées.",
+  "address": "Adresse",
+  "addressExample": "12 rue des Jasmins, 3000 Sfax",
+  "phone": "Téléphone",
+  "contactEmail": "E-mail",
+  "taxId": "Matricule fiscal",
+  "save": "Enregistrer les coordonnées",
+  "saved": "Coordonnées enregistrées.",
+  "notSaved": "Les coordonnées ne sont pas enregistrées."
+}

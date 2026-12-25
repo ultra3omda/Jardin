@@ -1,0 +1,13 @@
+{
+  "title": "Contact details on invoices and receipts",
+  "text": "They are printed at the top of each document given to families. Leave empty what you do not want to show.",
+  "notLoaded": "The contact details could not be loaded.",
+  "address": "Address",
+  "addressExample": "12 Jasmine Street, 3000 Sfax",
+  "phone": "Phone",
+  "contactEmail": "Email",
+  "taxId": "Tax ID",
+  "save": "Save the contact details",
+  "saved": "Contact details saved.",
+  "notSaved": "The contact details were not saved."
+}

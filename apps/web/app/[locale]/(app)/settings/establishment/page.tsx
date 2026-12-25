@@ -8,22 +8,19 @@ import { languageTitle } from '@/components/admin/language-title';
 import { ltr } from '@/components/admin/left-to-right';
 import { SchoolAddresses } from '@/components/admin/school-addresses';
 import { Button } from '@/components/ui/button';
+import { mailToSupport } from '@/components/ui/mail-to-support';
 import { PageHeader } from '@/components/ui/page-header';
 import { Link } from '@/i18n/routing';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { SUPPORT_EMAIL } from '@/lib/config/contact';
+
+import { SchoolContact } from './school-contact';
 
 /** In English, whatever the language of the page. */
 const asNamed = (timeZone: string) => (
   <bdi dir="ltr" lang="en">
     {timeZone}
   </bdi>
-);
-
-const mailTo = (address: ReactNode) => (
-  <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr" className="underline hover:text-navy-700">
-    {address}
-  </a>
 );
 
 /** What Klasso knows about the school. Its name and its type are changed by the support. */
@@ -50,7 +47,7 @@ export default function EstablishmentPage() {
           ]}
         />
         <p className="border-t bg-paper-50 px-6 py-3 text-xs text-muted-foreground">
-          {t.rich('school.askSupport', { email: SUPPORT_EMAIL, mail: mailTo })}
+          {t.rich('school.askSupport', { email: SUPPORT_EMAIL, mail: mailToSupport })}
         </p>
       </Section>
 
@@ -64,6 +61,8 @@ export default function EstablishmentPage() {
           </Button>
         </div>
       </Section>
+
+      <SchoolContact />
 
       <Section icon={User} title={t('school.you')}>
         <Facts

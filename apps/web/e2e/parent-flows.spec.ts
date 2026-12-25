@@ -5,7 +5,7 @@ import { openDemoAs, openPage } from './demo-account';
 
 /** Every page of a parent opens, whether or not the school has something to show there. */
 const PAGES: [path: string, title: string][] = [
-  ['/payments', 'Paiements'],
+  ['/payments', 'Mes factures'],
   ['/notes', fr.marks.ofChildren],
   ['/bulletins', fr.reportCards.title],
   ['/messages', fr.conversations.title],

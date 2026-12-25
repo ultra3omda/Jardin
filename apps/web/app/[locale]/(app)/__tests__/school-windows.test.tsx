@@ -112,13 +112,13 @@ const NOTHING_TO_HOLD = [
   'components/app-shell/phone-menu.tsx',
   // The registers open their windows with it, and say when they are busy.
   'components/crud/crud-modal.tsx',
-];
-
-/** They come with the finances, and are tested with them. */
-const OF_THE_FINANCES = [
-  'components/crud/question-modal.tsx',
+  // It closes on the choice, and the question underneath waits for the answer.
   'components/students/open-balance.tsx',
 ];
+
+/** Opened by their own tests: here, each only has to say when its answer is awaited. */
+const ABOUT_MONEY =
+  /^(billing|caisse|depenses|fournisseurs|frais)\/|^components\/crud\/question-modal\.tsx$/;
 
 /** Their answer stays on this page: what follows it says itself how it ended. */
 const QUESTIONS_THAT_SEND_NOTHING = [
@@ -128,10 +128,9 @@ const QUESTIONS_THAT_SEND_NOTHING = [
   'components/attendance/class-day-filter.tsx',
 ];
 
-/** The windows about money are tested apart, and so is what all windows are made of. */
-const APART = /^components\/ui\/|\/\(app\)\/(billing|caisse|depenses|fournisseurs|frais)\//;
+/** What all windows are made of is tested apart. */
 const sources = clientSources
-  .filter(({ path }) => !APART.test(path))
+  .filter(({ path }) => !path.startsWith('components/ui/'))
   .map(({ path, code }) => ({ file: path.replace('app/[locale]/(app)/', ''), code }));
 
 describe('A new window', () => {
@@ -139,15 +138,19 @@ describe('A new window', () => {
     const found = sources
       .filter(({ code }) => /<(Modal|CrudModal|dialog)\b/.test(code))
       .map(({ file }) => file);
-    const known = new Set([
-      ...WINDOWS.map(({ file }) => file),
-      ...GIVEN_ONCE,
-      ...NOTHING_TO_HOLD,
-      ...OF_THE_FINANCES,
-    ]);
+    const known = new Set([...WINDOWS.map(({ file }) => file), ...GIVEN_ONCE, ...NOTHING_TO_HOLD]);
 
     expect(found.length).toBeGreaterThan(40);
-    expect(found.filter((file) => !known.has(file))).toEqual([]);
+    expect(found.filter((file) => !known.has(file) && !ABOUT_MONEY.test(file))).toEqual([]);
+  });
+
+  it('says when its answer is awaited, if it is about money', () => {
+    const silent = sources
+      .filter(({ file, code }) => ABOUT_MONEY.test(file) && /<Modal\b/.test(code))
+      .filter(({ code }) => !/\bisBusy=/.test(code))
+      .map(({ file }) => file);
+    // This one only says that the till is closed.
+    expect(silent).toEqual(['caisse/till-closed.tsx']);
   });
 
   it('says when its answer is awaited, if it asks a question', () => {

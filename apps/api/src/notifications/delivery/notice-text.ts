@@ -64,12 +64,16 @@ const MARKS = /[\u2068\u2069]/g;
  */
 function isolated(notice: Notice, locale: Locale): Notice {
   const otherScript = locale === 'ar' ? /\p{Script=Latin}/u : /\p{Script=Arabic}/u;
-  const facts = Object.entries(notice).map(([name, fact]: [string, unknown]) =>
-    TYPED_BY_PEOPLE.has(name) && typeof fact === 'string' && otherScript.test(fact)
-      ? [name, `${ISOLATE.start}${fact}${ISOLATE.end}`]
-      : [name, fact],
-  );
-  return Object.fromEntries(facts) as Notice;
+  const isolate = (facts: object): object =>
+    Object.fromEntries(
+      Object.entries(facts).map(([name, fact]: [string, unknown]) => {
+        if (Array.isArray(fact)) return [name, fact.map(isolate)];
+        return TYPED_BY_PEOPLE.has(name) && typeof fact === 'string' && otherScript.test(fact)
+          ? [name, `${ISOLATE.start}${fact}${ISOLATE.end}`]
+          : [name, fact];
+      }),
+    );
+  return isolate(notice) as Notice;
 }
 
 /** For an SMS: a phone that does not know these marks shows a square in their place. */

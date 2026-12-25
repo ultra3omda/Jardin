@@ -1,46 +1,26 @@
 'use client';
 
-/**
- * G1 — Caisse, dépenses, fournisseurs API + TanStack Query hooks.
- *
- * Mirrors `lib/api/fees.ts` for the data layer (requests through `http.ts`,
- * formatting) and the project hook conventions (`useResource` for reads,
- * `useMutation` + cache invalidation for writes, `useAuthStore` for the token).
- *
- * Requests go through the Next.js passthrough proxies:
- *   `/api/cash-register/*` → NestJS `/api/cash-register/*`
- *   `/api/suppliers/*`     → NestJS `/api/suppliers/*`
- *   `/api/expenses/*`      → NestJS `/api/expenses/*`
- */
-
-import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import type { PaymentMethod } from '@ecole-saas/shared';
+import { useQuery } from '@tanstack/react-query';
 
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { requireToken } from '@/lib/auth/require-token';
-import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
+import { useResource } from '@/lib/hooks/use-resource';
 
-import { apiFetch } from './http';
+import { apiDelete, apiGet, apiPatch, apiPost } from './http';
+import { pagePath, type PageRequest } from './list-page';
+import type { Page } from './page';
+import { withQuery } from './query-string';
 
-const CASH_BASE = '/api/cash-register';
-const SUPPLIERS_BASE = '/api/suppliers';
-const EXPENSES_BASE = '/api/expenses';
+const TILL = '/api/cash-register';
+const EXPENSES = '/api/expenses';
+const SUPPLIERS = '/api/suppliers';
 
-// ─── Domain types ────────────────────────────────────────────────────────────
+/** The till, its closings, the expenses and the suppliers: writing in one changes the others. */
+export const TILL_KEY = ['cash-register'] as const;
+
+// The till
 
 export type MovementKind = 'INCOME' | 'EXPENSE';
-export type SessionStatus = 'OPEN' | 'CLOSED';
-export type ExpenseMethod = 'cash' | 'cheque' | 'bank_transfer';
-
-export const MOVEMENT_KIND_LABELS: Record<MovementKind, string> = {
-  INCOME: 'Entrée',
-  EXPENSE: 'Sortie',
-};
-
-export const EXPENSE_METHOD_LABELS: Record<ExpenseMethod, string> = {
-  cash: 'Espèces',
-  cheque: 'Chèque',
-  bank_transfer: 'Virement',
-};
 
 export interface CashMovement {
   id: string;
@@ -48,377 +28,175 @@ export interface CashMovement {
   amount: number;
   label: string;
   createdAt: string;
+  createdByName: string | null;
 }
 
-export interface CashSession {
+interface TillSession {
   id: string;
-  openingFloat: number;
-  status: SessionStatus;
-  movements: CashMovement[];
-  liveExpected: number;
-  openedAt?: string;
-  notes?: string | null;
-}
-
-export interface CashClosure {
-  id: string;
-  openingFloat: number;
-  expectedAmount: number;
-  countedAmount: number;
-  variance: number;
-  status: SessionStatus;
   openedAt: string;
-  closedAt: string;
+  openedByName: string | null;
+  openingFloat: number;
+  notes: string | null;
 }
 
-export interface CloseSessionResult {
-  expectedAmount: number;
-  countedAmount: number;
-  variance: number;
-  status: 'CLOSED';
-  closedAt: string;
+interface WithMovements {
+  totalIncome: number;
+  totalExpense: number;
+  /** The latest first. */
+  movements: CashMovement[];
 }
 
-export interface Supplier {
-  id: string;
-  name: string;
-  phone?: string | null;
-  email?: string | null;
-  taxId?: string | null;
+export interface OpenTill extends TillSession, WithMovements {
+  /** What it should hold now. */
+  liveExpected: number;
 }
+
+/** The amounts are missing from a till closed before they were kept. */
+export interface Closure extends TillSession {
+  closedAt: string | null;
+  closedByName: string | null;
+  expectedAmount: number | null;
+  countedAmount: number | null;
+  /** Counted less expected: below zero, money is missing. */
+  variance: number | null;
+}
+
+export type ClosureDetail = Closure & WithMovements;
+
+/** `null` while no till is open. */
+export const useOpenTill = () =>
+  useResource<OpenTill | null>([...TILL_KEY, 'current'], (token) =>
+    apiGet(`${TILL}/current`, token),
+  );
+
+export const openTheTill = (
+  token: string,
+  opening: { openingFloat: number; notes?: string },
+): Promise<OpenTill> => apiPost(`${TILL}/open`, token, opening);
+
+export const addMovement = (
+  token: string,
+  { tillId, ...movement }: { tillId: string } & Pick<CashMovement, 'kind' | 'amount' | 'label'>,
+): Promise<CashMovement> => apiPost(`${TILL}/${tillId}/movements`, token, movement);
+
+/** `notes` is needed when the count is not what the till should hold. */
+export const closeTheTill = (
+  token: string,
+  { tillId, ...count }: { tillId: string; countedAmount: number; notes?: string },
+): Promise<Closure> => apiPost(`${TILL}/${tillId}/close`, token, count);
+
+export const CLOSURES_KEY = [...TILL_KEY, 'closures'];
+
+/** The latest first. */
+export const listClosures = (token: string, page: PageRequest): Promise<Page<Closure>> =>
+  apiGet(pagePath(`${TILL}/closures`, page), token);
+
+export function useClosure(id: string) {
+  const token = useAuthStore((s) => s.accessToken);
+  return useQuery({
+    queryKey: [...CLOSURES_KEY, id],
+    queryFn: () => apiGet<ClosureDetail>(`${TILL}/closures/${id}`, token as string),
+    enabled: Boolean(token),
+  });
+}
+
+// Expenses
 
 export interface Expense {
   id: string;
   category: string;
   amount: number;
   paidAt: string;
-  method: ExpenseMethod;
-  supplierId?: string | null;
-  reference?: string | null;
-}
-
-// ─── Input types ─────────────────────────────────────────────────────────────
-
-export interface OpenSessionInput {
-  openingFloat: number;
-  notes?: string;
-}
-
-export interface AddMovementInput {
-  kind: MovementKind;
-  amount: number;
-  label: string;
-}
-
-export interface CloseSessionInput {
-  countedAmount: number;
-  notes?: string;
-}
-
-export interface CreateSupplierInput {
-  name: string;
-  phone?: string;
-  email?: string;
-  taxId?: string;
-}
-
-export interface CreateExpenseInput {
-  category: string;
-  amount: number;
-  paidAt: string;
-  method: ExpenseMethod;
-  supplierId?: string;
-  reference?: string;
+  /** One of `PAYMENT_METHODS`, or what an older version wrote. */
+  method: string;
+  reference: string | null;
+  notes: string | null;
+  supplierId: string | null;
+  supplierName: string | null;
+  /** The supplier left the list, but keeps its name on what it was paid. */
+  isSupplierDeleted: boolean;
+  recordedByName: string | null;
+  /** Paid with the cash of a till. */
+  isInTill: boolean;
+  /** That till was closed since: the cash that comes back goes into the one that is open. */
+  isTillClosed: boolean;
 }
 
 export interface ExpenseFilters {
   category?: string;
   supplierId?: string;
+  /** `YYYY-MM-DD`, both days included. */
+  from?: string;
+  to?: string;
 }
 
-export type UpdateSupplierInput = Partial<CreateSupplierInput> & { notes?: string };
-
-/** Édition de dépense — métadonnées uniquement (amount/method côté API exclus). */
-export interface UpdateExpenseInput {
-  category?: string;
-  paidAt?: string;
-  supplierId?: string;
-  reference?: string;
-  notes?: string;
+/** What can change once an expense is recorded: the till was counted with the rest. */
+interface ExpenseDetails {
+  category: string;
+  /** `YYYY-MM-DD`. */
+  paidAt: string;
+  /** Empty for none, as the two others. */
+  supplierId: string;
+  reference: string;
+  notes: string;
 }
 
-// ─── Error ───────────────────────────────────────────────────────────────────
-
-/** The shared error, under the name the screens of this module know. */
-export { ApiError as CashRegisterApiError } from './http';
-
-// ─── Data layer ──────────────────────────────────────────────────────────────
-
-export async function getCurrentSession(token: string): Promise<CashSession | null> {
-  return apiFetch(`${CASH_BASE}/current`, token, { method: 'GET' });
+export interface NewExpense extends ExpenseDetails {
+  amount: number;
+  method: PaymentMethod;
 }
 
-export async function openSession(token: string, data: OpenSessionInput): Promise<CashSession> {
-  return apiFetch(`${CASH_BASE}/open`, token, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
+export interface ExpensePage extends Page<Expense> {
+  /** Over all the pages. */
+  totalAmount: number;
 }
 
-export async function addMovement(
+export const EXPENSES_KEY = [...TILL_KEY, 'expenses'];
+
+/** The latest first. */
+export const listExpenses = (
   token: string,
-  sessionId: string,
-  data: AddMovementInput,
-): Promise<CashMovement> {
-  return apiFetch(`${CASH_BASE}/${sessionId}/movements`, token, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-}
+  { page, pageSize, ...filters }: ExpenseFilters & PageRequest,
+): Promise<ExpensePage> => apiGet(withQuery(EXPENSES, { ...filters, page, pageSize }), token);
 
-export async function closeSession(
+export const createExpense = (token: string, expense: NewExpense): Promise<Expense> =>
+  apiPost(EXPENSES, token, expense);
+
+export const changeExpense = (
   token: string,
-  sessionId: string,
-  data: CloseSessionInput,
-): Promise<CloseSessionResult> {
-  return apiFetch(`${CASH_BASE}/${sessionId}/close`, token, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
+  { id, ...changes }: { id: string } & Partial<ExpenseDetails>,
+): Promise<Expense> => apiPatch(`${EXPENSES}/${id}`, token, changes);
+
+/** The cash it took goes back into its till, or into the one that is open once that is closed. */
+export const deleteExpense = (token: string, id: string): Promise<null> =>
+  apiDelete(`${EXPENSES}/${id}`, token);
+
+// Suppliers
+
+export interface Supplier {
+  id: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  taxId: string | null;
+  notes: string | null;
+  /** The expenses that name it. */
+  expenseCount: number;
 }
 
-export async function listClosures(token: string): Promise<CashClosure[]> {
-  return apiFetch(`${CASH_BASE}/closures`, token, { method: 'GET' });
-}
+/** Empty for what is not known. */
+export type SupplierDetails = Record<'name' | 'phone' | 'email' | 'taxId' | 'notes', string>;
 
-export async function listSuppliers(token: string): Promise<Supplier[]> {
-  return apiFetch(`${SUPPLIERS_BASE}`, token, { method: 'GET' });
-}
+export const useSuppliers = () =>
+  useResource<Supplier[]>([...TILL_KEY, 'suppliers'], (token) => apiGet(SUPPLIERS, token));
 
-export async function createSupplier(token: string, data: CreateSupplierInput): Promise<Supplier> {
-  return apiFetch(`${SUPPLIERS_BASE}`, token, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-}
+export const createSupplier = (token: string, supplier: SupplierDetails): Promise<Supplier> =>
+  apiPost(SUPPLIERS, token, supplier);
 
-export async function updateSupplier(
+export const changeSupplier = (
   token: string,
-  id: string,
-  data: UpdateSupplierInput,
-): Promise<Supplier> {
-  return apiFetch(`${SUPPLIERS_BASE}/${id}`, token, {
-    method: 'PATCH',
-    body: JSON.stringify(data),
-  });
-}
+  { id, ...changes }: { id: string } & Partial<SupplierDetails>,
+): Promise<Supplier> => apiPatch(`${SUPPLIERS}/${id}`, token, changes);
 
-export async function deleteSupplier(token: string, id: string): Promise<void> {
-  return apiFetch(`${SUPPLIERS_BASE}/${id}`, token, { method: 'DELETE' });
-}
-
-export async function listExpenses(token: string, filters: ExpenseFilters = {}): Promise<Expense[]> {
-  const qs = new URLSearchParams();
-  if (filters.category) qs.set('category', filters.category);
-  if (filters.supplierId) qs.set('supplierId', filters.supplierId);
-  const q = qs.toString();
-  return apiFetch(`${EXPENSES_BASE}${q ? `?${q}` : ''}`, token, { method: 'GET' });
-}
-
-export async function createExpense(token: string, data: CreateExpenseInput): Promise<Expense> {
-  return apiFetch(`${EXPENSES_BASE}`, token, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-}
-
-export async function updateExpense(
-  token: string,
-  id: string,
-  data: UpdateExpenseInput,
-): Promise<Expense> {
-  return apiFetch(`${EXPENSES_BASE}/${id}`, token, {
-    method: 'PATCH',
-    body: JSON.stringify(data),
-  });
-}
-
-export async function deleteExpense(token: string, id: string): Promise<void> {
-  return apiFetch(`${EXPENSES_BASE}/${id}`, token, { method: 'DELETE' });
-}
-
-// ─── Query keys ──────────────────────────────────────────────────────────────
-
-export const CURRENT_SESSION_KEY: QueryKey = ['cash-register', 'current'];
-export const CLOSURES_KEY: QueryKey = ['cash-register', 'closures'];
-export const SUPPLIERS_KEY: QueryKey = ['cash-register', 'suppliers'];
-export const expensesKey = (filters: ExpenseFilters = {}): QueryKey => [
-  'cash-register',
-  'expenses',
-  filters.category ?? null,
-  filters.supplierId ?? null,
-];
-
-// ─── Read hooks ──────────────────────────────────────────────────────────────
-
-export function useCurrentSession(): UseResourceResult<CashSession | null> {
-  return useResource(CURRENT_SESSION_KEY, (token) => getCurrentSession(token));
-}
-
-export function useClosures(): UseResourceResult<CashClosure[]> {
-  return useResource(CLOSURES_KEY, (token) => listClosures(token));
-}
-
-export function useSuppliers(): UseResourceResult<Supplier[]> {
-  return useResource(SUPPLIERS_KEY, (token) => listSuppliers(token));
-}
-
-export function useExpenses(filters: ExpenseFilters = {}): UseResourceResult<Expense[]> {
-  return useResource(expensesKey(filters), (token) => listExpenses(token, filters));
-}
-
-// ─── Write hooks ─────────────────────────────────────────────────────────────
-
-export function useOpenSession() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (data: OpenSessionInput) => openSession(requireToken(token), data),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: CURRENT_SESSION_KEY });
-    },
-  });
-}
-
-export function useAddMovement() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ sessionId, data }: { sessionId: string; data: AddMovementInput }) =>
-      addMovement(requireToken(token), sessionId, data),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: CURRENT_SESSION_KEY });
-    },
-  });
-}
-
-export function useCloseSession() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ sessionId, data }: { sessionId: string; data: CloseSessionInput }) =>
-      closeSession(requireToken(token), sessionId, data),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: CURRENT_SESSION_KEY });
-      void qc.invalidateQueries({ queryKey: CLOSURES_KEY });
-    },
-  });
-}
-
-export function useCreateSupplier() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (data: CreateSupplierInput) => createSupplier(requireToken(token), data),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: SUPPLIERS_KEY });
-    },
-  });
-}
-
-export function useUpdateSupplier() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: UpdateSupplierInput }) =>
-      updateSupplier(requireToken(token), id, data),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: SUPPLIERS_KEY });
-    },
-  });
-}
-
-export function useDeleteSupplier() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => deleteSupplier(requireToken(token), id),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: SUPPLIERS_KEY });
-    },
-  });
-}
-
-export function useCreateExpense() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (data: CreateExpenseInput) => createExpense(requireToken(token), data),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['cash-register', 'expenses'] });
-    },
-  });
-}
-
-export function useUpdateExpense() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: UpdateExpenseInput }) =>
-      updateExpense(requireToken(token), id, data),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['cash-register', 'expenses'] });
-    },
-  });
-}
-
-export function useDeleteExpense() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => deleteExpense(requireToken(token), id),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['cash-register', 'expenses'] });
-    },
-  });
-}
-
-// ─── Formatting helpers ──────────────────────────────────────────────────────
-
-/** Format a TND amount as e.g. "100.000 TND" (TND, 3 decimals). */
-export function formatTnd(amount: number): string {
-  if (amount == null || Number.isNaN(amount)) return '— TND';
-  const formatted = amount.toLocaleString('fr-TN', {
-    minimumFractionDigits: 3,
-    maximumFractionDigits: 3,
-  });
-  return `${formatted} TND`;
-}
-
-/** Format an ISO date string as DD/MM/YYYY. */
-export function formatDate(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString('fr-TN', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-  } catch {
-    return iso;
-  }
-}
-
-/** Format an ISO date string as DD/MM/YYYY HH:mm. */
-export function formatDateTime(iso: string): string {
-  try {
-    return new Date(iso).toLocaleString('fr-TN', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return iso;
-  }
-}
+export const deleteSupplier = (token: string, id: string): Promise<null> =>
+  apiDelete(`${SUPPLIERS}/${id}`, token);
