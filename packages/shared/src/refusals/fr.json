@@ -233,7 +233,7 @@
   "FEE_ADVANCE_EXCEEDS_AMOUNT": "L'avance dépasse le total du frais.",
   "INSTALLMENT_NOT_FOUND": "Cette échéance n'existe plus. Actualisez la page.",
   "FEE_ASSIGNMENT_NOT_FOUND": "Cette affectation n'existe plus. Actualisez la page.",
-  "FEE_ASSIGNMENT_PAID": "La famille a déjà payé une partie de ce frais. Modifiez plutôt son montant.",
+  "FEE_ASSIGNMENT_PAID": "La famille a déjà payé une partie de ce frais : il ne peut plus être retiré.",
   "FEE_ASSIGNMENT_INVOICED": "La famille a une facture pour ce frais. Annulez-la d'abord.",
   "FEE_AMOUNT_BELOW_INVOICED": "Ce montant est inférieur à ce qui est déjà facturé.",
   "STUDENT_HAS_OPEN_BALANCE": "Il reste des frais à payer. Archivage annulé."

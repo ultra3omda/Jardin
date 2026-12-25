@@ -11,6 +11,7 @@ import { AuditTrailService, describeChanges } from '../../common/audit/audit-tra
 import { PrismaService } from '../../common/prisma/prisma.service';
 import type { FeeAssignmentDto } from './dto/fee-assignments.dto';
 import { ASSIGNMENT_DETAIL, toFeeAssignmentDto } from './fee-assignment-view';
+import { invoicesOf } from './fee-invoices.service';
 import { firstDueDateAfter, labelOfExtra } from './fee-schedule';
 import { type HeldAssignment, type HeldInstalment, holdAssignment } from './held-assignments';
 import { duesOf } from './instalment-dues';
@@ -89,6 +90,7 @@ async function moveInstalments(
       code: 'FEE_AMOUNT_BELOW_INVOICED',
       message: 'Le montant ne peut pas être inférieur à ce qui est déjà facturé.',
       invoicedAmount: invoiced.toNumber(),
+      ...(await invoicesOf(tx, tenantId, installments)),
     });
   }
   if (free.length === 0 && rest.gt(0)) {

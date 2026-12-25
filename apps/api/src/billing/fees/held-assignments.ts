@@ -52,6 +52,12 @@ export async function holdAssignments(
   }));
 }
 
+export const feeAssignmentNotFound = (): NotFoundException =>
+  new NotFoundException({
+    code: 'FEE_ASSIGNMENT_NOT_FOUND',
+    message: "Cette affectation n'existe pas ou a été annulée.",
+  });
+
 /** A single one, held in the same way. One that was taken back is only found when asked for. */
 export async function holdAssignment(
   tx: Prisma.TransactionClient,
@@ -61,10 +67,7 @@ export async function holdAssignment(
 ): Promise<HeldAssignment> {
   const [held] = await holdAssignments(tx, tenantId, { id });
   if (!held || (held.status === FeeAssignmentStatus.CANCELLED && !mayBeCancelled)) {
-    throw new NotFoundException({
-      code: 'FEE_ASSIGNMENT_NOT_FOUND',
-      message: "Cette affectation n'existe pas ou a été annulée.",
-    });
+    throw feeAssignmentNotFound();
   }
   return held;
 }

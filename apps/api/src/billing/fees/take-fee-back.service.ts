@@ -65,7 +65,7 @@ function assertNothingPaid({ installments }: HeldAssignment): void {
   if (paid.isZero()) return;
   throw new ConflictException({
     code: 'FEE_ASSIGNMENT_PAID',
-    message: 'La famille a déjà payé une partie de ce frais. Modifiez plutôt son montant.',
+    message: 'La famille a déjà payé une partie de ce frais : il ne peut plus être retiré.',
     paidAmount: paid.toNumber(),
   });
 }
