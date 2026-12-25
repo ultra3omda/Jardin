@@ -72,6 +72,17 @@ describe('httpLog', () => {
     expect(line).not.toContain('opens-the-account');
   });
 
+  it('tells the browser of a visitor, never their address', async () => {
+    const line = await written((response) => response.end(), {
+      'user-agent': 'A browser',
+      'x-forwarded-for': '203.0.113.7',
+      'x-real-ip': '203.0.113.7',
+    });
+
+    expect(JSON.parse(line)).toMatchObject({ req: { headers: { 'user-agent': 'A browser' } } });
+    expect(line).not.toMatch(/203\.0\.113\.7|127\.0\.0\.1/);
+  });
+
   it('says nothing of a health check that went well', async () => {
     expect(await written((response) => response.end('{"status":"ok"}'), {}, '/health')).toBe('');
   });
