@@ -37,8 +37,8 @@ demandent l'application des stores ; dans la version web, elles se lisent dans l
 ## 2. Comptes de démonstration
 
 Aucun mot de passe : les boutons de la page de connexion ouvrent chacun de ces comptes. Les deux écoles
-sont partagées et remises à neuf chaque nuit : n'y entrez aucune donnée réelle. Pour se connecter avec une
-adresse, voir [`docs/DEMO_CREDENTIALS.md`](DEMO_CREDENTIALS.md).
+sont partagées et remises à neuf chaque nuit : n'y entrez aucune donnée réelle. Elles n'acceptent ni photo,
+ni PDF, ni logo. Pour se connecter avec une adresse, voir [`docs/DEMO_CREDENTIALS.md`](DEMO_CREDENTIALS.md).
 
 ### École primaire — `demo-ecole` (Démo École Pilote)
 | Rôle | Email | Ce qu'il voit |

@@ -7,6 +7,7 @@ import { FormField } from '@/components/crud/form-page';
 import { sendBrandingPicture } from '@/lib/api/client';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { bringIntoView } from '@/lib/ui/bring-into-view';
 
 const ACCEPTED_TYPES = 'image/png,image/jpeg,image/svg+xml';
 
@@ -37,7 +38,13 @@ export function LogoField({ onSent }: { onSent: (url: string) => void }) {
       <FormField
         label={t('logo')}
         hint={t('logoHint')}
-        error={failure ? `${errorMessage(failure)} ${t('logoLater')}` : null}
+        error={
+          failure ? (
+            <span ref={bringIntoView}>
+              {errorMessage(failure)} {t('logoLater')}
+            </span>
+          ) : null
+        }
       >
         <input
           type="file"

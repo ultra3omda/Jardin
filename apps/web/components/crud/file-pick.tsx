@@ -16,7 +16,7 @@ export interface FilePickProps {
 export function FilePick({ label, accept, multiple, isSending, onPick }: FilePickProps) {
   const t = useTranslations('common');
   return (
-    <label className="inline-flex cursor-pointer items-center rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 hover:bg-muted/40">
+    <label className="relative inline-flex cursor-pointer items-center rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 hover:bg-muted/40">
       <input
         type="file"
         accept={accept}
