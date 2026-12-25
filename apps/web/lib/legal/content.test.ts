@@ -21,6 +21,13 @@ describe('legal pages', () => {
     expect(all).not.toMatch(/Vercel|Railway|Neon/);
   });
 
+  it('say what closing an account does, and what stays with the school', () => {
+    const [rights = ''] = texts.filter((text) => text.includes('supprimer son compte'));
+
+    expect(rights).toContain('restent');
+    expect(texts.join('\n')).not.toContain("la suppression des données d'un utilisateur");
+  });
+
   it('do not promise a trial, which does not exist', () => {
     expect(texts.filter((text) => /\bessai\b/i.test(text))).toEqual([]);
   });
