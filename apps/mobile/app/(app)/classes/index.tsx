@@ -12,6 +12,7 @@ import { SectionHeading } from '@/components/ui/section-heading';
 import { useMyClasses, type ClassSummary } from '@/lib/api/classes';
 import { useAuthStore } from '@/lib/auth/store';
 import { useClassesOfYear } from '@/lib/school/class-years';
+import { useTakesRollCall } from '@/lib/school/roll-call';
 
 const LEVEL_COLORS: Record<string, string> = {
   CP: '#3b82f6',
@@ -171,6 +172,7 @@ function Card({ children, stripe }: { children: ReactNode; stripe?: string }) {
 function ClassCard({ schoolClass }: { schoolClass: ClassSummary }) {
   const { t } = useTranslation();
   const { id, name, level, subject, studentCount = 0 } = schoolClass;
+  const takesRollCall = useTakesRollCall();
   return (
     <Card stripe={levelColor(level)}>
       <Text style={{ fontSize: 16, fontWeight: '700', color: colors.ink[900] }}>{name}</Text>
@@ -186,7 +188,7 @@ function ClassCard({ schoolClass }: { schoolClass: ClassSummary }) {
       <Pressable
         onPress={() => router.push({ pathname: '/(app)/classes/attendance/[id]', params: { id } })}
         accessibilityRole="button"
-        accessibilityLabel={t('rollCall.of', whose(name))}
+        accessibilityLabel={t(takesRollCall ? 'rollCall.of' : 'rollCall.read.of', whose(name))}
         style={{
           marginTop: 12,
           paddingVertical: 10,
@@ -198,7 +200,7 @@ function ClassCard({ schoolClass }: { schoolClass: ClassSummary }) {
         }}
       >
         <Text style={{ fontSize: 13, fontWeight: '700', color: colors.ambre[700] }}>
-          {t('rollCall.title')}
+          {t(takesRollCall ? 'rollCall.title' : 'rollCall.read.see')}
         </Text>
       </Pressable>
     </Card>

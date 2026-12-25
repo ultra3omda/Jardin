@@ -11,9 +11,12 @@ import { installFakeApi, json, type ApiCall, type FakeApi } from '@/lib/test-uti
 import { WithQueries } from '@/lib/test-utils/queries';
 import { render, useFakeClock, type Screen } from '@/lib/test-utils/render';
 import { TEACHER, sessionOf } from '@/lib/test-utils/sessions';
+import type { AuthUser } from '@/lib/auth/types';
 
 /** The first render of a file loads React Native itself, which is slow on a cold cache. */
 jest.setTimeout(60_000);
+
+const STAFF: AuthUser = { ...TEACHER, id: 'user-staff', role: 'STAFF' };
 
 const SHEET = 'GET /api/attendance/sheet';
 const SAVE = 'POST /api/attendance/bulk';
@@ -238,6 +241,36 @@ it('has no day to come: nobody can be there before the day itself', async () => 
   expect(screen.shows("Ce jour n'est pas encore arrivé")).toBe(false);
   await screen.press('Jour suivant');
   expect(screen.field('Date').props.value).toBe('2026-10-15');
+});
+
+describe('To the staff, who may read it and not take it', () => {
+  beforeEach(() => openSession(sessionOf(STAFF, 'current')));
+
+  it('shows what is recorded, with nothing to mark and nothing to save', async () => {
+    const recordedIn = { classId: 'c2', name: 'CP-B', schoolYear: '2026-2027' };
+    openClass([
+      { ...AMINE, status: 'ABSENT', notes: 'certificat médical' },
+      BAYA,
+      { ...line('s3', 'Chedi', 'Cherif'), status: 'LATE', recordedIn },
+    ]);
+
+    const screen = await openScreen();
+
+    expect(screen.allByRole('radio')).toEqual([]);
+    expect(screen.allByRole('button', "Enregistrer l'appel")).toEqual([]);
+    expect(screen.shows('Absent')).toBe(true);
+    expect(screen.shows('certificat médical')).toBe(true);
+    expect(screen.shows('Pas encore pointé')).toBe(true);
+    expect(screen.shows('Retard, pointé en CP-B (2026-2027)')).toBe(true);
+  });
+
+  it('counts nobody as present before somebody has said so', async () => {
+    openClass([AMINE, { ...BAYA, status: 'PRESENT' }]);
+
+    const screen = await openScreen();
+
+    expect(screen.shows('2 élèves · 1 présent')).toBe(true);
+  });
 });
 
 it('goes one day back without typing a date', async () => {

@@ -96,11 +96,17 @@ describe('A page over a list', () => {
     );
   });
 
-  it('opens the roll call to the staff', async () => {
-    signIn('STAFF');
+  it.each([
+    ['TEACHER', "Faire l'appel"],
+    ['STAFF', 'Absences et présences'],
+  ] as const)(
+    'opens the roll call to %s, under the name of what they do there',
+    async (role, title) => {
+      signIn(role);
 
-    expect(await openAt('attendance/[id]', ClassesLayout)).toEqual(["Faire l'appel", CONTENT]);
-  });
+      expect(await openAt('attendance/[id]', ClassesLayout)).toEqual([title, CONTENT]);
+    },
+  );
 
   it('tells a nursery that it has no use for the assessments', async () => {
     signIn('TEACHER', { type: 'KINDERGARTEN' });

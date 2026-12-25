@@ -165,6 +165,6 @@ export function isManagePage(name: string): name is ManagePage {
   return MANAGE_PAGES.some((page) => page === name);
 }
 
-export function hrefOf(tool: Tool): Href {
+export function hrefOf(tool: Tool): string {
   return isManagePage(tool) ? `/(app)/manage/${tool}` : OTHER_SCREENS[tool];
 }

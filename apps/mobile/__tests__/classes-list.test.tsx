@@ -23,7 +23,14 @@ const schoolClass = (id: string, name: string, schoolYear: string) => ({
   studentCount: 20,
 });
 
-const rollCalls = () => buttonNames().filter((name) => name.startsWith("Faire l'appel"));
+/** The staff reads the roll calls that the others take. */
+const ROLL_CALL = {
+  TEACHER: "Faire l'appel de CP-A",
+  SCHOOL_ADMIN: "Faire l'appel de CP-A",
+  STAFF: "Voir l'appel de CP-A",
+};
+
+const rollCalls = () => buttonNames().filter((name) => name.includes("l'appel"));
 
 beforeEach(() => itIs('2027-01-05T09:00:00Z'));
 afterEach(async () => {
@@ -55,7 +62,7 @@ describe('The classes', () => {
     expect(asked).toEqual([mine]);
   });
 
-  it('offer the staff the roll call, and nothing of the marks', async () => {
+  it('let the staff read the roll call, and offer nothing of the marks', async () => {
     signIn('STAFF');
     fakeSchoolApi({
       'GET /api/classes': () => ({ items: [schoolClass('now', 'CP-A', '2026-2027')], total: 1 }),
@@ -66,7 +73,8 @@ describe('The classes', () => {
       </SafeAreaProvider>,
     );
 
-    expect(buttonNames()).toEqual(['Retour', "Faire l'appel de CP-A"]);
+    expect(buttonNames()).toEqual(['Retour', "Voir l'appel de CP-A"]);
+    expect(texts()).toContain("Voir l'appel");
   });
 });
 
@@ -84,16 +92,16 @@ describe.each(['TEACHER', 'SCHOOL_ADMIN', 'STAFF'] as const)('Classes of a %s', 
       </SafeAreaProvider>,
     );
 
-    expect(rollCalls()).toHaveLength(1);
-    await press("Faire l'appel de CP-A");
+    expect(rollCalls()).toEqual([ROLL_CALL[role]]);
+    await press(ROLL_CALL[role]);
     expect(router.push).toHaveBeenLastCalledWith(
       expect.objectContaining({ params: { id: 'now' } }),
     );
 
     await press('Année scolaire. 2026-2027');
     await press('2025-2026');
-    expect(rollCalls()).toHaveLength(1);
-    await press("Faire l'appel de CP-A");
+    expect(rollCalls()).toEqual([ROLL_CALL[role]]);
+    await press(ROLL_CALL[role]);
     expect(router.push).toHaveBeenLastCalledWith(
       expect.objectContaining({ params: { id: 'old' } }),
     );

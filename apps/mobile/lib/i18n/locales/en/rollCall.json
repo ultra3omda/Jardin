@@ -24,5 +24,11 @@
     "none": "No attendance records",
     "noneText": "Your children's attendance will appear here.",
     "earlier": "Show earlier days"
-  }
+  },
+  "read": {
+    "title": "Attendance",
+    "see": "See the roll call",
+    "of": "See the roll call of {{name}}"
+  },
+  "notMarkedYet": "Not marked yet"
 }

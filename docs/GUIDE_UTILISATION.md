@@ -111,9 +111,9 @@ Ses classes et son emploi du temps, les **notes**, les **devoirs**, l'**appel**,
 permet de demander un congé.
 
 ### Personnel
-Les **élèves** et leurs classes, l'**appel**, la **cantine**, le **transport**, la **santé**, la **sécurité**,
-les **rendez-vous**, les **messages** et l'import de données, sur le site comme dans l'application. Il a aussi
-son **dossier**.
+Les **élèves** et leurs classes, la **cantine**, le **transport**, la **santé**, la **sécurité**, les
+**rendez-vous**, les **messages** et l'import de données, sur le site comme dans l'application. Il consulte
+l'**appel**, que font la direction et les enseignants. Il a aussi son **dossier**.
 
 ### Parent
 Ses enfants : **notes**, **bulletins**, **devoirs**, **absences**, **cantine**, **transport**, **santé**, ses

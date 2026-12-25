@@ -24,5 +24,11 @@
     "none": "No hay registros de asistencia",
     "noneText": "La asistencia de tus hijos aparecerá aquí.",
     "earlier": "Ver los días anteriores"
-  }
+  },
+  "read": {
+    "title": "Asistencia",
+    "see": "Ver la lista",
+    "of": "Ver la lista de {{name}}"
+  },
+  "notMarkedYet": "Aún sin marcar"
 }

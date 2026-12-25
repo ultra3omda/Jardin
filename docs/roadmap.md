@@ -66,7 +66,7 @@ flaky build Docker API.
 | 2. Modules métier | Élèves et classes · présences, journal, activités, devoirs · notes et bulletins · santé, cantine, transport · communication · console de la plateforme · tableau de bord et RH · données de démonstration | 🔄 préprod |
 | 3. Finitions | Menus, accueils, RH, profil et réglages en quatre langues · mots du jardin d'enfants sur le téléphone · icônes, écran de lancement et installation de l'app web · accessibilité des tableaux · vitesse des écrans chargés · parcours automatiques de tous les rôles | 🔄 préprod |
 | 4. Derniers manques | Familles sans adresse e-mail signalées et jointes · message commencé gardé, message en route jamais envoyé deux fois · informations anciennes datées quand le réseau manque · fiches de l'élève et de l'enfant complétées · colonnes, boutons et nom arabe de Klasso | 🔄 préprod |
-| 5. Pages réservées et fenêtres | Une page ou un écran faits pour d'autres disent pour qui · une fenêtre reste ouverte tant que l'école n'a pas la réponse · le personnel fait l'appel sur le téléphone · retour vers les outils à côté du titre · le site abandonne une demande restée sans réponse | 🔄 préprod |
+| 5. Pages réservées et fenêtres | Une page ou un écran faits pour d'autres disent pour qui · une fenêtre reste ouverte tant que l'école n'a pas la réponse · le personnel consulte l'appel sur le téléphone · retour vers les outils à côté du titre · le site abandonne une demande restée sans réponse | 🔄 préprod |
 
 **Traités à part, sur accord explicite** : facturation et paiements, migrations du schéma Prisma,
 workflows GitHub, activation de la RLS, textes et mentions légales.

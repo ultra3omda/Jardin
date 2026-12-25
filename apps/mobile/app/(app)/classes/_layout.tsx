@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ScreenGate } from '@/components/auth/screen-gate';
 import { SECTION_PAGES, pageHeader, useSectionTitle } from '@/components/ui/page-header';
+import { useTakesRollCall } from '@/lib/school/roll-call';
 
 /** A page opened by its address (reload, link) has the list behind it. */
 export const unstable_settings = { initialRouteName: 'index' };
@@ -13,6 +14,7 @@ export const unstable_settings = { initialRouteName: 'index' };
  */
 export default function ClassesLayout() {
   const { t } = useTranslation();
+  const rollCall = useTakesRollCall() ? t('rollCall.title') : t('rollCall.read.title');
   return (
     <Stack
       screenOptions={SECTION_PAGES}
@@ -22,7 +24,7 @@ export default function ClassesLayout() {
     >
       <Stack.Screen name="index" options={{ title: useSectionTitle('classes') }} />
       <Stack.Screen name="schedule" options={pageHeader(t('schedule.mine'))} />
-      <Stack.Screen name="attendance/[id]" options={pageHeader(t('rollCall.title'))} />
+      <Stack.Screen name="attendance/[id]" options={pageHeader(rollCall)} />
     </Stack>
   );
 }
