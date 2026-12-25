@@ -18,11 +18,16 @@ const UNAUTHORIZED = 401;
 
 /** Left without an answer this long, a request is given up: a window waits for it to close. */
 export const ANSWER_TIMEOUT_MS = 60_000;
-/** A photo or a workbook takes its time on a slow network. */
+/** A photo or a workbook takes its time on a slow network, and so does a long work of the server. */
 export const FILE_TIMEOUT_MS = 300_000;
+/** The slowest network on which a film may still leave: 256 kbit/s. */
+const SLOWEST_BYTES_PER_MS = 32;
 
 /** A request without headers: this module is the one that sets them. */
-type RequestOptions = Omit<RequestInit, 'headers'>;
+interface RequestOptions extends Omit<RequestInit, 'headers'> {
+  /** How long to wait for the answer, for a work that is known to be long. */
+  patience?: number;
+}
 
 export function authHeaders(token: string): Record<string, string> {
   return { ...JSON_HEADERS, Authorization: `Bearer ${token}` };
@@ -77,9 +82,8 @@ function send(url: string, init: RequestInit, patience = ANSWER_TIMEOUT_MS): Pro
 async function sendAs(
   token: string,
   path: string,
-  init: RequestOptions,
+  { patience, ...init }: RequestOptions,
   headers: Record<string, string> = {},
-  patience?: number,
 ): Promise<Response> {
   return withCurrentToken(token, (current) =>
     send(path, { ...init, headers: { ...headers, Authorization: `Bearer ${current}` } }, patience),
@@ -151,13 +155,13 @@ export async function apiDelete<T = void>(path: string, token: string): Promise<
 
 /** Sends a form with files. The browser sets the content type, with its boundary. */
 export async function apiUpload<T>(path: string, token: string, form: FormData): Promise<T> {
-  const init = { method: 'POST', body: form };
-  return apiOk<T>(await sendAs(token, path, init, {}, FILE_TIMEOUT_MS));
+  const init = { method: 'POST', body: form, patience: FILE_TIMEOUT_MS };
+  return apiOk<T>(await sendAs(token, path, init));
 }
 
 /** Downloads a file (PDF, spreadsheet template). */
 export async function apiBlob(path: string, token: string): Promise<Blob> {
-  const res = await sendAs(token, path, {}, {}, FILE_TIMEOUT_MS);
+  const res = await sendAs(token, path, { patience: FILE_TIMEOUT_MS });
   return res.ok ? fromNetwork(() => res.blob()) : apiOk<never>(res);
 }
 
@@ -171,7 +175,8 @@ export async function uploadToStorage(
   contentType: string = file.type || 'application/octet-stream',
 ): Promise<void> {
   const init = { method: 'PUT', headers: { 'Content-Type': contentType }, body: file };
-  const res = await send(signedUrl, init, FILE_TIMEOUT_MS);
+  const patience = FILE_TIMEOUT_MS + Math.round(file.size / SLOWEST_BYTES_PER_MS);
+  const res = await send(signedUrl, init, patience);
   if (!res.ok) throw apiFailure(res.status, UPLOAD_FAILED);
 }
 

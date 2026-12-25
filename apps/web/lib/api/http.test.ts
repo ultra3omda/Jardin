@@ -260,6 +260,25 @@ describe('when no answer comes back', () => {
     expect(ended).toHaveBeenCalledWith(expect.objectContaining(NO_ANSWER));
   });
 
+  it('gives a film the time to leave on a slow network, and gives it up in the end', async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(neverAnswers);
+    const film = new File(['x'], 'fete.mp4', { type: 'video/mp4' });
+    Object.defineProperty(film, 'size', { value: 45_000_000 });
+    const atOneMegabitPerSecond = (film.size * 8) / 1_000;
+    const ended = vi.fn();
+    const sent = uploadToStorage('https://r2.test/x', film).then(ended, (error: unknown) => {
+      ended(error);
+    });
+
+    await vi.advanceTimersByTimeAsync(atOneMegabitPerSecond);
+    expect(ended).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(10 * atOneMegabitPerSecond);
+    await sent;
+    expect(ended).toHaveBeenCalledWith(expect.objectContaining(NO_ANSWER));
+  });
+
   it('says the same when the answer stops halfway', async () => {
     const cut = new ReadableStream({
       start: (body) => body.error(new TypeError('network error')),

@@ -32,13 +32,22 @@ describe('the hub', () => {
     expect(texts()).not.toEqual(expect.arrayContaining(['Annuaire']));
   });
 
+  it('names the roll call as the staff uses it: they read it, and take none', async () => {
+    signIn('STAFF');
+
+    await open(<ManageHubScreen />);
+
+    expect(texts()).toContain('Absences et présences');
+    expect(texts()).not.toContain("Faire l'appel");
+  });
+
   it('opens the tool that is pressed', async () => {
     signIn('TEACHER');
     await open(<ManageHubScreen />);
 
     await press('Observations');
 
-    expect(router.push).toHaveBeenCalledWith('/(app)/manage/observations');
+    expect(router.push).toHaveBeenCalledWith('/(app)/manage/observations', expect.anything());
   });
 });
 

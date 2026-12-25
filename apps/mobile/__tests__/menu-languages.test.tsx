@@ -35,7 +35,7 @@ describe('the management menu', () => {
 
     await screen.press('Cash desk');
 
-    expect(router.push).toHaveBeenCalledWith('/(app)/manage/caisse');
+    expect(router.push).toHaveBeenCalledWith('/(app)/manage/caisse', expect.anything());
   });
 
   it('gives each domain a title that a screen reader can jump to', async () => {

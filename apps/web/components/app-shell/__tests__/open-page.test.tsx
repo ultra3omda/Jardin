@@ -79,15 +79,21 @@ describe('The page that was asked for', () => {
     expect(document.body).toHaveTextContent('à la direction, aux animateurs et au personnel');
   });
 
-  it.each([
-    ['/fr/bulletins', 'KINDERGARTEN', "Un jardin d'enfants n'utilise pas cette page."],
-    ['/fr/journal', 'PRIMARY_SCHOOL', "Une école primaire n'utilise pas cette page."],
-  ] as const)('says that %s is for another kind of school than a %s', (address, school, text) => {
-    ask('SCHOOL_ADMIN', address, school);
+  it('says to a nursery that the page is one of the primary schools', () => {
+    ask('SCHOOL_ADMIN', '/fr/bulletins', 'KINDERGARTEN');
 
-    expect(document.body).toHaveTextContent(text);
+    expect(document.body).toHaveTextContent("Un jardin d'enfants n'utilise pas cette page.");
     expect(screen.queryByText(CONTENT)).not.toBeInTheDocument();
   });
+
+  it.each(['SCHOOL_ADMIN', 'TEACHER', 'PARENT'] as const)(
+    'opens to a %s the journal of a primary school, which is written on the phone',
+    (role) => {
+      ask(role, '/fr/journal', 'PRIMARY_SCHOOL');
+
+      expect(screen.getByText(CONTENT)).toBeInTheDocument();
+    },
+  );
 
   it.each([
     ['SUPER_ADMIN', '/admin/tenants'],
