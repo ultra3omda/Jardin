@@ -122,7 +122,7 @@ l'**appel**, que font la direction et les enseignants. Il a aussi son **dossier*
 ### Parent
 Ses enfants : **notes**, **bulletins**, **devoirs**, **absences**, **cantine**, **transport**, **santé**, ses
 **factures**, les **rendez-vous** et les **messages**. Il est prévenu dans l'application, par e-mail, par
-notification sur le téléphone et par SMS.
+notification sur le téléphone et par SMS. Tout se lit sur le site comme dans l'application.
 
 ### Tout le monde
 **Profil** : changer de mot de passe, choisir la langue (français, arabe, anglais, espagnol), qui vaut aussi

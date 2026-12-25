@@ -1,4 +1,5 @@
 {
+  "title": "Transport scolaire",
   "notLoaded": "Impossible de charger le transport.",
   "none": "Aucune ligne",
   "addFirst": "Ajoutez une ligne de bus avec « Nouvelle ligne ».",
@@ -21,5 +22,21 @@
   "nothingSaved": "Rien n'est enregistré.",
   "savedOf": "{{count}} élève sur {{total}} enregistré.",
   "savedOf_plural": "{{count}} élèves sur {{total}} enregistrés.",
-  "ridersNotLoaded": "Impossible de charger les élèves de la ligne."
+  "ridersNotLoaded": "Impossible de charger les élèves de la ligne.",
+  "family": {
+    "notRiding": "{{name}} ne prend pas le transport scolaire.",
+    "inactive": "Inactive",
+    "journeys": {
+      "MORNING": "Matin",
+      "EVENING": "Soir",
+      "BOTH": "Aller-retour"
+    },
+    "departure": "Départ",
+    "stop": "Arrêt",
+    "withoutStop": "Aucun arrêt précis",
+    "stopTime": "Heure de passage",
+    "return": "Retour",
+    "timeNotGiven": "Heure non indiquée",
+    "plate": "Immatriculation"
+  }
 }
