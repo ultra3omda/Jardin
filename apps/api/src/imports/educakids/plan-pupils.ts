@@ -168,11 +168,19 @@ function planKnown(
     }),
     remarks: [
       ...remarksOn('kept-by-hand', kept.length > 0 ? [`${ref} (${kept.join(', ')})`] : []),
-      ...remarksOn('unknown-sex', row.sex === null && isSexColumnLost ? [ref] : []),
+      ...sexRemarks(row, known, isSexColumnLost),
       // An existing pupil entered by hand has the names the school gave them.
       ...remarksOn('guessed-names', name.isGuess && !isNameEdited && known.ekId ? [ref] : []),
     ],
   };
+}
+
+/** A known pupil keeps the sex of their file. Many rows without one: a column has moved. */
+function sexRemarks(row: ExportedPupil, known: KnownPupil, isSexColumnLost: boolean): Remark[] {
+  if (row.sex !== null) return [];
+  const ref = pupilRef(row.ekId ?? '');
+  if (isSexColumnLost) return remarksOn('unknown-sex', [ref]);
+  return remarksOn('sex-to-check', known.editedFields.has('sex') ? [] : [ref]);
 }
 
 /**
