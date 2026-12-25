@@ -6,7 +6,7 @@ import { createId } from '@paralleldrive/cuid2';
 import { Prisma, PrismaClient, UserRole } from '@prisma/client';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { resetDemoSchools } from '../prisma/demo/reset-demo-schools';
+import { resetDemoSchools, type ResetSchool } from '../prisma/demo/reset-demo-schools';
 import { ensureSubscriptionPlans } from '../prisma/demo/subscription-plans';
 import { DEMO_SCHOOL_SLUGS } from '../src/demo-login/demo-login.tenants';
 import { deleteSchools } from './support/delete-schools';
@@ -94,11 +94,11 @@ const withoutSubscription = ({
 
 /** A database that stops once everything is written, before any of it is kept. */
 const stoppingAtTheEnd = {
-  $transaction: (write: (tx: Prisma.TransactionClient) => Promise<unknown>) =>
+  $transaction: (write: (tx: Prisma.TransactionClient) => Promise<ResetSchool[]>) =>
     db.$transaction(
       async (tx) => {
-        await write(tx);
-        throw new Error('stopped');
+        const written = await write(tx);
+        throw new Error(`stopped after ${written.length} schools`);
       },
       { timeout: 60_000 },
     ),
@@ -235,7 +235,9 @@ describe('The demo schools (e2e)', () => {
     });
 
     it('stay as they are when they cannot be written to the end', async () => {
-      await expect(resetDemoSchools(stoppingAtTheEnd, LATER)).rejects.toThrow('stopped');
+      await expect(resetDemoSchools(stoppingAtTheEnd, LATER)).rejects.toThrow(
+        'stopped after 2 schools',
+      );
 
       expect(await demoContents()).toEqual(before);
     });

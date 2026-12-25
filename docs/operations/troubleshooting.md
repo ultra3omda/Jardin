@@ -35,7 +35,7 @@ $C logs --since 15m api web postgres
 | **Photo, logo ou export refusé (`503`)**  | Variables `R2_*` de `app.env`, jeton encore valide chez Cloudflare                                                                            |
 | **Une photo ne part pas, « connexion »**  | Le stockage refuse les envois du navigateur : tâche `check-storage`, voir [file-storage.md](file-storage.md)                                  |
 | **« Rechargez la page » à l'envoi**       | Page ouverte avant la mise à jour qui annonce le poids des fichiers : la recharger suffit                                                     |
-| **Paiement : `PLAN_NOT_FOUND`**           | Les formules d'abonnement ne sont pas en base : `gh workflow run seed-demo.yml`                                                               |
+| **Paiement : `PLAN_NOT_FOUND`**           | Aucune formule d'abonnement en base. Une fois les tarifs décidés, `gh workflow run seed-demo.yml` les met en vente                            |
 | **Paiement : `NO_STUDENTS_TO_BILL`**      | L'école n'a aucun élève actif : normal, la facturation est par élève                                                                          |
 | **Paiement qui reste `PENDING`**          | Adresse de retour enregistrée chez la banque ? voir [clictopay-production-activation.md](clictopay-production-activation.md)                  |
 | **`<école>.klasso.tn` ne répond pas**     | Normal, non activé : utiliser `klasso.tn/t/<école>/login`                                                                                     |

@@ -133,8 +133,9 @@ Tant qu'elle n'est pas activée, l'avertissement « effacées chaque nuit » aff
 
 `SEED_NOW=2027-07-14` devant la commande locale montre les écoles un autre jour.
 
-Là où Klasso n'a encore aucune offre d'abonnement, les écoles de démonstration sont écrites sans abonnement :
-la remise à neuf lit les offres, elle n'en crée jamais.
+Là où Klasso n'a encore aucune offre d'abonnement, la tâche `reset-demo-tenants` écrit les écoles de
+démonstration sans abonnement : elle lit les offres et n'en crée jamais. Le workflow « Seed demo data », lui,
+**met les offres en vente**, en production aussi : ne l'y lancer qu'une fois les tarifs décidés.
 
 **Aucune autre école n'est touchée.** Les deux adresses sont écrites dans le code, la tâche n'accepte aucun
 nom, et ce qui efface refuse toute école dont l'identifiant et l'adresse ne sont pas ceux d'une école de
