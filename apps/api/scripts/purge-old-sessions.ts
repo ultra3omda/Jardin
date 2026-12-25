@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 /**
  * Removes the sessions and the links that ended long ago, and the old traces of the renewals,
  * for every school. How long each is kept is in the code (src/auth/retention/how-long.ts), and
