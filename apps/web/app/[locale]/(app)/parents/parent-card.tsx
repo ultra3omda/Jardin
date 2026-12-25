@@ -26,8 +26,10 @@ export function ParentCard({ parent, canManage, onAsk }: Props) {
   const isClosed = parent.deletedAt !== null;
   return (
     <li
+      // The first of the next cards takes the focus from the button that showed it.
+      tabIndex={-1}
       className={cn(
-        'flex flex-col gap-1 rounded-lg border p-4 text-sm text-muted-foreground',
+        'flex scroll-mb-4 flex-col gap-1 rounded-lg border p-4 text-sm text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         isClosed ? 'bg-muted/40' : 'bg-card',
       )}
     >
