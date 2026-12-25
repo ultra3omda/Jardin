@@ -8,11 +8,11 @@ import { R2Service } from '../../common/r2/r2.service';
 
 const UPLOAD_TTL_S = 300;
 
-const PHOTO_EXTENSIONS: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-};
+const PHOTO_EXTENSIONS = new Map([
+  ['image/jpeg', 'jpg'],
+  ['image/png', 'png'],
+  ['image/webp', 'webp'],
+]);
 
 /** The platform names every file itself: an id and an extension, directly in the folder. */
 const FILE_NAME = /^[a-z0-9]+\.[a-z0-9]+$/;
@@ -68,7 +68,7 @@ export class SchoolFilesService {
 
   /** A place for one new photo. */
   openPhotoUpload(place: Place, file: AnnouncedFile): Promise<UploadSlot> {
-    const extension = PHOTO_EXTENSIONS[file.contentType];
+    const extension = PHOTO_EXTENSIONS.get(file.contentType);
     if (!extension) {
       throw new BadRequestException({
         code: 'PHOTO_CONTENT_TYPE_FORBIDDEN',

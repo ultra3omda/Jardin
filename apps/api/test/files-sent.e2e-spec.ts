@@ -156,6 +156,15 @@ describe('Files sent to the storage (e2e)', () => {
 
       expect(body.uploadUrl).toBeUndefined();
     });
+
+    it.each(['constructor', 'toString', '__proto__'])(
+      'has a kind that exists, not %s',
+      async (kind) => {
+        const { status, body } = await ask(place, { size: 1, contentType: kind });
+
+        expect([status, body.uploadUrl]).toEqual([400, undefined]);
+      },
+    );
   });
 
   describe('from a demo school, which anybody enters without a password', () => {

@@ -45,7 +45,8 @@ export function acceptedSize({ size }: AnnouncedFile, kind: KindOfFile): number 
     });
   }
   const megabytes = HEAVIEST_FILE[kind];
-  if (size > megabytes * MEGABYTE) {
+  // This way round, a limit that is not a number refuses as well.
+  if (!(size <= megabytes * MEGABYTE)) {
     throw new PayloadTooLargeException({
       code: 'UPLOAD_TOO_LARGE',
       message: namedRefusal('fr', 'UPLOAD_TOO_LARGE', { megabytes }),

@@ -47,6 +47,10 @@ describe('acceptedSize', () => {
     });
   });
 
+  it('takes no file of a kind it does not know', () => {
+    expect(refusalOf(1, 'constructor' as KindOfFile)).toMatchObject({ code: 'UPLOAD_TOO_LARGE' });
+  });
+
   it('says that a file is empty', () => {
     expect(refusalOf(0)).toMatchObject({ status: 400, code: 'UPLOAD_EMPTY' });
   });

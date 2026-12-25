@@ -35,13 +35,13 @@ import {
   type ObservationRow,
 } from './observation.mapper';
 
-const MEDIA_TYPES: Record<string, { extension: string; kind: ObservationMediaKind }> = {
-  'image/jpeg': { extension: 'jpg', kind: ObservationMediaKind.PHOTO },
-  'image/png': { extension: 'png', kind: ObservationMediaKind.PHOTO },
-  'image/webp': { extension: 'webp', kind: ObservationMediaKind.PHOTO },
-  'video/mp4': { extension: 'mp4', kind: ObservationMediaKind.VIDEO },
-  'video/quicktime': { extension: 'mov', kind: ObservationMediaKind.VIDEO },
-};
+const MEDIA_TYPES = new Map([
+  ['image/jpeg', { extension: 'jpg', kind: ObservationMediaKind.PHOTO }],
+  ['image/png', { extension: 'png', kind: ObservationMediaKind.PHOTO }],
+  ['image/webp', { extension: 'webp', kind: ObservationMediaKind.PHOTO }],
+  ['video/mp4', { extension: 'mp4', kind: ObservationMediaKind.VIDEO }],
+  ['video/quicktime', { extension: 'mov', kind: ObservationMediaKind.VIDEO }],
+]);
 /** A film weighs more than a photo. */
 const WEIGHED_AS = {
   [ObservationMediaKind.PHOTO]: 'photo',
@@ -171,7 +171,7 @@ export class ObservationsService {
     file: AnnouncedFile,
     user: AuthenticatedUser,
   ): Promise<MediaUploadUrlResponseDto> {
-    const type = MEDIA_TYPES[file.contentType];
+    const type = MEDIA_TYPES.get(file.contentType);
     if (!type) {
       throw new BadRequestException({
         code: 'MEDIA_CONTENT_TYPE_FORBIDDEN',
