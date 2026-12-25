@@ -97,6 +97,13 @@ Son fils Adam est en Petite Section.
 
 L'infirmerie, la cantine, la caisse, les visiteurs et le minibus.
 
+## Ce qu'un visiteur ne peut pas faire
+
+**Envoyer un fichier** : ni photo, ni PDF, ni logo. N'importe qui entre dans ces écoles et leurs fichiers
+seraient publics : Klasso hébergerait ce que des inconnus y mettent. L'API refuse, l'écran le dit à côté du
+champ, et le reste s'enregistre sans le fichier. Seuls les imports CSV et Excel marchent, puisque le fichier
+est lu et n'est pas gardé. Pour montrer l'envoi d'une photo, ouvrir une vraie école.
+
 ## Remettre les écoles à neuf
 
 Les visiteurs écrivent dans les écoles de démonstration, y changent et y effacent ce qu'ils veulent. Tout
@@ -105,9 +112,9 @@ et si elle échoue l'ancienne reste en place. Les huit comptes gardent leur iden
 connecté le reste.
 
 **Chaque nuit à 3 h 30, heure de Tunis**, la minuterie `klasso-demo-reset@<env>.timer` lance la tâche
-`reset-demo-tenants`. Elle réécrit les deux écoles et retire du stockage les fichiers que les visiteurs y
-ont envoyés. Elle s'active **une fois par environnement**, après avoir installé les fichiers du serveur
-([`docs/deploy/vps.md`](deploy/vps.md)) :
+`reset-demo-tenants`. Elle réécrit les deux écoles et vide leurs dossiers du stockage, où il reste ce que des
+visiteurs envoyaient avant que l'API ne le refuse. Elle s'active **une fois par environnement**, après avoir
+installé les fichiers du serveur ([`docs/deploy/vps.md`](deploy/vps.md)) :
 
 ```bash
 sudo systemctl enable --now klasso-demo-reset@prod.timer
@@ -141,7 +148,7 @@ d'enfants, `shared` pour ce qu'elles ont en commun. Quand une page est ajoutée 
    `apps/api/test/demo-pages.e2e-spec.ts` l'ouvre avec les huit comptes, sur sept jours de l'année, et
    refuse une page vide ou périmée ;
 3. si elle range des fichiers dans un nouveau dossier du stockage, le déclarer dans
-   `apps/api/prisma/demo/school-files.ts`, sinon ceux des visiteurs resteraient.
+   `apps/api/prisma/demo/school-files.ts`, sinon ils resteraient après la remise à neuf.
 
 Trois listes restent vides exprès : l'historique des SMS, puisque rien ne part d'une école de
 démonstration, l'historique des passages de classe et les photos des observations.

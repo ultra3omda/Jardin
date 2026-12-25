@@ -1,4 +1,4 @@
-/** The files that visitors sent to a demo school: photos, homework, a logo of their own. */
+/** What visitors sent to the demo schools before the API refused it: photos, homework, a logo. */
 import { DeleteObjectCommand, ListObjectsV2Command, S3Client } from '@aws-sdk/client-s3';
 
 import { configuration } from '../../src/common/config/configuration';

@@ -55,7 +55,8 @@ of the older `admin/tenants` path.
 
 New `Contract` model (PDF on R2 via `fileKey`, plus signed/start/end dates and
 reference). The browser uploads the PDF directly through a presigned PUT URL
-(`POST /commercial/contracts/upload-url`); contracts live in the private exports
+(`POST /commercial/contracts/upload-url`), which takes only the PDF announced:
+its weight is signed, 20 MB at most. Contracts live in the private exports
 bucket and are read back via short-lived presigned GET URLs.
 
 ### 5. Blocking onboarding gate on the web

@@ -81,6 +81,16 @@ Détails : [ADR 0001](adr/0001-auth-strategy.md).
 Photos, logos, documents et exports vont dans Cloudflare R2. Le navigateur envoie les fichiers directement
 à R2 avec une adresse signée par l'API ; ils ne passent pas par le serveur.
 
+Cette adresse vaut cinq minutes et ne prend que le fichier annoncé : son type et son poids sont signés, R2
+refuse tout autre fichier. Avant de signer, l'API refuse :
+
+- ce qui dépasse la limite de sa sorte (`apps/api/src/common/r2/announced-file.ts`) : photo 10 Mo, document
+  20 Mo, film 200 Mo, logo et icône 2 Mo ;
+- tout fichier d'une école de démonstration : n'importe qui y entre, et ces fichiers sont publics.
+
+L'API ne lit pas les fichiers : elle n'en connaît que le type et le poids annoncés, et rien ne limite le
+nombre de fichiers d'une école.
+
 ## Menaces et parades
 
 | Menace                                        | Parade                                                                           |
@@ -91,4 +101,5 @@ Photos, logos, documents et exports vont dans Cloudflare R2. Le navigateur envoi
 | Deviner un mot de passe                       | bcrypt 12, limite par adresse, blocage du compte après dix échecs en 15 minutes  |
 | Lire des données personnelles dans un journal | masquage Pino, aucun envoi de données personnelles à Sentry                      |
 | Prendre la main par la CI                     | clé SSH limitée à une commande, qui n'accepte qu'une liste fermée de verbes      |
+| Faire de Klasso un hébergeur de fichiers      | adresse signée pour un type et un poids, aucun fichier dans une démonstration    |
 | Perdre la base                                | sauvegardes quotidiennes, essai mensuel de restauration                          |
