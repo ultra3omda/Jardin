@@ -153,7 +153,9 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">{t('plate')}</p>
-                    <p className="font-mono">{route.vehiclePlate ?? '—'}</p>
+                    <p className="font-mono">
+                      <bdi>{route.vehiclePlate ?? '—'}</bdi>
+                    </p>
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">{t('departure')}</p>

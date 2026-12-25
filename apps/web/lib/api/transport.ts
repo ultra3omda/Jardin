@@ -15,7 +15,8 @@ export interface BusRoute {
   id: string;
   name: string;
   driverName: string | null;
-  driverPhone: string | null;
+  /** Not said to a parent. */
+  driverPhone?: string | null;
   vehiclePlate: string | null;
   departureTime: string;
   returnTime: string | null;

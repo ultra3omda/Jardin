@@ -38,5 +38,6 @@
     "return": "Regreso",
     "timeNotGiven": "Hora sin indicar",
     "plate": "Matrícula"
-  }
+  },
+  "stopOfAdded": "Parada de los alumnos añadidos"
 }

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { Button, ErrorState, FormSheet, colors } from '@klasso/ui-mobile';
+import { Button, ErrorState, FormSheet, Picker, colors } from '@klasso/ui-mobile';
 import { StudentMultiSelect } from '@/components/students/student-multi-select';
 import { useStudentDirectory } from '@/lib/api/student-directory';
 import {
@@ -22,6 +22,9 @@ interface AssignStudentsSheetProps {
   onClose: () => void;
 }
 
+/** The choice of no stop in particular. */
+const NO_STOP = '';
+
 /** How far a save went before it stopped, in pupils. */
 function progress(saved: number, total: number): string {
   if (saved === 0) return i18n.t('transport.nothingSaved');
@@ -31,8 +34,8 @@ function progress(saved: number, total: number): string {
 /**
  * Sheet to assign students to a bus route (élève ↔ ligne), mounted while a line
  * is chosen. Pre-checks the students already on the route; on save, reconciles
- * the new selection against them, one student after the other. Direction
- * defaults to BOTH (aller-retour) — fine-grained direction stays on the web for now.
+ * the new selection against them, one student after the other. Those who are added
+ * get on at the stop chosen here, both ways: the direction is chosen on the web only.
  */
 export function AssignStudentsSheet({ route, onClose }: AssignStudentsSheetProps) {
   const { t } = useTranslation();
@@ -46,12 +49,16 @@ export function AssignStudentsSheet({ route, onClose }: AssignStudentsSheetProps
   // Null until somebody ticks: a list that reloads must not undo what they chose.
   const [chosen, setChosen] = useState<string[] | null>(null);
   const selected = chosen ?? riders;
+  const [stopId, setStopId] = useState(NO_STOP);
 
   const saveM = useMutation({
     mutationFn: async () => {
       const { toAdd, toRemove } = diffStudentAssignments(riders, selected);
       const changes = [
-        ...toAdd.map((id) => ({ id, save: () => seatStudent(id, route.id) })),
+        ...toAdd.map((id) => ({
+          id,
+          save: () => seatStudent(id, route.id, stopId || undefined),
+        })),
         ...toRemove.map((id) => ({ id, save: () => unseatStudent(id, seats) })),
       ];
       for (const [saved, { id, save }] of changes.entries()) {
@@ -120,12 +127,29 @@ export function AssignStudentsSheet({ route, onClose }: AssignStudentsSheetProps
           }}
         />
       ) : (
-        <StudentMultiSelect
-          students={students}
-          value={selected}
-          onChange={setChosen}
-          emptyHint={t('students.noneInSchool')}
-        />
+        <>
+          {route.stops.length > 0 ? (
+            <Picker
+              label={t('transport.stopOfAdded')}
+              value={stopId}
+              onChange={setStopId}
+              options={[
+                { value: NO_STOP, label: t('transport.family.withoutStop') },
+                ...route.stops.map(({ id, name, pickupTime }) => ({
+                  value: id,
+                  label: name,
+                  hint: pickupTime ?? undefined,
+                })),
+              ]}
+            />
+          ) : null}
+          <StudentMultiSelect
+            students={students}
+            value={selected}
+            onChange={setChosen}
+            emptyHint={t('students.noneInSchool')}
+          />
+        </>
       )}
       {saveM.error ? (
         <Text

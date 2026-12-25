@@ -134,9 +134,12 @@ describe('Pupils of a bus line', () => {
   };
   const LINA_ON_BOARD = { items: [{ id: 'a1', studentId: 'p1', routeId: 'r1' }], total: 1 };
 
-  function openSheet() {
+  const MARKET = { id: 'market', name: 'Place du marché', order: 1, pickupTime: '07:20' };
+  const STATION = { id: 'station', name: 'Gare', order: 2, pickupTime: null };
+
+  function openSheet(route = LINE) {
     const onClose = jest.fn();
-    return open(<AssignStudentsSheet route={LINE} onClose={onClose} />).then(() => onClose);
+    return open(<AssignStudentsSheet route={route} onClose={onClose} />).then(() => onClose);
   }
 
   it('saves the pupils added to and removed from the line', async () => {
@@ -158,6 +161,40 @@ describe('Pupils of a bus line', () => {
     });
     expect(calls.map((call) => call.route)).toContain('DELETE /api/transport-assignments/a1');
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('asks where those who are added get on, when the line has stops', async () => {
+    const calls = fakeSchoolApi({
+      ...pupilRoutes(PUPILS),
+      'GET /api/transport-assignments': () => LINA_ON_BOARD,
+      'POST /api/transport-assignments': () => ({}),
+    });
+    await openSheet({ ...LINE, stops: [MARKET, STATION] });
+    expect(texts()).toContain('Aucun arrêt précis');
+
+    await press('Arrêt des élèves ajoutés');
+    expect(texts()).toContain('07:20');
+    await press('Place du marché');
+    await press('Ali Zouari');
+    await press('Enregistrer');
+
+    // Lina, who rides already, keeps the stop she has.
+    expect(calls.filter(({ route }) => !route.startsWith('GET'))).toEqual([
+      {
+        route: 'POST /api/transport-assignments',
+        body: { studentId: 'p2', routeId: 'r1', direction: 'BOTH', stopId: 'market' },
+      },
+    ]);
+  });
+
+  it('asks for no stop on a line that has none', async () => {
+    fakeSchoolApi({
+      ...pupilRoutes(PUPILS),
+      'GET /api/transport-assignments': () => LINA_ON_BOARD,
+    });
+    await openSheet();
+
+    expect(texts()).not.toContain('Arrêt des élèves ajoutés');
   });
 
   it.each([

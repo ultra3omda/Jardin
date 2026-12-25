@@ -76,6 +76,25 @@ describe('Bus lines and their pupils (e2e)', () => {
     expect(await pupilsOn(line)).toEqual([1, 1]);
   });
 
+  it('keeps for the school the number of its drivers', async () => {
+    const driver = { driverName: 'Nabil Gharbi', driverPhone: '+216 20 000 003' };
+    const { body } = await school.staff
+      .post('/bus-routes', { name: 'Ligne 2', departureTime: '07:15', ...driver })
+      .expect(201);
+
+    const asRead = async (by: 'staff' | 'parent') => {
+      const { items } = (await school[by].get('/bus-routes').expect(200)).body;
+      const listed = items.find(({ id }: { id: string }) => id === body.id);
+      return [listed, (await school[by].get(`/bus-routes/${body.id}`).expect(200)).body];
+    };
+
+    for (const line of await asRead('staff')) expect(line).toMatchObject(driver);
+    for (const line of await asRead('parent')) {
+      expect(line.driverName).toBe(driver.driverName);
+      expect(line).not.toHaveProperty('driverPhone');
+    }
+  });
+
   it('frees the pupils of a line that is removed', async () => {
     const { staff, parent, child, classmate } = school;
     const kept = await openLine('Ligne 2');

@@ -38,5 +38,6 @@
     "return": "Return",
     "timeNotGiven": "Time not given",
     "plate": "Number plate"
-  }
+  },
+  "stopOfAdded": "Stop of the students added"
 }

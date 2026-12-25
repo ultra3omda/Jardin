@@ -206,7 +206,8 @@
     "seatsLost_plural": "{{count}} enfants sont affectés à cette ligne et n'y auront plus de place.",
     "savedOf": "{{count}} enfant sur {{total}} enregistré.",
     "savedOf_plural": "{{count}} enfants sur {{total}} enregistrés.",
-    "ridersNotLoaded": "Impossible de charger les enfants de la ligne."
+    "ridersNotLoaded": "Impossible de charger les enfants de la ligne.",
+    "stopOfAdded": "Arrêt des enfants ajoutés"
   },
   "evaluations": {
     "loadingClasses": "Chargement des groupes"
