@@ -198,18 +198,26 @@ describe('What its invoices asked for besides', () => {
   const LATE = ['Voir les échéances en retard', '/frais/impayes?student=s1'];
   const UPCOMING = ['Voir les échéances à venir', '/frais/impayes?student=s1&when=upcoming'];
 
-  async function takeBack(left: Partial<FeeTakenBack>) {
+  const RESULT = { name: 'Résultat' };
+
+  /** Asks, then confirms once the invoices are read. */
+  async function confirm(user: ReturnType<typeof open>['user'], whose?: string) {
+    const dialog = await ask(user, TAKE_BACK, whose);
+    await user.click(await dialog.findByRole('button', { name: /retirer le frais$/ }));
+    await isClosed();
+  }
+
+  async function takeBack(left: Partial<FeeTakenBack>, read: Partial<FeeInvoices> = {}) {
     let owed = [INVOICED];
     const school = open(() => owed, {
-      [READ]: () => onInvoices(),
+      [READ]: () => onInvoices(read),
       [CANCEL]: () => {
         owed = [];
         return outcome({ invoices: 3, ...left });
       },
     });
-    const dialog = await ask(school.user, TAKE_BACK);
-    await school.user.click(await dialog.findByRole('button', { name: /retirer le frais$/ }));
-    return { ...school, box: await screen.findByRole('status', { name: 'Résultat' }) };
+    await confirm(school.user);
+    return school;
   }
 
   it.each([
@@ -217,10 +225,11 @@ describe('What its invoices asked for besides', () => {
     ['overdue', 900, [LATE]],
     ['of both kinds', 300, [LATE, UPCOMING]],
   ])('is left to invoice: %s', async (_when, lateToInvoice, ways) => {
-    const { box } = await takeBack({ leftToInvoice: 900, lateToInvoice });
+    await takeBack({ leftToInvoice: 900, lateToInvoice });
 
+    const box = screen.getByRole('status', RESULT);
     expect(box).toHaveTextContent(
-      'Frais retiré. 3 factures annulées. Il reste 900,000 TND à facturer.',
+      'Frais « Scolarité » retiré à Lina Ben Ali. 3 factures annulées. Il reste 900,000 TND à facturer.',
     );
     const links = within(box).getAllByRole('link');
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual(ways);
@@ -230,11 +239,71 @@ describe('What its invoices asked for besides', () => {
     expect(said()).toEqual([]);
   });
 
-  it('is said until the message is closed', async () => {
-    const { user, box } = await takeBack({ leftToInvoice: 900 });
+  it('is said of each pupil until that message is closed, whatever is taken back next', async () => {
+    const [SAMI, NOUR] = ['Sami Trabelsi', 'Nour Haddad'];
+    // Nothing is left of what Sami held.
+    const left: Record<string, number> = { a1: 900, a2: 0, a3: 45.5 };
+    let owed = [
+      INVOICED,
+      { ...INVOICED, id: 'a2', studentId: 's2', studentName: SAMI },
+      { ...INVOICED, id: 'a3', studentId: 's3', studentName: NOUR },
+    ];
+    const routes = Object.entries(left).flatMap(([id, leftToInvoice]) => [
+      [`GET /api/billing/fee-assignments/${id}/invoices`, () => onInvoices()],
+      [
+        `POST /api/billing/fee-assignments/${id}/cancel`,
+        () => {
+          owed = owed.filter((assignment) => assignment.id !== id);
+          return outcome({ invoices: 1, leftToInvoice });
+        },
+      ],
+    ]);
+    const { user } = open(() => owed, Object.fromEntries(routes));
+    for (const whose of [INVOICED.studentName, SAMI, NOUR]) await confirm(user, whose);
 
-    await user.click(within(box).getByRole('button', { name: 'Fermer le message' }));
+    // The last one first: it has the focus.
+    const [ofNour, ofLina, ...others] = screen.getAllByRole('status', RESULT);
+    expect(others).toEqual([]);
+    expect(ofNour).toHaveTextContent(/à Nour Haddad\. .+ Il reste 45,500\sTND à facturer\./);
+    expect(ofNour).toHaveFocus();
+    expect(ofLina).toHaveTextContent(/à Lina Ben Ali\. .+ Il reste 900,000\sTND à facturer\./);
+    expect(said()).toEqual(['Frais retiré. Une facture annulée.']);
 
-    expect(screen.queryByRole('status', { name: 'Résultat' })).toBeNull();
+    await user.click(within(ofNour!).getByRole('button', { name: 'Fermer le message' }));
+    expect(screen.getAllByRole('status', RESULT)).toEqual([ofLina]);
+    await user.click(within(ofLina!).getByRole('button', { name: 'Fermer le message' }));
+    expect(screen.queryByRole('status', RESULT)).toBeNull();
+  });
+
+  // A browser sends a request again by itself when the line drops: the second finds nothing to do.
+  describe('when the only answer is that of a second request', () => {
+    const DONE_ALREADY = { invoices: 0 };
+
+    it('is what the window had announced', async () => {
+      const otherFees = [
+        { feeName: 'Cantine', amount: 900 },
+        { feeName: 'Transport', amount: 45.5 },
+      ];
+      await takeBack(DONE_ALREADY, { invoices: [invoice(1), invoice(2)], otherFees });
+
+      const box = screen.getByRole('status', RESULT);
+      expect(box).toHaveTextContent(
+        'Frais « Scolarité » retiré à Lina Ben Ali. 2 factures annulées. Il reste 945,500 TND à facturer.',
+      );
+      // Which part of it is late was not in the window.
+      expect(
+        within(box)
+          .getAllByRole('link')
+          .map(({ textContent }) => textContent),
+      ).toEqual([LATE[0], UPCOMING[0]]);
+      expect(said()).toEqual([]);
+    });
+
+    it('is nothing when the window announced nothing, but its invoices are still told', async () => {
+      await takeBack(DONE_ALREADY, { invoices: [invoice(1), invoice(2)] });
+
+      expect(said()).toEqual(['Frais retiré. 2 factures annulées.']);
+      expect(screen.queryByRole('status', RESULT)).toBeNull();
+    });
   });
 });

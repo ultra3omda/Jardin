@@ -123,7 +123,7 @@
     "undoPayment": "{count, plural, one {Si se registró un pago por error, anúlalo desde la factura <invoices></invoices>.} other {Si se registró un pago por error, anúlalo desde su factura (<invoices></invoices>).}}",
     "done": "Cuota quitada.",
     "doneWithInvoices": "{count, plural, one {Cuota quitada. Una factura anulada.} other {Cuota quitada. {count} facturas anuladas.}}",
-    "leftToInvoice": "Quedan {amount} por facturar.",
+    "leftToInvoice": "{count, plural, one {Cuota «{fee}» quitada a {name}. Una factura anulada. Quedan {amount} por facturar.} other {Cuota «{fee}» quitada a {name}. {count} facturas anuladas. Quedan {amount} por facturar.}}",
     "seeLate": "Ver los plazos vencidos",
     "seeUpcoming": "Ver los plazos por vencer",
     "result": "Resultado",

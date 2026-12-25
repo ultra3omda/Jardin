@@ -46,7 +46,8 @@ export function FeeWindow({ asked, assignments, onAsk, onTakenBack }: Props) {
       }}
       onTakenBack={(outcome) => {
         close();
-        onTakenBack({ ...outcome, studentId: assignment.studentId });
+        const { id: assignmentId, feeName, studentId, studentName } = assignment;
+        onTakenBack({ ...outcome, assignmentId, feeName, studentId, studentName });
       }}
       onClose={close}
     />

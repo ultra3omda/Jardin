@@ -91,9 +91,13 @@ export function open(owed: () => FeeAssignment[], routes: Routes = {}) {
   return { sent, user: userEvent.setup() };
 }
 
-/** Opens a window of the line of Lina: « Retirer le frais », « Modifier le montant ». */
-export async function ask(user: ReturnType<typeof userEvent.setup>, action: string) {
-  const name = `${action} : Lina Ben Ali, Scolarité`;
+/** Opens a window of the line of a pupil: « Retirer le frais », « Modifier le montant ». */
+export async function ask(
+  user: ReturnType<typeof userEvent.setup>,
+  action: string,
+  whose = OWED.studentName,
+) {
+  const name = `${action} : ${whose}, Scolarité`;
   await user.click(await screen.findByRole('button', { name }));
   return within(await screen.findByRole('dialog'));
 }

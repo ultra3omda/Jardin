@@ -123,7 +123,7 @@
     "undoPayment": "{count, plural, zero {إن سُجّلت دفعة بالخطأ، فألغِها من فاتورتها (<invoices></invoices>).} one {إن سُجّلت دفعة بالخطأ، فألغِها من الفاتورة <invoices></invoices>.} two {إن سُجّلت دفعة بالخطأ، فألغِها من فاتورتها (<invoices></invoices>).} few {إن سُجّلت دفعة بالخطأ، فألغِها من فاتورتها (<invoices></invoices>).} many {إن سُجّلت دفعة بالخطأ، فألغِها من فاتورتها (<invoices></invoices>).} other {إن سُجّلت دفعة بالخطأ، فألغِها من فاتورتها (<invoices></invoices>).}}",
     "done": "أُزيل الرسم.",
     "doneWithInvoices": "{count, plural, zero {أُزيل الرسم.} one {أُزيل الرسم. أُلغيت فاتورة واحدة.} two {أُزيل الرسم. أُلغيت فاتورتان.} few {أُزيل الرسم. أُلغيت {count} فواتير.} many {أُزيل الرسم. أُلغيت {count} فاتورة.} other {أُزيل الرسم. أُلغيت {count} فاتورة.}}",
-    "leftToInvoice": "بقي {amount} للفوترة.",
+    "leftToInvoice": "{count, plural, zero {أُزيل الرسم «{fee}» عن {name}. بقي {amount} للفوترة.} one {أُزيل الرسم «{fee}» عن {name}. أُلغيت فاتورة واحدة. بقي {amount} للفوترة.} two {أُزيل الرسم «{fee}» عن {name}. أُلغيت فاتورتان. بقي {amount} للفوترة.} few {أُزيل الرسم «{fee}» عن {name}. أُلغيت {count} فواتير. بقي {amount} للفوترة.} many {أُزيل الرسم «{fee}» عن {name}. أُلغيت {count} فاتورة. بقي {amount} للفوترة.} other {أُزيل الرسم «{fee}» عن {name}. أُلغيت {count} فاتورة. بقي {amount} للفوترة.}}",
     "seeLate": "عرض الأقساط المتأخرة",
     "seeUpcoming": "عرض الأقساط القادمة",
     "result": "النتيجة",

@@ -123,7 +123,7 @@
     "undoPayment": "{count, plural, one {Si un paiement a été enregistré par erreur, annulez-le depuis la facture <invoices></invoices>.} other {Si un paiement a été enregistré par erreur, annulez-le depuis sa facture (<invoices></invoices>).}}",
     "done": "Frais retiré.",
     "doneWithInvoices": "{count, plural, one {Frais retiré. Une facture annulée.} other {Frais retiré. {count} factures annulées.}}",
-    "leftToInvoice": "Il reste {amount} à facturer.",
+    "leftToInvoice": "{count, plural, one {Frais « {fee} » retiré à {name}. Une facture annulée. Il reste {amount} à facturer.} other {Frais « {fee} » retiré à {name}. {count} factures annulées. Il reste {amount} à facturer.}}",
     "seeLate": "Voir les échéances en retard",
     "seeUpcoming": "Voir les échéances à venir",
     "result": "Résultat",

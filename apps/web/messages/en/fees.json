@@ -123,7 +123,7 @@
     "undoPayment": "{count, plural, one {If a payment was recorded by mistake, cancel it from invoice <invoices></invoices>.} other {If a payment was recorded by mistake, cancel it from its invoice (<invoices></invoices>).}}",
     "done": "Fee removed.",
     "doneWithInvoices": "{count, plural, one {Fee removed. One invoice cancelled.} other {Fee removed. {count} invoices cancelled.}}",
-    "leftToInvoice": "{amount} is still to be invoiced.",
+    "leftToInvoice": "{count, plural, one {“{fee}” removed from {name}. One invoice cancelled. {amount} is still to be invoiced.} other {“{fee}” removed from {name}. {count} invoices cancelled. {amount} is still to be invoiced.}}",
     "seeLate": "See the overdue instalments",
     "seeUpcoming": "See the instalments to come",
     "result": "Result",

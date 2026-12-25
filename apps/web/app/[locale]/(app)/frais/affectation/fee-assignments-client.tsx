@@ -70,7 +70,13 @@ function Assignments() {
   return (
     <div className="space-y-4">
       <Controls list={list} filter={filter} onChange={narrow} />
-      {left && <LeftToInvoice outcome={left} onClose={close} />}
+      {left.map((outcome) => (
+        <LeftToInvoice
+          key={outcome.assignmentId}
+          outcome={outcome}
+          onClose={() => close(outcome)}
+        />
+      ))}
       <Shown list={list} onAct={setAsked} onShowAll={isNarrowed ? showAll : undefined} />
       <FeeWindow
         asked={asked}
@@ -82,18 +88,25 @@ function Assignments() {
   );
 }
 
-/** What became of the invoices of a fee: said in passing, or kept while something is left to do. */
+/**
+ * What became of the invoices of each fee taken back: said in passing, or kept until it is closed
+ * when something is left to do. The last one first.
+ */
 function useTakenBack() {
   const t = useSchoolTexts('fees');
   const toast = useToast();
-  const [left, setLeft] = useState<TakenBackFrom | null>(null);
+  const [left, setLeft] = useState<TakenBackFrom[]>([]);
   const tellTakenBack = (outcome: TakenBackFrom) => {
     const { invoices: count, leftToInvoice } = outcome;
-    setLeft(leftToInvoice > 0 ? outcome : null);
-    if (leftToInvoice > 0) return;
+    if (leftToInvoice > 0) {
+      setLeft((before) => [outcome, ...before]);
+      return;
+    }
     toast.success(count > 0 ? t('takeBack.doneWithInvoices', { count }) : t('takeBack.done'));
   };
-  return { left, tellTakenBack, close: () => setLeft(null) };
+  const close = (closed: TakenBackFrom) =>
+    setLeft((before) => before.filter((each) => each !== closed));
+  return { left, tellTakenBack, close };
 }
 
 interface ControlsProps {

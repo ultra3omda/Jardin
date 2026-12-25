@@ -10,8 +10,17 @@ import { withQuery } from '@/lib/api/query-string';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
-export interface TakenBackFrom extends FeeTakenBack {
+/** What became of the invoices of a fee. */
+export interface Outcome extends Omit<FeeTakenBack, 'lateToInvoice'> {
+  /** Null when nobody said which part of it is past due. */
+  lateToInvoice: number | null;
+}
+
+export interface TakenBackFrom extends Outcome {
+  assignmentId: string;
+  feeName: string;
   studentId: string;
+  studentName: string;
 }
 
 interface Props {
@@ -28,9 +37,9 @@ export function LeftToInvoice({ outcome, onClose }: Props) {
   const tCommon = useTranslations('common');
   const { money } = useFormats();
   const box = useRef<HTMLDivElement>(null);
-  const { studentId, invoices, leftToInvoice, lateToInvoice } = outcome;
+  const { studentId, invoices: count, leftToInvoice, lateToInvoice } = outcome;
   // The button that led here went with its line: the focus goes to its answer.
-  useEffect(() => box.current?.focus(), [outcome]);
+  useEffect(() => box.current?.focus(), []);
   // What is late is what that page opens on.
   const unpaid = (when?: 'upcoming') => withQuery('/frais/impayes', { student: studentId, when });
   return (
@@ -43,16 +52,20 @@ export function LeftToInvoice({ outcome, onClose }: Props) {
     >
       <div className="min-w-0 space-y-1">
         <p>
-          {t('takeBack.doneWithInvoices', { count: invoices })}{' '}
-          {t('takeBack.leftToInvoice', { amount: money(leftToInvoice) })}
+          {t('takeBack.leftToInvoice', {
+            count,
+            fee: outcome.feeName,
+            name: outcome.studentName,
+            amount: money(leftToInvoice),
+          })}
         </p>
         <p className="flex flex-wrap gap-x-4 gap-y-1">
-          {lateToInvoice > 0 && (
+          {lateToInvoice !== 0 && (
             <Link href={unpaid()} className="font-medium underline">
               {t('takeBack.seeLate')}
             </Link>
           )}
-          {lateToInvoice < leftToInvoice && (
+          {lateToInvoice !== leftToInvoice && (
             <Link href={unpaid('upcoming')} className="font-medium underline">
               {t('takeBack.seeUpcoming')}
             </Link>

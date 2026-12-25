@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { expect, vi } from 'vitest';
 
@@ -166,6 +166,24 @@ for (const [line, what] of ['is not invoiced', 'is invoiced'].entries()) {
     open: async (user: UserEvent) => openWindow(user, takeBackOf(line)),
   });
 }
+
+readsInArabic('What the invoices of a fee that was taken back asked for besides', {
+  ...assignments,
+  routes: {
+    ...direction.routes,
+    '/api/billing/fee-assignments/invoiced/cancel': () => ({
+      invoices: 3,
+      leftToInvoice: 90,
+      lateToInvoice: 30,
+    }),
+  },
+  open: async (user: UserEvent) => {
+    const dialog = await openWindow(user, takeBackOf(1));
+    await waitFor(() => expect(dialog.getAllByRole('button')).toHaveLength(2));
+    await user.click(dialog.getAllByRole('button').at(-1)!);
+    expect(await screen.findByText(/90,000/)).toHaveTextContent('لينا بن علي');
+  },
+});
 
 /** Three instalments of 100 are on the third line. */
 const received = { ...onInvoices.invoices[0]!, id: 'i6', canBeCancelled: false };
