@@ -166,6 +166,7 @@ export class TenantBrandService {
         message: 'Choisissez une image au format PNG, JPEG, SVG ou ICO.',
       });
     }
-    return this.files.openUpload(folderOf(tenantId, dto.kind), dto.contentType, extension);
+    const place = { tenantId, folder: folderOf(tenantId, dto.kind) };
+    return this.files.openUpload(place, dto, { extension, kind: 'logo' });
   }
 }

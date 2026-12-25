@@ -47,7 +47,7 @@ export class CommercialController {
     @Body() dto: ContractUploadUrlDto,
     @Req() req: Request,
   ): Promise<ContractUploadUrlResponseDto> {
-    return this.contracts.createUploadUrl(user, dto.contentType, getRequestMeta(req));
+    return this.contracts.createUploadUrl(user, dto, getRequestMeta(req));
   }
 
   @Post('organizations')

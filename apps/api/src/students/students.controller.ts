@@ -227,6 +227,6 @@ export class StudentsController {
     @Param('id') id: string,
     @Body() dto: PhotoUploadUrlDto,
   ): Promise<PhotoUploadResponseDto> {
-    return this.photo.getPhotoUploadUrl(id, dto.contentType, user);
+    return this.photo.getPhotoUploadUrl(id, dto, user);
   }
 }

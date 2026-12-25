@@ -1,7 +1,9 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
 
+import { DemoSchoolsService } from '../../common/demo/demo-schools.service';
+import { acceptedSize, type AnnouncedFile, type KindOfFile } from '../../common/r2/announced-file';
 import { R2Service } from '../../common/r2/r2.service';
 
 const UPLOAD_TTL_S = 300;
@@ -14,6 +16,13 @@ const PHOTO_EXTENSIONS: Record<string, string> = {
 
 /** The platform names every file itself: an id and an extension, directly in the folder. */
 const FILE_NAME = /^[a-z0-9]+\.[a-z0-9]+$/;
+
+/** Where a file goes. */
+export interface Place {
+  /** The school of whoever is signed in, never one read from the request. */
+  tenantId: string;
+  folder: string;
+}
 
 export interface UploadSlot {
   /** Where the browser sends the file, for a few minutes. */
@@ -41,25 +50,32 @@ export class SchoolFilesService {
   constructor(
     private readonly r2: R2Service,
     private readonly config: ConfigService,
+    private readonly demoSchools: DemoSchoolsService,
   ) {}
 
-  /** A place for one new file in this folder. */
-  async openUpload(folder: string, contentType: string, extension: string): Promise<UploadSlot> {
+  /** A place for one new file, which must be the one announced. */
+  async openUpload(
+    { tenantId, folder }: Place,
+    file: AnnouncedFile,
+    { extension, kind }: { extension: string; kind: KindOfFile },
+  ): Promise<UploadSlot> {
+    await this.refuseInDemo(tenantId);
+    const accepted = { contentType: file.contentType, size: acceptedSize(file, kind) };
     const key = `${folder}/${createId()}.${extension}`;
-    const uploadUrl = await this.r2.signedPutUrl(key, contentType, UPLOAD_TTL_S, this.bucket);
+    const uploadUrl = await this.r2.signedPutUrl(key, accepted, UPLOAD_TTL_S, this.bucket);
     return { uploadUrl, finalUrl: `${this.root}/${key}`, expiresIn: UPLOAD_TTL_S };
   }
 
-  /** A place for one new photo in this folder. */
-  openPhotoUpload(folder: string, contentType: string): Promise<UploadSlot> {
-    const extension = PHOTO_EXTENSIONS[contentType];
+  /** A place for one new photo. */
+  openPhotoUpload(place: Place, file: AnnouncedFile): Promise<UploadSlot> {
+    const extension = PHOTO_EXTENSIONS[file.contentType];
     if (!extension) {
       throw new BadRequestException({
         code: 'PHOTO_CONTENT_TYPE_FORBIDDEN',
         message: 'Choisissez une photo au format JPEG, PNG ou WebP.',
       });
     }
-    return this.openUpload(folder, contentType, extension);
+    return this.openUpload(place, file, { extension, kind: 'photo' });
   }
 
   /** Whether this is the address of a file sent to this folder of our storage. */
@@ -82,6 +98,19 @@ export class SchoolFilesService {
     throw new BadRequestException({
       code: 'PHOTO_URL_FORBIDDEN',
       message: "Cette photo n'a pas été envoyée depuis Klasso. Ajoutez-la de nouveau.",
+    });
+  }
+
+  /**
+   * Anybody enters a demo school with one click, and everybody can open what is in the storage:
+   * a stranger would put whatever they want at an address of Klasso.
+   */
+  private async refuseInDemo(tenantId: string): Promise<void> {
+    if (!(await this.demoSchools.isDemo(tenantId))) return;
+    throw new ForbiddenException({
+      code: 'DEMO_TAKES_NO_FILE',
+      message:
+        "Cette école de démonstration n'accepte pas de fichiers. Dans la vôtre, vous pourrez en ajouter.",
     });
   }
 

@@ -6,6 +6,7 @@ import { schoolOf } from '../attendance/classroom/school-checks';
 import { SchoolFilesService } from '../attendance/classroom/school-files.service';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
+import type { AnnouncedFile } from '../common/r2/announced-file';
 import type {
   DailyLogResponseDto,
   JournalPhotoUploadResponseDto,
@@ -24,10 +25,11 @@ export class JournalService {
   ) {}
 
   async getPhotoUploadUrl(
-    contentType: string,
+    file: AnnouncedFile,
     user: AuthenticatedUser,
   ): Promise<JournalPhotoUploadResponseDto> {
-    return this.files.openPhotoUpload(journalFolder(schoolOf(user)), contentType);
+    const tenantId = schoolOf(user);
+    return this.files.openPhotoUpload({ tenantId, folder: journalFolder(tenantId) }, file);
   }
 
   private async parentStudentIds(tenantId: string, parentUserId: string): Promise<string[]> {

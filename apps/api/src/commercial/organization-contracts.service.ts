@@ -5,6 +5,7 @@ import type { Contract, Prisma } from '@prisma/client';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { acceptedSize, type AnnouncedFile } from '../common/r2/announced-file';
 import { R2Service } from '../common/r2/r2.service';
 import type { ContractSummaryDto } from './dto/commercial-response.dto';
 import { ContractInputDto, CONTRACT_KEY_PREFIX } from './dto/contract-input.dto';
@@ -28,11 +29,12 @@ export class OrganizationContractsService {
   /** A link the browser sends the PDF to, and the key that names it afterwards. */
   async createUploadUrl(
     { id }: SalesActor,
-    contentType: string,
+    file: AnnouncedFile,
     meta: RequestMeta,
   ): Promise<ContractUploadUrlResponseDto> {
+    const accepted = { contentType: file.contentType, size: acceptedSize(file, 'document') };
     const fileKey = `${CONTRACT_KEY_PREFIX}${createId()}.pdf`;
-    const uploadUrl = await this.r2.signedPutUrl(fileKey, contentType, UPLOAD_TTL_S);
+    const uploadUrl = await this.r2.signedPutUrl(fileKey, accepted, UPLOAD_TTL_S);
     await this.auditTrail.record(
       { action: UPLOAD_ISSUED, resource: 'commercial', metadata: { fileKey } },
       { id, tenantId: null },

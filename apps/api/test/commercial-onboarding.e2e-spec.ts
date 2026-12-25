@@ -119,7 +119,7 @@ describe('Commercial pipeline + onboarding (e2e)', () => {
     const upload = await request(app.getHttpServer())
       .post('/api/commercial/contracts/upload-url')
       .set('Authorization', `Bearer ${commercialToken}`)
-      .send({ fileName: 'contrat.pdf', contentType: 'application/pdf' })
+      .send({ fileName: 'contrat.pdf', contentType: 'application/pdf', size: 184_320 })
       .expect(201);
     const orgRes = await request(app.getHttpServer())
       .post('/api/commercial/organizations')

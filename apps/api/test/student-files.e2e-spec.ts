@@ -133,7 +133,7 @@ describe('Pupil files (e2e)', () => {
       const { body } = await harness
         .as(direction)
         .post(`/api/students/${id}/photo-upload-url`)
-        .send({ contentType: 'image/jpeg' })
+        .send({ contentType: 'image/jpeg', size: 184_320 })
         .expect(200);
       return body.finalUrl;
     };
