@@ -1,20 +1,24 @@
 interface SerializedRequest {
+  id?: unknown;
+  method?: string;
   url?: string;
   query?: unknown;
+  headers?: Record<string, unknown>;
 }
 
 /**
- * How a request is written in the logs. What people type in a search box ends
- * up in the address (a pupil's name, a parent's e-mail): only the path and the
- * names of the filters are kept.
+ * How a request is written in the logs, which hold nothing about a person: the privacy page
+ * says so. What people type in a search box ends up in the address (a pupil's name, a parent's
+ * e-mail): only the path and the names of the filters are kept. Where the visitor connects from
+ * is left out too; the audit log has it for what is done to an account.
  */
-export function requestLog<T extends SerializedRequest>(
-  request: T,
-): Omit<T, 'query'> & { query: string[] } {
+export function requestLog({ id, method, url, query, headers }: SerializedRequest) {
   return {
-    ...request,
-    url: request.url?.split('?')[0],
-    query: Object.keys(request.query ?? {}),
+    id,
+    method,
+    url: url?.split('?')[0],
+    query: Object.keys(query ?? {}),
+    headers: { 'user-agent': headers?.['user-agent'] },
   };
 }
 

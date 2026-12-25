@@ -207,15 +207,20 @@ modification des guides seuls ne déploie rien.
 Il se lance aussi à la main depuis l'onglet Actions. La case « Urgence : déployer sans attendre les
 tests » est faite pour une panne en cours ; le résumé de l'exécution dit alors que rien n'a été testé.
 
-`deploy.sh` vérifie la place libre, récupère les images, **migre la base** dans un conteneur à part
-pendant que la version en service continue de répondre, remplace les conteneurs, puis sonde `/health`
-(API et base) et `/fr` (web). Une connexion coupée côté CI n'interrompt pas le déploiement : il va à
-son terme sur le serveur, et son journal est dans `/mnt/klasso/<env>/logs/`.
+`deploy.sh` vérifie la place libre et récupère les images. Dans des conteneurs à part, pendant que la
+version en service continue de répondre, il **charge la nouvelle API** une première fois, puis **migre la
+base**. Il remplace ensuite les conteneurs, et sonde `/health` (API et base) puis `/fr` (web). Une
+connexion coupée côté CI n'interrompt pas le déploiement : il va à son terme sur le serveur, et son
+journal est dans `/mnt/klasso/<env>/logs/`.
+
+Ce premier chargement met en mémoire des fichiers que le disque est lent à lire : sans lui, l'API a déjà
+mis 37 secondes à revenir. Il arrête aussi, avant tout changement, une version qui refuse les réglages
+d'`app.env`.
 
 L'API est remplacée, puis le site une fois que l'API répond. Caddy fait patienter les visiteurs qui
-ouvrent une page à ce moment-là : 3 à 4 secondes d'ordinaire, une quinzaine au pire. Un formulaire
-envoyé pendant ce temps est refusé et doit être renvoyé, et un traitement en cours est interrompu au
-bout de 5 secondes : éviter de déployer pendant un gros import.
+ouvrent une page à ce moment-là : environ 5 secondes d'habitude. Au bout de 30, ils voient une erreur. Un
+formulaire envoyé pendant ce temps est refusé et doit être renvoyé, et un traitement en cours est
+interrompu au bout de 5 secondes : éviter de déployer pendant un gros import.
 
 L'application web mobile est installée en dernier : elle n'appelle jamais une API plus ancienne qu'elle.
 Si elle ne se compile pas, le site et l'API sont déployés quand même, et l'exécution finit en rouge.
@@ -228,9 +233,13 @@ Si elle ne se compile pas, le site et l'API sont déployés quand même, et l'ex
 | `3`  | images introuvables ou inaccessibles : **rien n'a été modifié**               |
 | `4`  | moins de 4 Go libres sur le disque système : **rien n'a été modifié**         |
 | `5`  | migration de la base en échec : **la version en service continue de tourner** |
+| `6`  | la nouvelle API ne se charge pas : **rien n'a été modifié**                   |
 | `66` | environnement non installé                                                    |
 | `70` | disque de données non monté                                                   |
 | `75` | une autre opération a duré plus de 5 minutes sur cet environnement            |
+
+« Rien n'a été modifié » vaut pour le site, l'API et la base. L'application mobile web est livrée à part :
+elle peut déjà être la nouvelle.
 
 Le retour arrière restaure les images, pas le schéma : une migration déjà appliquée le reste. D'où
 la règle du projet, des migrations toujours rétro-compatibles.
@@ -493,6 +502,7 @@ tournent sur celle du serveur : les changer ensemble, un contrôle refuse deux v
 | Déploiement en code `1` ou `2`              | `docker compose … logs --tail 100 api web` dans `/mnt/klasso/<env>`                      |
 | Déploiement en code `4`                     | libérer de la place sur le disque système ; les anciennes images de Klasso le sont déjà  |
 | Déploiement en code `5`                     | voir « Une migration a échoué »                                                          |
+| Déploiement en code `6`                     | souvent un réglage absent ou refusé d'`app.env` : la raison est dans `logs/load-….log`   |
 | `/health` répond `503`                      | l'API tourne mais n'atteint pas PostgreSQL : état et journaux du conteneur `postgres`    |
 | Le site répond mais pas l'API               | `curl -i http://127.0.0.1:<port API>/health` sur le serveur, puis les journaux de `api`  |
 | Certificat absent sur un nouveau nom d'hôte | l'enregistrement DNS ne pointe pas encore sur le serveur                                 |

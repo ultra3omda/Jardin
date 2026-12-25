@@ -5,6 +5,7 @@
 # Failure injection:
 #   STUB_FAIL_PULL=1          every `compose … pull` fails
 #   STUB_FAIL_UP_COUNT=<n>    the first n `compose … up` calls fail
+#   STUB_FAIL_LOAD=1          the code of the API does not load, quoting a setting
 #   STUB_FAIL_MIGRATE=1       `prisma migrate deploy` fails, quoting a person's data
 #   STUB_HANG_UP=<text>       the caller's connection drops during the call whose
 #                             arguments contain this text
@@ -32,6 +33,12 @@ case " $* " in
   *' cp stub-container:/repo/deploy/. '*)
     [[ -n "${STUB_RELEASE_FILES:-}" ]] || exit 1
     cp -R "$STUB_RELEASE_FILES/." "${!#}"
+    ;;
+  *'dist/app.module'*)
+    if [[ "${STUB_FAIL_LOAD:-}" == '1' ]]; then
+      printf 'Error: Invalid environment variables:\n  - RESEND_API_KEY: got a-private-value\n' >&2
+      exit 1
+    fi
     ;;
   *'prisma migrate deploy'*)
     # What Prisma prints, down to the row that PostgreSQL quotes.
