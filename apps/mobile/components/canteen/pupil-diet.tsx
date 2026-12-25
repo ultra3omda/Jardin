@@ -51,11 +51,15 @@ export function PupilDiet({ meal }: { meal: Meal }) {
   );
 }
 
-/** "Couscous royal (amandes), Gâteau aux noix": what a dish contains when its name does not say it. */
+/**
+ * "Couscous royal (amandes), Gâteau aux noix": what a dish contains when its name does not say
+ * it. Once, even when it goes against an allergy and a restriction.
+ */
 export function dishesToCheck(warnings: AllergyWarning[]): string {
-  return listOf(
-    warnings.map(({ dish, contains }) => (contains === dish ? dish : `${dish} (${contains})`)),
+  const dishes = warnings.map(({ dish, contains }) =>
+    contains === dish ? dish : `${dish} (${contains})`,
   );
+  return listOf([...new Set(dishes)]);
 }
 
 /** The dishes of the day the child may be allergic to; nothing once the meal is cancelled. */

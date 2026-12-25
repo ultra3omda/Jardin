@@ -1,12 +1,13 @@
 import { router, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, fonts, radius } from '@klasso/ui-mobile';
+import { colors, radius } from '@klasso/ui-mobile';
 import { ChildrenMarks } from '@/components/grades/children-marks';
 import { SchoolClasses, TaughtClasses } from '@/components/grades/class-averages';
 import { Chevron } from '@/components/ui/chevron';
+import { SectionHeading } from '@/components/ui/section-heading';
 import { useAuthStore } from '@/lib/auth/store';
 import type { UserRole } from '@/lib/auth/types';
 
@@ -24,7 +25,6 @@ export default function PedagogyScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const role = useAuthStore((s) => s.user?.role);
-  const isKindergarten = useAuthStore((s) => s.tenant?.type === 'KINDERGARTEN');
   const isStaffOfClasses = role === 'TEACHER' || role === 'SCHOOL_ADMIN';
 
   return (
@@ -32,20 +32,13 @@ export default function PedagogyScreen() {
       style={{ flex: 1, backgroundColor: colors.paper[50] }}
       contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: 32 }}
     >
-      <Text
-        style={{
-          fontSize: 24,
-          fontFamily: fonts.displayBold,
-          color: colors.ink[900],
-          marginBottom: 4,
-        }}
-        accessibilityRole="header"
-      >
-        {isKindergarten ? t('shell.tabs.life') : t('shell.tabs.pedagogy')}
-      </Text>
-      <Text style={{ fontSize: 13, color: colors.ink[500], marginBottom: 20 }}>
-        {t(`pedagogy.overview.${overviewOf(role)}`)}
-      </Text>
+      <View style={{ marginBottom: 20 }}>
+        <SectionHeading
+          section="pedagogy"
+          title={t('shell.tabs.pedagogy')}
+          subtitle={t(`pedagogy.overview.${overviewOf(role)}`)}
+        />
+      </View>
 
       {isStaffOfClasses ? (
         <>

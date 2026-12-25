@@ -1,7 +1,6 @@
 {
   "title": "{schoolType, select, kindergarten {Paso de curso} other {Paso de curso}}",
   "intro": "{schoolType, select, kindergarten {Elige para cada grupo el del curso siguiente, comprueba y confirma. Un paso de curso se puede deshacer.} other {Elige para cada clase la del curso siguiente, comprueba y confirma. Un paso de curso se puede deshacer.}}",
-  "directionOnly": "{schoolType, select, kindergarten {Solo la dirección puede hacer el paso de curso.} other {Solo la dirección puede hacer el paso de curso.}}",
   "createFirst": "{schoolType, select, kindergarten {Crea tus grupos antes de iniciar un paso de curso.} other {Crea tus clases antes de iniciar un paso de curso.}}",
   "manageClasses": "{schoolType, select, kindergarten {Gestionar los grupos} other {Gestionar las clases}}",
   "steps": "Etapas del paso de curso",

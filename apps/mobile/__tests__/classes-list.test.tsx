@@ -23,7 +23,14 @@ const schoolClass = (id: string, name: string, schoolYear: string) => ({
   studentCount: 20,
 });
 
-const rollCalls = () => buttonNames().filter((name) => name.startsWith("Faire l'appel"));
+/** The staff reads the roll calls that the others take. */
+const ROLL_CALL = {
+  TEACHER: "Faire l'appel de CP-A",
+  SCHOOL_ADMIN: "Faire l'appel de CP-A",
+  STAFF: "Voir l'appel de CP-A",
+};
+
+const rollCalls = () => buttonNames().filter((name) => name.includes("l'appel"));
 
 beforeEach(() => itIs('2027-01-05T09:00:00Z'));
 afterEach(async () => {
@@ -31,31 +38,47 @@ afterEach(async () => {
   jest.useRealTimers();
 });
 
-describe('Classes of the children of a parent', () => {
-  it('say which term the average is from, in French numbers', async () => {
-    signIn('PARENT');
-    const child = (studentId: string, average: number | null) => ({
-      studentId,
-      childName: 'Lina Gharbi',
-      className: 'CP-A',
-      period: { id: 't1', name: 'Trimestre 1', schoolYear: '2026-2027' },
-      subjects: [],
-      average,
+describe('The classes', () => {
+  it.each([
+    ['TEACHER', 'Mes classes', 'Vos classes assignées', 'true'],
+    ['SCHOOL_ADMIN', 'Classes', 'Toutes les classes', null],
+    ['STAFF', 'Classes', 'Toutes les classes', null],
+  ] as const)('are for %s « %s »', async (role, title, which, mine) => {
+    signIn(role);
+    const asked: (string | null)[] = [];
+    fakeSchoolApi({
+      'GET /api/classes': ({ searchParams }) => {
+        asked.push(searchParams.get('mine'));
+        return { items: [schoolClass('now', 'CP-A', '2026-2027')], total: 1 };
+      },
     });
-    fakeSchoolApi({ 'GET /api/evaluations/my-grades': () => [child('a', 14.5), child('b', null)] });
     await open(
       <SafeAreaProvider initialMetrics={PHONE}>
         <ClassesScreen />
       </SafeAreaProvider>,
     );
 
-    expect(texts().filter((text) => text === 'Lina Gharbi')).toHaveLength(2);
-    expect(texts()).toContain('Moyenne Trimestre 1 : 14,50/20');
-    expect(texts().join(' ')).not.toMatch(/14\.5|null/);
+    expect(texts()).toEqual(expect.arrayContaining([title, which]));
+    expect(asked).toEqual([mine]);
+  });
+
+  it('let the staff read the roll call, and offer nothing of the marks', async () => {
+    signIn('STAFF');
+    fakeSchoolApi({
+      'GET /api/classes': () => ({ items: [schoolClass('now', 'CP-A', '2026-2027')], total: 1 }),
+    });
+    await open(
+      <SafeAreaProvider initialMetrics={PHONE}>
+        <ClassesScreen />
+      </SafeAreaProvider>,
+    );
+
+    expect(buttonNames()).toEqual(['Retour', "Voir l'appel de CP-A"]);
+    expect(texts()).toContain("Voir l'appel");
   });
 });
 
-describe.each(['TEACHER', 'SCHOOL_ADMIN'] as const)('Classes of a %s', (role) => {
+describe.each(['TEACHER', 'SCHOOL_ADMIN', 'STAFF'] as const)('Classes of a %s', (role) => {
   it('are those of the school year in progress, and of another one on demand', async () => {
     signIn(role);
     const classes = [
@@ -69,16 +92,16 @@ describe.each(['TEACHER', 'SCHOOL_ADMIN'] as const)('Classes of a %s', (role) =>
       </SafeAreaProvider>,
     );
 
-    expect(rollCalls()).toHaveLength(1);
-    await press("Faire l'appel de CP-A");
+    expect(rollCalls()).toEqual([ROLL_CALL[role]]);
+    await press(ROLL_CALL[role]);
     expect(router.push).toHaveBeenLastCalledWith(
       expect.objectContaining({ params: { id: 'now' } }),
     );
 
     await press('Année scolaire. 2026-2027');
     await press('2025-2026');
-    expect(rollCalls()).toHaveLength(1);
-    await press("Faire l'appel de CP-A");
+    expect(rollCalls()).toEqual([ROLL_CALL[role]]);
+    await press(ROLL_CALL[role]);
     expect(router.push).toHaveBeenLastCalledWith(
       expect.objectContaining({ params: { id: 'old' } }),
     );

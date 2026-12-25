@@ -17,7 +17,7 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
 import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
 
-import { apiFetch } from './http';
+import { apiFetch, FILE_TIMEOUT_MS } from './http';
 
 const BASE = '/api/billing';
 
@@ -158,6 +158,8 @@ export async function remindUnpaid(token: string, installmentIds: string[]): Pro
   return apiFetch(`${BASE}/unpaid/remind`, token, {
     method: 'POST',
     body: JSON.stringify({ installmentIds }),
+    // The families are written to one after the other: given up too soon, they would be twice.
+    patience: FILE_TIMEOUT_MS,
   });
 }
 

@@ -16,8 +16,18 @@ export { ApiError } from './api-error';
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 const UNAUTHORIZED = 401;
 
+/** Left without an answer this long, a request is given up: a window waits for it to close. */
+export const ANSWER_TIMEOUT_MS = 60_000;
+/** A photo or a workbook takes its time on a slow network, and so does a long work of the server. */
+export const FILE_TIMEOUT_MS = 300_000;
+/** The slowest network on which a film may still leave: 256 kbit/s. */
+const SLOWEST_BYTES_PER_MS = 32;
+
 /** A request without headers: this module is the one that sets them. */
-type RequestOptions = Omit<RequestInit, 'headers'>;
+interface RequestOptions extends Omit<RequestInit, 'headers'> {
+  /** How long to wait for the answer, for a work that is known to be long. */
+  patience?: number;
+}
 
 export function authHeaders(token: string): Record<string, string> {
   return { ...JSON_HEADERS, Authorization: `Bearer ${token}` };
@@ -31,7 +41,7 @@ export function authHeaders(token: string): Record<string, string> {
  * `null` and not `undefined`, which TanStack Query takes for a failed query.
  */
 export async function apiOk<T>(res: Response): Promise<T> {
-  const text = await res.text();
+  const text = await fromNetwork(() => res.text());
   const body = parseJson(text);
   if (!res.ok) throw apiFailure(res.status, refusalCode(body), body);
   if (body === undefined) throw apiFailure(res.status, INVALID_ANSWER, text);
@@ -51,24 +61,32 @@ function parseJson(text: string): unknown {
 /** The real `fetch`, while `coverDirectRequests` stands in front of it. */
 let browserFetch: typeof fetch | null = null;
 
-/** `fetch`, except that getting no answer at all is an `ApiError` too. */
-async function send(url: string, init: RequestInit): Promise<Response> {
+/** Getting no answer at all, or only its beginning, is an `ApiError` too. */
+async function fromNetwork<T>(ask: () => Promise<T>): Promise<T> {
   try {
-    return await (browserFetch ?? fetch)(url, init);
+    return await ask();
   } catch {
     throw apiFailure(NO_ANSWER_STATUS, NETWORK_ERROR);
   }
+}
+
+/** `fetch`, except that it does not wait for ever. */
+function send(url: string, init: RequestInit, patience = ANSWER_TIMEOUT_MS): Promise<Response> {
+  const limit = new AbortController();
+  // Left running once the answer begins, for one that never ends.
+  setTimeout(() => limit.abort(), patience);
+  return fromNetwork(() => (browserFetch ?? fetch)(url, { ...init, signal: limit.signal }));
 }
 
 /** Authenticated request; resolves to the raw answer, whatever its status. */
 async function sendAs(
   token: string,
   path: string,
-  init: RequestOptions,
+  { patience, ...init }: RequestOptions,
   headers: Record<string, string> = {},
 ): Promise<Response> {
   return withCurrentToken(token, (current) =>
-    send(path, { ...init, headers: { ...headers, Authorization: `Bearer ${current}` } }),
+    send(path, { ...init, headers: { ...headers, Authorization: `Bearer ${current}` } }, patience),
   );
 }
 
@@ -137,13 +155,14 @@ export async function apiDelete<T = void>(path: string, token: string): Promise<
 
 /** Sends a form with files. The browser sets the content type, with its boundary. */
 export async function apiUpload<T>(path: string, token: string, form: FormData): Promise<T> {
-  return apiOk<T>(await sendAs(token, path, { method: 'POST', body: form }));
+  const init = { method: 'POST', body: form, patience: FILE_TIMEOUT_MS };
+  return apiOk<T>(await sendAs(token, path, init));
 }
 
 /** Downloads a file (PDF, spreadsheet template). */
 export async function apiBlob(path: string, token: string): Promise<Blob> {
-  const res = await sendAs(token, path, {});
-  return res.ok ? res.blob() : apiOk<never>(res);
+  const res = await sendAs(token, path, { patience: FILE_TIMEOUT_MS });
+  return res.ok ? fromNetwork(() => res.blob()) : apiOk<never>(res);
 }
 
 /**
@@ -155,11 +174,9 @@ export async function uploadToStorage(
   file: File,
   contentType: string = file.type || 'application/octet-stream',
 ): Promise<void> {
-  const res = await send(signedUrl, {
-    method: 'PUT',
-    headers: { 'Content-Type': contentType },
-    body: file,
-  });
+  const init = { method: 'PUT', headers: { 'Content-Type': contentType }, body: file };
+  const patience = FILE_TIMEOUT_MS + Math.round(file.size / SLOWEST_BYTES_PER_MS);
+  const res = await send(signedUrl, init, patience);
   if (!res.ok) throw apiFailure(res.status, UPLOAD_FAILED);
 }
 

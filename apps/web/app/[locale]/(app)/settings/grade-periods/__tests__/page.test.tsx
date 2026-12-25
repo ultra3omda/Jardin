@@ -13,11 +13,7 @@ import {
 } from '@/lib/grades/__tests__/fake-gradebook';
 import GradePeriodsSettingsPage from '../page';
 
-const replace = vi.fn();
-vi.mock('@/i18n/routing', () => ({
-  Link: (props: React.ComponentProps<'a'>) => <a {...props} />,
-  useRouter: () => ({ replace }),
-}));
+vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
 
 const LIST = '/api/grade-periods';
 const terms = { [LIST]: () => ({ items: TERMS, total: TERMS.length }) };
@@ -42,7 +38,6 @@ beforeEach(() => {
 afterEach(() => {
   closeSchool();
   vi.useRealTimers();
-  replace.mockClear();
 });
 
 describe('the terms of a school', () => {
@@ -108,15 +103,6 @@ describe('the terms of a school', () => {
     await press(user, 'Réessayer');
 
     expect(await screen.findByRole('row', { name: /Trimestre 1/ })).toBeInTheDocument();
-  });
-
-  it('are settings for the direction only', async () => {
-    signIn('TEACHER');
-    const { requested } = fakeGradebook(terms);
-    open();
-
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/dashboard'));
-    expect(requested).toEqual([]);
   });
 });
 

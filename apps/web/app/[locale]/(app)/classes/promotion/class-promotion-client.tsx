@@ -3,7 +3,6 @@
 import { Users } from 'lucide-react';
 import { useState } from 'react';
 
-import { DirectionOnly } from '@/components/students/direction-only';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { PageHeader } from '@/components/ui/page-header';
@@ -19,9 +18,7 @@ export function ClassPromotionClient() {
   return (
     <div className="space-y-6">
       <PageHeader title={t('title')} description={t('intro')} />
-      <DirectionOnly refusal={t('directionOnly')}>
-        <Promotions />
-      </DirectionOnly>
+      <Promotions />
     </div>
   );
 }

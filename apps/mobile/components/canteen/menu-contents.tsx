@@ -1,3 +1,4 @@
+import { dishesBesideCourses } from '@ecole-saas/shared';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
@@ -13,7 +14,7 @@ const COURSES = ['starter', 'main', 'dessert', 'vegetarian'] as const;
  */
 export function MenuContents({ menu }: { menu: CanteenMenu }) {
   const { t } = useTranslation();
-  const dishes = listOf(menu.dishes.map(({ name }) => name));
+  const dishes = listOf(dishesBesideCourses(menu));
   return (
     <View style={{ gap: 4 }}>
       {COURSES.map((course) => {

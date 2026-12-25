@@ -5,9 +5,7 @@
   "myToolsIntro": "Tout ce que vous pouvez faire depuis votre téléphone.",
   "run": "Gérer l'établissement",
   "closed": {
-    "title": "Accès réservé",
-    "role": "Cet écran n'est pas ouvert à votre compte. Demandez à la direction si vous en avez besoin.",
-    "school": "Un jardin d'enfants n'utilise pas cet écran."
+    "role": "Cet écran n'est pas ouvert à votre compte. Demandez à la direction si vous en avez besoin."
   },
   "domains": {
     "scolarite": "Scolarité",
@@ -110,6 +108,10 @@
     "calendar": {
       "title": "Calendrier",
       "text": "Vacances, jours fériés, événements"
+    },
+    "rollCall": {
+      "title": "Absences et présences",
+      "text": "Présences du jour, classe par classe"
     }
   }
 }

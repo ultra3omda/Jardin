@@ -56,6 +56,7 @@ export function AnnouncementSheet({ announcement, onClose }: AnnouncementSheetPr
       visible
       title={announcement ? t('announcements.editTitle') : t('announcements.new')}
       onClose={onClose}
+      isBusy={saving.isPending}
       footer={
         <SheetFooter
           submitLabel={announcement ? t('common.save') : t('announcements.publish')}

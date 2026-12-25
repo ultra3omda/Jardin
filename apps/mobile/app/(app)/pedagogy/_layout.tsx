@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
+import { ScreenGate } from '@/components/auth/screen-gate';
 import { SECTION_PAGES, pageHeader, useSectionTitle } from '@/components/ui/page-header';
 
 /** A page opened by its address (reload, notification) has the first one behind it. */
@@ -13,7 +14,12 @@ export const unstable_settings = { initialRouteName: 'index' };
 export default function PedagogyLayout() {
   const { t } = useTranslation();
   return (
-    <Stack screenOptions={SECTION_PAGES}>
+    <Stack
+      screenOptions={SECTION_PAGES}
+      screenLayout={({ route, children }) => (
+        <ScreenGate path={`pedagogy/${route.name}`}>{children}</ScreenGate>
+      )}
+    >
       <Stack.Screen name="index" options={{ title: useSectionTitle('pedagogy') }} />
       <Stack.Screen name="evaluations/index" options={pageHeader(t('evaluations.title'))} />
       <Stack.Screen name="evaluations/new" options={pageHeader(t('evaluations.new'))} />

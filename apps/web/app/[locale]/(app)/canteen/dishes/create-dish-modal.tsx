@@ -25,7 +25,6 @@ import { typedList } from '@/lib/validation/typed-list';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 interface Props {
-  open: boolean;
   /** The dish to change; none to create one. */
   dish?: Dish | null;
   onClose: () => void;
@@ -44,29 +43,38 @@ const FIELDS = [
 ] as const;
 
 /** Creates a dish of the catalogue, or changes the one given. */
-export function DishModal({ open, dish = null, onClose }: Props) {
+export function DishModal({ dish = null, onClose }: Props) {
   const t = useTranslations('canteen');
   const tCommon = useTranslations('common');
+  const create = useCreateDish();
+  const update = useUpdateDish();
   return (
     <Modal
-      open={open}
+      open
       title={dish ? tCommon('editNamed', { name: dish.name }) : t('newDish')}
       onClose={onClose}
+      isBusy={create.isPending || update.isPending}
     >
-      <DishForm dish={dish} onClose={onClose} />
+      <DishForm dish={dish} create={create} update={update} onClose={onClose} />
     </Modal>
   );
 }
 
-function DishForm({ dish, onClose }: { dish: Dish | null; onClose: () => void }) {
+interface DishFormProps {
+  dish: Dish | null;
+  /** Owned by the window, which stays open until they are answered. */
+  create: ReturnType<typeof useCreateDish>;
+  update: ReturnType<typeof useUpdateDish>;
+  onClose: () => void;
+}
+
+function DishForm({ dish, create, update, onClose }: DishFormProps) {
   const t = useTranslations('canteen');
   const tCommon = useTranslations('common');
   const { list } = useFormats();
   const toast = useToast();
   const errorMessage = useErrorMessage();
-  const createMutation = useCreateDish();
-  const updateMutation = useUpdateDish();
-  const { isPending, error } = dish ? updateMutation : createMutation;
+  const { isPending, error } = dish ? update : create;
 
   const opened = {
     name: dish?.name ?? '',
@@ -89,9 +97,9 @@ function DishForm({ dish, onClose }: { dish: Dish | null; onClose: () => void })
       toast.success(t(dish ? 'dishSaved' : 'dishCreated'));
       onClose();
     };
-    if (!dish) return createMutation.mutate(data, { onSuccess });
+    if (!dish) return create.mutate(data, { onSuccess });
     const changes = onlyChanged(data, changedFields(opened, values));
-    updateMutation.mutate({ id: dish.id, data: changes }, { onSuccess });
+    update.mutate({ id: dish.id, data: changes }, { onSuccess });
   }
 
   return (

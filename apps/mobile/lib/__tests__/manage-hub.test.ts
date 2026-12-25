@@ -47,6 +47,7 @@ describe('the tools of each role', () => {
   it('give the staff what they keep every day, and not the till before the school says so', () => {
     expect(toolsFor('STAFF', 'PRIMARY_SCHOOL')).toEqual([
       'students',
+      'rollCall',
       'canteen',
       'transport',
       'health',

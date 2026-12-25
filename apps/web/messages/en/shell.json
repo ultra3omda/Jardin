@@ -99,8 +99,25 @@
     "looking": "{schoolType, select, kindergarten {Searching for children…} other {Searching for students…}}",
     "failed": "{schoolType, select, kindergarten {The children could not be searched.} other {The students could not be searched.}}"
   },
-  "primaryOnly": {
-    "title": "A page for primary schools",
-    "text": "A kindergarten does not use this page. Find yours in the menu or on the <home>dashboard</home>."
+  "closed": {
+    "primarySchools": {
+      "title": "A page for primary schools",
+      "text": "A kindergarten does not use this page. Find yours in the menu or on the <home>dashboard</home>."
+    },
+    "noSchool": {
+      "title": "This page belongs to a school",
+      "action": "See the schools",
+      "none": "Your account is not attached to any school.",
+      "text": "The pages of a school open with an account of that school."
+    },
+    "others": "This page is for {people} only. Find yours in the menu or on the <home>dashboard</home>.",
+    "readers": {
+      "SCHOOL_ADMIN": "the school management",
+      "TEACHER": "{schoolType, select, kindergarten {the educators} other {the teachers}}",
+      "STAFF": "the staff",
+      "PARENT": "the parents",
+      "SUPER_ADMIN": "the administration of Klasso",
+      "COMMERCIAL": "the sales agents"
+    }
   }
 }

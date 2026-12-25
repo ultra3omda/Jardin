@@ -25,25 +25,43 @@ interface Props {
 /** Which subjects somebody teaches. Saving replaces them all. */
 export function ManageSubjectsModal({ teacher, onClose }: Props) {
   const t = useTranslations('teachers');
+  const save = useSaveSubjects(teacher.id, onClose);
   return (
     <Modal
       open
       title={t('subjectsOf', whose(`${teacher.firstName} ${teacher.lastName}`))}
       description={t('subjectsText')}
       onClose={onClose}
+      isBusy={save.isPending}
     >
-      <Subjects teacherId={teacher.id} onClose={onClose} />
+      <Subjects teacherId={teacher.id} save={save} onClose={onClose} />
     </Modal>
   );
 }
 
+function useSaveSubjects(teacherId: string, onSaved: () => void) {
+  const t = useTranslations('teachers');
+  const toast = useToast();
+  const accessToken = useAuthStore((s) => s.accessToken);
+  return useMutation({
+    mutationFn: (chosen: string[]) =>
+      setTeacherSubjects(requireToken(accessToken), teacherId, chosen),
+    onSuccess: () => {
+      toast.success(t('subjectsSaved'));
+      onSaved();
+    },
+  });
+}
+
 interface SubjectsProps {
   teacherId: string;
+  /** Owned by the window, which stays open until it is answered. */
+  save: ReturnType<typeof useSaveSubjects>;
   onClose: () => void;
 }
 
 /** The boxes only show once both lists are known: ticked wrong, they would erase the subjects. */
-function Subjects({ teacherId, onClose }: SubjectsProps) {
+function Subjects({ teacherId, save, onClose }: SubjectsProps) {
   const t = useTranslations('teachers');
   const tFields = useTranslations('fields');
   const subjects = useSubjects();
@@ -65,12 +83,7 @@ function Subjects({ teacherId, onClose }: SubjectsProps) {
     return <NoSubjectHint>{t('noSubject')}</NoSubjectHint>;
   }
   return (
-    <SubjectsForm
-      teacherId={teacherId}
-      subjects={subjects.data}
-      taught={taught.data}
-      onClose={onClose}
-    />
+    <SubjectsForm subjects={subjects.data} taught={taught.data} save={save} onClose={onClose} />
   );
 }
 
@@ -88,25 +101,15 @@ function useTaughtSubjects(teacherId: string) {
   });
 }
 
-interface FormProps extends SubjectsProps {
+interface FormProps extends Omit<SubjectsProps, 'teacherId'> {
   subjects: readonly Subject[];
   taught: string[];
 }
 
-function SubjectsForm({ teacherId, subjects, taught, onClose }: FormProps) {
-  const t = useTranslations('teachers');
+function SubjectsForm({ subjects, taught, save, onClose }: FormProps) {
   const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
-  const toast = useToast();
-  const accessToken = useAuthStore((s) => s.accessToken);
   const [chosen, setChosen] = useState(taught);
-  const save = useMutation({
-    mutationFn: () => setTeacherSubjects(requireToken(accessToken), teacherId, chosen),
-    onSuccess: () => {
-      toast.success(t('subjectsSaved'));
-      onClose();
-    },
-  });
   const toggle = (id: string) =>
     setChosen(chosen.includes(id) ? chosen.filter((other) => other !== id) : [...chosen, id]);
 
@@ -136,7 +139,7 @@ function SubjectsForm({ teacherId, subjects, taught, onClose }: FormProps) {
         <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
           {tCommon('cancel')}
         </Button>
-        <Button type="button" onClick={() => save.mutate()} disabled={save.isPending}>
+        <Button type="button" onClick={() => save.mutate(chosen)} disabled={save.isPending}>
           {save.isPending ? tCommon('saving') : tCommon('save')}
         </Button>
       </ModalActions>

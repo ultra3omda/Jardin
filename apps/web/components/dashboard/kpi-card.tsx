@@ -28,9 +28,9 @@ interface Props {
 export function KpiCard({ label, value, variant, icon: Icon, sub, href, name }: Props) {
   const inner = (
     <>
-      <div className="mb-4 flex items-start justify-between">
+      <div className="mb-4 flex items-start justify-between gap-2">
         <div className="text-xs font-semibold text-ink-500">{label}</div>
-        <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${ICON_BG[variant]}`}>
+        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${ICON_BG[variant]}`}>
           <Icon className="h-5 w-5 text-white" aria-hidden="true" />
         </div>
       </div>

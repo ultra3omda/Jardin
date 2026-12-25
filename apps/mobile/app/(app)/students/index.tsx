@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, Fab, colors, fonts } from '@klasso/ui-mobile';
 import { SegmentedTabs } from '@/components/lists/segmented-tabs';
 import { StudentRow } from '@/components/students/student-row';
 import { SearchField } from '@/components/ui/search-field';
+import { SectionHeading } from '@/components/ui/section-heading';
 import { useArchivedStudents } from '@/lib/api/archived-students';
 import { useMyChildren } from '@/lib/api/parent';
 import { searchStudents, useStudentDirectory } from '@/lib/api/student-directory';
@@ -21,17 +22,6 @@ export default function StudentsListScreen() {
   const role = useAuthStore((s) => s.user?.role);
   if (role === 'PARENT') return <MyChildrenScreen />;
   return <StaffStudentsScreen isAdmin={role === 'SCHOOL_ADMIN'} />;
-}
-
-function ScreenTitle({ children }: { children: string }) {
-  return (
-    <Text
-      accessibilityRole="header"
-      style={{ fontSize: 24, fontFamily: fonts.displayBold, color: colors.ink[900] }}
-    >
-      {children}
-    </Text>
-  );
 }
 
 function Waiting() {
@@ -51,7 +41,7 @@ function MyChildrenScreen() {
       contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, paddingBottom: 32 }}
       ListHeaderComponent={
         <View style={{ marginBottom: 16 }}>
-          <ScreenTitle>{t('shell.tabs.child')}</ScreenTitle>
+          <SectionHeading section="students" title={t('shell.tabs.child')} />
         </View>
       }
       ListEmptyComponent={
@@ -97,7 +87,7 @@ function StaffStudentsScreen({ isAdmin }: { isAdmin: boolean }) {
         refreshControl={refreshControl}
         ListHeaderComponent={
           <View style={{ gap: 12, marginBottom: 16 }}>
-            <ScreenTitle>{t('students.title')}</ScreenTitle>
+            <SectionHeading section="students" title={t('students.title')} />
             {isAdmin ? (
               <SegmentedTabs
                 tabs={[

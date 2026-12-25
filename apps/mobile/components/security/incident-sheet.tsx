@@ -60,6 +60,7 @@ export function IncidentSheet({ onClose }: { onClose: () => void }) {
       visible
       title={t('security.newIncident')}
       onClose={onClose}
+      isBusy={creation.isPending}
       footer={
         <SheetFooter
           submitLabel={t('security.report')}

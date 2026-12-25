@@ -63,10 +63,6 @@
   "adding": "Añadiendo…",
   "newTab": "(pestaña nueva)",
   "editNamed": "Editar «{name}»",
-  "reservedTo": {
-    "staff": "Esta página está reservada a la dirección y al personal.",
-    "staffAndParents": "Esta página está reservada a la dirección, al personal y a las familias."
-  },
   "quoted": "«{text}»",
   "readMore": "Leer más",
   "readMoreOf": "Leer más de «{name}»",

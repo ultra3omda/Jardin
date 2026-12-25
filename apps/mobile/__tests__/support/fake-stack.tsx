@@ -3,10 +3,10 @@ import { Text } from 'react-native';
 
 interface Screen {
   name: string;
-  options: { title: string };
+  options?: { title?: string };
 }
 
-interface StackProps {
+interface NavigatorProps {
   children: ReactNode;
   screenLayout: (screen: { route: { name: string }; children: ReactElement }) => ReactElement;
 }
@@ -22,18 +22,20 @@ export function follow(name: string): void {
  * The navigator of a folder of screens, reduced to its part here: the title of the screen that is
  * open, then the screen inside the layout that wraps them all.
  */
-function FakeStack({ children, screenLayout }: StackProps) {
+function FakeNavigator({ children, screenLayout }: NavigatorProps) {
   const screens = Children.toArray(children)
     .filter((child): child is ReactElement<Screen> => isValidElement<Screen>(child))
     .map(({ props }) => props);
   const screen = screens.find(({ name }) => name === opened);
   if (!screen) throw new Error(`No screen "${opened}"`);
+  const title = screen.options?.title;
   return (
     <>
-      <Text accessibilityRole="header">{screen.options.title}</Text>
+      {title ? <Text accessibilityRole="header">{title}</Text> : null}
       {screenLayout({ route: { name: opened }, children: <Text>Son contenu</Text> })}
     </>
   );
 }
 
-export const Stack = Object.assign(FakeStack, { Screen: (_: Screen) => null });
+export const Stack = Object.assign(FakeNavigator, { Screen: (_: Screen) => null });
+export const Tabs = Stack;

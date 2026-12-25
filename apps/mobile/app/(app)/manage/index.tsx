@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -9,6 +8,7 @@ import { SectionTitle } from '@/components/ui/section-title';
 import { useAuthStore } from '@/lib/auth/store';
 import { MANAGE_ENTRIES, hrefOf, type Tool } from '@/lib/manage-hub';
 import { toolGroups } from '@/lib/manage-tools';
+import { useOpenScreen } from '@/lib/open-screen';
 
 /** The tools of the person, by domain. */
 export default function ManageHubScreen() {
@@ -40,11 +40,12 @@ export default function ManageHubScreen() {
 function ToolRow({ tool }: { tool: Tool }) {
   const { icon, color } = MANAGE_ENTRIES[tool];
   const { t } = useTranslation();
+  const openScreen = useOpenScreen();
   const title = t(`manage.entries.${tool}.title`);
   const text = t(`manage.entries.${tool}.text`);
   return (
     <Pressable
-      onPress={() => router.push(hrefOf(tool))}
+      onPress={() => openScreen(hrefOf(tool))}
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityHint={text}

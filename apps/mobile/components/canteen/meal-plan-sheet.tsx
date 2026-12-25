@@ -58,6 +58,7 @@ export function MealPlanSheet({ student, plan, onClose }: MealPlanSheetProps) {
       visible
       title={t('canteen.dietOf', whose(student.firstName))}
       onClose={onClose}
+      isBusy={saving.isPending}
       footer={
         <SheetFooter
           submitLabel={t('common.save')}

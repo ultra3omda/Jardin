@@ -118,7 +118,13 @@ function NewContract({ onClose }: { onClose: () => void }) {
     onClose,
   );
   return (
-    <CrudModal open title={t('contracts.new')} onClose={onClose} dismissible={false}>
+    <CrudModal
+      open
+      title={t('contracts.new')}
+      onClose={onClose}
+      dismissible={false}
+      isBusy={form.pending}
+    >
       {employees.isError && <EmployeesNotLoaded onRetry={employees.refetch} />}
       <EmploymentContractForm
         employees={employees.active.map(employeeOption)}
@@ -146,7 +152,13 @@ function CorrectContract({
     onClose,
   );
   return (
-    <CrudModal open title={t('contracts.edit')} onClose={onClose} dismissible={false}>
+    <CrudModal
+      open
+      title={t('contracts.edit')}
+      onClose={onClose}
+      dismissible={false}
+      isBusy={form.pending}
+    >
       <EmploymentContractForm
         employees={[{ id: userId, label: employeeName }]}
         employeeLocked

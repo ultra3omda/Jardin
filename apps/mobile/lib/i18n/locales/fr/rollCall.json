@@ -24,5 +24,11 @@
     "none": "Aucun relevé de présence",
     "noneText": "Les présences de vos enfants apparaîtront ici.",
     "earlier": "Voir les jours précédents"
-  }
+  },
+  "read": {
+    "title": "Absences et présences",
+    "see": "Voir l'appel",
+    "of": "Voir l'appel {{ofName}}"
+  },
+  "notMarkedYet": "Pas encore pointé"
 }

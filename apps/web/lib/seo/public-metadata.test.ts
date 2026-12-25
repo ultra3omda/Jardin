@@ -33,7 +33,8 @@ describe('what search engines and social networks are told', () => {
     async (locale) => {
       const { title, description, openGraph } = await landingMetadata(locale);
 
-      expect(title).toBe(`Klasso — ${MESSAGES[locale].common.tagline}`);
+      const { appName, tagline } = MESSAGES[locale].common;
+      expect(title).toBe(`${appName} — ${tagline}`);
       expect(description).toBe(MESSAGES[locale].landing.hero.description);
       expect(openGraph).toMatchObject({ title, description, locale, url: `/${locale}` });
     },

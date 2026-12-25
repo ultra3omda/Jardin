@@ -55,7 +55,7 @@ export function CreateEventModal(props: Props): JSX.Element {
   const { errors, isDirty } = formState;
 
   return (
-    <Modal open title={t('new')} onClose={onClose} dismissible={!isDirty}>
+    <Modal open title={t('new')} onClose={onClose} dismissible={!isDirty} isBusy={create.isPending}>
       <form noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
         <FormField label={tFields('title')} error={errors.title?.message}>
           <Input required dir="auto" placeholder={t('titleExample')} {...register('title')} />
@@ -86,7 +86,7 @@ export function CreateEventModal(props: Props): JSX.Element {
           </p>
         )}
         <ModalActions>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={create.isPending}>
             {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={create.isPending}>

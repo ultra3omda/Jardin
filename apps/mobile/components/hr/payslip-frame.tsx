@@ -5,10 +5,13 @@ import { Text, View } from 'react-native';
 
 import { Button, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
 import { savesDocuments } from '@/lib/api/documents';
-import { openPayslipPdf, usePayslip, type Payslip } from '@/lib/api/hr';
+import { HR_KEY, openPayslipPdf, usePayslip, type Payslip } from '@/lib/api/hr';
 import { NotDone } from '@/components/ui/not-done';
 import { currentLanguage } from '@/lib/i18n';
 import { monthText } from './texts';
+
+/** The name of the requests that change a payslip: its sheet waits for their answers. */
+export const PAYSLIP_CHANGE = [...HR_KEY, 'payslips', 'change'] as const;
 
 /** The API prints a payslip in this language, whoever reads it. */
 const PDF_LANGUAGE = 'fr';

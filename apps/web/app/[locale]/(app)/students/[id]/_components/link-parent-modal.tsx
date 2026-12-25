@@ -70,6 +70,7 @@ export function LinkParentModal({ student, links, onClose }: Props) {
       title={t('linkParent')}
       description={t('linkText', whose(student.firstName))}
       onClose={onClose}
+      isBusy={link.isPending}
     >
       <form onSubmit={submit} className="space-y-4">
         {accounts.isError ? (

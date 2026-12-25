@@ -23,6 +23,7 @@ export function ScheduleEditorSheet({ schoolClass, onClose }: ScheduleEditorShee
       visible
       title={t('schedule.of', whose(schoolClass.name))}
       onClose={onClose}
+      isBusy={lesson.isSending}
       footer={
         <SheetButtons
           label={t('schedule.addLesson')}

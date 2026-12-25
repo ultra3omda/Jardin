@@ -33,9 +33,15 @@ function gather(allergies: DeclaredAllergy[]) {
     }));
 }
 
-/** "Couscous royal (amandes)", "Gâteau aux noix": a dish, then what it contains when its name does not say it. */
+/**
+ * "Couscous royal (amandes)", "Gâteau aux noix": a dish, then what it contains when its name
+ * does not say it. Once, even when it goes against an allergy and a restriction.
+ */
 export function dishesToCheck(warnings: AllergyWarning[]): string[] {
-  return warnings.map(({ dish, contains }) => (contains === dish ? dish : `${dish} (${contains})`));
+  const dishes = warnings.map(({ dish, contains }) =>
+    contains === dish ? dish : `${dish} (${contains})`,
+  );
+  return [...new Set(dishes)];
 }
 
 /** What the kitchen must know of the child who eats this meal. */

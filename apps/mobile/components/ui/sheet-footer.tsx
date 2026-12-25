@@ -15,7 +15,7 @@ interface SheetFooterProps {
 
 /**
  * The buttons of a form in a sheet. The reason why nothing was saved stands above them:
- * after the last field of a long form, it would be out of sight.
+ * after the last field of a long form, it would be out of sight. Nobody leaves before it is read.
  */
 export function SheetFooter({
   submitLabel,
@@ -34,7 +34,12 @@ export function SheetFooter({
       ) : null}
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <View style={{ flex: 1 }}>
-          <Button label={t('common.cancel')} variant="secondary" onPress={onCancel} />
+          <Button
+            label={t('common.cancel')}
+            variant="secondary"
+            onPress={onCancel}
+            disabled={saving.isPending}
+          />
         </View>
         <View style={{ flex: 1 }}>
           <Button

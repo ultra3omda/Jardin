@@ -42,10 +42,5 @@
     "refused": "The browser refused to copy: copy the selected text yourself.",
     "open": "Open",
     "openNamed": "Open: {label} (new tab)"
-  },
-  "noSchool": {
-    "title": "This page belongs to a school",
-    "text": "Your account is not attached to any school. The school management opens this page, with its own account.",
-    "action": "See the schools"
   }
 }

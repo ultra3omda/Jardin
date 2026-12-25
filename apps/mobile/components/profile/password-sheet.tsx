@@ -23,6 +23,7 @@ export function PasswordSheet({ onClose }: { onClose: () => void }) {
       visible
       title={t('profile.password.change')}
       onClose={onClose}
+      isBusy={saving.isPending}
       footer={
         <SheetFooter
           submitLabel={t('profile.password.change')}

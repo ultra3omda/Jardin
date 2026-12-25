@@ -23,7 +23,7 @@ interface FormSheetProps {
   children: ReactNode;
   /** Sticky footer, typically a row of Buttons. */
   footer?: ReactNode;
-  /** Nothing closes it while the server answers with something that is given once. */
+  /** What it sent is on its way: nothing closes it before the answer, which is read in it. */
   isBusy?: boolean;
   /** `onClose` asks by itself before anything is lost. */
   hasOwnQuestion?: boolean;

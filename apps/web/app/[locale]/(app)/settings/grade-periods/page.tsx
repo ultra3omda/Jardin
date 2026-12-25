@@ -11,22 +11,17 @@ import { ErrorRetry } from '@/components/ui/error-retry';
 import { PageHeader } from '@/components/ui/page-header';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { useGradePeriods, type GradePeriod } from '@/lib/api/grade-periods';
-import { useDirectionOnly } from '@/lib/grades/use-direction-only';
 
 import { GradePeriodModal } from './_components/grade-period-modal';
 import { TermActionDialog, type TermAction } from './_components/term-action-dialog';
 import { TermsTable } from './_components/terms-table';
 
-/** Settings, Terms: the terms of each school year. Closing one makes its marks final. */
-export default function GradePeriodsSettingsPage() {
-  return useDirectionOnly() ? <TermsSettings /> : null;
-}
-
 type OpenDialog =
   | { kind: 'edit'; term?: GradePeriod }
   | { kind: 'act'; term: GradePeriod; action: TermAction };
 
-function TermsSettings() {
+/** Settings, Terms: the terms of each school year. Closing one makes its marks final. */
+export default function GradePeriodsSettingsPage() {
   const t = useTranslations('terms');
   const { data, isError, refetch } = useGradePeriods();
   const [dialog, setDialog] = useState<OpenDialog | null>(null);

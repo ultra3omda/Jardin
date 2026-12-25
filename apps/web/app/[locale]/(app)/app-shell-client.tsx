@@ -10,7 +10,7 @@ import { LeaveQuestion } from '@/components/app-shell/leave-question';
 import { OutOfDateNotice } from '@/components/app-shell/out-of-date-notice';
 import { Sidebar } from '@/components/app-shell/sidebar';
 import { Topbar } from '@/components/app-shell/topbar';
-import { PageOfSchool } from '@/components/app-shell/page-of-school';
+import { OpenPage } from '@/components/app-shell/open-page';
 import { PageLoader, SessionGate } from '@/components/auth/session-gate';
 import { AppTexts, useAppTextsEarly } from '@/components/i18n/app-texts';
 import { Toaster } from '@/components/ui/toaster';
@@ -128,7 +128,7 @@ function AppShell({ children }: { children: ReactNode }) {
             tabIndex={-1}
             className="flex-1 px-4 pb-6 outline-none has-[[data-fills-screen]]:min-h-0 sm:px-6"
           >
-            <PageOfSchool>{children}</PageOfSchool>
+            <OpenPage>{children}</OpenPage>
           </main>
         </div>
       </div>
