@@ -29,22 +29,24 @@ export function FigureCards({ cards, overview }: Props) {
         const read: Figure = FIGURES[figure](overview, words);
         const { value, note } = read;
         const said = read.said ?? words.formats.list([value, note].filter((part) => part != null));
-        const isKnown = value !== null;
         return (
           <KpiCard
             key={figure}
             {...card}
             label={label}
             name={tCommon('labelled', { label, value: said })}
-            value={
-              isKnown ? value : <span className="text-base font-semibold text-ink-500">{note}</span>
-            }
-            sub={isKnown ? note : undefined}
+            value={<Value figure={read} />}
+            sub={value === null ? undefined : note}
           />
         );
       })}
     </div>
   );
+}
+
+function Value({ figure: { value, note, isAmount } }: { figure: Figure }) {
+  if (value === null) return <span className="text-base font-semibold text-ink-500">{note}</span>;
+  return isAmount ? <span className="text-lg">{value}</span> : <>{value}</>;
 }
 
 export function FigureCardsLoading({ count }: { count: number }) {

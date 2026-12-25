@@ -1,9 +1,9 @@
 {
-  "title": "الدفوعات",
+  "title": "فواتيري",
   "notLoaded": "تعذّر تحميل الفواتير.",
   "none": "لا توجد فواتير",
   "nothingDue": "لا شيء للدفع حاليًا.",
-  "balance": "المبلغ المستحق",
+  "balance": "المتبقّي للدفع",
   "due": "تاريخ الاستحقاق: {{day}}",
   "payAtSchool": "الدفع عبر الإنترنت غير متاح بعد: ادفع لدى المؤسسة.",
   "status": {
@@ -12,5 +12,18 @@
     "PAID": "مدفوعة",
     "OVERDUE": "متأخرة",
     "CANCELLED": "ملغاة"
-  }
+  },
+  "invoiceNumber": "الفاتورة {{number}}",
+  "paid": "المدفوع",
+  "left": "المتبقي",
+  "paidOf": "دُفع {{paid}} من {{amount}}",
+  "receipt": "تنزيل الوصل",
+  "receiptNotDownloaded": "لم يُنزَّل الوصل.",
+  "openReceipt": "فتح الوصل",
+  "receiptNotOpened": "لم يُفتح الوصل.",
+  "history": "الدفوعات المقبوضة",
+  "download": "تنزيل الفاتورة",
+  "notDownloaded": "لم تُنزَّل الفاتورة.",
+  "open": "فتح الفاتورة",
+  "notOpened": "لم تُفتح الفاتورة."
 }

@@ -61,11 +61,27 @@ export const fr: NoticeCatalogue = {
     body: `Une nouvelle facture d'un montant de ${format.money(amount, currency)} a été émise pour ${student}.`,
     action: 'Voir la facture',
   }),
-  'payment-reminder': (due, format) => ({
-    title: 'Rappel de paiement',
-    body: `${due.fee} (${due.instalment}) pour ${due.student} : ${format.money(due.amount, due.currency)}, à régler pour le ${format.day(due.dueDay)}.`,
+  invoices: ({ student, count, total, currency, firstDay, lastDay }, format) => ({
+    title: 'Nouvelles factures',
+    body:
+      `${count} factures ont été émises pour ${student}, pour un total de ${format.money(total, currency)}. ` +
+      `Échéances du ${format.day(firstDay)} au ${format.day(lastDay)}.`,
     action: 'Voir mes factures',
   }),
+  'payment-reminder': ({ student, total, currency, dues }, format) => {
+    const title = 'Rappel de paiement';
+    const left = `Il reste ${format.money(total, currency)} à régler pour ${student}.`;
+    const details = dues.map(({ fee, instalment, amount, dueDay }) => {
+      const money = dues.length > 1 ? ` : ${format.money(amount, currency)}` : '';
+      return `${fee} (${instalment})${money}, échéance du ${format.day(dueDay)}.`;
+    });
+    return {
+      title,
+      body: [left, ...details].join(' '),
+      action: 'Voir mes factures',
+      discreet: { title, body: left },
+    };
+  },
   observation: ({ title }) => ({
     title: 'Nouvelle observation',
     body: title,
@@ -95,7 +111,7 @@ export const fr: NoticeCatalogue = {
     }
     return {
       title: 'Nouvelle demande de rendez-vous',
-      body: `${other} demande un rendez-vous${student ? ` au sujet de ${student}` : ''} : ${format.moment(at)}.${reason ? ` Motif : ${reason}.` : ''}`,
+      body: `${other} demande un rendez-vous${student ? ` au sujet ${ofName(student)}` : ''} : ${format.moment(at)}.${reason ? ` Motif : ${reason}.` : ''}`,
       action,
     };
   },
@@ -104,7 +120,7 @@ export const fr: NoticeCatalogue = {
     body: `Un incident de discipline (${SEVERITY[severity]}) a été enregistré pour ${student}.`,
     action: "Voir l'incident",
     discreet: {
-      title: `Un message de l'école au sujet de ${student}`,
+      title: `Un message de l'école au sujet ${ofName(student)}`,
       body: 'Ouvrez Klasso pour le lire.',
     },
   }),
@@ -116,14 +132,14 @@ export const fr: NoticeCatalogue = {
         title: `Urgence infirmerie — ${student}`,
         body: `L'infirmerie prend en charge ${student} en urgence. Contactez l'école sans attendre.`,
         action,
-        discreet: { title: `Urgent : contactez l'école au sujet de ${student}`, body },
+        discreet: { title: `Urgent : contactez l'école au sujet ${ofName(student)}`, body },
       };
     }
     return {
       title: `Passage à l'infirmerie — ${student}`,
       body: `Après un passage à l'infirmerie, ${student} doit rentrer à la maison. Contactez l'école.`,
       action,
-      discreet: { title: `Merci de contacter l'école au sujet de ${student}`, body },
+      discreet: { title: `Merci de contacter l'école au sujet ${ofName(student)}`, body },
     };
   },
   journal: ({ student, day }, format) => ({

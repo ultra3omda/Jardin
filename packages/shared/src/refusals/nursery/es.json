@@ -25,5 +25,7 @@
   "CLASS_NOT_FOUND": "Este grupo no existe o se ha eliminado.",
   "MEAL_PLAN_ALREADY_EXISTS": "Este niño ya tiene un régimen alimentario. Modifícalo en lugar de crear otro.",
   "PARTICIPATION_ALREADY_EXISTS": "Este niño ya está inscrito en esta actividad.",
-  "PARTICIPATION_NOT_FOUND": "Este niño no está inscrito en esta actividad."
+  "PARTICIPATION_NOT_FOUND": "Este niño no está inscrito en esta actividad.",
+  "FEE_TARGET_REQUIRED": "Elige un grupo o una franja de edad.",
+  "FEE_YEAR_MISMATCH": "Esta cuota y este grupo no son del mismo curso escolar."
 }

@@ -124,8 +124,8 @@ const NOTHING_TO_HOLD = [
   'auth/tenant-picker-modal.tsx',
 ];
 
-/** About money, and tested with the finances: the last one becomes a sheet there. */
-const OF_THE_FINANCES = [
+/** Opened by their own tests: here, each only has to say when its answer is awaited. */
+const ABOUT_MONEY = [
   'billing/new-invoice-sheet.tsx',
   'billing/payment-sheet.tsx',
   'students/student-archive.tsx',
@@ -161,11 +161,18 @@ describe('A new sheet', () => {
       ...SHEETS.map(({ file }) => file),
       ...GIVEN_ONCE,
       ...NOTHING_TO_HOLD,
-      ...OF_THE_FINANCES,
+      ...ABOUT_MONEY,
     ]);
 
     expect(found.length).toBeGreaterThan(25);
     expect(found.filter((file) => !known.has(file))).toEqual([]);
+  });
+
+  it('says when its answer is awaited, if it is about money', () => {
+    const silent = sources
+      .filter(({ file, code }) => ABOUT_MONEY.includes(file) && !/\bisBusy=/.test(code))
+      .map(({ file }) => file);
+    expect(silent).toEqual([]);
   });
 
   it('says when its answer is awaited, if it asks a question', () => {

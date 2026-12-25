@@ -4,6 +4,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
+import { useOpenBalance } from '@/components/students/open-balance';
+import { useRestoring } from '@/components/students/restoring';
 import { StudentAvatar } from '@/components/students/student-avatar';
 import { BackLink } from '@/components/ui/back-link';
 import { Button } from '@/components/ui/button';
@@ -12,7 +14,7 @@ import { ErrorRetry } from '@/components/ui/error-retry';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { useRouter } from '@/i18n/routing';
 import { ApiError } from '@/lib/api/http';
-import { deleteStudent, getStudent, restoreStudent, type StudentFile } from '@/lib/api/students';
+import { getStudent, type StudentFile } from '@/lib/api/students';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -84,7 +86,7 @@ export function StudentDetail({ id }: { id: string }) {
 
       {student.archivedAt && (
         <ArchivedNotice
-          studentId={student.id}
+          student={student}
           archivedAt={student.archivedAt}
           canRestore={isDirection}
         />
@@ -115,7 +117,8 @@ function ArchiveButton({ student }: { student: StudentFile }) {
   const router = useRouter();
   const toast = useToast();
   const [isAsking, setIsAsking] = useState(false);
-  const archive = useFileAction(deleteStudent, {
+  const { archiveStudent, isAsked, question } = useOpenBalance([student]);
+  const archive = useFileAction(archiveStudent, {
     onSuccess: () => {
       toast.success(t('archived', { count: 1 }));
       router.push(LIST);
@@ -128,7 +131,7 @@ function ArchiveButton({ student }: { student: StudentFile }) {
         {t('archive')}
       </Button>
       <ConfirmDialog
-        open={isAsking}
+        open={isAsking && !isAsked}
         title={t('archiveOneQuestion', { name: `${student.firstName} ${student.lastName}` })}
         description={t('archiveOneText', { filter: t('statuses.ARCHIVED') })}
         confirmLabel={t('archive')}
@@ -137,22 +140,28 @@ function ArchiveButton({ student }: { student: StudentFile }) {
         onConfirm={() => archive.mutate(student.id)}
         onCancel={() => setIsAsking(false)}
       />
+      {question}
     </>
   );
 }
 
 interface ArchivedNoticeProps {
-  studentId: string;
+  student: StudentFile;
   archivedAt: string;
   canRestore: boolean;
 }
 
-function ArchivedNotice({ studentId, archivedAt, canRestore }: ArchivedNoticeProps) {
+function ArchivedNotice({ student, archivedAt, canRestore }: ArchivedNoticeProps) {
   const t = useSchoolTexts('students');
   const { dayOf } = useFormats();
   const queryClient = useQueryClient();
-  const restore = useFileAction(restoreStudent, {
-    onSuccess: (restored) => queryClient.setQueryData(['student', studentId], restored),
+  const toast = useToast();
+  const restoring = useRestoring();
+  const restore = useFileAction(restoring.restore, {
+    onSuccess: (restored) => {
+      queryClient.setQueryData(['student', student.id], restored);
+      toast.success(restoring.said(`${student.firstName} ${student.lastName}`, [restored]));
+    },
   });
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-ambre-300 bg-accent px-4 py-3 text-sm text-accent-foreground">
@@ -163,7 +172,7 @@ function ArchivedNotice({ studentId, archivedAt, canRestore }: ArchivedNoticePro
           variant="outline"
           size="sm"
           disabled={restore.isPending}
-          onClick={() => restore.mutate(studentId)}
+          onClick={() => restore.mutate(student.id)}
         >
           {t('restore')}
         </Button>

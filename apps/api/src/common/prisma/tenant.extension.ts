@@ -27,6 +27,7 @@ export const TENANT_SCOPED_MODELS = [
   'Homework', // TAF
   'HomeworkSubmission', // TAF
   'Invoice', // V8
+  'InvoiceCounter',
   'Notification', // V8
   'Announcement', // V9
   'Attendance', // V9

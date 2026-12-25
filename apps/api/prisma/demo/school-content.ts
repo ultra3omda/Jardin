@@ -61,7 +61,7 @@ const isNursery = ({ plan }: DemoSchool): boolean => plan.type === TenantType.KI
 
 function moneyRows(school: DemoSchool): SchoolRows {
   const bills = feeRows(school, isNursery(school) ? NURSERY_FEES : PRIMARY_FEES);
-  return mergeRows(bills, tillRows(school, bills.Payment ?? []));
+  return mergeRows(bills, tillRows(school, bills));
 }
 
 /** A kindergarten has no marks, no homework and no sanctions. */

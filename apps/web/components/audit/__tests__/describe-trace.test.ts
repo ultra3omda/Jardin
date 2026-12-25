@@ -14,9 +14,15 @@ import { useWords } from '../use-words';
 const PUPIL = 'a'.repeat(24);
 const CLASS_A = 'b'.repeat(24);
 const CLASS_B = 'c'.repeat(24);
+const SUPPLIER = 'd'.repeat(24);
 const UNKNOWN = 'z'.repeat(24);
 
-const NAMES = { [PUPIL]: 'Lina Haddad', [CLASS_A]: 'CP A', [CLASS_B]: 'CE1 B' };
+const NAMES = {
+  [PUPIL]: 'Lina Haddad',
+  [CLASS_A]: 'CP A',
+  [CLASS_B]: 'CE1 B',
+  [SUPPLIER]: 'Papeterie Centrale',
+};
 
 /** The words of a reader of this language. */
 const inWords = (locale: Locale): Words =>
@@ -177,6 +183,64 @@ describe('The details of a trace', () => {
     ]);
   });
 
+  it('say what was received, spent and counted', () => {
+    const payment = {
+      invoiceId: UNKNOWN,
+      invoiceNumber: '2026-000123',
+      studentId: PUPIL,
+      amount: 75.125,
+      method: 'cheque',
+      reference: '0012345',
+      paidOn: '2026-10-05',
+      cashSessionId: null,
+      reason: 'Saisi deux fois',
+    };
+    expect(lines(payment)).toEqual([
+      ['Élève', 'Lina Haddad'],
+      ['Motif', 'Saisi deux fois'],
+      ['Numéro de facture', '2026-000123'],
+      ['Montant', '75,125'],
+      ['Moyen de paiement', 'Chèque'],
+      ['Référence', '0012345'],
+      ['Payé le', '05/10/2026'],
+    ]);
+
+    const expense = {
+      category: 'Fournitures',
+      supplierId: SUPPLIER,
+      amount: 20.5,
+      method: 'cash',
+      paidAt: '2026-10-05',
+      cashMovement: { id: UNKNOWN, cashSessionId: UNKNOWN, amount: 20.5 },
+    };
+    expect(lines(expense)).toEqual([
+      ['Fournisseur', 'Papeterie Centrale'],
+      ['Montant', '20,500'],
+      ['Moyen de paiement', 'Espèces'],
+      ['Payé le', '05/10/2026'],
+      ['Mouvement de caisse retiré', 'Montant : 20,500'],
+      ['Catégorie', 'Fournitures'],
+    ]);
+
+    expect(lines({ variance: -0.5, countedAmount: 599.5, expectedAmount: 600 })).toEqual([
+      ['Solde attendu', '600,000'],
+      ['Montant compté', '599,500'],
+      ['Écart', '-0,500'],
+    ]);
+  });
+
+  it('keep the order of a typed number on an Arabic page', () => {
+    const values = { phone: { from: null, to: '+216 74 000 000' } };
+    const { changes } = describeTrace(trace({ values }), forDirector('ar'));
+
+    expect(changes).toEqual([
+      expect.objectContaining({ before: 'فارغ', after: '\u2068+216 74 000 000\u2069' }),
+    ]);
+    expect(lines({ invoiceNumber: '2026-000123' }, forDirector('ar'))).toEqual([
+      ['رقم الفاتورة', '\u20682026-000123\u2069'],
+    ]);
+  });
+
   it('leave out what means nothing to a school, and show it to the platform', () => {
     const details = { objectKey: 'exports/1.zip', sessionId: UNKNOWN, warpFactor: 9 };
 
@@ -199,11 +263,28 @@ describe('What an action was about', () => {
     [{ studentId: UNKNOWN, classId: CLASS_A }, { text: 'CP A' }],
     [{ subjectId: UNKNOWN, name: 'Musique' }, { text: 'Musique' }],
     [{ email: 'rim@ecole.test', reason: 'not-found' }, { text: 'rim@ecole.test' }],
+    [{ category: 'Fournitures', supplierId: SUPPLIER }, { text: 'Papeterie Centrale' }],
+    [{ category: 'Fournitures', supplierId: null }, { text: 'Fournitures' }],
+    [{ studentId: null, invoiceNumber: '2026-000123' }, { text: '2026-000123' }],
     [{ rowCount: 32, studentIds: [PUPIL] }, { text: '32 élèves' }],
+    [{ classId: CLASS_A, studentIds: [PUPIL, UNKNOWN] }, { text: '2 élèves' }],
+    [{ level: 'CP', name: 'Cantine', studentIds: [PUPIL, UNKNOWN] }, { text: '2 élèves' }],
+    [
+      { classId: CLASS_A, studentIds: [PUPIL] },
+      { text: 'Lina Haddad', href: `/students/${PUPIL}` },
+    ],
+    [{ classId: CLASS_A, studentIds: [UNKNOWN] }, { text: 'CP A' }],
+    [{ name: 'Cantine', studentIds: [PUPIL, UNKNOWN] }, { text: 'Cantine' }],
     [{ entity: 'bus-routes', imported: 4 }, { text: 'Lignes de bus' }],
     [{ menuId: UNKNOWN, date: '2027-03-01' }, { text: 'lundi 1 mars 2027' }],
     [{ sessionId: UNKNOWN }, null],
   ])('%j', (details, expected) => {
     expect(subjectOf(trace(details), forDirector())).toEqual(expected);
+  });
+
+  it('counts all the pupils who were chosen, not only those the API names', () => {
+    const chosen = trace({ classId: CLASS_A, studentIds: [PUPIL, UNKNOWN] }, { studentIds: 34 });
+
+    expect(subjectOf(chosen, forDirector())).toEqual({ text: '34 élèves' });
   });
 });

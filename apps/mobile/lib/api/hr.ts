@@ -207,10 +207,10 @@ export function openPayslipPdf(id: string, name: string): Promise<void> {
 export const generatePayslip = (input: { userId: string; period: string }) =>
   post<Payslip>('/api/hr/payslips', input);
 
-export const addPayslipLine = (
-  id: string,
-  line: Omit<PayslipLine, 'id' | 'amount'> & { amount: number },
-) => post<Payslip>(`/api/hr/payslips/${id}/components`, line);
+export type NewPayslipLine = Omit<PayslipLine, 'id' | 'amount'> & { amount: number };
+
+export const addPayslipLine = (id: string, line: NewPayslipLine) =>
+  post<Payslip>(`/api/hr/payslips/${id}/components`, line);
 
 export const removePayslipLine = (id: string, lineId: string) =>
   remove<Payslip>(`/api/hr/payslips/${id}/components/${lineId}`);

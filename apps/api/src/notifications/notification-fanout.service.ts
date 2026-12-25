@@ -1,15 +1,9 @@
 import { isoDateIn } from '@ecole-saas/shared';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { AttendanceStatus } from '@prisma/client';
 
-import { errorKind } from '../common/logger/error-kind';
-import { PrismaService } from '../common/prisma/prisma.service';
-import { fullName, PUPIL_NAME } from '../student-health/shared/pupil-entries';
 import type { NoticeOf } from './delivery/notice';
 import { NoticeDeliveryService } from './delivery/notice-delivery.service';
-
-/** Fees have no currency of their own, and an invoice is in dinars unless it says otherwise. */
-const SCHOOL_CURRENCY = 'TND';
 
 /**
  * One method per thing that happens at school, for the services it happens in.
@@ -20,12 +14,7 @@ const SCHOOL_CURRENCY = 'TND';
  */
 @Injectable()
 export class NotificationFanoutService {
-  private readonly logger = new Logger(NotificationFanoutService.name);
-
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly delivery: NoticeDeliveryService,
-  ) {}
+  constructor(private readonly delivery: NoticeDeliveryService) {}
 
   /** New direct message received. */
   fanoutMessage(
@@ -110,32 +99,27 @@ export class NotificationFanoutService {
   fanoutInvoice(
     tenantId: string,
     parentUserId: string,
-    studentName: string,
-    amount: number,
-    currency: string = SCHOOL_CURRENCY,
-    invoiceId?: string,
+    invoice: Omit<NoticeOf<'invoice'>, 'subject'>,
   ): Promise<void> {
-    return this.delivery.tell(tenantId, parentUserId, {
-      subject: 'invoice',
-      student: studentName,
-      amount,
-      currency,
-      invoiceId,
-    });
+    return this.delivery.tell(tenantId, parentUserId, { subject: 'invoice', ...invoice });
   }
 
-  /**
-   * A fee instalment is unpaid. The text says all there is to know about it, in
-   * the language of the parent: no page of theirs lists the instalments.
-   */
-  async fanoutPaymentReminder(
+  /** Several invoices were issued at once for a pupil: one message for all of them. */
+  fanoutInvoices(
     tenantId: string,
     parentUserId: string,
-    _frenchText: string,
-    installmentId: string,
+    invoices: Omit<NoticeOf<'invoices'>, 'subject'>,
   ): Promise<void> {
-    const due = await this.instalmentDue(tenantId, installmentId);
-    if (due) await this.delivery.tell(tenantId, parentUserId, due);
+    return this.delivery.tell(tenantId, parentUserId, { subject: 'invoices', ...invoices });
+  }
+
+  /** Fees of a pupil are past due: one message with the total and what it is made of. */
+  fanoutPaymentReminder(
+    tenantId: string,
+    parentUserId: string,
+    reminder: Omit<NoticeOf<'payment-reminder'>, 'subject'>,
+  ): Promise<void> {
+    return this.delivery.tell(tenantId, parentUserId, { subject: 'payment-reminder', ...reminder });
   }
 
   /** A new observation is visible to the parent. */
@@ -224,42 +208,5 @@ export class NotificationFanoutService {
       { subject: 'journal', student: studentName, day, studentId },
       `journal-${studentId}-${isoDateIn('UTC', day)}`,
     );
-  }
-
-  private async instalmentDue(
-    tenantId: string,
-    installmentId: string,
-  ): Promise<NoticeOf<'payment-reminder'> | null> {
-    try {
-      const due = await this.prisma.feeInstallment.findFirst({
-        where: { id: installmentId, tenantId },
-        select: {
-          label: true,
-          amount: true,
-          dueDate: true,
-          assignment: {
-            select: {
-              feeType: { select: { name: true } },
-              student: { select: PUPIL_NAME },
-            },
-          },
-        },
-      });
-      if (!due) return null;
-      const { feeType, student } = due.assignment;
-      return {
-        subject: 'payment-reminder',
-        fee: feeType.name,
-        instalment: due.label,
-        student: fullName(student),
-        amount: Number(due.amount),
-        currency: SCHOOL_CURRENCY,
-        dueDay: due.dueDate,
-        installmentId,
-      };
-    } catch (err) {
-      this.logger.error(`payment reminder not written: ${errorKind(err)}`);
-      return null;
-    }
   }
 }

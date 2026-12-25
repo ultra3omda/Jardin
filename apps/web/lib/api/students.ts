@@ -171,7 +171,19 @@ export async function deleteStudent(token: string, id: string): Promise<void> {
   return apiDelete(`${BASE}/${id}`, token);
 }
 
-export async function restoreStudent(token: string, id: string): Promise<StudentFile> {
+/** The instalments that the archiving had cancelled, and that a pupil who is back owes again. */
+export interface OwedAgain {
+  count: number;
+  amount: number;
+  /** How many have fallen due in between. */
+  late: number;
+}
+
+export interface RestoredStudent extends StudentFile {
+  owedAgain: OwedAgain | null;
+}
+
+export async function restoreStudent(token: string, id: string): Promise<RestoredStudent> {
   return apiPost(`${BASE}/${id}/restore`, token);
 }
 

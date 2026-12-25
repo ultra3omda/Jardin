@@ -121,6 +121,7 @@ describe('The page of a child, for their parents', () => {
 
     const [, ...links] = screen.getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual(pages);
+    expect(links.at(-1)).toHaveTextContent('Mes factures');
   });
 
   it('does not say that the child is unknown when the children could not be read', async () => {

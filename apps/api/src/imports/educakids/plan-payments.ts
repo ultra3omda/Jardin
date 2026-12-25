@@ -1,6 +1,6 @@
 import { amountRef, type AttachedPayment } from './attach-payments';
 import { feeTitle } from './fee-title';
-import { groupBy } from './group-by';
+import { groupBy } from '../../common/group-by';
 import { paymentRef } from './payment-key';
 import type { PaymentFile, PaymentMethod, PaymentRow } from './payment-rows';
 import { type Remark, remarksOn } from './remarks';

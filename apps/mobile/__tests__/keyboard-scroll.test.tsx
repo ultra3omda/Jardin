@@ -9,6 +9,7 @@ import { ScrollView } from 'react-native';
 import AnnouncementsScreen from '@/app/(app)/messages/announcements';
 import ParentHomeworkScreen from '@/app/(app)/parent/homework';
 import ParentObservationsScreen from '@/app/(app)/parent/observations';
+import ParentPaymentsScreen from '@/app/(app)/parent/payments';
 import { PARENT } from '@/lib/test-utils/sessions';
 import { backToFrench, listOf, openFor } from './support/in-language';
 
@@ -19,6 +20,7 @@ const PAGES: [name: string, page: ReactElement, list: string][] = [
   ['the announcements', <AnnouncementsScreen />, 'GET /api/announcements'],
   ['the homework of a family', <ParentHomeworkScreen />, 'GET /api/homework/my-children'],
   ['the observations of a family', <ParentObservationsScreen />, 'GET /api/observations/feed'],
+  ['the payments of a family', <ParentPaymentsScreen />, 'GET /api/billing/my-invoices'],
 ];
 
 afterEach(backToFrench);

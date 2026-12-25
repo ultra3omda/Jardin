@@ -37,6 +37,7 @@ $C logs --since 15m api web postgres
 | **« Rechargez la page » à l'envoi**       | Page ouverte avant la mise à jour qui annonce le poids des fichiers : la recharger suffit                                                     |
 | **Paiement : `PLAN_NOT_FOUND`**           | Aucune formule d'abonnement en base. Une fois les tarifs décidés, `gh workflow run seed-demo.yml` les met en vente                            |
 | **Paiement : `NO_STUDENTS_TO_BILL`**      | L'école n'a aucun élève actif : normal, la facturation est par élève                                                                          |
+| **Paiement : `PAYMENTS_NOT_CONFIGURED`**  | Les variables `CLICTOPAY_*` de `app.env` : il faut les trois. Sans la banque, en préprod : `ALLOW_MOCK_PAYMENTS=true`                         |
 | **Paiement qui reste `PENDING`**          | Adresse de retour enregistrée chez la banque ? voir [clictopay-production-activation.md](clictopay-production-activation.md)                  |
 | **`<école>.klasso.tn` ne répond pas**     | Normal, non activé : utiliser `klasso.tn/t/<école>/login`                                                                                     |
 

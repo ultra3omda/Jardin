@@ -184,7 +184,7 @@ describe('in Arabic', () => {
       'pupils to choose',
       <StudentMultiSelect
         key=""
-        students={[{ id: '1', firstName: 'سلمى', lastName: 'بن علي' }]}
+        students={[{ id: '1', name: 'سلمى بن علي' }]}
         value={[]}
         onChange={nothing}
       />,

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { RowOf } from '../../prisma/demo/school-rows';
 import { demoSchoolOn, PRICE_PER_PUPIL, SOME_DAYS } from '../../test/support/demo-rows';
-import { deriveAssignmentStatus, splitInstallments } from '../billing/fees/fee-installment.util';
+import { deriveAssignmentStatus, splitAmount } from '../billing/fees/fee-installment.util';
+import { invoiceNumber } from '../billing/invoice-number';
 import { computeExpected, computeVariance } from '../cash-register/cash-register.util';
 import { DEMO_SCHOOL_SLUGS } from './demo-login.tenants';
 
@@ -44,6 +45,44 @@ describe.each(DEMO_SCHOOL_SLUGS)('The invoices of %s', (slug) => {
     }
   });
 
+  it('are numbered in the order they were made, from 1 each year', () => {
+    for (const day of SOME_DAYS) {
+      const { of } = demoSchoolOn(slug, day);
+      const counters = of('InvoiceCounter');
+
+      const made = [...of('Invoice')].sort(
+        (a, b) => Number(a.createdAt as Date) - Number(b.createdAt as Date),
+      );
+      expect(made.map(({ number }) => number)).toEqual(
+        counters.flatMap(({ year, lastNumber }) =>
+          Array.from({ length: lastNumber }, (_, i) => invoiceNumber(year, i + 1)),
+        ),
+      );
+      for (const { createdAt, number } of made) {
+        expect(dayOf(createdAt as Date).slice(0, 4)).toBe(number?.slice(0, 4));
+      }
+    }
+  });
+
+  it('say who recorded each payment, and when', () => {
+    const { of, school } = demoSchoolOn(slug, '2026-12-23');
+
+    for (const { recordedById, recordedAt, paidAt } of of('Payment')) {
+      expect(recordedById).toBe(school.accountId('admin'));
+      expect(recordedAt).toEqual(paidAt);
+    }
+  });
+
+  // The pages and the receipts already say "cheque number" before it.
+  it('give a cheque by its number alone, as the expenses do', () => {
+    const { of } = demoSchoolOn(slug, '2026-12-23');
+
+    const paid = [...of('Payment'), ...of('Expense')];
+    const cheques = paid.filter(({ method }) => method === 'cheque');
+    expect(cheques.length).toBeGreaterThan(1);
+    for (const { reference } of cheques) expect(reference).toMatch(/^\d{7}$/);
+  });
+
   it('follow the instalments of the fees, which add up to what the family owes', () => {
     const written = demoSchoolOn(slug, '2026-12-23');
     const invoices = new Map(written.of('Invoice').map((invoice) => [invoice.id, invoice]));
@@ -53,10 +92,9 @@ describe.each(DEMO_SCHOOL_SLUGS)('The invoices of %s', (slug) => {
         .of('FeeInstallment')
         .filter(({ assignmentId }) => assignmentId === assignment.id);
       expect(parts.map(({ amount }) => Number(amount))).toEqual(
-        splitInstallments(
-          Number(assignment.totalAmount),
+        splitAmount(
+          Number(assignment.totalAmount) - Number(assignment.advanceAmount ?? 0),
           parts.length,
-          Number(assignment.advanceAmount ?? 0),
         ),
       );
 
@@ -76,6 +114,21 @@ describe.each(DEMO_SCHOOL_SLUGS)('The invoices of %s', (slug) => {
       expect(assignment.status).toBe(
         deriveAssignmentStatus(inMillimes(assignment.totalAmount), paid),
       );
+    }
+  });
+
+  it('ask for the price of the list of fees, by the month for a monthly fee', () => {
+    const written = demoSchoolOn(slug, '2026-12-23');
+
+    for (const { id, name, recurrence, defaultAmount } of written.of('FeeType')) {
+      const owed = written.of('FeeAssignment').filter(({ feeTypeId }) => feeTypeId === id);
+      const months = recurrence === 'MONTHLY' ? 3 : 1;
+      expect(owed.length, name).toBeGreaterThan(0);
+      for (const { totalAmount } of owed) {
+        expect(inMillimes(totalAmount as Amount), name).toBe(
+          inMillimes(defaultAmount as Amount) * months,
+        );
+      }
     }
   });
 
@@ -136,6 +189,18 @@ describe.each(DEMO_SCHOOL_SLUGS)('The till of %s', (slug) => {
     for (const { id, cashSessionId } of of('Payment')) {
       const movement = of('CashMovement').find(({ paymentId }) => paymentId === id);
       expect(movement?.sessionId ?? null).toBe(cashSessionId ?? null);
+    }
+  });
+
+  it('names the invoice and the child of each payment', () => {
+    const received = of('CashMovement').filter(({ paymentId }) => paymentId);
+
+    expect(received.length).toBeGreaterThan(0);
+    for (const { paymentId, label } of received) {
+      const payment = of('Payment').find(({ id }) => id === paymentId);
+      const invoice = of('Invoice').find(({ id }) => id === payment?.invoiceId);
+      const child = written.school.pupils.find(({ id }) => id === invoice?.studentId);
+      expect(label).toBe(`Paiement de la facture ${invoice?.number} (${child?.fullName})`);
     }
   });
 

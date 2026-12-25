@@ -55,6 +55,7 @@ export const PAGES: Record<string, Page> = {
   '/security': { roles: OFFICE },
 
   '/billing': { roles: DIRECTION },
+  '/billing/subscription': { roles: DIRECTION },
   '/frais/types': { roles: DIRECTION },
   '/frais/affectation': { roles: DIRECTION },
   '/frais/impayes': { roles: DIRECTION },

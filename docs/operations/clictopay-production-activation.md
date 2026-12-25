@@ -53,6 +53,11 @@
 
 ## Rollback
 
-En cas de problème : remettre `CLICTOPAY_BASE_URL` + identifiants sur l'environnement
-de test (les transactions en cours restent `PENDING`, aucune n'est faussement `PAID`
-grâce à la re-vérification serveur). Prévenir la banque.
+En cas de problème : retirer les trois variables `CLICTOPAY_*` de l'`app.env` de production et
+recréer le conteneur de l'API. Le paiement en ligne est alors refusé (`PAYMENTS_NOT_CONFIGURED`)
+et rien d'autre ne change. Les transactions en cours restent `PENDING` : une fois les variables
+remises, elles sont vérifiées au prochain rappel de la banque, ou quand la direction rouvre la page
+de retour du paiement. Prévenir la banque.
+
+Ne jamais mettre les identifiants de **test** en production : une carte de test y ouvrirait un
+vrai abonnement.

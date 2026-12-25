@@ -1,103 +1,106 @@
+import type { PaymentMethod } from '@ecole-saas/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, EmptyState, ErrorState, Fab, colors, radius } from '@klasso/ui-mobile';
+import { Button, Fab, colors } from '@klasso/ui-mobile';
 import { InvoiceCard } from '@/components/billing/invoice-card';
+import { InvoiceTotals } from '@/components/billing/invoice-totals';
 import { NewInvoiceSheet } from '@/components/billing/new-invoice-sheet';
 import { PaymentSheet } from '@/components/billing/payment-sheet';
+import { SegmentedTabs } from '@/components/lists/segmented-tabs';
+import { Notice } from '@/components/ui/notice';
+import { SearchableList } from '@/components/ui/searchable-list';
 import { useBillingStats, useInvoices, type Invoice } from '@/lib/api/billing';
-import { formatAmount } from '@/lib/school/money';
+import { invoiceName, numberOf } from '@/lib/billing/invoice-words';
+import { useAskedInvoice } from '@/lib/billing/use-asked-invoice';
 
+const TABS = ['UNPAID', 'OVERDUE', 'PAID', 'ALL'] as const;
+type Tab = (typeof TABS)[number];
+
+/** The invoices of the school, those left to pay first: what a family at the desk comes for. */
 export default function ManageFinanceScreen() {
   const { t } = useTranslation();
-  const { data, isLoading, refetch } = useInvoices();
-  const [isCreating, setIsCreating] = useState(false);
-  const [paid, setPaid] = useState<Invoice | null>(null);
-  const [method, setMethod] = useState('cash');
+  const [tab, setTab] = useState<Tab>('UNPAID');
+  const invoices = useInvoices(tab === 'ALL' ? undefined : tab);
+  const stats = useBillingStats();
+  const [isCreating, setCreating] = useState(false);
+  const [created, setCreated] = useState<Invoice | null>(null);
+  const [paying, setPaying] = useState<Invoice | null>(null);
+  const [method, setMethod] = useState<PaymentMethod>('cash');
+  const asked = useAskedInvoice(setPaying);
+
+  // The totals are read again with the list: they tell of the same invoices.
+  const list = { ...invoices, refetch: () => Promise.all([invoices.refetch(), stats.refetch()]) };
+
+  function welcome(invoice: Invoice) {
+    setCreating(false);
+    setCreated(invoice);
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 96 }}>
-        <Totals />
-        {isLoading ? (
-          <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />
-        ) : !data ? (
-          <ErrorState message={t('payments.notLoaded')} onRetry={() => void refetch()} />
-        ) : data.items.length === 0 ? (
-          <EmptyState
-            icon="card-outline"
-            title={t('payments.none')}
-            description={t('finance.addFirst')}
-          />
-        ) : (
-          data.items.map((invoice) => (
-            <InvoiceCard key={invoice.id} invoice={invoice}>
-              {isPayable(invoice) ? (
-                <View style={{ marginTop: 12 }}>
-                  <Button
-                    label={t('finance.receive')}
-                    variant="secondary"
-                    onPress={() => setPaid(invoice)}
-                    accessibilityLabel={t('finance.receiveFor', { title: invoice.title })}
-                  />
-                </View>
-              ) : null}
-            </InvoiceCard>
-          ))
+      <SearchableList
+        list={list}
+        counted={(count) => t('finance.count', { count })}
+        searchLabel={t('finance.search')}
+        empty={{
+          icon: 'card-outline',
+          title: t('payments.none'),
+          description: t(`finance.empty.${tab}`),
+        }}
+        loadError={t('payments.notLoaded')}
+        renderItem={(invoice) => (
+          <InvoiceCard invoice={invoice}>
+            {invoice.balance > 0 ? (
+              <View style={{ marginTop: 12 }}>
+                <Button
+                  label={t('finance.receive')}
+                  accessibilityLabel={t('finance.receiveFor', { title: invoiceName(invoice) })}
+                  variant="secondary"
+                  onPress={() => {
+                    setCreated(null);
+                    setPaying(invoice);
+                  }}
+                />
+              </View>
+            ) : null}
+          </InvoiceCard>
         )}
-      </ScrollView>
+      >
+        {created ? (
+          <Notice tone="success" text={t('finance.created', { number: numberOf(created) })} />
+        ) : null}
+        {asked.isUnread ? <Notice tone="error" text={t('payments.notLoaded')} /> : null}
+        {invoices.isError ? null : <InvoiceTotals stats={stats} />}
+        <SegmentedTabs
+          tabs={TABS.map((value) => ({ value, label: t(`finance.tabs.${value}`) }))}
+          value={tab}
+          onChange={setTab}
+        />
+      </SearchableList>
 
-      <Fab label={t('finance.new')} extended onPress={() => setIsCreating(true)} />
-      <NewInvoiceSheet visible={isCreating} onClose={() => setIsCreating(false)} />
-      {paid ? (
+      <Fab
+        label={t('finance.new')}
+        extended
+        onPress={() => {
+          setCreated(null);
+          setCreating(true);
+        }}
+      />
+      <NewInvoiceSheet
+        visible={isCreating}
+        onCreated={welcome}
+        onClose={() => setCreating(false)}
+      />
+      {paying ? (
         <PaymentSheet
-          invoice={paid}
+          invoice={paying}
           method={method}
           onMethodChange={setMethod}
-          onClose={() => setPaid(null)}
+          onClose={() => setPaying(null)}
         />
       ) : null}
-    </View>
-  );
-}
-
-function isPayable({ status }: Invoice): boolean {
-  return status !== 'PAID' && status !== 'CANCELLED';
-}
-
-/** What the school has billed, and what became of it. */
-function Totals() {
-  const { t } = useTranslation();
-  const { data } = useBillingStats();
-  if (!data) return null;
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
-      <Total label={t('finance.billed')} amount={data.totalBilled} color={colors.status.info500} />
-      <Total label={t('finance.received')} amount={data.totalPaid} color={colors.success} />
-      <Total label={t('finance.awaited')} amount={data.totalPending} color={colors.warning} />
-      <Total label={t('finance.late')} amount={data.totalOverdue} color={colors.danger} />
-    </View>
-  );
-}
-
-function Total({ label, amount, color }: { label: string; amount: number; color: string }) {
-  return (
-    <View
-      style={{
-        width: '47.5%',
-        flexGrow: 1,
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.line,
-        padding: 12,
-      }}
-    >
-      <Text style={{ fontSize: 12, color: colors.ink[500] }}>{label}</Text>
-      <Text style={{ fontSize: 15, fontWeight: '800', color, marginTop: 4 }}>
-        {formatAmount(amount)}
-      </Text>
     </View>
   );
 }

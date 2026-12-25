@@ -9,17 +9,17 @@ import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useToast } from '@/lib/ui/use-toast';
 
-interface EachStudentAction {
-  send: (token: string, studentId: string) => Promise<unknown>;
+interface EachStudentAction<Answer> {
+  send: (token: string, studentId: string) => Promise<Answer>;
   /** What to say of the pupils it worked for. */
-  done: (count: number, names: string) => string;
+  done: (names: string, answers: Answer[]) => string;
 }
 
 /**
  * Runs an action on several pupils, one request each. One refusal does not hide the others:
  * the pupils it failed for are named with the reason, and handed to `onFinish`.
  */
-export function useForEachStudent({ send, done }: EachStudentAction) {
+export function useForEachStudent<Answer>({ send, done }: EachStudentAction<Answer>) {
   const tCommon = useTranslations('common');
   const namesOf = useNamesOf();
   const accessToken = useAuthStore((s) => s.accessToken);
@@ -34,10 +34,18 @@ export function useForEachStudent({ send, done }: EachStudentAction) {
       return students.map((student, i) => ({ student, answer: answers[i]! }));
     },
     onSuccess: (outcomes) => {
-      const succeeded = outcomes
-        .filter(({ answer }) => answer.status === 'fulfilled')
-        .map(({ student }) => student);
-      if (succeeded.length > 0) toast.success(done(succeeded.length, namesOf(succeeded)));
+      const answers = outcomes.flatMap(({ student, answer }) =>
+        answer.status === 'fulfilled' ? [{ student, value: answer.value }] : [],
+      );
+      const succeeded = answers.map(({ student }) => student);
+      if (succeeded.length > 0) {
+        toast.success(
+          done(
+            namesOf(succeeded),
+            answers.map(({ value }) => value),
+          ),
+        );
+      }
       const refusals = outcomes.flatMap(({ student, answer }) =>
         answer.status === 'rejected' ? [{ student, reason: errorText(answer.reason) }] : [],
       );

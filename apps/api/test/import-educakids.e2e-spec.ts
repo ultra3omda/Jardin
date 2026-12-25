@@ -232,6 +232,24 @@ describe('Import of an EducaKids export (e2e)', () => {
       );
     });
 
+    it('numbers them in the order they were paid, and the next invoice follows', async () => {
+      await run();
+
+      const paid = await harness.prisma.invoice.findMany({
+        where: { tenantId: school.id },
+        orderBy: { number: 'asc' },
+      });
+      expect(paid.map(({ number, paidAt }) => [number, paidAt])).toEqual([
+        ['2026-000001', new Date('2026-10-05')],
+        ['2026-000002', new Date('2026-10-05')],
+        ['2026-000003', new Date('2026-10-05')],
+        ['2026-000004', new Date('2026-11-05')],
+      ]);
+      expect(
+        await harness.prisma.invoiceCounter.findMany({ where: { tenantId: school.id } }),
+      ).toEqual([{ tenantId: school.id, year: 2026, lastNumber: 4 }]);
+    });
+
     it('shows them to the direction', async () => {
       const director = await harness.account(school, UserRole.SCHOOL_ADMIN);
       await run();

@@ -1,225 +1,198 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { changedFields, onlyChanged, schoolYearFrom } from '@ecole-saas/shared';
+import { useTranslations } from 'next-intl';
+import { Controller, useForm, type UseFormReturn } from 'react-hook-form';
 
+import { FormField } from '@/components/crud/form-page';
+import { WriteFailed } from '@/components/crud/write-failed';
+import { AmountInput } from '@/components/ui/amount-input';
+import { Button } from '@/components/ui/button';
+import { SELECT_CLASS } from '@/components/ui/field-styles';
+import { Input } from '@/components/ui/input';
+import { Modal, ModalActions } from '@/components/ui/modal';
+import { useClasses } from '@/lib/api/classes';
 import {
-  useCreateFeeType,
-  FeesApiError,
-  FEE_CATEGORY_LABELS,
-  FEE_RECURRENCE_LABELS,
-  type FeeCategory,
-  type FeeRecurrence,
-} from '@/lib/api/fees';
-import { useToast } from '@/lib/ui/use-toast';
-import {
-  createFeeTypeSchema,
+  createFeeType,
   FEE_CATEGORIES,
   FEE_RECURRENCES,
-  type CreateFeeTypeValues,
+  updateFeeType,
+  useFeeWrite,
+  type FeeType,
+  type FeeTypeChanges,
+} from '@/lib/api/fees';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { levelsOf } from '@/lib/school/class-levels';
+import { useCurrentSchoolYear } from '@/lib/school/use-current-school-year';
+import { useToast } from '@/lib/ui/use-toast';
+import {
+  feeTypeSchema,
+  MAX_FEE_NAME_LENGTH,
+  type FeeTypeValues,
 } from '@/lib/validation/fees.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 interface Props {
-  open: boolean;
+  /** The fee to change; left out for a new one. */
+  fee?: FeeType;
   onClose: () => void;
 }
 
-const CURRENT_YEAR = `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`;
-const INPUT =
-  'h-10 w-full rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500';
+type FeeTypeForm = UseFormReturn<FeeTypeValues>;
 
-export function CreateFeeTypeModal({ open, onClose }: Props) {
+/** What was typed anew: a colleague may have changed the rest since the window was opened. */
+function changesTo(fee: FeeType, { name, defaultAmount }: FeeTypeValues): FeeTypeChanges {
+  const opened = { name: fee.name, defaultAmount: fee.defaultAmount };
+  const typed = { name, defaultAmount };
+  return onlyChanged(typed, changedFields(opened, typed));
+}
+
+/**
+ * Adds a fee to the catalogue, or changes its name and its amount. Its year and how often it
+ * comes back are what the pupils were billed on: another one is another fee.
+ */
+export function FeeTypeWindow({ fee, onClose }: Props) {
+  const t = useTranslations('fees');
+  const tCommon = useTranslations('common');
   const toast = useToast();
-  const mutation = useCreateFeeType();
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<CreateFeeTypeValues>({
-    resolver: zodResolver(createFeeTypeSchema),
-    defaultValues: {
-      category: 'STANDARD',
-      recurrence: 'YEARLY',
-      schoolYear: CURRENT_YEAR,
-      defaultAmount: 0,
-    },
+  const form = useFeeTypeForm(fee);
+  const { mutate, isPending, error } = useFeeWrite((token, values: FeeTypeValues) => {
+    const { level, ...others } = values;
+    return fee
+      ? updateFeeType(token, fee.id, changesTo(fee, values))
+      : createFeeType(token, { ...others, level: level || undefined });
   });
-
-  function handleClose() {
-    reset();
-    onClose();
-  }
-
-  const onSubmit = handleSubmit((values) => {
-    mutation.mutate(
-      {
-        name: values.name,
-        category: values.category,
-        defaultAmount: values.defaultAmount,
-        recurrence: values.recurrence,
-        level: values.level?.trim() || undefined,
-        schoolYear: values.schoolYear,
+  const save = form.handleSubmit((values) => {
+    if (fee && Object.keys(changesTo(fee, values)).length === 0) return onClose();
+    mutate(values, {
+      onSuccess: () => {
+        toast.success(t(fee ? 'saved' : 'created'));
+        onClose();
       },
-      {
-        onSuccess: () => {
-          toast.success('Frais créé.');
-          handleClose();
-        },
-        onError: (err) => {
-          toast.error(err instanceof FeesApiError ? err.message : 'Création impossible.');
-        },
-      },
-    );
+    });
   });
-
-  if (!open) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="create-fee-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    <Modal
+      open
+      title={fee ? tCommon('editNamed', { name: fee.name }) : t('new')}
+      onClose={onClose}
+      dismissible={false}
+      isBusy={isPending}
     >
-      <div className="w-full max-w-lg rounded-xl bg-white shadow-2xl dark:bg-navy-800">
-        <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4 dark:border-white/10">
-          <h2 id="create-fee-title" className="text-lg font-semibold">
-            Nouveau frais
-          </h2>
-          <button
-            type="button"
-            onClick={handleClose}
-            aria-label="Fermer la modale"
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-white"
+      <form noValidate onSubmit={save} className="space-y-4">
+        <NameAndAmount form={form} isKnown={fee !== undefined} />
+        {!fee && <YearLevelAndCategory form={form} />}
+        <WriteFailed what={t('notSaved')} maybe={t('maybeSaved')} error={error} />
+        <ModalActions>
+          <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
+            {tCommon('cancel')}
+          </Button>
+          <Button type="submit" disabled={isPending}>
+            {isPending ? tCommon('saving') : fee ? tCommon('save') : t('create')}
+          </Button>
+        </ModalActions>
+      </form>
+    </Modal>
+  );
+}
+
+function useFeeTypeForm(fee?: FeeType): FeeTypeForm {
+  const currentYear = useCurrentSchoolYear();
+  return useForm<FeeTypeValues>({
+    resolver: useSchemaResolver(feeTypeSchema),
+    defaultValues: {
+      name: fee?.name ?? '',
+      recurrence: fee?.recurrence ?? 'MONTHLY',
+      // Empty, not zero: a fee of zero is a choice, and has to be typed.
+      defaultAmount: fee?.defaultAmount,
+      schoolYear: fee?.schoolYear ?? currentYear,
+      level: fee?.level ?? '',
+      category: fee?.category ?? 'STANDARD',
+    },
+  });
+}
+
+function NameAndAmount({ form, isKnown }: { form: FeeTypeForm; isKnown: boolean }) {
+  const t = useSchoolTexts('fees');
+  const tField = useTranslations('fields');
+  const { errors } = form.formState;
+  return (
+    <>
+      <FormField label={tField('name')} error={errors.name?.message}>
+        <Input
+          required
+          maxLength={MAX_FEE_NAME_LENGTH}
+          placeholder={t('nameExample')}
+          {...form.register('name')}
+        />
+      </FormField>
+      {!isKnown && (
+        <FormField label={t('recurrence')}>
+          <select className={SELECT_CLASS} {...form.register('recurrence')}>
+            {FEE_RECURRENCES.map((recurrence) => (
+              <option key={recurrence} value={recurrence}>
+                {t(`recurrences.${recurrence}`)}
+              </option>
+            ))}
+          </select>
+        </FormField>
+      )}
+      <Controller
+        control={form.control}
+        name="defaultAmount"
+        render={({ field }) => (
+          <FormField
+            label={t(`amountFor.${form.watch('recurrence')}`)}
+            hint={isKnown ? t('amountFromNow') : undefined}
+            error={errors.defaultAmount?.message}
           >
-            ✕
-          </button>
-        </div>
+            <AmountInput required {...field} />
+          </FormField>
+        )}
+      />
+    </>
+  );
+}
 
-        <form onSubmit={onSubmit} className="overflow-y-auto p-6" style={{ maxHeight: '75vh' }}>
-          <div className="space-y-4">
-            {/* Name */}
-            <div>
-              <label htmlFor="fee-name" className="mb-1 block text-sm font-medium">
-                Nom <span aria-hidden="true">*</span>
-              </label>
-              <input
-                id="fee-name"
-                {...register('name')}
-                placeholder="ex. Frais de scolarité"
-                aria-invalid={!!errors.name}
-                className={INPUT}
-              />
-              {errors.name && (
-                <p role="alert" className="mt-1 text-xs text-rose-600">
-                  {errors.name.message}
-                </p>
-              )}
-            </div>
-
-            {/* Category + Recurrence */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="fee-category" className="mb-1 block text-sm font-medium">
-                  Catégorie <span aria-hidden="true">*</span>
-                </label>
-                <select id="fee-category" {...register('category')} className={INPUT}>
-                  {FEE_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {FEE_CATEGORY_LABELS[c as FeeCategory]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="fee-recurrence" className="mb-1 block text-sm font-medium">
-                  Récurrence <span aria-hidden="true">*</span>
-                </label>
-                <select id="fee-recurrence" {...register('recurrence')} className={INPUT}>
-                  {FEE_RECURRENCES.map((r) => (
-                    <option key={r} value={r}>
-                      {FEE_RECURRENCE_LABELS[r as FeeRecurrence]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Amount + School year */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="fee-amount" className="mb-1 block text-sm font-medium">
-                  Montant par défaut (TND) <span aria-hidden="true">*</span>
-                </label>
-                <input
-                  id="fee-amount"
-                  type="number"
-                  min={0}
-                  step="0.001"
-                  {...register('defaultAmount')}
-                  aria-invalid={!!errors.defaultAmount}
-                  className={INPUT}
-                />
-                {errors.defaultAmount && (
-                  <p role="alert" className="mt-1 text-xs text-rose-600">
-                    {errors.defaultAmount.message}
-                  </p>
-                )}
-              </div>
-              <div>
-                <label htmlFor="fee-year" className="mb-1 block text-sm font-medium">
-                  Année scolaire <span aria-hidden="true">*</span>
-                </label>
-                <input
-                  id="fee-year"
-                  {...register('schoolYear')}
-                  placeholder="2025-2026"
-                  aria-invalid={!!errors.schoolYear}
-                  className={INPUT}
-                />
-                {errors.schoolYear && (
-                  <p role="alert" className="mt-1 text-xs text-rose-600">
-                    {errors.schoolYear.message}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {/* Level (optional) */}
-            <div>
-              <label htmlFor="fee-level" className="mb-1 block text-sm font-medium">
-                Niveau{' '}
-                <span className="text-xs font-normal text-muted-foreground">(optionnel)</span>
-              </label>
-              <input
-                id="fee-level"
-                {...register('level')}
-                placeholder="ex. CP, MS, 6ème…"
-                className={INPUT}
-              />
-            </div>
-          </div>
-
-          <div className="mt-6 flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={handleClose}
-              className="h-10 rounded-md border px-4 text-sm hover:bg-gray-50 dark:hover:bg-white/5"
-            >
-              Annuler
-            </button>
-            <button
-              type="submit"
-              disabled={mutation.isPending}
-              className="h-10 rounded-md bg-navy-700 px-4 text-sm font-semibold text-white hover:bg-navy-600 disabled:opacity-50"
-            >
-              {mutation.isPending ? 'Enregistrement…' : 'Créer le frais'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+function YearLevelAndCategory({ form }: { form: FeeTypeForm }) {
+  const t = useSchoolTexts('fees');
+  const tField = useSchoolTexts('fields');
+  const tClasses = useTranslations('classes');
+  const { data: classes = [] } = useClasses();
+  const current = useCurrentSchoolYear();
+  const next = schoolYearFrom(current, 1);
+  return (
+    <>
+      <FormField label={tField('schoolYear')}>
+        <select
+          className={SELECT_CLASS}
+          // The classes of the other year have levels of their own.
+          {...form.register('schoolYear', { onChange: () => form.setValue('level', '') })}
+        >
+          <option value={current}>{tClasses('currentYear', { year: current })}</option>
+          <option value={next}>{tClasses('nextYear', { year: next })}</option>
+        </select>
+      </FormField>
+      <FormField label={tField('level')} hint={t('levelHint')}>
+        <select className={SELECT_CLASS} {...form.register('level')}>
+          <option value="">{t('everyLevel')}</option>
+          {levelsOf(classes, form.watch('schoolYear')).map((level) => (
+            <option key={level} value={level}>
+              {level}
+            </option>
+          ))}
+        </select>
+      </FormField>
+      <FormField label={tField('category')}>
+        <select className={SELECT_CLASS} {...form.register('category')}>
+          {FEE_CATEGORIES.map((category) => (
+            <option key={category} value={category}>
+              {t(`categories.${category}`)}
+            </option>
+          ))}
+        </select>
+      </FormField>
+    </>
   );
 }

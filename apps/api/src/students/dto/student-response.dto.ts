@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Sex, StudentStatus } from '@prisma/client';
 
+import { OwedAgainDto } from '../../billing/fees/dto/open-balance.dto';
+
 export class ClassSummaryDto {
   @ApiProperty() id!: string;
   @ApiProperty() name!: string;
@@ -74,6 +76,16 @@ export class StudentResponseDto extends StudentListItemDto {
 
   @ApiProperty({ format: 'date-time' }) createdAt!: string;
   @ApiProperty({ format: 'date-time' }) updatedAt!: string;
+}
+
+/** The file of a pupil who is back in the lists. */
+export class RestoredStudentDto extends StudentResponseDto {
+  @ApiProperty({
+    type: OwedAgainDto,
+    nullable: true,
+    description: 'The instalments that the archiving had cancelled; null when none came back',
+  })
+  owedAgain!: OwedAgainDto | null;
 }
 
 export class ListStudentsResponseDto {

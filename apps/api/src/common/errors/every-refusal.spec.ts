@@ -9,18 +9,16 @@ import { REFUSAL } from '../../hr/hr-refusals';
 const SOURCES = join(__dirname, '../..');
 const SENTENCES = join(__dirname, '../../../../../packages/shared/src/refusals/fr.json');
 
-/** Written in French where the refusal is made: it names a number. */
-const SAID_BY_THE_SERVER = ['PLAN_STUDENT_LIMIT_EXCEEDED'];
 /** Requests that no screen makes. */
 const FOR_DEVELOPERS = [
   'IMPORT_ENTITY_FORBIDDEN',
   'IMPORT_ENTITY_UNKNOWN',
   'PARENT_CAN_ONLY_LIST_OWN_RELATIONS',
+  'PAYMENT_NOT_VERIFIED',
   'STUDENT_ID_OR_PARENT_USER_ID_REQUIRED',
   'UNKNOWN_DEMO_TENANT',
   'UNKNOWN_PERSONA',
 ];
-const NOT_TRANSLATED = [...SAID_BY_THE_SERVER, ...FOR_DEVELOPERS];
 
 /**
  * The code of a refusal, where it is thrown. The imports are left out: they write themselves in
@@ -50,6 +48,6 @@ describe('What the API refuses', () => {
   });
 
   it('is said in the language of the reader: packages/shared/src/refusals', () => {
-    expect(codes.filter((code) => !isTranslated(code))).toEqual(NOT_TRANSLATED.sort());
+    expect(codes.filter((code) => !isTranslated(code))).toEqual(FOR_DEVELOPERS);
   });
 });

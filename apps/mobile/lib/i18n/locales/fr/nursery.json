@@ -132,7 +132,9 @@
     "noClassFound": "Aucun groupe ne correspond."
   },
   "finance": {
-    "forStudent": "Facultatif : rattacher un enfant…"
+    "forStudent": "Facultatif : rattacher un enfant…",
+    "search": "Nom de l'enfant ou numéro de facture",
+    "withoutStudent": "Sans enfant, aucun parent ne voit la facture."
   },
   "health": {
     "readByKitchen": "La cantine le voit avec chaque repas de cet enfant.",

@@ -58,7 +58,7 @@ function ofAppointments({ rows, school, nameOf }: Told): Notice[] {
       to: slot.staffUserId,
       about: `${id} asked`,
       title: 'Nouvelle demande de rendez-vous',
-      body: `${nameOf(appointment.parentUserId)} demande un rendez-vous au sujet de ${pupil.fullName} : ${moment}. Motif : ${type.name}.`,
+      body: `${nameOf(appointment.parentUserId)} demande un rendez-vous au sujet ${ofName(pupil.fullName)} : ${moment}. Motif : ${type.name}.`,
       at: asDate(appointment.createdAt),
     };
     if (status !== 'CONFIRMED') return [asked];

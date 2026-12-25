@@ -135,6 +135,16 @@ describe('The audit log of the platform', () => {
     expect(details.queryByText(SCHOOL)).not.toBeInTheDocument();
   });
 
+  it('says who had a fee already in the same words as the school', async () => {
+    const metadata = { created: 1, skipped: 24 };
+    const { user } = openPage(() => aPage([anEntry({ action: 'fee.assigned', metadata })]));
+
+    await user.click((await table()).getByRole('button', { name: /^Détails/ }));
+
+    const details = within(screen.getByRole('region', { name: /^Détails/ }));
+    expect(details.getByText("L'avaient déjà").nextSibling).toHaveTextContent('24');
+  });
+
   it('marks what comes from a school of demonstration', async () => {
     openPage(() => aPage([anEntry(), anEntry({ id: 'e2', tenantName: 'Démo', isDemo: true })]));
 

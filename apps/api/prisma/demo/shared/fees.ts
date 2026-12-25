@@ -9,6 +9,7 @@ import {
 
 import { toDateColumn } from '../../../src/attendance/classroom/calendar-day';
 import { deriveAssignmentStatus } from '../../../src/billing/fees/fee-installment.util';
+import { invoiceNumber } from '../../../src/billing/invoice-number';
 import { addDays, addMonths, instantAt, lastDueDay, openDay } from '../demo-clock';
 import { pupilNamed, type DemoPupil, type DemoSchool } from '../demo-school';
 import { draw } from '../draw';
@@ -50,6 +51,7 @@ interface Bill {
   /** 1 to 3. */
   number: number;
   dueDay: string;
+  billedOn: string;
   billedAt: Date;
   amount: Prisma.Decimal;
   payment: Settlement | null;
@@ -70,7 +72,7 @@ export function feeRows(school: DemoSchool, plans: FeePlan[]): SchoolRows {
       name: plan.name,
       category: plan.category,
       recurrence: plan.recurrence,
-      defaultAmount: totalOf(plan),
+      defaultAmount: priceOf(plan),
       schoolYear: school.clock.schoolYear,
     })),
     FeeAssignment: files.map(({ plan, pupil, bills: owed }) => ({
@@ -94,6 +96,9 @@ const assignmentId = (school: DemoSchool, plan: FeePlan, pupil: DemoPupil): stri
 const amountOf = ({ line }: FeePlan): Prisma.Decimal =>
   new Prisma.Decimal(line.unitPrice).mul(line.quantity);
 const totalOf = (plan: FeePlan): Prisma.Decimal => amountOf(plan).mul(INSTALMENTS);
+/** What the list of fees shows: the price of a month for a monthly fee, else the whole fee. */
+const priceOf = (plan: FeePlan): Prisma.Decimal =>
+  plan.recurrence === 'MONTHLY' ? amountOf(plan) : totalOf(plan);
 const paidOn = (bills: Bill[]): Prisma.Decimal =>
   bills.reduce((sum, { payment }) => sum.add(payment?.amount ?? 0), new Prisma.Decimal(0));
 
@@ -105,6 +110,7 @@ function billsOf(school: DemoSchool, plan: FeePlan, pupil: DemoPupil): Bill[] {
     const number = i + 1;
     const key = `${plan.key}_${pupil.key}_${number}`;
     const dueDay = addMonths(lastDueDay(today), number - LAST_DUE);
+    const billedOn = addMonths(dueDay, -1);
     const amount = amountOf(plan);
     const payment = settlementOf(school, plan, pupil, number, dueDay);
     // What is to come is billed to the demo parent; the director still has the others to bill.
@@ -115,7 +121,8 @@ function billsOf(school: DemoSchool, plan: FeePlan, pupil: DemoPupil): Bill[] {
       pupil,
       number,
       dueDay,
-      billedAt: instantAt(addMonths(dueDay, -1), BILLED_AT),
+      billedOn,
+      billedAt: instantAt(billedOn, BILLED_AT),
       amount,
       payment,
       status: statusOf(amount, payment, dueDay < today),
@@ -148,10 +155,11 @@ function settlementOf(
   const about = `${key} ${pupil.key} ${number}`;
   const day = addDays(dueDay, -draw(`${about} paid before`, 0, MOST_DAYS_IN_ADVANCE));
   const isCheque = draw(`${about} by cheque`, 0, 1) === 1;
+  const reference = draw(`${about} number`, 1000, 9999);
   return {
     amount,
     method: isCheque ? 'cheque' : 'bank_transfer',
-    reference: `${isCheque ? 'Chèque' : 'Virement'} ${draw(`${about} number`, 1000, 9999)}`,
+    reference: isCheque ? `000${reference}` : `VIR-${reference}`,
     paidAt: instantAt(openDay(day, -1), PAID_AT),
   };
 }
@@ -182,12 +190,17 @@ function instalmentRow(school: DemoSchool, bill: Bill): RowOf<'FeeInstallment'> 
 }
 
 function invoiceRows(school: DemoSchool, bills: Bill[]): SchoolRows {
-  const invoiced = bills.flatMap(({ invoiceId, ...bill }) =>
-    invoiceId ? [{ invoiceId, bill: { ...bill, invoiceId } }] : [],
-  );
+  const invoiced = bills
+    .flatMap(({ invoiceId, ...bill }) =>
+      invoiceId ? [{ invoiceId, bill: { ...bill, invoiceId } }] : [],
+    )
+    .sort((a, b) => a.bill.billedOn.localeCompare(b.bill.billedOn));
+  const { numbers, counters } = numbersFor(invoiced.map(({ bill }) => bill.billedOn));
   return {
-    Invoice: invoiced.map(({ invoiceId, bill }) => ({
+    InvoiceCounter: counters,
+    Invoice: invoiced.map(({ invoiceId, bill }, i) => ({
       id: invoiceId,
+      number: numbers[i],
       studentId: bill.pupil.id,
       feeTypeId: feeId(school, bill.plan),
       title: `${bill.plan.name} — ${labelOf(bill)}`,
@@ -204,7 +217,29 @@ function invoiceRows(school: DemoSchool, bills: Bill[]): SchoolRows {
       amount: bill.amount,
     })),
     Payment: invoiced.flatMap(({ invoiceId, bill: { payment } }) =>
-      payment ? [{ id: school.rowId('paid', invoiceId), invoiceId, ...payment }] : [],
+      payment
+        ? [
+            {
+              id: school.rowId('paid', invoiceId),
+              invoiceId,
+              ...payment,
+              recordedById: school.accountId('admin'),
+              recordedAt: payment.paidAt,
+            },
+          ]
+        : [],
     ),
   };
+}
+
+/** The numbers of the invoices made on these days, as a school gives them: from 1 each year. */
+function numbersFor(days: string[]): { numbers: string[]; counters: RowOf<'InvoiceCounter'>[] } {
+  const last = new Map<number, number>();
+  const numbers = days.map((day) => {
+    const year = Number(day.slice(0, 4));
+    const rank = (last.get(year) ?? 0) + 1;
+    last.set(year, rank);
+    return invoiceNumber(year, rank);
+  });
+  return { numbers, counters: [...last].map(([year, lastNumber]) => ({ year, lastNumber })) };
 }
