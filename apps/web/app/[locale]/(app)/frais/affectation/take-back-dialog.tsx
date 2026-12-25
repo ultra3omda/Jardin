@@ -48,6 +48,7 @@ export function TakeBackDialog({ assignment, onChangeInstead, onClose }: Props) 
       title={title}
       description={t(isInvoiced ? 'takeBack.invoicedText' : 'takeBack.text')}
       confirmLabel={t(isInvoiced ? 'takeBack.withInvoice' : 'takeBack.action')}
+      cancelLabel={tCommon('back')}
       destructive
       loading={isPending}
       onConfirm={() => takeBack({ id, withInvoices: isInvoiced })}

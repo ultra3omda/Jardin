@@ -333,6 +333,18 @@ describe('A fee taken back', () => {
     expect(asked(sent)).toEqual([{ withInvoices: true }]);
   });
 
+  // « Annuler » beside « Annuler la facture » : which of the two takes nothing back?
+  it('is given up with « Retour », and nothing is sent', async () => {
+    const { user, sent } = open(() => [INVOICED]);
+    const dialog = await askToTakeBack(user);
+    expect(dialog.queryByRole('button', { name: 'Annuler' })).toBeNull();
+
+    await user.click(dialog.getByRole('button', { name: 'Retour' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(writes(sent)).toEqual([]);
+  });
+
   it('is asked again as a whole after a failure', async () => {
     let isDown = true;
     const { user, sent } = open(() => [INVOICED], {
