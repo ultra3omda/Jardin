@@ -1,8 +1,7 @@
 /** Files chosen in the web version of the app. */
 jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory-secure-store'));
 
-import { Platform } from 'react-native';
-
+import { inBrowserWith, leaveBrowser, REDRAWN } from '@/lib/test-utils/browser-with-a-file';
 import { empty, installFakeApi, json } from '@/lib/test-utils/fake-api';
 
 import { pickAndUploadAttachment } from '../homework';
@@ -11,30 +10,6 @@ import { pickAndUploadLogo } from '../branding';
 
 const STORAGE = 'https://storage.test/put';
 const ADDRESS = 'https://files.test/1.jpg';
-
-/** A browser where the person chooses this file; it draws any photo as "light". */
-function inBrowserWith(file: File, readsImages = true) {
-  jest.replaceProperty(Platform, 'OS', 'web');
-  const chooser = {
-    files: [file],
-    onchange: null as (() => void) | null,
-    click: () => chooser.onchange?.(),
-  };
-  const canvas = {
-    width: 0,
-    height: 0,
-    getContext: () => ({ fillRect: jest.fn(), drawImage: jest.fn() }),
-    toBlob: (done: (blob: Blob) => void, type: string) => done(new Blob(['light'], { type })),
-  };
-  Object.assign(globalThis, {
-    document: { createElement: (tag: string) => (tag === 'canvas' ? canvas : chooser) },
-    createImageBitmap: async () => {
-      if (!readsImages) throw new Error('The source image could not be decoded.');
-      return { width: 4000, height: 3000, close: jest.fn() };
-    },
-  });
-  return canvas;
-}
 
 const server = () => {
   const slot = () => json(200, { uploadUrl: STORAGE, finalUrl: ADDRESS, expiresIn: 300 });
@@ -47,11 +22,7 @@ const server = () => {
 };
 const fromPhone = () => new File(['heavy, with its place'], 'IMG_2041.png', { type: 'image/png' });
 
-afterEach(() => {
-  jest.restoreAllMocks();
-  Reflect.deleteProperty(globalThis, 'document');
-  Reflect.deleteProperty(globalThis, 'createImageBitmap');
-});
+afterEach(leaveBrowser);
 
 it('sends a photo light, and without the place where it was taken', async () => {
   const canvas = inBrowserWith(fromPhone());
@@ -60,7 +31,8 @@ it('sends a photo light, and without the place where it was taken', async () => 
   expect(await pickAndUploadJournalPhoto()).toBe(ADDRESS);
 
   expect(canvas).toMatchObject({ width: 1600, height: 1200 });
-  expect(api.calls[0]?.body).toEqual({ contentType: 'image/jpeg' });
+  // The storage takes the weight announced, and no other: that of the photo once redrawn.
+  expect(api.calls[0]?.body).toEqual({ contentType: 'image/jpeg', size: REDRAWN.length });
   expect(api.calls[1]?.contentType).toBe('image/jpeg');
 });
 
@@ -82,7 +54,29 @@ it.each([
 
   expect(await send()).toBe(ADDRESS);
 
-  expect(api.calls[0]?.body).toMatchObject({ contentType: type });
+  expect(api.calls[0]?.body).toMatchObject({ contentType: type, size: 'whole'.length });
+});
+
+it.each([
+  [
+    413,
+    { code: 'UPLOAD_TOO_LARGE', megabytes: 20 },
+    'Ce fichier dépasse 20 Mo. Choisissez-en un plus léger.',
+  ],
+  [
+    403,
+    { code: 'DEMO_TAKES_NO_FILE' },
+    "Cette école de démonstration n'accepte pas de fichiers. Dans la vôtre, vous pourrez en ajouter.",
+  ],
+])('says why the school does not take a file (%i), which stays here', async (status, why, said) => {
+  inBrowserWith(new File(['whole'], 'fiche.pdf', { type: 'application/pdf' }));
+  const api = installFakeApi({
+    'POST /api/homework/attachment-upload-url': () => json(status, why),
+  });
+
+  await expect(pickAndUploadAttachment()).rejects.toThrow(said);
+
+  expect(api.calls).toHaveLength(1);
 });
 
 it('says what to choose instead of a file that is not a photo, and sends nothing', async () => {
