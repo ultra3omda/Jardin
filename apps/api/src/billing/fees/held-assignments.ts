@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { FeeAssignmentStatus, type FeeInstallment, Prisma, StudentStatus } from '@prisma/client';
 
 import { duesOf, type InstalmentDue, oldestFirst } from './instalment-dues';
@@ -49,6 +50,23 @@ export async function holdAssignments(
       .sort(oldestFirst)
       .map((each) => ({ ...each, ...dues.get(each.id)! })),
   }));
+}
+
+/** A single one, held in the same way. One that was taken back is only found when asked for. */
+export async function holdAssignment(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  id: string,
+  { mayBeCancelled = false } = {},
+): Promise<HeldAssignment> {
+  const [held] = await holdAssignments(tx, tenantId, { id });
+  if (!held || (held.status === FeeAssignmentStatus.CANCELLED && !mayBeCancelled)) {
+    throw new NotFoundException({
+      code: 'FEE_ASSIGNMENT_NOT_FOUND',
+      message: "Cette affectation n'existe pas ou a été annulée.",
+    });
+  }
+  return held;
 }
 
 /** Still at the school: the others are neither written to nor given another fee. */

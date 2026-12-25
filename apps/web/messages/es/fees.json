@@ -114,7 +114,7 @@
   },
   "give": {
     "action": "Asignar una cuota",
-    "intro": "{schoolType, select, kindergarten {Elige la cuota y los niños. Verás los nombres y los importes antes de confirmar.} other {Elige la cuota y los alumnos. Verás los nombres y los importes antes de confirmar.}}",
+    "intro": "{schoolType, select, kindergarten {Elige la cuota y el grupo. Verás los nombres y los importes antes de confirmar, y podrás desmarcar a los niños a los que no afecta la cuota.} other {Elige la cuota y la clase. Verás los nombres y los importes antes de confirmar, y podrás desmarcar a los alumnos a los que no afecta la cuota.}}",
     "noFee": "No hay cuotas que asignar",
     "noFeeText": "Crea primero una cuota en el catálogo.",
     "openCatalogue": "Abrir el catálogo",
@@ -137,7 +137,6 @@
     "each": "{schoolType, select, kindergarten {{amount} por niño} other {{amount} por alumno}}",
     "inAll": "Total por cobrar: {amount}",
     "schedule": "{schoolType, select, kindergarten {Plazos de cada niño} other {Plazos de cada alumno}}",
-    "names": "Ver los nombres",
     "already": "{schoolType, select, kindergarten {{count, plural, one {{count} niño ya tiene esta cuota: nada cambia para él.} other {{count} niños ya tienen esta cuota: nada cambia para ellos.}}} other {{count, plural, one {{count} alumno ya tiene esta cuota: nada cambia para él.} other {{count} alumnos ya tienen esta cuota: nada cambia para ellos.}}}}",
     "before": "{schoolType, select, kindergarten {{count, plural, one {Esta cuota se le quitó a {names}.} other {Esta cuota se les quitó a {count} niños: {names}.}}} other {{count, plural, one {Esta cuota se le quitó a {names}.} other {Esta cuota se les quitó a {count} alumnos: {names}.}}}}",
     "again": "{count, plural, one {Asignársela de nuevo} other {Asignársela de nuevo}}",
@@ -145,7 +144,8 @@
     "done": "{schoolType, select, kindergarten {{count, plural, one {Cuota asignada a {count} niño.} other {Cuota asignada a {count} niños.}}} other {{count, plural, one {Cuota asignada a {count} alumno.} other {Cuota asignada a {count} alumnos.}}}}",
     "notDone": "La cuota no se ha asignado.",
     "nobody": "Todos tienen ya esta cuota: no hay nada que asignar.",
-    "change": "Modificar estas opciones"
+    "change": "Modificar estas opciones",
+    "chooseOne": "{schoolType, select, kindergarten {Elige al menos un niño.} other {Elige al menos un alumno.}}"
   },
   "leaving": {
     "question": "Quedan cuotas por pagar",

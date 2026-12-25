@@ -24,9 +24,12 @@ import { AssignOutcome } from './assign-outcome';
 
 interface Props {
   fee: FeeType;
-  /** Sent as it is once confirmed: what is read here is what is written. */
+  /** Sent once confirmed, for those who are kept: what is read here is what is written. */
   asked: FeeToAssign;
   preview: FeeAssignmentPreview;
+  /** The pupils the fee is not for, by id. */
+  leftOut: ReadonlySet<string>;
+  onLeaveOut: (pupils: ReadonlySet<string>) => void;
   /** What is being checked again. */
   checking?: FeeToAssign;
   checkError: Error | null;
@@ -36,7 +39,7 @@ interface Props {
 
 /** Who would owe what, before anything is written. */
 export function AssignReview(props: Props) {
-  const { fee, asked, preview, checking, checkError, onCheckAgain, onBack } = props;
+  const { fee, asked, preview, leftOut, checking, checkError, onCheckAgain, onBack } = props;
   const t = useSchoolTexts('fees');
   const tCommon = useTranslations('common');
   // Those who are given it again are not named by the next check.
@@ -45,6 +48,9 @@ export function AssignReview(props: Props) {
   useUnsavedChanges(!isSuccess, isPending);
   const isLeaving = isPending || isSuccess;
   const isBusy = isLeaving || checking !== undefined;
+  const everybody = preview.students.map(({ id }) => id);
+  const chosen = everybody.filter((id) => !leftOut.has(id));
+  const isForAll = chosen.length === everybody.length;
   return (
     <section
       aria-labelledby="check"
@@ -52,7 +58,13 @@ export function AssignReview(props: Props) {
       className="max-w-2xl space-y-4 rounded-xl border bg-card p-6"
     >
       <Title fee={fee} />
-      <AssignOutcome preview={preview} isForSeveralClasses={asked.level !== undefined} />
+      <AssignOutcome
+        preview={preview}
+        isForSeveralClasses={asked.level !== undefined}
+        chosen={chosen}
+        onChoose={(kept) => props.onLeaveOut(allBut(everybody, kept))}
+        isDisabled={isBusy}
+      />
       <TakenBackBefore
         pupils={takenBackFrom}
         isAgain={(checking ?? asked).reassignCancelled === true}
@@ -67,14 +79,19 @@ export function AssignReview(props: Props) {
         </Button>
         <Button
           type="button"
-          disabled={isBusy || preview.students.length === 0}
-          onClick={() => assign(asked)}
+          disabled={isBusy || chosen.length === 0}
+          onClick={() => assign(isForAll ? asked : { ...asked, studentIds: chosen })}
         >
           {isLeaving ? tCommon('pleaseWait') : t('give.confirm')}
         </Button>
       </div>
     </section>
   );
+}
+
+function allBut(everybody: string[], kept: string[]): ReadonlySet<string> {
+  const isKept = new Set(kept);
+  return new Set(everybody.filter((id) => !isKept.has(id)));
 }
 
 /** The button that led here is gone: the focus goes to the title. */

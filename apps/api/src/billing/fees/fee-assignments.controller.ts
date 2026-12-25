@@ -21,8 +21,10 @@ import {
   FeeAssignmentDto,
   ListFeeAssignmentsQueryDto,
   ListFeeAssignmentsResponseDto,
+  TakeFeeBackDto,
 } from './dto/fee-assignments.dto';
 import { FeeAssignmentsService } from './fee-assignments.service';
+import { TakeFeeBackService } from './take-fee-back.service';
 
 /** G2 — Which pupils owe which fee (school management only). */
 @ApiTags('billing-fees')
@@ -34,6 +36,7 @@ export class FeeAssignmentsController {
     private readonly assignments: FeeAssignmentsService,
     private readonly assignFee: AssignFeeService,
     private readonly changes: AssignmentChangesService,
+    private readonly takingBack: TakeFeeBackService,
   ) {}
 
   @Get()
@@ -59,7 +62,7 @@ export class FeeAssignmentsController {
 
   @Post('bulk')
   @ApiOperation({
-    summary: 'Give a fee to a class or a level',
+    summary: 'Give a fee to a class, a level, or some of their pupils',
     description:
       'All or nothing. Whoever has the fee already is skipped: send it again for the newcomers.',
   })
@@ -93,13 +96,14 @@ export class FeeAssignmentsController {
   @ApiOperation({
     summary: 'Take a fee back from a pupil',
     description:
-      '409 FEE_ASSIGNMENT_PAID once something was paid, 409 FEE_ASSIGNMENT_INVOICED while an invoice stands.',
+      '409 FEE_ASSIGNMENT_PAID once something was paid. 409 FEE_ASSIGNMENT_INVOICED while an invoice stands, unless `withInvoices` cancels it too.',
   })
-  cancel(
+  takeBack(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
+    @Body() dto: TakeFeeBackDto,
     @Req() req: Request,
   ): Promise<void> {
-    return this.changes.cancel(user, id, getRequestMeta(req));
+    return this.takingBack.takeBack(user, id, dto, getRequestMeta(req));
   }
 }

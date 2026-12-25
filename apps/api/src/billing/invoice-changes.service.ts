@@ -1,5 +1,5 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { InvoiceStatus, type Prisma, StudentStatus } from '@prisma/client';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { StudentStatus } from '@prisma/client';
 
 import { fromDateColumn, toDateColumn } from '../attendance/classroom/calendar-day';
 import { FamilyNoticesService } from '../attendance/classroom/family-notices.service';
@@ -11,12 +11,12 @@ import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.
 import { PrismaService } from '../common/prisma/prisma.service';
 import { NotificationFanoutService } from '../notifications/notification-fanout.service';
 import { STUDENT_NOT_FOUND } from '../students/student-visibility';
+import { cancelInvoice } from './cancel-invoice';
 import type { InvoiceResponseDto } from './dto/billing.dto';
 import type { CreateInvoiceDto, UpdateInvoiceDto } from './dto/invoice-input.dto';
-import { syncInstallmentsWithInvoice } from './fees/installment-ledger';
 import { lockInvoice } from './invoice-lock';
-import { tellInvoiceCancelled } from './invoice-notices';
 import { INVOICE_DETAIL, type InvoiceWithDetail, toInvoiceDetail } from './invoice-response';
+import { factsOf, nameOf } from './invoice-traces';
 import { createInvoice } from './invoice-writer';
 import { assertNotCancelled } from './payment-rules';
 
@@ -110,30 +110,8 @@ export class InvoiceChangesService {
   async cancel(user: AuthenticatedUser, id: string, meta: RequestMeta): Promise<void> {
     const tenantId = schoolOf(user);
     await this.prisma.$transaction(async (tx) => {
-      const invoice = await lockInvoice(tx, tenantId, id);
-      if (invoice.status === InvoiceStatus.CANCELLED) return;
-      if (invoice.payments.length > 0) {
-        throw new ConflictException({
-          code: 'INVOICE_HAS_PAYMENTS',
-          message: "Des paiements sont enregistrés sur cette facture. Annulez-les d'abord.",
-        });
-      }
-      await syncInstallmentsWithInvoice(tx, { tenantId, invoiceId: id, state: 'CANCELLED' });
-      await tx.invoice.update({
-        where: { id },
-        data: { status: InvoiceStatus.CANCELLED, paidAt: null },
-      });
-      await tellInvoiceCancelled(tx, invoice);
-      await this.audit.record(
-        {
-          action: 'invoice.cancelled',
-          resource: 'invoice',
-          metadata: { ...factsOf(invoice), statusBefore: invoice.status },
-        },
-        user,
-        meta,
-        tx,
-      );
+      const cancelled = await cancelInvoice(tx, await lockInvoice(tx, tenantId, id));
+      if (cancelled) await this.audit.record(cancelled, user, meta, tx);
     });
   }
 
@@ -163,21 +141,3 @@ export class InvoiceChangesService {
     return toInvoiceDetail(this.prisma, invoice, await todayAt(this.prisma, invoice.tenantId));
   }
 }
-
-/** What the journal keeps of an invoice. */
-function factsOf(invoice: InvoiceWithDetail): Prisma.InputJsonObject {
-  const { title, amount, dueDate } = invoice;
-  return {
-    ...nameOf(invoice),
-    title,
-    amount: amount.toNumber(),
-    dueDate: fromDateColumn(dueDate),
-  };
-}
-
-/** Which one it is, for whoever reads the journal. */
-const nameOf = ({ id: invoiceId, number: invoiceNumber, studentId }: InvoiceWithDetail) => ({
-  invoiceId,
-  invoiceNumber,
-  studentId,
-});

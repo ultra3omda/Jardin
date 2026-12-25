@@ -10,7 +10,7 @@ import {
   takeFeeBack,
 } from '../fees';
 import { closeSchool, signIn } from './fake-school-api';
-import { fakeSchoolRoutes, refuseWith } from './fake-school-routes';
+import { fakeSchoolRoutes } from './fake-school-routes';
 
 afterEach(closeSchool);
 
@@ -48,33 +48,13 @@ describe('the requests about fees', () => {
     ]);
   });
 
-  it('cancel the invoices of a fee before they take it back', async () => {
-    const sent = fakeSchoolRoutes({
-      'DELETE /api/billing/invoices/i1': () => null,
-      'DELETE /api/billing/invoices/i2': () => null,
-      'POST /api/billing/fee-assignments/a1/cancel': () => null,
-    });
+  it('take a fee back with its invoices in one go, only when this was chosen', async () => {
+    const sent = fakeSchoolRoutes({ 'POST /api/billing/fee-assignments/a1/cancel': () => null });
 
-    await takeFeeBack('t', { id: 'a1', invoiceIds: ['i1', 'i2'] });
+    await takeFeeBack('t', { id: 'a1', withInvoices: false });
+    await takeFeeBack('t', { id: 'a1', withInvoices: true });
 
-    expect(asked(sent)).toEqual([
-      'DELETE /api/billing/invoices/i1',
-      'DELETE /api/billing/invoices/i2',
-      'POST /api/billing/fee-assignments/a1/cancel',
-    ]);
-  });
-
-  it('leave the fee as it is when its invoice cannot be cancelled', async () => {
-    const sent = fakeSchoolRoutes({
-      'DELETE /api/billing/invoices/i1': () => refuseWith(409, 'INVOICE_HAS_PAYMENTS'),
-      'POST /api/billing/fee-assignments/a1/cancel': () => null,
-    });
-
-    await expect(takeFeeBack('t', { id: 'a1', invoiceIds: ['i1'] })).rejects.toMatchObject({
-      code: 'INVOICE_HAS_PAYMENTS',
-    });
-
-    expect(asked(sent)).toEqual(['DELETE /api/billing/invoices/i1']);
+    expect(sent.map(({ body }) => body)).toEqual([{ withInvoices: false }, { withInvoices: true }]);
   });
 
   it('say what becomes of the debt of a pupil who leaves', async () => {

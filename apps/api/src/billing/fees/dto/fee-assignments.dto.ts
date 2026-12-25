@@ -5,6 +5,7 @@ import { IsBoolean, IsOptional, IsString } from 'class-validator';
 
 import { IsSchoolYear } from '../../../classes/dto/class-fields';
 import { IsAmount } from '../../../common/validation/is-amount';
+import { IsJsonBoolean } from '../../../common/validation/is-json-boolean';
 import { PageDto, SearchPageQueryDto } from '../../../student-health/shared/list-page';
 
 export class ListFeeAssignmentsQueryDto extends SearchPageQueryDto {
@@ -30,6 +31,15 @@ export class ChangeFeeAssignmentDto {
   @ApiProperty({ description: 'What the pupil owes for the whole fee; zero for a scholarship' })
   @IsAmount({ orZero: true })
   totalAmount!: number;
+}
+
+export class TakeFeeBackDto {
+  @ApiPropertyOptional({
+    description: 'Cancels the invoices it is on as well. Without it, an invoiced fee is refused.',
+  })
+  @IsOptional()
+  @IsJsonBoolean()
+  withInvoices?: boolean;
 }
 
 export class FeeInstallmentDto {

@@ -1,5 +1,6 @@
 'use client';
 
+import { StudentMultiSelect } from '@/components/students/student-multi-select';
 import type { FeeAssignmentPreview } from '@/lib/api/fees';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -9,20 +10,40 @@ import { InstalmentTable } from '../instalment-table';
 interface Props {
   preview: FeeAssignmentPreview;
   isForSeveralClasses: boolean;
+  /** Those of the preview who are kept, by id. */
+  chosen: string[];
+  onChoose: (chosen: string[]) => void;
+  isDisabled: boolean;
 }
 
 /** « 25 élèves, 10 échéances de 80,000 TND, 800,000 TND par élève », then the detail. */
-export function AssignOutcome({ preview, isForSeveralClasses }: Props) {
+export function AssignOutcome(props: Props) {
+  const { preview, isForSeveralClasses, chosen, onChoose, isDisabled } = props;
   const t = useSchoolTexts('fees');
+  const { list } = useFormats();
   const { students, alreadyAssigned, cancelledBefore, perStudent } = preview;
   if (students.length === 0 && cancelledBefore.length === 0) {
     return <p className="text-sm">{t('give.nobody')}</p>;
   }
   return (
     <>
-      {students.length > 0 && <Summary preview={preview} />}
+      {chosen.length > 0 && <Summary count={chosen.length} perStudent={perStudent} />}
+      {students.length > 0 && chosen.length === 0 && (
+        <p className="font-medium">{t('give.chooseOne')}</p>
+      )}
       {alreadyAssigned > 0 && (
         <p className="text-sm">{t('give.already', { count: alreadyAssigned })}</p>
+      )}
+      {students.length > 0 && (
+        <StudentMultiSelect
+          students={students.map(({ id, name, className }) => ({
+            id,
+            name: isForSeveralClasses && className ? list([name, className]) : name,
+          }))}
+          value={chosen}
+          onChange={onChoose}
+          disabled={isDisabled}
+        />
       )}
       {students.length > 0 && perStudent.installments.length > 0 && (
         <div className="space-y-2">
@@ -30,12 +51,16 @@ export function AssignOutcome({ preview, isForSeveralClasses }: Props) {
           <InstalmentTable label={t('give.schedule')} instalments={perStudent.installments} />
         </div>
       )}
-      {students.length > 0 && <Names preview={preview} withClass={isForSeveralClasses} />}
     </>
   );
 }
 
-function Summary({ preview: { students, perStudent } }: Pick<Props, 'preview'>) {
+interface SummaryProps extends Pick<FeeAssignmentPreview, 'perStudent'> {
+  /** How many pupils. */
+  count: number;
+}
+
+function Summary({ count: pupils, perStudent }: SummaryProps) {
   const t = useSchoolTexts('fees');
   const tStudents = useSchoolTexts('students');
   const { list, money } = useFormats();
@@ -50,37 +75,14 @@ function Summary({ preview: { students, perStudent } }: Pick<Props, 'preview'>) 
     <div className="space-y-1">
       <p className="font-medium">
         {list([
-          tStudents('count', { count: students.length }),
+          tStudents('count', { count: pupils }),
           ...(count > 0 ? [parts] : []),
           t('give.each', { amount: money(total) }),
         ])}
       </p>
       <p className="text-sm">
-        {total > 0
-          ? t('give.inAll', { amount: money(total * students.length) })
-          : t('owed.scholarship')}
+        {total > 0 ? t('give.inAll', { amount: money(total * pupils) }) : t('owed.scholarship')}
       </p>
     </div>
-  );
-}
-
-interface NamesProps extends Pick<Props, 'preview'> {
-  withClass: boolean;
-}
-
-function Names({ preview: { students }, withClass }: NamesProps) {
-  const t = useSchoolTexts('fees');
-  const { list } = useFormats();
-  return (
-    <details className="text-sm">
-      <summary className="cursor-pointer font-medium text-primary">{t('give.names')}</summary>
-      <ul className="mt-2 gap-x-6 space-y-1 sm:columns-2">
-        {students.map(({ id, name, className }) => (
-          <li key={id} className="break-inside-avoid">
-            {withClass && className ? list([name, className]) : name}
-          </li>
-        ))}
-      </ul>
-    </details>
   );
 }

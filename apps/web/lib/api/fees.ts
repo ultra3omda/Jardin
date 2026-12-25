@@ -129,22 +129,21 @@ export const changeFeeAmount = (
   { id, totalAmount }: Pick<FeeAssignment, 'id' | 'totalAmount'>,
 ): Promise<FeeAssignment> => apiPatch(`${BASE}/fee-assignments/${id}`, token, { totalAmount });
 
-/** Takes a fee back from a pupil. The invoices it is on are cancelled first. */
-export async function takeFeeBack(
+/** Takes a fee back from a pupil. The invoices it is on go with it, or nothing changes. */
+export const takeFeeBack = (
   token: string,
-  { id, invoiceIds }: { id: string; invoiceIds: string[] },
-): Promise<void> {
-  for (const invoiceId of invoiceIds) await apiDelete(`${BASE}/invoices/${invoiceId}`, token);
-  await apiPost(`${BASE}/fee-assignments/${id}/cancel`, token);
-}
+  { id, withInvoices }: { id: string; withInvoices: boolean },
+): Promise<null> => apiPost(`${BASE}/fee-assignments/${id}/cancel`, token, { withInvoices });
 
 // ─── Giving a fee ────────────────────────────────────────────────────────────
 
-/** A fee, for the pupils of a class or of a level. */
+/** A fee, for the pupils of a class or of a level, or for some of them. */
 export interface FeeToAssign {
   feeTypeId: string;
   classId?: string;
   level?: string;
+  /** Only these ones; everybody when left out. */
+  studentIds?: string[];
   /** The one of the catalogue when left out; zero for a scholarship. */
   amount?: number;
   advanceAmount?: number;

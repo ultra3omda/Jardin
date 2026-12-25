@@ -290,7 +290,8 @@ describe('Another amount', () => {
 
 describe('A fee taken back', () => {
   const CANCEL = 'POST /api/billing/fee-assignments/a1/cancel';
-  const DELETE_INVOICE = 'DELETE /api/billing/invoices/i1';
+  const asked = (sent: ReturnType<typeof open>['sent']) =>
+    sent.filter(({ path }) => path.endsWith('/a1/cancel')).map(({ body }) => body);
   const askToTakeBack = async (user: ReturnType<typeof userEvent.setup>) => {
     const name = 'Retirer le frais : Lina Ben Ali, Scolarité';
     await user.click(await screen.findByRole('button', { name }));
@@ -312,15 +313,13 @@ describe('A fee taken back', () => {
 
     await waitFor(() => expect(said()).toEqual(['Frais retiré.']));
     expect(writes(sent)).toEqual([CANCEL]);
+    expect(asked(sent)).toEqual([{ withInvoices: false }]);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByRole('row', { name: /Lina/ })).toBeNull();
   });
 
   it('takes its invoice with it, and says so before', async () => {
-    const { user, sent } = open(() => [INVOICED], {
-      [DELETE_INVOICE]: () => null,
-      [CANCEL]: () => null,
-    });
+    const { user, sent } = open(() => [INVOICED], { [CANCEL]: () => null });
     const dialog = await askToTakeBack(user);
     expect(dialog.getByText(/^La famille a une facture pour ce frais/)).toBeInTheDocument();
 
@@ -329,17 +328,14 @@ describe('A fee taken back', () => {
     );
 
     await waitFor(() => expect(said()).toEqual(['Frais retiré.']));
-    expect(writes(sent)).toEqual([DELETE_INVOICE, CANCEL]);
+    // In one request: the invoice never goes without the fee.
+    expect(writes(sent)).toEqual([CANCEL]);
+    expect(asked(sent)).toEqual([{ withInvoices: true }]);
   });
 
-  it('is tried again from where it stopped', async () => {
-    let owed = INVOICED;
+  it('is asked again as a whole after a failure', async () => {
     let isDown = true;
-    const { user, sent } = open(() => [owed], {
-      [DELETE_INVOICE]: () => {
-        owed = OWED;
-        return null;
-      },
+    const { user, sent } = open(() => [INVOICED], {
       [CANCEL]: () => (isDown ? refuseWith(503, 'UNAVAILABLE') : null),
     });
     const dialog = await askToTakeBack(user);
@@ -348,10 +344,10 @@ describe('A fee taken back', () => {
     expect(said()[0]).toMatch(/^Le frais n'est pas retiré\. /);
 
     isDown = false;
-    await user.click(await dialog.findByRole('button', { name: 'Retirer le frais' }));
+    await user.click(await dialog.findByRole('button', { name: /^Annuler la facture/ }));
 
     await waitFor(() => expect(said().at(-1)).toBe('Frais retiré.'));
-    expect(writes(sent)).toEqual([DELETE_INVOICE, CANCEL, CANCEL]);
+    expect(asked(sent)).toEqual([{ withInvoices: true }, { withInvoices: true }]);
   });
 
   it('is refused once something is paid: its amount may be changed instead', async () => {

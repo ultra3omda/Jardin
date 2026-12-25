@@ -1,90 +1,33 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { fakeSchoolRoutes, refuseWith } from '@/lib/api/__tests__/fake-school-routes';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import { useRouter } from '@/lib/api/__tests__/fake-navigation';
-import type { FeeAssignmentPreview, FeeType } from '@/lib/api/fees';
 import { useUnsavedWork } from '@/lib/ui/unsaved-work';
 import { useToastStore } from '@/lib/ui/use-toast';
 
 import AssignFeePage from '../page';
+import {
+  ASSIGN,
+  bodies,
+  CHECK,
+  choose,
+  go,
+  open,
+  PREVIEW,
+  pupil,
+  said,
+  TUITION,
+} from './giving-a-fee';
 
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
 
-const TUITION: FeeType = {
-  id: 'f1',
-  name: 'Scolarité',
-  category: 'STANDARD',
-  defaultAmount: 80,
-  recurrence: 'MONTHLY',
-  level: null,
-  schoolYear: '2026-2027',
-  active: true,
-  assignedCount: 0,
-};
-const fees: FeeType[] = [
-  TUITION,
-  { ...TUITION, id: 'f2', name: 'Livres', recurrence: 'ONCE', defaultAmount: 30, level: 'cp' },
-  { ...TUITION, id: 'f3', name: 'Ancienne cantine', active: false },
-  { ...TUITION, id: 'f0', schoolYear: '2025-2026', recurrence: 'TERM' },
-];
-const classes = [
-  { id: 'c1', name: 'CP A', level: 'CP', schoolYear: '2026-2027' },
-  { id: 'c2', name: 'CP B', level: 'CP', schoolYear: '2026-2027' },
-  { id: 'c3', name: 'CE1 A', level: 'CE1', schoolYear: '2026-2027' },
-  { id: 'c0', name: 'CP A', level: 'CP', schoolYear: '2024-2025' },
-];
-
-const pupil = (id: string, name: string, className = 'CP A') => ({ id, name, className });
-const PREVIEW: FeeAssignmentPreview = {
-  students: Array.from({ length: 25 }, (_, i) => pupil(`s${i}`, `Élève numéro ${i + 1}`)),
-  alreadyAssigned: 0,
-  cancelledBefore: [],
-  perStudent: {
-    total: 800,
-    installments: Array.from({ length: 10 }, (_, i) => ({
-      label: `Tranche ${i + 1}`,
-      dueDate: `2026-${String(i + 1).padStart(2, '0')}-05`,
-      amount: 80,
-    })),
-  },
-};
-
-type Routes = Parameters<typeof fakeSchoolRoutes>[0];
-type Sent = ReturnType<typeof fakeSchoolRoutes>;
-const CHECK = '/api/billing/fee-assignments/preview';
-const ASSIGN = '/api/billing/fee-assignments/bulk';
-
-function open(routes: Routes = {}) {
-  signIn('SCHOOL_ADMIN');
-  const sent = fakeSchoolRoutes({
-    'GET /api/billing/fee-types': () => fees,
-    'GET /api/classes': () => ({ items: classes, total: classes.length }),
-    [`POST ${CHECK}`]: () => PREVIEW,
-    [`POST ${ASSIGN}`]: () => ({ created: 25, skipped: 0, cancelled: 0 }),
-    ...routes,
-  });
-  renderScreen(<AssignFeePage />);
-  return { sent, user: userEvent.setup() };
-}
-
-const bodies = (sent: Sent, path: string) =>
-  sent.filter((request) => request.path === path).map(({ body }) => body);
-const said = () => useToastStore.getState().toasts.map(({ message }) => message);
 const optionsOf = (field: HTMLElement) =>
   within(field)
     .getAllByRole('option')
     .map(({ textContent }) => textContent);
-const go = (user: ReturnType<typeof userEvent.setup>) =>
-  user.click(screen.getByRole('button', { name: 'Continuer' }));
-
-async function choose(user: ReturnType<typeof userEvent.setup>, feeId = 'f1', classId?: string) {
-  await user.selectOptions(await screen.findByLabelText(/^Frais/), feeId);
-  if (classId) await user.selectOptions(screen.getByLabelText(/^Classe/), classId);
-}
 
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date('2026-08-20T10:00:00Z'), toFake: ['Date'] });
@@ -330,10 +273,11 @@ describe('What is checked before anything is written', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Ce frais a été retiré à Lina Ben Ali.')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('checkbox', { name: 'Le lui affecter de nouveau' }));
+    const again = { name: 'Le lui affecter de nouveau' };
+    await user.click(screen.getByRole('checkbox', again));
 
     expect(await screen.findByText(/^26 élèves, /)).toBeInTheDocument();
-    expect(screen.getByRole('checkbox')).toBeChecked();
+    expect(screen.getByRole('checkbox', again)).toBeChecked();
     await user.click(screen.getByRole('button', { name: 'Affecter le frais' }));
     await waitFor(() => expect(said()).toEqual(['Frais affecté à 26 élèves.']));
     expect(bodies(sent, ASSIGN)[0]).toMatchObject({ reassignCancelled: true });
@@ -350,11 +294,12 @@ describe('What is checked before anything is written', () => {
     await choose(user, 'f1', 'c1');
     await go(user);
     isDown = true;
+    const again = { name: 'Le lui affecter de nouveau' };
 
-    await user.click(await screen.findByRole('checkbox'));
+    await user.click(await screen.findByRole('checkbox', again));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/^L'affectation n'est pas prête\./);
-    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    expect(screen.getByRole('checkbox', again)).not.toBeChecked();
     await user.click(screen.getByRole('button', { name: 'Affecter le frais' }));
     await waitFor(() => expect(bodies(sent, ASSIGN)).toHaveLength(1));
     expect(bodies(sent, ASSIGN)[0]).not.toHaveProperty('reassignCancelled');

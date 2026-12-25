@@ -103,7 +103,9 @@ bulletins, ni discipline, et parle d'**enfants**, de **groupes** et d'**animateu
 - **Paramètres** : établissement (adresses à donner aux familles), matières, périodes, apparence, import de données, journal d'activité.
 
 **De la rentrée au paiement** : un frais se crée dans *Référentiel de frais*, puis s'affecte à une classe
-ou à un niveau, avec ses échéances, dans *Affectations de frais*. Ce qui est en retard se lit dans
+ou à un niveau, avec ses échéances, dans *Affectations de frais* : avant de confirmer, on décoche les élèves
+qu'il ne concerne pas (la cantine ou le bus, par exemple). Retirer un frais déjà facturé annule aussi sa
+facture, sauf si la famille en a payé une partie. Ce qui est en retard se lit dans
 *Impayés* : on y fait les factures (une par élève et par date d'échéance), on relance la famille, on
 encaisse. Une facture hors frais se crée dans *Facturation*. Des espèces n'entrent dans la *Caisse du jour*,
 ou n'en sortent, que si elle est ouverte, et si elles ont changé de main depuis le jour de son ouverture.

@@ -41,8 +41,7 @@ export function TakeBackDialog({ assignment, onChangeInstead, onClose }: Props) 
       />
     );
   }
-  const invoiceIds = [...new Set(installments.flatMap(({ invoiceId }) => invoiceId ?? []))];
-  const isInvoiced = invoiceIds.length > 0;
+  const isInvoiced = installments.some(({ invoiceId }) => invoiceId !== null);
   return (
     <ConfirmDialog
       open
@@ -51,7 +50,7 @@ export function TakeBackDialog({ assignment, onChangeInstead, onClose }: Props) 
       confirmLabel={t(isInvoiced ? 'takeBack.withInvoice' : 'takeBack.action')}
       destructive
       loading={isPending}
-      onConfirm={() => takeBack({ id, invoiceIds })}
+      onConfirm={() => takeBack({ id, withInvoices: isInvoiced })}
       onCancel={onClose}
     />
   );

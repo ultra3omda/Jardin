@@ -1,15 +1,27 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayNotEmpty,
+  IsArray,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 import { IsCalendarDay } from '../../../attendance/classroom/calendar-day';
 import { IsSchoolYear, Trimmed } from '../../../classes/dto/class-fields';
 import { IsAmount } from '../../../common/validation/is-amount';
 import { IsJsonBoolean } from '../../../common/validation/is-json-boolean';
+import { MayBeLeftOut } from '../../../student-health/shared/request-fields';
 
 const LEVEL_LENGTH = 40;
 const MOST_INSTALMENTS = 12;
+const MOST_PUPILS = 1000;
 
-/** A fee, for the pupils of one class or of all the classes of a level. */
+/** A fee, for the pupils of one class or of all the classes of a level, or for some of them. */
 export class AssignFeeDto {
   @ApiProperty() @IsString() feeTypeId!: string;
 
@@ -24,6 +36,19 @@ export class AssignFeeDto {
   @IsString()
   @MaxLength(LEVEL_LENGTH)
   level?: string;
+
+  @ApiPropertyOptional({
+    type: [String],
+    maxItems: MOST_PUPILS,
+    description: 'Only these pupils of the class or of the level; all of them when absent',
+  })
+  // An empty list or a null is a mistake, never the whole class.
+  @MayBeLeftOut()
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayMaxSize(MOST_PUPILS)
+  @IsString({ each: true })
+  studentIds?: string[];
 
   @ApiPropertyOptional({
     deprecated: true,

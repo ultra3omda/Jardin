@@ -12,14 +12,14 @@ export interface TargetPupil extends Pick<Student, 'id' | 'firstName' | 'lastNam
 
 /**
  * The pupils a request is about: those who are today in this class, or in a class of
- * this level. Never those of another year than the one of the fee: last year's
+ * this level, or only the ones it names among them. Never those of another year than the one of the fee: last year's
  * price would be asked again, or this year's asked twice. With `hold`, none of them
  * leaves the school before the end of the transaction.
  */
 export async function findTarget(
   db: Prisma.TransactionClient,
   fee: FeeType,
-  { classId, level, schoolYear }: AssignFeeDto,
+  { classId, level, studentIds, schoolYear }: AssignFeeDto,
   { hold = false } = {},
 ): Promise<TargetPupil[]> {
   if (schoolYear && schoolYear !== fee.schoolYear) throw yearMismatch(fee.schoolYear);
@@ -33,7 +33,12 @@ export async function findTarget(
   const names = new Map(classes.map(({ id, name }) => [id, name]));
   if (hold) await holdPupilsOf(db, fee.tenantId, [...names.keys()]);
   const pupils = await db.student.findMany({
-    where: { tenantId: fee.tenantId, classId: { in: [...names.keys()] }, ...CURRENT_STUDENT },
+    where: {
+      tenantId: fee.tenantId,
+      classId: { in: [...names.keys()] },
+      ...CURRENT_STUDENT,
+      ...(studentIds && { id: { in: studentIds } }),
+    },
     select: { id: true, firstName: true, lastName: true, classId: true },
   });
   if (pupils.length === 0) {

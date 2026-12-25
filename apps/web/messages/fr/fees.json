@@ -114,7 +114,7 @@
   },
   "give": {
     "action": "Affecter un frais",
-    "intro": "{schoolType, select, kindergarten {Choisissez le frais et les enfants. Vous verrez les noms et les montants avant de confirmer.} other {Choisissez le frais et les élèves. Vous verrez les noms et les montants avant de confirmer.}}",
+    "intro": "{schoolType, select, kindergarten {Choisissez le frais et le groupe. Vous verrez les noms et les montants avant de confirmer, et vous pourrez décocher les enfants que ce frais ne concerne pas.} other {Choisissez le frais et la classe. Vous verrez les noms et les montants avant de confirmer, et vous pourrez décocher les élèves que ce frais ne concerne pas.}}",
     "noFee": "Aucun frais à affecter",
     "noFeeText": "Créez d'abord un frais dans le référentiel.",
     "openCatalogue": "Ouvrir le référentiel",
@@ -137,7 +137,6 @@
     "each": "{schoolType, select, kindergarten {{amount} par enfant} other {{amount} par élève}}",
     "inAll": "Total à encaisser : {amount}",
     "schedule": "{schoolType, select, kindergarten {Échéances de chaque enfant} other {Échéances de chaque élève}}",
-    "names": "Voir les noms",
     "already": "{schoolType, select, kindergarten {{count, plural, one {{count} enfant a déjà ce frais : rien ne change pour lui.} other {{count} enfants ont déjà ce frais : rien ne change pour eux.}}} other {{count, plural, one {{count} élève a déjà ce frais : rien ne change pour lui.} other {{count} élèves ont déjà ce frais : rien ne change pour eux.}}}}",
     "before": "{schoolType, select, kindergarten {{count, plural, one {Ce frais a été retiré à {names}.} other {Ce frais a été retiré à {count} enfants : {names}.}}} other {{count, plural, one {Ce frais a été retiré à {names}.} other {Ce frais a été retiré à {count} élèves : {names}.}}}}",
     "again": "{count, plural, one {Le lui affecter de nouveau} other {Le leur affecter de nouveau}}",
@@ -145,7 +144,8 @@
     "done": "{schoolType, select, kindergarten {{count, plural, one {Frais affecté à {count} enfant.} other {Frais affecté à {count} enfants.}}} other {{count, plural, one {Frais affecté à {count} élève.} other {Frais affecté à {count} élèves.}}}}",
     "notDone": "Le frais n'est pas affecté.",
     "nobody": "Tous ont déjà ce frais : il n'y a rien à affecter.",
-    "change": "Modifier ces choix"
+    "change": "Modifier ces choix",
+    "chooseOne": "{schoolType, select, kindergarten {Choisissez au moins un enfant.} other {Choisissez au moins un élève.}}"
   },
   "leaving": {
     "question": "Il reste des frais à payer",

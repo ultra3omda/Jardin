@@ -1,6 +1,6 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
-import { FeeAssignmentStatus, Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 
 import { toDateColumn } from '../../attendance/classroom/calendar-day';
 import { schoolOf } from '../../attendance/classroom/school-checks';
@@ -12,12 +12,7 @@ import { PrismaService } from '../../common/prisma/prisma.service';
 import type { FeeAssignmentDto } from './dto/fee-assignments.dto';
 import { ASSIGNMENT_DETAIL, toFeeAssignmentDto } from './fee-assignment-view';
 import { firstDueDateAfter, labelOfExtra } from './fee-schedule';
-import {
-  cancelHeld,
-  type HeldAssignment,
-  type HeldInstalment,
-  holdAssignments,
-} from './held-assignments';
+import { type HeldAssignment, type HeldInstalment, holdAssignment } from './held-assignments';
 import { duesOf } from './instalment-dues';
 import { refreshAssignmentStatus } from './installment-ledger';
 import { respread } from './respread';
@@ -27,7 +22,7 @@ const NOTHING = new Prisma.Decimal(0);
 const sumOf = (instalments: readonly HeldInstalment[]): Prisma.Decimal =>
   instalments.reduce((sum, { amount }) => sum.add(amount), NOTHING);
 
-/** G2 — Corrects what a pupil owes for a fee, or takes the fee back from them. */
+/** G2 — Corrects what a pupil owes for a fee. */
 @Injectable()
 export class AssignmentChangesService {
   constructor(
@@ -47,7 +42,7 @@ export class AssignmentChangesService {
   ): Promise<FeeAssignmentDto> {
     const tenantId = schoolOf(user);
     return this.prisma.$transaction(async (tx) => {
-      const held = await holdOne(tx, tenantId, id);
+      const held = await holdAssignment(tx, tenantId, id);
       const { studentId, feeTypeId, feeType, installments } = held;
       const total = new Prisma.Decimal(totalAmount);
       if (!total.eq(held.totalAmount) || !total.eq(sumOf(installments))) {
@@ -76,63 +71,6 @@ export class AssignmentChangesService {
         await this.audit.record(event, user, meta, tx);
       }
       return describe(tx, tenantId, id);
-    });
-  }
-
-  /** Refused once something was paid or invoiced. A second request finds it cancelled. */
-  async cancel(user: AuthenticatedUser, id: string, meta: RequestMeta): Promise<void> {
-    const tenantId = schoolOf(user);
-    await this.prisma.$transaction(async (tx) => {
-      const held = await holdOne(tx, tenantId, id, { mayBeCancelled: true });
-      if (held.status === FeeAssignmentStatus.CANCELLED) return;
-      assertNothingInvoiced(held);
-      await cancelHeld(tx, tenantId, [held]);
-      const { studentId, feeTypeId, feeType, schoolYear, totalAmount } = held;
-      const metadata = {
-        assignmentId: id,
-        studentId,
-        feeTypeId,
-        feeName: feeType.name,
-        schoolYear,
-        totalAmount: totalAmount.toNumber(),
-      };
-      const event = { action: 'fee_assignment.cancelled', resource: 'fee_assignment', metadata };
-      await this.audit.record(event, user, meta, tx);
-    });
-  }
-}
-
-async function holdOne(
-  tx: Prisma.TransactionClient,
-  tenantId: string,
-  id: string,
-  { mayBeCancelled = false } = {},
-): Promise<HeldAssignment> {
-  const [held] = await holdAssignments(tx, tenantId, { id });
-  if (!held || (held.status === FeeAssignmentStatus.CANCELLED && !mayBeCancelled)) {
-    throw new NotFoundException({
-      code: 'FEE_ASSIGNMENT_NOT_FOUND',
-      message: "Cette affectation n'existe pas ou a été annulée.",
-    });
-  }
-  return held;
-}
-
-function assertNothingInvoiced({ installments }: HeldAssignment): void {
-  const paid = installments.reduce((sum, { amount, left }) => sum.add(amount).sub(left), NOTHING);
-  if (paid.gt(0)) {
-    throw new ConflictException({
-      code: 'FEE_ASSIGNMENT_PAID',
-      message: 'La famille a déjà payé une partie de ce frais. Modifiez plutôt son montant.',
-      paidAmount: paid.toNumber(),
-    });
-  }
-  const invoiceIds = [...new Set(installments.flatMap(({ invoiceId }) => invoiceId ?? []))];
-  if (invoiceIds.length > 0) {
-    throw new ConflictException({
-      code: 'FEE_ASSIGNMENT_INVOICED',
-      message: "La famille a reçu une facture pour ce frais. Annulez d'abord la facture.",
-      invoiceIds,
     });
   }
 }

@@ -11,15 +11,9 @@ import { useTranslations } from 'next-intl';
 
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
-interface StudentLite {
-  id: string;
-  firstName: string;
-  lastName: string;
-}
-
 interface StudentMultiSelectProps {
   /** Roster to choose from (typically the students of the selected class). */
-  students: StudentLite[];
+  students: { id: string; name: string }[];
   /** Currently selected student ids (controlled). */
   value: string[];
   /** Called with the new selection on every change. */
@@ -28,6 +22,8 @@ interface StudentMultiSelectProps {
   emptyHint?: string;
   /** Tailwind max-height for the scrollable list. */
   maxHeightClass?: string;
+  /** While what was chosen is being sent. */
+  disabled?: boolean;
 }
 
 /**
@@ -43,6 +39,7 @@ export function StudentMultiSelect({
   label,
   emptyHint,
   maxHeightClass = 'max-h-48',
+  disabled = false,
 }: StudentMultiSelectProps) {
   const t = useSchoolTexts('fields');
   const tCommon = useTranslations('common');
@@ -51,7 +48,7 @@ export function StudentMultiSelect({
   const allChecked = isAllSelected(selected, allIds);
 
   return (
-    <fieldset className="rounded-md border p-3">
+    <fieldset disabled={disabled} className="rounded-md border p-3">
       <legend className="px-1 text-sm font-medium">
         {t('chosenOf', {
           label: label ?? t('students'),
@@ -95,7 +92,7 @@ export function StudentMultiSelect({
                   onChange={() => onChange(selectionToArray(toggleStudent(selected, s.id)))}
                   className="h-4 w-4 rounded border-gray-300"
                 />
-                {s.firstName} {s.lastName}
+                {s.name}
               </label>
             ))}
           </div>

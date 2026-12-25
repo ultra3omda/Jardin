@@ -114,7 +114,7 @@
   },
   "give": {
     "action": "Assign a fee",
-    "intro": "{schoolType, select, kindergarten {Choose the fee and the children. You will see the names and the amounts before you confirm.} other {Choose the fee and the students. You will see the names and the amounts before you confirm.}}",
+    "intro": "{schoolType, select, kindergarten {Choose the fee and the group. You will see the names and the amounts before you confirm, and you can untick the children the fee is not for.} other {Choose the fee and the class. You will see the names and the amounts before you confirm, and you can untick the students the fee is not for.}}",
     "noFee": "No fee to assign",
     "noFeeText": "First create a fee in the catalogue.",
     "openCatalogue": "Open the catalogue",
@@ -137,7 +137,6 @@
     "each": "{schoolType, select, kindergarten {{amount} per child} other {{amount} per student}}",
     "inAll": "Total to collect: {amount}",
     "schedule": "{schoolType, select, kindergarten {Instalments of each child} other {Instalments of each student}}",
-    "names": "Show the names",
     "already": "{schoolType, select, kindergarten {{count, plural, one {{count} child already has this fee: nothing changes for them.} other {{count} children already have this fee: nothing changes for them.}}} other {{count, plural, one {{count} student already has this fee: nothing changes for them.} other {{count} students already have this fee: nothing changes for them.}}}}",
     "before": "{schoolType, select, kindergarten {{count, plural, one {This fee was removed from {names}.} other {This fee was removed from {count} children: {names}.}}} other {{count, plural, one {This fee was removed from {names}.} other {This fee was removed from {count} students: {names}.}}}}",
     "again": "{count, plural, one {Assign it to them again} other {Assign it to them again}}",
@@ -145,7 +144,8 @@
     "done": "{schoolType, select, kindergarten {{count, plural, one {Fee assigned to {count} child.} other {Fee assigned to {count} children.}}} other {{count, plural, one {Fee assigned to {count} student.} other {Fee assigned to {count} students.}}}}",
     "notDone": "The fee has not been assigned.",
     "nobody": "Everyone already has this fee: there is nothing to assign.",
-    "change": "Change these choices"
+    "change": "Change these choices",
+    "chooseOne": "{schoolType, select, kindergarten {Choose at least one child.} other {Choose at least one student.}}"
   },
   "leaving": {
     "question": "There are still fees to pay",
