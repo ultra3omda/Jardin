@@ -194,8 +194,9 @@ describe('A fee that is on invoices', () => {
 });
 
 describe('What its invoices asked for besides', () => {
-  const LATE = ['Voir les échéances en retard', '/frais/impayes?studentId=s1&when=late'];
-  const UPCOMING = ['Voir les échéances à venir', '/frais/impayes?studentId=s1&when=upcoming'];
+  // As the page of unpaid instalments reads its address: on this pupil, on the tab where they are.
+  const LATE = ['Voir les échéances en retard', '/frais/impayes?student=s1'];
+  const UPCOMING = ['Voir les échéances à venir', '/frais/impayes?student=s1&when=upcoming'];
 
   async function takeBack(left: Partial<FeeTakenBack>) {
     let owed = [INVOICED];

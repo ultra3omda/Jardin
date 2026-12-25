@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 
 import { Link } from '@/i18n/routing';
 import type { FeeTakenBack } from '@/lib/api/fees';
+import { withQuery } from '@/lib/api/query-string';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
@@ -30,8 +31,8 @@ export function LeftToInvoice({ outcome, onClose }: Props) {
   const { studentId, invoices, leftToInvoice, lateToInvoice } = outcome;
   // The button that led here went with its line: the focus goes to its answer.
   useEffect(() => box.current?.focus(), [outcome]);
-  const unpaid = (when: 'late' | 'upcoming') =>
-    `/frais/impayes?studentId=${studentId}&when=${when}`;
+  // What is late is what that page opens on.
+  const unpaid = (when?: 'upcoming') => withQuery('/frais/impayes', { student: studentId, when });
   return (
     <div
       ref={box}
@@ -47,7 +48,7 @@ export function LeftToInvoice({ outcome, onClose }: Props) {
         </p>
         <p className="flex flex-wrap gap-x-4 gap-y-1">
           {lateToInvoice > 0 && (
-            <Link href={unpaid('late')} className="font-medium underline">
+            <Link href={unpaid()} className="font-medium underline">
               {t('takeBack.seeLate')}
             </Link>
           )}
