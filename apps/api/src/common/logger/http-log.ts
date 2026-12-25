@@ -68,8 +68,9 @@ export function httpLog(isProduction: boolean): Options {
     customLogLevel: (req, res, err) => {
       if (err || res.statusCode >= 500) return 'error';
       if (res.statusCode >= 400) return 'warn';
-      // The log has a limited size: these lines would push all the others out.
-      if (req.url === HEALTH_PATH) return 'silent';
+      // The log has a limited size: these lines would push all the others out. A check that
+      // Docker gave up on is still written: it is all that a frozen API leaves behind.
+      if (req.url === HEALTH_PATH && res.writableEnded) return 'silent';
       return 'info';
     },
   };

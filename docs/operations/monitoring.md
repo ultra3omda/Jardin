@@ -41,7 +41,8 @@ du système lui-même, qui ferme l'application, n'y figure pas : les stores la m
 
 L'API écrit des lignes JSON (Pino) où les champs sensibles sont masqués
 (`apps/api/src/common/logger/http-log.ts`). Un contrôle de santé réussi n'y est pas écrit : il en arrive
-un toutes les quinze secondes. Docker garde 50 Mo de journal par conteneur :
+un toutes les quinze secondes. S'il y figure, l'API allait mal : base injoignable (`503`), ou réponse trop
+lente pour Docker (`request aborted`). Docker garde 50 Mo de journal par conteneur :
 
 ```bash
 cd /mnt/klasso/prod
