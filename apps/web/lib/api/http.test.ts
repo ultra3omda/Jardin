@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { remindUnpaid } from './fees';
 import {
   ANSWER_TIMEOUT_MS,
   ApiError,
@@ -244,6 +245,7 @@ describe('when no answer comes back', () => {
     ['a form with files', FILE_TIMEOUT_MS, () => apiUpload('/api/x', 'tok', new FormData())],
     ['a file to read', FILE_TIMEOUT_MS, () => apiBlob('/api/x', 'tok')],
     ['a file to keep', FILE_TIMEOUT_MS, () => uploadToStorage('https://r2.test/x', FILE)],
+    ['the reminders of a school', FILE_TIMEOUT_MS, () => remindUnpaid('tok', ['i1', 'i2'])],
   ])('gives up %s that the server leaves without an answer', async (_what, patience, ask) => {
     vi.useFakeTimers();
     fetchMock.mockImplementation(neverAnswers);
@@ -257,6 +259,25 @@ describe('when no answer comes back', () => {
 
     await vi.advanceTimersByTimeAsync(1);
     await asked;
+    expect(ended).toHaveBeenCalledWith(expect.objectContaining(NO_ANSWER));
+  });
+
+  it('gives a film the time to leave on a slow network, and gives it up in the end', async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(neverAnswers);
+    const film = new File(['x'], 'fete.mp4', { type: 'video/mp4' });
+    Object.defineProperty(film, 'size', { value: 45_000_000 });
+    const atOneMegabitPerSecond = (film.size * 8) / 1_000;
+    const ended = vi.fn();
+    const sent = uploadToStorage('https://r2.test/x', film).then(ended, (error: unknown) => {
+      ended(error);
+    });
+
+    await vi.advanceTimersByTimeAsync(atOneMegabitPerSecond);
+    expect(ended).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(10 * atOneMegabitPerSecond);
+    await sent;
     expect(ended).toHaveBeenCalledWith(expect.objectContaining(NO_ANSWER));
   });
 
