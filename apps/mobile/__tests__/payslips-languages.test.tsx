@@ -125,7 +125,7 @@ describe('the payslips of the staff in Arabic', () => {
 
     await screen.type('الشهر', '2026-13');
     await screen.press('إعداد');
-    expectArabic(screen, 'أدخل الشهر، مثال: 2026-12.', 'اختر موظفًا.');
+    expectArabic(screen, 'أدخل الشهر، مثال: \u20682026-12\u2069.', 'اختر موظفًا.');
 
     await screen.type('الشهر', '2026-12');
     await screen.press('الموظف. اختر…');

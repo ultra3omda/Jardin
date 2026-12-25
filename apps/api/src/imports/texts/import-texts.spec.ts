@@ -51,6 +51,18 @@ describe.each(['en', 'ar', 'es'] as const)('The texts of the imports in %s', (lo
   });
 });
 
+describe('The texts of the imports in Arabic', () => {
+  it.each([false, true])(
+    'show a day and a year in the order they are typed (kindergarten: %s)',
+    (isKindergarten) => {
+      const texts = importTexts('ar', isKindergarten);
+      const said = [...everythingSaid(texts), texts.cell.notADay('demain', 2026)];
+
+      expect(said.filter((text) => /(^|[^\u200e\d-])\d+(-\d+)+/.test(text))).toEqual([]);
+    },
+  );
+});
+
 describe('The titles of a file', () => {
   it.each(LISTS)('stand for one column of %s, whatever the language they are in', (_, list) => {
     const columnOf = new Map<string, string>();

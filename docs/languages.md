@@ -104,6 +104,8 @@ phrase pour tout texte qui parle d'élèves, de classes ou d'enseignants.
 - Un numéro ou une référence passé comme variable à une phrase va par `asWritten` de
   `@ecole-saas/shared` : sans lui, « الفاتورة 2026-000123 » s'affiche `000123-2026`. Pas dans le nom
   d'un fichier, ni dans ce qui est envoyé à l'API.
+- Une date ou une année écrite pour montrer comment la taper se retourne aussi : `2026-10-15` se lit
+  `15-10-2026`. Elle s'écrit `\u20682026-10-15\u2069` (vérifié par les tests des textes).
 - Un texte tapé par quelqu'un (note, motif, message) s'affiche avec `WrittenText`
   (`components/ui/written-text`) : il garde ses retours à la ligne, et chaque paragraphe suit le sens
   de sa langue.
