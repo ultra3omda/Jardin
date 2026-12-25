@@ -2,7 +2,7 @@
 
 > **Ce fichier est lu automatiquement par Claude Code au démarrage de chaque session dans ce repo.**
 > Il contient le contexte projet, les standards de qualité et la méthode de travail. Ne pas le supprimer.
-> **Dernière mise à jour : 2026-12-24** (tout est servi par le VPS — voir « Hébergement & déploiement » ; programme d'amélioration en cours — voir `docs/roadmap.md`).
+> **Dernière mise à jour : 2026-12-25** (tout est servi par le VPS — voir « Hébergement & déploiement » ; programme d'amélioration en production depuis le 2026-12-25 — voir `docs/roadmap.md`).
 
 ---
 
@@ -56,7 +56,7 @@
 
 ---
 
-## 📍 État actuel du projet (2026-06-10)
+## 📍 État actuel du projet (2026-12-25)
 
 Le projet est en **phase GTM/consolidation** — bien au-delà de la roadmap initiale. Livré en prod :
 
@@ -69,15 +69,16 @@ Le projet est en **phase GTM/consolidation** — bien au-delà de la roadmap ini
 - **Plateforme** : Console super-admin (tenants, invites, audit, analytics MRR/ARR réels, purge démo) · Pipeline commercial + onboarding organisation · Demo-login 1-clic self-healing + seeds démo tunisiens (cf. `docs/DEMO_CREDENTIALS.md`, `docs/demo-scenarios.md`)
 - **Design** : système V7 "Médina" (navy/terracotta/cream, Fraunces + Public Sans + Markazi Text), landing bilingue FR/AR, responsive mobile, accent corail partagé web/mobile
 
-### Travaux les plus récents (juin 2026)
-- Vue **PARENT** complète et scopée à ses enfants (dashboard, EDT, notes, bulletins téléchargeables, paiements, absences) — PR #128-134
-- **Préparation publication stores** : icônes, app.json, guide (PR #135) puis **upgrade Expo SDK 51 → 54** (PR #137-138)
-- Derniers commits sur main : fixes du build mobile web sur Vercel (assets `.pnpm`, autolinking reanimated/worklets)
+### Travaux les plus récents (décembre 2026)
+- **Migration sur le VPS** (PR #228-237) : voir « Hébergement & déploiement »
+- **Programme « Amélioration générale »** (PR #238-254), en production depuis le 2026-12-25 : comptes et sessions, tous les modules de l'école, quatre langues, application mobile — voir `docs/roadmap.md`
+- Sur le serveur, activés le même jour : redémarrage automatique, surveillance toutes les cinq minutes, restauration d'essai chaque mois, remise à neuf des démonstrations et ménage des sessions chaque nuit
 
 ### Prochaines étapes probables (à confirmer avec l'utilisateur)
+- Demandes prêtes, en brouillon, **à ne pas fusionner sans accord explicite** : finances (PR #248, avec migration ; la PR #249 n'en reprend que l'année scolaire) et contrôles GitHub (PR #242)
+- Bibliothèques à mettre à jour (failles publiées), puis Next.js 15 à part
 - Soumission stores réelle (EAS Submit — credentials Apple/Google à fournir)
-- Activation subdomain wildcard `*.klasso.tn` (V1.7-B, bloquée par DNS/OVH — voir D25)
-- Hardening (Postgres RLS, CSP, Better Stack, backups), branches en attente (`feat/billing-ui-clictopay`, `claude/super-admin-access-workflow`, …)
+- Activation subdomain wildcard `*.klasso.tn` (V1.7-B, voir D25) · protection par ligne de PostgreSQL (RLS), chantier à part
 
 ### Sources de vérité
 - **`docs/roadmap.md`** — roadmap master + décisions lockées D1-D27. ⚠️ Historique tenu à jour jusqu'au 2026-05-27 seulement ; pour l'état réel après cette date, faire foi à `gh pr list --state merged` (PR #79 → #138 : tracks T2a-T2d, GTM, parent app, SDK 54).
@@ -199,7 +200,7 @@ gh workflow run seed-demo.yml               # (re)seed des données démo, exéc
 - **Saisie non enregistrée** : une page avec saisie appelle `useUnsavedChanges` (web) ou `<LeaveQuestion />` (mobile), et un formulaire mobile s'écrit dans `FormScreen` ou `FormSheet` (sinon le clavier d'Android cache les champs).
 - **React 18 (web/api) vs React 19 (mobile)** : isolation volontaire depuis le passage SDK 54 (PR #137).
 - **Next 14 + refresh rotation** : le layout `(app)` est volontairement Client Component (la rotation V1.5 est incompatible RSC — fix boucle infinie, PR #13). Ne pas « optimiser » en Server Component.
-- **Démo** : comptes et données dans `docs/DEMO_CREDENTIALS.md`. Le demo-login recrée l'école et le compte qui manquent, mais **pas leur contenu** : celui-ci vient de `seed-demo.yml`, ou de `maintenance.sh <env> reset-demo-tenants`, qui remet les deux écoles à la date du jour (chaque nuit une fois la minuterie `klasso-demo-reset@<env>.timer` activée). Rien n'est envoyé hors de Klasso depuis une école de démonstration (e-mail, SMS, push).
+- **Démo** : comptes et données dans `docs/DEMO_CREDENTIALS.md`. Le demo-login recrée l'école et le compte qui manquent, mais **pas leur contenu** : celui-ci vient de `seed-demo.yml`, ou de `maintenance.sh <env> reset-demo-tenants`, qui remet les deux écoles à la date du jour (chaque nuit, par la minuterie `klasso-demo-reset@<env>.timer`). Rien n'est envoyé hors de Klasso depuis une école de démonstration (e-mail, SMS, push).
 - **Wildcard `*.klasso.tn`** : bloqué historiquement par la validation wildcard de Vercel (D25). Sur le VPS le sujet se simplifie (DNS générique + certificats Caddy) mais reste **hors périmètre** de la migration ; path-based `/t/<slug>/` reste l'URL tenant effective.
 
 ---
