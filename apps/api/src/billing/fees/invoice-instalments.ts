@@ -2,7 +2,7 @@ import type { Locale } from '@ecole-saas/shared';
 import { Prisma } from '@prisma/client';
 
 import type { AuditEvent } from '../../common/audit/audit-trail.service';
-import { groupBy } from '../../imports/educakids/group-by';
+import { groupBy } from '../../common/group-by';
 import { createInvoices, type NewInvoice } from '../invoice-writer';
 import { type HeldAssignment, type HeldInstalment, isPupilOfToday } from './held-assignments';
 import { oldestFirst } from './instalment-dues';

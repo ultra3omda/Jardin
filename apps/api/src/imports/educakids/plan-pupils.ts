@@ -1,7 +1,7 @@
 import type { Sex } from '@prisma/client';
 
 import type { ExportedPupil } from './export-files';
-import { groupBy } from './group-by';
+import { groupBy } from '../../common/group-by';
 import { nameKey, type SplitName, splitRosterName } from './names';
 import type { GroupsPlan } from './plan-groups';
 import { changesOf, type PupilChanges } from './pupil-changes';

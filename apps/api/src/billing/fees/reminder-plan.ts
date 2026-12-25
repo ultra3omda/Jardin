@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client';
 
-import { groupBy } from '../../imports/educakids/group-by';
+import { groupBy } from '../../common/group-by';
 import { WITHIN_REACH } from '../../notifications/delivery/within-reach';
 import type { SkippedPupilsDto } from './dto/unpaid.dto';
 import { type HeldAssignment, type HeldInstalment, isPupilOfToday } from './held-assignments';

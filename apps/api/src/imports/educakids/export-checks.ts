@@ -1,5 +1,5 @@
 import { type EducakidsExport, EXPORT_FILES, type Manifest } from './export-files';
-import { groupBy } from './group-by';
+import { groupBy } from '../../common/group-by';
 import { groupRef, type Remark, remarksOn } from './remarks';
 
 /**

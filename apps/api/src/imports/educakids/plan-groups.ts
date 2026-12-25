@@ -1,6 +1,6 @@
 import { type ClassRef, foldName, matchClass } from '../../classes/class-lookup';
 import type { ExportedPupil } from './export-files';
-import { groupBy } from './group-by';
+import { groupBy } from '../../common/group-by';
 import { groupRef, type Remark, remarksOn } from './remarks';
 import type { KnownClass, KnownPupil } from './school-snapshot';
 

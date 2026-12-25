@@ -1,6 +1,6 @@
 import { type FeeInstallment, InstallmentStatus, InvoiceStatus, Prisma } from '@prisma/client';
 
-import { groupBy } from '../../imports/educakids/group-by';
+import { groupBy } from '../../common/group-by';
 
 type Db = Pick<Prisma.TransactionClient, 'feeInstallment' | 'invoice'>;
 

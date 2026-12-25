@@ -10,7 +10,7 @@ import type { AuthenticatedUser } from '../../auth/decorators/current-user.decor
 import type { RequestMeta } from '../../auth/utils/request-meta.utils';
 import { AuditTrailService } from '../../common/audit/audit-trail.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
-import { groupBy } from '../../imports/educakids/group-by';
+import { groupBy } from '../../common/group-by';
 import { NotificationFanoutService } from '../../notifications/notification-fanout.service';
 import type { InvoicedInstallmentsDto } from './dto/unpaid.dto';
 import { holdAssignments } from './held-assignments';

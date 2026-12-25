@@ -6,7 +6,7 @@ import { releaseName } from '../../classes/class-names';
 import { describeChanges } from '../../common/audit/audit-trail.service';
 import { inDinars } from './cells';
 import { IMPORTED_LINE } from './fee-title';
-import { groupBy } from './group-by';
+import { groupBy } from '../../common/group-by';
 import type { ImportPlan } from './plan';
 import type { NewPayment, PaymentRepair, Settlement } from './plan-payments';
 import { type GapCode } from './remarks';

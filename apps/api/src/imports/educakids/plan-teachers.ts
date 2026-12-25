@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { normalizeEmail } from '../../users/accounts/new-account';
 import type { ExportedTeacher } from './export-files';
-import { groupBy } from './group-by';
+import { groupBy } from '../../common/group-by';
 import { haveCommonWord, nameKey } from './names';
 import { internationalPhone, isFiller, tunisianPhone } from './phone';
 import { type Remark, remarksOn } from './remarks';
