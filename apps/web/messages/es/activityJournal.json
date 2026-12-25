@@ -251,6 +251,8 @@
     "commercialId": "Comercial",
     "created": "Creados",
     "skipped": "Dejados de lado",
+    "fee_assigned_created": "Recibieron la cuota",
+    "fee_assigned_skipped": "Ya la tenían",
     "requestId": "Solicitud",
     "studentsCount": "{schoolType, select, kindergarten {Número de niños} other {Número de alumnos}}",
     "message": "Mensaje",

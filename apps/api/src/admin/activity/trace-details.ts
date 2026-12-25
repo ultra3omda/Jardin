@@ -1,7 +1,7 @@
 import type { AuditLog, Prisma } from '@prisma/client';
 
 /** An import writes one item per line of its file: a page of the journal would weigh megabytes. */
-const LIST_LIMIT = 20;
+const LIST_LIMIT = 30;
 /** The only details of a sign-in for a school: others speak of the person's accounts elsewhere. */
 const SIGN_IN_DETAILS = ['email', 'reason'];
 const ID = /^[a-z][a-z0-9]{23}$/;

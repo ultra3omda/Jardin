@@ -10,10 +10,16 @@ export interface TargetPupil extends Pick<Student, 'id' | 'firstName' | 'lastNam
   className: string | null;
 }
 
+export interface Target {
+  /** Those who are today in this class, or in a class of this level. */
+  everybody: TargetPupil[];
+  /** Whom the fee is for: everybody, or only the ones the request names among them. */
+  asked: TargetPupil[];
+}
+
 /**
- * The pupils a request is about: those who are today in this class, or in a class of
- * this level, or only the ones it names among them. Never those of another year than the one of the fee: last year's
- * price would be asked again, or this year's asked twice. With `hold`, none of them
+ * The pupils a request is about. Never those of another year than the one of the fee: last
+ * year's price would be asked again, or this year's asked twice. With `hold`, none of them
  * leaves the school before the end of the transaction.
  */
 export async function findTarget(
@@ -21,7 +27,7 @@ export async function findTarget(
   fee: FeeType,
   { classId, level, studentIds, schoolYear }: AssignFeeDto,
   { hold = false } = {},
-): Promise<TargetPupil[]> {
+): Promise<Target> {
   if (schoolYear && schoolYear !== fee.schoolYear) throw yearMismatch(fee.schoolYear);
   if (!classId === !level) {
     throw new BadRequestException({
@@ -37,19 +43,21 @@ export async function findTarget(
       tenantId: fee.tenantId,
       classId: { in: [...names.keys()] },
       ...CURRENT_STUDENT,
-      ...(studentIds && { id: { in: studentIds } }),
     },
     select: { id: true, firstName: true, lastName: true, classId: true },
   });
-  if (pupils.length === 0) {
+  const everybody = [...pupils]
+    .sort(compareByName)
+    .map(({ classId: inClass, ...pupil }) => ({ ...pupil, className: names.get(inClass!)! }));
+  const named = studentIds && new Set(studentIds);
+  const asked = named ? everybody.filter(({ id }) => named.has(id)) : everybody;
+  if (asked.length === 0) {
     throw new BadRequestException({
       code: 'FEE_NO_STUDENT',
       message: "Aucun élève n'est inscrit dans cette classe ou ce niveau pour l'année du frais.",
     });
   }
-  return [...pupils]
-    .sort(compareByName)
-    .map(({ classId: inClass, ...pupil }) => ({ ...pupil, className: names.get(inClass!)! }));
+  return { everybody, asked };
 }
 
 async function classOfYear(

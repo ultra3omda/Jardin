@@ -3,11 +3,20 @@ import { asWritten, countryName, languageName } from '@ecole-saas/shared';
 import type { Locale } from '@/i18n';
 import type { Formats } from '@/lib/i18n/use-formats';
 
-import { AMOUNTS, detailName, inReadingOrder, TECHNICAL_DETAILS, wordFor } from './detail-names';
+import {
+  AMOUNTS,
+  detailName,
+  detailOfAction,
+  inReadingOrder,
+  TECHNICAL_DETAILS,
+  wordFor,
+} from './detail-names';
 import type { JournalTexts } from './journal-texts';
 
 /** What an action left in the audit trail, as the API gives it. */
 export interface Trace {
+  /** What was done: some of its details have a name of their own. */
+  action?: string;
   details: Record<string, unknown>;
   /** How long the lists that the API shortened were, by the way to them: `moves.0.studentIds`. */
   listLengths: Record<string, number>;
@@ -54,8 +63,13 @@ const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const DAY = /^\d{4}-\d{2}-\d{2}(T00:00:00\.000Z)?$/;
 const INSTANT = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
 
-export function describeTrace(trace: Trace, words: Words) {
-  return describe(trace.details, trace.listLengths, words, '');
+export function describeTrace({ action = '', details, listLengths }: Trace, words: Words) {
+  const { changes, lines } = describe(details, listLengths, words, '');
+  const named = lines.map((line) => ({
+    ...line,
+    label: detailOfAction(action, line.key, words.t) ?? line.label,
+  }));
+  return { changes, lines: named };
 }
 
 function describe(

@@ -112,6 +112,19 @@ describe('The activity journal of a school', () => {
     expect(await screen.findByText('spaceship.landed')).toBeInTheDocument();
   });
 
+  it('says which pupils of a class received a fee, and who had it already', async () => {
+    const details = { classId: CLASS_A, studentIds: [PUPIL], created: 1, skipped: 24 };
+    const { user } = openPage(() => aPage([aLine({ action: 'fee.assigned', details })]));
+    const assigned = await line('Frais affecté');
+    expect(assigned.getByRole('link', { name: 'Lina Haddad' })).toBeInTheDocument();
+
+    const said = await openDetails(user);
+
+    expect(said.getByText('Ont reçu le frais').nextSibling).toHaveTextContent('1');
+    expect(said.getByText("L'avaient déjà").nextSibling).toHaveTextContent('24');
+    expect(said.queryByText('Laissés de côté')).not.toBeInTheDocument();
+  });
+
   it('opens the details on demand, with names in place of ids', async () => {
     const { user } = openPage(() =>
       aPage([

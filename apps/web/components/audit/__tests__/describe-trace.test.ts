@@ -267,10 +267,24 @@ describe('What an action was about', () => {
     [{ category: 'Fournitures', supplierId: null }, { text: 'Fournitures' }],
     [{ studentId: null, invoiceNumber: '2026-000123' }, { text: '2026-000123' }],
     [{ rowCount: 32, studentIds: [PUPIL] }, { text: '32 élèves' }],
+    [{ classId: CLASS_A, studentIds: [PUPIL, UNKNOWN] }, { text: '2 élèves' }],
+    [{ level: 'CP', name: 'Cantine', studentIds: [PUPIL, UNKNOWN] }, { text: '2 élèves' }],
+    [
+      { classId: CLASS_A, studentIds: [PUPIL] },
+      { text: 'Lina Haddad', href: `/students/${PUPIL}` },
+    ],
+    [{ classId: CLASS_A, studentIds: [UNKNOWN] }, { text: 'CP A' }],
+    [{ name: 'Cantine', studentIds: [PUPIL, UNKNOWN] }, { text: 'Cantine' }],
     [{ entity: 'bus-routes', imported: 4 }, { text: 'Lignes de bus' }],
     [{ menuId: UNKNOWN, date: '2027-03-01' }, { text: 'lundi 1 mars 2027' }],
     [{ sessionId: UNKNOWN }, null],
   ])('%j', (details, expected) => {
     expect(subjectOf(trace(details), forDirector())).toEqual(expected);
+  });
+
+  it('counts all the pupils who were chosen, not only those the API names', () => {
+    const chosen = trace({ classId: CLASS_A, studentIds: [PUPIL, UNKNOWN] }, { studentIds: 34 });
+
+    expect(subjectOf(chosen, forDirector())).toEqual({ text: '34 élèves' });
   });
 });

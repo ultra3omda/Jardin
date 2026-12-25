@@ -28,6 +28,8 @@ interface Plan {
   alreadyAssigned: TargetPupil[];
   /** Left out: the fee was taken back from them, and nobody asked to give it again. */
   cancelledBefore: TargetPupil[];
+  /** The whole class or level, whoever the fee is for. */
+  everybody: { count: number; hadIt: number };
 }
 
 /** G2 — Gives a fee to the pupils of a class or of a level. */
@@ -63,20 +65,15 @@ export class AssignFeeService {
     const tenantId = schoolOf(user);
     return this.prisma.$transaction(async (tx) => {
       const fee = await holdFeeType(tx, tenantId, dto.feeTypeId);
-      const { billed, alreadyAssigned, cancelledBefore, schedule } = await planOf(tx, fee, dto, {
-        hold: true,
-      });
+      const plan = await planOf(tx, fee, dto, { hold: true });
+      const { billed, alreadyAssigned, cancelledBefore, schedule } = plan;
       const assignmentIds = await writeAssignments(tx, fee, schedule, billed);
       if (billed.length > 0) {
         await this.audit.record(
           {
             action: 'fee.assigned',
             resource: 'fee_assignment',
-            metadata: {
-              ...factsOf(fee, dto, schedule),
-              skipped: alreadyAssigned.length,
-              assignmentIds,
-            },
+            metadata: { ...factsOf(fee, dto, plan), assignmentIds },
           },
           user,
           meta,
@@ -106,7 +103,7 @@ async function planOf(
       message: "Ce frais est désactivé. Réactivez-le pour l'affecter.",
     });
   }
-  const pupils = await findTarget(db, fee, dto, { hold });
+  const { everybody, asked } = await findTarget(db, fee, dto, { hold });
   const schedule = await planSchedule(db, fee, dto);
   const assigned = await db.feeAssignment.findMany({
     where: { tenantId: fee.tenantId, feeTypeId: fee.id, schoolYear: fee.schoolYear },
@@ -114,14 +111,16 @@ async function planOf(
   });
   const statusOf = new Map(assigned.map(({ studentId, status }) => [studentId, status]));
   const wasCancelled = ({ id }: TargetPupil) => statusOf.get(id) === FeeAssignmentStatus.CANCELLED;
+  const hasIt = (pupil: TargetPupil) => statusOf.has(pupil.id) && !wasCancelled(pupil);
   const isNew = (pupil: TargetPupil) =>
     !statusOf.has(pupil.id) || (dto.reassignCancelled === true && wasCancelled(pupil));
 
   return {
     schedule,
-    billed: pupils.filter(isNew),
-    alreadyAssigned: pupils.filter((pupil) => statusOf.has(pupil.id) && !wasCancelled(pupil)),
-    cancelledBefore: pupils.filter((pupil) => wasCancelled(pupil) && !isNew(pupil)),
+    billed: asked.filter(isNew),
+    alreadyAssigned: asked.filter(hasIt),
+    cancelledBefore: asked.filter((pupil) => wasCancelled(pupil) && !isNew(pupil)),
+    everybody: { count: everybody.length, hadIt: everybody.filter(hasIt).length },
   };
 }
 
@@ -165,11 +164,14 @@ async function writeAssignments(
   return assignments.map(({ id }) => id);
 }
 
-/** What the journal keeps of an assignment, whatever the number of pupils. */
+/**
+ * What the journal keeps of an assignment. Those who received the fee are named as soon as
+ * somebody of the class did not: "CP-A" alone would say that the whole class owes it.
+ */
 function factsOf(
   { id: feeTypeId, name, schoolYear }: FeeType,
   { classId, level, advanceAmount }: AssignFeeDto,
-  { total, installments }: FeeScheduleDto,
+  { schedule: { total, installments }, billed, everybody }: Plan,
 ): Prisma.InputJsonObject {
   return {
     feeTypeId,
@@ -179,6 +181,9 @@ function factsOf(
     amountPerStudent: total,
     advanceAmount: advanceAmount ?? 0,
     installments: installments.map(({ dueDate, amount }) => ({ dueDate, amount })),
+    created: billed.length,
+    skipped: everybody.hadIt,
+    ...(billed.length < everybody.count && { studentIds: billed.map(({ id }) => id) }),
   };
 }
 

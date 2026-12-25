@@ -394,6 +394,7 @@ describe('Giving a fee to pupils (e2e)', () => {
       schoolYear: currentSchoolYear(),
       amountPerStudent: 750,
       advanceAmount: 50,
+      created: 3,
       skipped: 0,
       assignmentIds: expect.arrayContaining((await debtsOf(fee.id)).map(({ id }) => id)),
     });

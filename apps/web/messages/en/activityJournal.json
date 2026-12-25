@@ -251,6 +251,8 @@
     "commercialId": "Sales agent",
     "created": "Created",
     "skipped": "Left aside",
+    "fee_assigned_created": "Received the fee",
+    "fee_assigned_skipped": "Already had it",
     "requestId": "Request",
     "studentsCount": "{schoolType, select, kindergarten {Number of children} other {Number of students}}",
     "message": "Message",
