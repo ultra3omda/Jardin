@@ -5,14 +5,15 @@ import { Notice, NoticeLink, NoticeText } from '@/components/ui/notice';
 import type { News } from '@/lib/billing/unpaid-news';
 
 /**
- * What became of what was asked. However long it is, half of the page is left to the list. The page
- * of a pupil says who the parents are and what number to call, or that nobody has an account.
+ * What became of what was asked. A long list does not squeeze it, and however long it is itself, half
+ * of the page is left to the list. The page of a pupil says who the parents are and what number to
+ * call, or that nobody has an account.
  */
 export function UnpaidNews({ news }: { news: News }) {
   const tone = news.isDone ? 'success' : 'info';
   return (
     <ScrollView
-      style={{ flexGrow: 0, maxHeight: '50%' }}
+      style={{ flexGrow: 0, flexShrink: 0, maxHeight: '50%' }}
       contentContainerStyle={{ padding: 16, paddingBottom: 0 }}
     >
       <Notice tone={tone} text={news.lines.join('\n')}>

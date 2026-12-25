@@ -4,6 +4,8 @@ jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory
 jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
+import { StyleSheet, type ViewStyle } from 'react-native';
+
 import { router, visit } from '@/lib/test-utils/expo-router-mock';
 import { json } from '@/lib/test-utils/fake-api';
 import type { Screen } from '@/lib/test-utils/render';
@@ -82,6 +84,16 @@ describe('reminding the parents', () => {
     await screen.press('Relancer les parents');
 
     expect(screen.shows('Relancer les parents de 1 enfant ?')).toBe(true);
+  });
+
+  it('says it in full above a long list, which would squeeze it to nothing', async () => {
+    const screen = await open({ [REMIND]: () => reminders({ sent: 2 }) });
+
+    await remind(screen);
+    let frame: ReturnType<Screen['byRole']>['parent'] = screen.byRole('alert');
+    while (frame && !frame.props.contentContainerStyle) frame = frame.parent;
+
+    expect(StyleSheet.flatten(frame?.props.style as ViewStyle)).toMatchObject({ flexShrink: 0 });
   });
 
   it('says who gets no SMS, who was left out and why, then whom to see to', async () => {
