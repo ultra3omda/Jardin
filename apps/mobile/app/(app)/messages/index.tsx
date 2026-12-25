@@ -10,11 +10,11 @@ import {
   Fab,
   Skeleton,
   colors,
-  fonts,
   radius,
   useTheme,
 } from '@klasso/ui-mobile';
 import { isoDateIn } from '@ecole-saas/shared';
+import { SectionHeading } from '@/components/ui/section-heading';
 import { useAuthStore } from '@/lib/auth/store';
 import {
   fullNameOf,
@@ -175,12 +175,9 @@ export default function MessagesScreen() {
         refreshControl={refreshControl}
         contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, paddingBottom: 96 }}
       >
-        <Text
-          style={{ fontSize: 24, fontFamily: fonts.displayBold, color: colors.ink[900], marginBottom: 16 }}
-          accessibilityRole="header"
-        >
-          {t('conversations.title')}
-        </Text>
+        <View style={{ marginBottom: 16 }}>
+          <SectionHeading section="messages" title={t('conversations.title')} />
+        </View>
         <AnnouncementsLink />
 
       {!data && isError ? (

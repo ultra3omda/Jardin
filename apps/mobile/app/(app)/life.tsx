@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, fonts } from '@klasso/ui-mobile';
+import { colors } from '@klasso/ui-mobile';
 import { SegmentedTabs } from '@/components/lists/segmented-tabs';
 import { useAuthStore } from '@/lib/auth/store';
 import { JournalSection } from '@/components/school-life/journal-section';
 import { ActivitiesSection } from '@/components/school-life/activities-section';
 import { CanteenSection } from '@/components/school-life/canteen-section';
+import { SectionHeading } from '@/components/ui/section-heading';
 
 type Segment = 'journal' | 'activities' | 'canteen';
 
@@ -34,19 +35,9 @@ export default function SchoolLifeScreen() {
       style={{ flex: 1, backgroundColor: colors.paper[50] }}
       contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, paddingBottom: 32 }}
     >
-      <Text
-        style={{
-          fontSize: 24,
-          fontFamily: fonts.displayBold,
-          color: colors.ink[900],
-          marginBottom: 12,
-        }}
-        accessibilityRole="header"
-      >
-        {title}
-      </Text>
+      <SectionHeading section="life" title={title} />
 
-      <View style={{ marginBottom: 16 }}>
+      <View style={{ marginTop: 12, marginBottom: 16 }}>
         <SegmentedTabs
           tabs={segments.map((value) => ({ value, label: t(`${value}.title`) }))}
           value={current}

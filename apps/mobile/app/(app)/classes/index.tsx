@@ -8,6 +8,7 @@ import { whose } from '@ecole-saas/shared';
 import { EmptyState, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
 import { YearPicker } from '@/components/classes/year-picker';
 import { StatusChip } from '@/components/school-life/status-chip';
+import { SectionHeading } from '@/components/ui/section-heading';
 import { useMyClasses, type ClassSummary } from '@/lib/api/classes';
 import { useAuthStore } from '@/lib/auth/store';
 import { useClassesOfYear } from '@/lib/school/class-years';
@@ -44,15 +45,13 @@ export default function ClassesScreen() {
       style={{ flex: 1, backgroundColor: colors.paper[50] }}
       contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: 32 }}
     >
-      <Text
-        style={{ fontSize: 22, fontWeight: '700', color: colors.ink[900], marginBottom: 4 }}
-        accessibilityRole="header"
-      >
-        {isTeacher ? t('classes.title') : t('shell.tabs.classes')}
-      </Text>
-      <Text style={{ fontSize: 13, color: colors.ink[500], marginBottom: 20 }}>
-        {isTeacher ? t('classes.mine') : t('classes.all')}
-      </Text>
+      <View style={{ marginBottom: 20 }}>
+        <SectionHeading
+          section="classes"
+          title={isTeacher ? t('classes.title') : t('shell.tabs.classes')}
+          subtitle={isTeacher ? t('classes.mine') : t('classes.all')}
+        />
+      </View>
 
       {givesMarks ? (
         <View style={{ flexDirection: 'row', gap: 10, marginBottom: 20 }}>

@@ -34,14 +34,19 @@ function goBack() {
   else router.replace('/(app)/dashboard');
 }
 
-function WayBack() {
+const ARROW_MARGIN = 6;
+const ARROW_PADDING = 10;
+/** From the edge of `WayBack` to its arrow: around it, there is room for a finger. */
+export const WAY_BACK_INSET = ARROW_MARGIN + ARROW_PADDING;
+
+export function WayBack() {
   const { t } = useTranslation();
   return (
     <Pressable
       onPress={goBack}
       accessibilityRole="button"
       accessibilityLabel={t('common.back')}
-      style={{ marginStart: 6, padding: 10 }}
+      style={{ marginStart: ARROW_MARGIN, padding: ARROW_PADDING }}
     >
       <Chevron towards="previous" size={24} color={colors.ink[900]} />
     </Pressable>

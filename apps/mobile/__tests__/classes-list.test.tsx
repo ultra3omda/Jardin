@@ -66,7 +66,7 @@ describe('The classes', () => {
       </SafeAreaProvider>,
     );
 
-    expect(buttonNames()).toEqual(["Faire l'appel de CP-A"]);
+    expect(buttonNames()).toEqual(['Retour', "Faire l'appel de CP-A"]);
   });
 });
 
