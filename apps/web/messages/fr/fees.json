@@ -142,7 +142,9 @@
     "again": "{count, plural, one {Le lui affecter de nouveau} other {Le leur affecter de nouveau}}",
     "confirm": "Affecter le frais",
     "done": "{schoolType, select, kindergarten {{count, plural, one {Frais affecté à {count} enfant.} other {Frais affecté à {count} enfants.}}} other {{count, plural, one {Frais affecté à {count} élève.} other {Frais affecté à {count} élèves.}}}}",
+    "hadIt": "{schoolType, select, kindergarten {{count, plural, one {Cet enfant avait déjà ce frais.} other {Ces enfants avaient déjà ce frais.}}} other {{count, plural, one {Cet élève avait déjà ce frais.} other {Ces élèves avaient déjà ce frais.}}}}",
     "notDone": "Le frais n'est pas affecté.",
+    "maybeDone": "Nous ne savons pas si le frais est affecté. Regardez <link>la liste</link> avant de recommencer.",
     "nobody": "Tous ont déjà ce frais : il n'y a rien à affecter.",
     "change": "Modifier ces choix",
     "chooseOne": "{schoolType, select, kindergarten {Choisissez au moins un enfant.} other {Choisissez au moins un élève.}}"

@@ -4,16 +4,20 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 
 import { NotSaved } from '@/components/crud/not-saved';
+import { WriteFailed } from '@/components/crud/write-failed';
 import { Button } from '@/components/ui/button';
+import { wayTo } from '@/components/ui/elsewhere';
 import { useRouter } from '@/i18n/routing';
 import {
   assignFee,
   useFeeWrite,
+  type AssignedFee,
   type FeeAssignmentPreview,
   type FeePupil,
   type FeeToAssign,
   type FeeType,
 } from '@/lib/api/fees';
+import { mayBeRecorded } from '@/lib/api/money-write';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
@@ -21,6 +25,8 @@ import { useUnsavedChanges } from '@/lib/ui/use-unsaved-changes';
 
 import { YearInText } from '../../_components/fee-cells';
 import { AssignOutcome } from './assign-outcome';
+
+const ASSIGNED_FEES = '/frais/affectation';
 
 interface Props {
   fee: FeeType;
@@ -45,7 +51,8 @@ export function AssignReview(props: Props) {
   // Those who are given it again are not named by the next check.
   const [takenBackFrom] = useState(preview.cancelledBefore);
   const { assign, isPending, isSuccess, error } = useAssign();
-  useUnsavedChanges(!isSuccess, isPending);
+  // When nobody knows whether it is written, the page itself sends them to look at the list.
+  useUnsavedChanges(!isSuccess && !mayBeRecorded(error), isPending);
   const isLeaving = isPending || isSuccess;
   const isBusy = isLeaving || checking !== undefined;
   const everybody = preview.students.map(({ id }) => id);
@@ -71,7 +78,11 @@ export function AssignReview(props: Props) {
         onChange={(reassignCancelled) => onCheckAgain({ ...asked, reassignCancelled })}
       />
       <NotSaved what={t('give.notChecked')} error={checkError} />
-      <NotSaved what={t('give.notDone')} error={error} />
+      <WriteFailed
+        what={t('give.notDone')}
+        maybe={t.rich('give.maybeDone', { link: wayTo(ASSIGNED_FEES) })}
+        error={error}
+      />
       <div className="flex flex-wrap justify-between gap-2">
         <Button type="button" variant="outline" onClick={onBack} disabled={isLeaving}>
           {t('give.change')}
@@ -154,11 +165,17 @@ function useAssign() {
   const toast = useToast();
   const router = useRouter();
   const { mutate, isPending, isSuccess, error } = useFeeWrite(assignFee);
+  /** Nobody received it when they had it already, or when it was taken back from them since. */
+  const tell = ({ created, skipped }: AssignedFee) => {
+    if (created > 0) toast.success(t('give.done', { count: created }));
+    else if (skipped > 0) toast.info(t('give.hadIt', { count: skipped }));
+    else toast.error(t('give.notDone'));
+  };
   const assign = (asked: FeeToAssign) =>
     mutate(asked, {
-      onSuccess: ({ created }) => {
-        toast.success(t('give.done', { count: created }));
-        router.push('/frais/affectation');
+      onSuccess: (answer) => {
+        tell(answer);
+        router.push(ASSIGNED_FEES);
       },
     });
   return { assign, isPending, isSuccess, error };

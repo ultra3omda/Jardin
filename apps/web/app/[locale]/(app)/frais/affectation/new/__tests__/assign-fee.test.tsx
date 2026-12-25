@@ -24,6 +24,8 @@ import {
 
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
 
+/** What the site would ask about before showing another page. */
+const unsaved = () => [...useUnsavedWork.getState().holders.values()];
 const optionsOf = (field: HTMLElement) =>
   within(field)
     .getAllByRole('option')
@@ -230,7 +232,6 @@ describe('What is checked before anything is written', () => {
   });
 
   it('is not lost by a link followed by mistake, until it is written', async () => {
-    const unsaved = () => [...useUnsavedWork.getState().holders.values()];
     const { user } = open();
     await choose(user, 'f1');
     expect(unsaved()).toEqual([]);
@@ -329,6 +330,43 @@ describe('What is checked before anything is written', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/^Le frais n'est pas affecté\./);
     expect(screen.getByRole('button', { name: 'Affecter le frais' })).toBeEnabled();
     expect(useRouter().push).not.toHaveBeenCalled();
+  });
+
+  it('is perhaps written when the answer was lost: the page leads to the list', async () => {
+    const { user, sent } = open({
+      [`POST ${ASSIGN}`]: () => {
+        throw new TypeError('Failed to fetch');
+      },
+    });
+    await choose(user, 'f1', 'c1');
+    await go(user);
+
+    await user.click(await screen.findByRole('button', { name: 'Affecter le frais' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      /^Nous ne savons pas si le frais est affecté\. Regardez la liste avant de recommencer\.$/,
+    );
+    expect(within(alert).getByRole('link', { name: 'la liste' })).toHaveAttribute(
+      'href',
+      '/frais/affectation',
+    );
+    expect(unsaved()).toEqual([]);
+    expect(bodies(sent, ASSIGN)).toHaveLength(1);
+  });
+
+  it.each([
+    [{ created: 0, skipped: 25 }, 'Ces élèves avaient déjà ce frais.'],
+    [{ created: 0, skipped: 1 }, 'Cet élève avait déjà ce frais.'],
+    [{ created: 0, skipped: 0, cancelled: 25 }, "Le frais n'est pas affecté."],
+  ])('is never said to be given to nobody: %j', async (answer, words) => {
+    const { user } = open({ [`POST ${ASSIGN}`]: () => answer });
+    await choose(user, 'f1', 'c1');
+    await go(user);
+
+    await user.click(await screen.findByRole('button', { name: 'Affecter le frais' }));
+
+    await waitFor(() => expect(said()).toEqual([words]));
   });
 });
 

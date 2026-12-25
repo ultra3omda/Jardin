@@ -142,7 +142,9 @@
     "again": "{count, plural, one {Asignársela de nuevo} other {Asignársela de nuevo}}",
     "confirm": "Asignar la cuota",
     "done": "{schoolType, select, kindergarten {{count, plural, one {Cuota asignada a {count} niño.} other {Cuota asignada a {count} niños.}}} other {{count, plural, one {Cuota asignada a {count} alumno.} other {Cuota asignada a {count} alumnos.}}}}",
+    "hadIt": "{schoolType, select, kindergarten {{count, plural, one {Este niño ya tenía esta cuota.} other {Estos niños ya tenían esta cuota.}}} other {{count, plural, one {Este alumno ya tenía esta cuota.} other {Estos alumnos ya tenían esta cuota.}}}}",
     "notDone": "La cuota no se ha asignado.",
+    "maybeDone": "No sabemos si la cuota se ha asignado. Mira <link>la lista</link> antes de volver a intentarlo.",
     "nobody": "Todos tienen ya esta cuota: no hay nada que asignar.",
     "change": "Modificar estas opciones",
     "chooseOne": "{schoolType, select, kindergarten {Elige al menos un niño.} other {Elige al menos un alumno.}}"

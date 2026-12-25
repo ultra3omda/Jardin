@@ -142,7 +142,9 @@
     "again": "{count, plural, one {Assign it to them again} other {Assign it to them again}}",
     "confirm": "Assign the fee",
     "done": "{schoolType, select, kindergarten {{count, plural, one {Fee assigned to {count} child.} other {Fee assigned to {count} children.}}} other {{count, plural, one {Fee assigned to {count} student.} other {Fee assigned to {count} students.}}}}",
+    "hadIt": "{schoolType, select, kindergarten {{count, plural, one {This child already had this fee.} other {These children already had this fee.}}} other {{count, plural, one {This student already had this fee.} other {These students already had this fee.}}}}",
     "notDone": "The fee has not been assigned.",
+    "maybeDone": "We do not know whether the fee was assigned. Look at <link>the list</link> before trying again.",
     "nobody": "Everyone already has this fee: there is nothing to assign.",
     "change": "Change these choices",
     "chooseOne": "{schoolType, select, kindergarten {Choose at least one child.} other {Choose at least one student.}}"

@@ -175,7 +175,14 @@ export const previewFeeAssignment = (
   fee: FeeToAssign,
 ): Promise<FeeAssignmentPreview> => apiPost(`${BASE}/fee-assignments/preview`, token, fee);
 
-export const assignFee = (token: string, fee: FeeToAssign): Promise<{ created: number }> =>
+/** Counted in pupils. */
+export interface AssignedFee {
+  created: number;
+  /** They had it already. */
+  skipped: number;
+}
+
+export const assignFee = (token: string, fee: FeeToAssign): Promise<AssignedFee> =>
   apiPost(`${BASE}/fee-assignments/bulk`, token, fee);
 
 // ─── What is left to pay ─────────────────────────────────────────────────────
