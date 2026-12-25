@@ -19,6 +19,7 @@ import { AssignedFeeDto, AssignFeeDto, FeeAssignmentPreviewDto } from './dto/ass
 import {
   ChangeFeeAssignmentDto,
   FeeAssignmentDto,
+  FeeTakenBackDto,
   ListFeeAssignmentsQueryDto,
   ListFeeAssignmentsResponseDto,
   TakeFeeBackDto,
@@ -92,18 +93,19 @@ export class FeeAssignmentsController {
   }
 
   @Post(':id/cancel')
-  @HttpCode(204)
+  @HttpCode(200)
   @ApiOperation({
     summary: 'Take a fee back from a pupil',
     description:
       '409 FEE_ASSIGNMENT_PAID once something was paid. 409 FEE_ASSIGNMENT_INVOICED while an invoice stands, unless `withInvoices` cancels it too.',
   })
+  @ApiOkResponse({ type: FeeTakenBackDto })
   takeBack(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: TakeFeeBackDto,
     @Req() req: Request,
-  ): Promise<void> {
+  ): Promise<FeeTakenBackDto> {
     return this.takingBack.takeBack(user, id, dto, getRequestMeta(req));
   }
 }

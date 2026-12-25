@@ -44,12 +44,12 @@ describe('Taking a fee back with its invoices (e2e)', () => {
     const mother = await harness.account(office.school, UserRole.PARENT);
     await harness.linkParent(mother, pupil);
 
-    expect((await takeBack(id)).status).toBe(204);
+    expect((await takeBack(id)).status).toBe(200);
 
     expect(await statuses()).toEqual(Array(3).fill(InvoiceStatus.CANCELLED));
     expect(await office.owed()).toEqual([]);
     const told = await office.prisma.notification.findMany({ where: { userId: mother.user.id } });
-    expect(told.map(({ type }) => type)).toEqual(Array(3).fill(NotificationType.INVOICE));
+    expect(told.map(({ type }) => type)).toEqual([NotificationType.INVOICE]);
     expect(await harness.traces(office.school, 'invoice.cancelled')).toHaveLength(3);
     expect(await harness.traces(office.school, 'fee_assignment.cancelled')).toHaveLength(1);
   });
@@ -157,7 +157,8 @@ describe('Taking a fee back with its invoices (e2e)', () => {
 
     const answers = await Promise.all([takeBack(id), takeBack(id), takeBack(id)]);
 
-    expect(answers.map(({ status }) => status)).toEqual([204, 204, 204]);
+    expect(answers.map(({ status }) => status)).toEqual([200, 200, 200]);
+    expect(answers.map(({ body }) => body.invoices).sort()).toEqual([0, 0, 3]);
     expect(await harness.traces(office.school, 'invoice.cancelled')).toHaveLength(3);
     expect(await harness.traces(office.school, 'fee_assignment.cancelled')).toHaveLength(1);
   });
@@ -169,11 +170,11 @@ describe('Taking a fee back with its invoices (e2e)', () => {
 
     // Whichever comes first: a family never pays an invoice that no longer stands.
     expect([
-      [204, 409],
+      [200, 409],
       [409, 201],
     ]).toContainEqual([taken.status, paid.status]);
     const cancelled = (await statuses()).filter((status) => status === InvoiceStatus.CANCELLED);
-    expect(cancelled).toHaveLength(taken.status === 204 ? 3 : 0);
+    expect(cancelled).toHaveLength(taken.status === 200 ? 3 : 0);
   });
 
   /** Somebody is busy with this invoice, until `release`. */
@@ -207,7 +208,7 @@ describe('Taking a fee back with its invoices (e2e)', () => {
     await invoiceOf(others[0]!);
     await release();
 
-    expect((await taking).status).toBe(204);
+    expect((await taking).status).toBe(200);
 
     expect(await statuses()).toEqual(Array(2).fill(InvoiceStatus.CANCELLED));
     expect(await office.owed()).toEqual([]);

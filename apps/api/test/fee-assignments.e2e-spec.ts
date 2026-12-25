@@ -262,7 +262,7 @@ describe('Who owes which fee (e2e)', () => {
     it('leaves nothing to pay', async () => {
       const { owed } = await owing({ firstDueDate: dayFromNow(-10) });
 
-      expect((await cancel(owed.id)).status).toBe(204);
+      expect((await cancel(owed.id)).status).toBe(200);
 
       expect((await listed(`?studentId=${owed.studentId}`)).items).toEqual([]);
       expect((await listed(`?studentId=${owed.studentId}&cancelled=true`)).items).toMatchObject([
@@ -300,7 +300,7 @@ describe('Who owes which fee (e2e)', () => {
         code: 'FEE_ASSIGNMENT_INVOICED',
         invoiceIds: [invoiceId],
       });
-      expect((await cancel(owed.id)).status).toBe(204);
+      expect((await cancel(owed.id)).status).toBe(200);
     });
 
     it('is written once, however many clicks', async () => {
@@ -309,7 +309,7 @@ describe('Who owes which fee (e2e)', () => {
 
       const answers = await Promise.all([cancel(owed.id), cancel(owed.id), cancel(owed.id)]);
 
-      expect(answers.map(({ status }) => status)).toEqual([204, 204, 204]);
+      expect(answers.map(({ status }) => status)).toEqual([200, 200, 200]);
       expect(await harness.traces(office.school, 'fee_assignment.cancelled')).toHaveLength(
         before + 1,
       );

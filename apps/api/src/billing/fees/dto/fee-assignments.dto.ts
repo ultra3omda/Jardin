@@ -42,6 +42,15 @@ export class TakeFeeBackDto {
   withInvoices?: boolean;
 }
 
+export class FeeTakenBackDto {
+  @ApiProperty({ description: 'How many invoices were cancelled with it' }) invoices!: number;
+  @ApiProperty({
+    description: 'What these invoices held of other fees: still due, and to be invoiced again',
+  })
+  leftToInvoice!: number;
+  @ApiProperty({ description: 'The part of it whose day is past' }) lateToInvoice!: number;
+}
+
 export class FeeInstallmentDto {
   @ApiProperty() id!: string;
   @ApiProperty() label!: string;
