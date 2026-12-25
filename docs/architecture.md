@@ -56,6 +56,9 @@ L'application mobile appelle l'API directement et suit les étapes 3 à 5.
 - Chaque renouvellement remplace le jeton. Un ancien jeton qui revient ferme toutes les sessions du
   compte, sauf s'il vient de l'appareil qui n'a jamais reçu la réponse (téléphone dans un tunnel) : il en
   obtient un autre. Les onglets d'un même navigateur ne forment qu'une session.
+- Chaque nuit, le serveur retire les jetons échus depuis 30 jours et les renouvellements écrits dans le
+  journal il y a plus de 90 jours. Les connexions, elles, y restent
+  ([ce qui est retiré, et quand](deploy/vps.md#retirer-les-anciennes-sessions)).
 - La partie connectée du site est rendue dans le navigateur : ce renouvellement ne se prête pas au rendu
   côté serveur (`app/[locale]/(app)/layout.tsx`).
 

@@ -29,6 +29,9 @@ test_dispatcher() {
   dispatch 'maintenance prod reset-demo-tenants'
   assert_eq 'the demo schools can be written again on prod' 'maintenance.sh prod reset-demo-tenants' "$DISPATCH_CALLS"
 
+  dispatch 'maintenance prod purge-old-sessions'
+  assert_eq 'the old sessions can be removed on prod' 'maintenance.sh prod purge-old-sessions' "$DISPATCH_CALLS"
+
   local rejected
   for rejected in \
     "deploy staging $SHA_A" \

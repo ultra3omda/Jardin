@@ -36,7 +36,7 @@ test_systemd() {
   assert_eq 'a failed backup writes to the owner' 'klasso-alert@%n.service' "$(unit_value "$service" OnFailure)"
 
   local name
-  for name in klasso-stack@ klasso-watch klasso-alert@ klasso-restore-check@ klasso-demo-reset@; do
+  for name in klasso-stack@ klasso-watch klasso-alert@ klasso-restore-check@ klasso-demo-reset@ klasso-purge@; do
     service="$unit_dir/$name.service"
     assert_eq "$name: runs once per activation" 'oneshot' "$(unit_value "$service" Type)"
     assert_eq "$name: runs as the deployment user" 'klasso-deploy' "$(unit_value "$service" User)"
@@ -82,6 +82,19 @@ test_systemd() {
     '/mnt/klasso/.klasso-disk' "$(unit_value "$service" ConditionPathExists)"
   assert_contains 'after a restart, it waits for the containers' "$(unit_value "$service" After)" 'klasso-stack@%i.service'
   assert_eq 'a night without a reset writes to the owner' 'klasso-alert@%n.service' "$(unit_value "$service" OnFailure)"
+
+  service="$unit_dir/klasso-purge@.service"
+  timer="$unit_dir/klasso-purge@.timer"
+  assert_eq 'the old sessions go every night, at 04:30 in Tunis' \
+    '*-*-* 04:30:00 Africa/Tunis' "$(unit_value "$timer" OnCalendar)"
+  assert_eq 'and at the next start when the server was down' 'true' "$(unit_value "$timer" Persistent)"
+  assert_eq 'by the service of the same instance' 'klasso-purge@%i.service' "$(unit_value "$timer" Unit)"
+  assert_eq 'which only knows that task' \
+    '/mnt/klasso/bin/maintenance.sh %i purge-old-sessions' "$(unit_value "$service" ExecStart)"
+  assert_eq 'it is skipped when the data disk is not mounted' \
+    '/mnt/klasso/.klasso-disk' "$(unit_value "$service" ConditionPathExists)"
+  assert_contains 'after a restart, it waits for the containers' "$(unit_value "$service" After)" 'klasso-stack@%i.service'
+  assert_eq 'a night without a purge writes to the owner' 'klasso-alert@%n.service' "$(unit_value "$service" OnFailure)"
 
   for timer in "$unit_dir"/*.timer; do
     assert_eq "$(basename "$timer") can be enabled" 'timers.target' "$(unit_value "$timer" WantedBy)"
