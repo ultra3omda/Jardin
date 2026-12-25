@@ -19,8 +19,8 @@ type Words = (facts: CancelledInvoices) => { title: string; body: string };
 interface Notice {
   one: Words;
   several: Words;
-  /** Said after either, when they held something that remains due. */
-  rest: string;
+  /** Said after either, when they held a fee that the pupil keeps. */
+  stillDue: string;
 }
 
 const CANCELLED: Record<Locale, Notice> = {
@@ -33,7 +33,7 @@ const CANCELLED: Record<Locale, Notice> = {
       title: 'Factures annulées',
       body: `Les factures ${invoices} ${ofStudent} sont annulées : elles ne sont plus à payer.`,
     }),
-    rest: 'Le reste vous sera facturé de nouveau.',
+    stillDue: 'Les frais encore dus vous seront facturés de nouveau.',
   },
   en: {
     one: ({ invoices, student, amount }) => ({
@@ -44,7 +44,7 @@ const CANCELLED: Record<Locale, Notice> = {
       title: 'Invoices cancelled',
       body: `Invoices ${invoices} for ${student} are cancelled: they no longer have to be paid.`,
     }),
-    rest: 'You will be invoiced again for the rest.',
+    stillDue: 'You will be invoiced again for the fees still due.',
   },
   es: {
     one: ({ invoices, student, amount }) => ({
@@ -55,7 +55,7 @@ const CANCELLED: Record<Locale, Notice> = {
       title: 'Facturas anuladas',
       body: `Las facturas ${invoices} de ${student} están anuladas: ya no hay que pagarlas.`,
     }),
-    rest: 'El resto se te facturará de nuevo.',
+    stillDue: 'Las cuotas que sigan pendientes se te facturarán de nuevo.',
   },
   ar: {
     one: ({ invoices, student, amount }) => ({
@@ -66,7 +66,7 @@ const CANCELLED: Record<Locale, Notice> = {
       title: 'فواتير ملغاة',
       body: `أُلغيت الفواتير ${invoices} الخاصة بـ ${student}: لم يعد عليك دفعها.`,
     }),
-    rest: 'ستصلك فاتورة جديدة بالمبلغ الباقي.',
+    stillDue: 'ستصلك فاتورة جديدة بالرسوم التي لا تزال مستحقّة.',
   },
 };
 
@@ -94,7 +94,7 @@ export async function parentsToTell(
 export async function tellInvoicesCancelled(
   tx: Prisma.TransactionClient,
   invoices: readonly InvoiceWithDetail[],
-  { isRestDue }: { isRestDue: boolean },
+  { isFeeDue }: { isFeeDue: boolean },
 ): Promise<void> {
   const [first] = invoices;
   if (!first?.studentId) return;
@@ -108,7 +108,7 @@ export async function tellInvoicesCancelled(
     invoices.length === 1 ? { invoiceId: first.id } : { invoiceIds: invoices.map(({ id }) => id) };
   await tx.notification.createMany({
     data: parents.map(({ id: userId, locale }) => {
-      const { one, several, rest } = CANCELLED[locale];
+      const { one, several, stillDue } = CANCELLED[locale];
       const { title, body } = (invoices.length === 1 ? one : several)({
         invoices: listed(invoices, locale),
         student: isolated(student),
@@ -121,7 +121,7 @@ export async function tellInvoicesCancelled(
         userId,
         type: NotificationType.INVOICE,
         title,
-        body: isRestDue ? `${body} ${rest}` : body,
+        body: isFeeDue ? `${body} ${stillDue}` : body,
         data: { ...which, studentName: student, amount },
       };
     }),

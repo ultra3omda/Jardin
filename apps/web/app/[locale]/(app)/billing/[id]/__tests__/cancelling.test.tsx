@@ -18,6 +18,12 @@ describe('cancelling an invoice', () => {
     await title();
     await press('Annuler la facture');
     expect(inWindow().getByText('Annuler la facture 2026-000123 ?')).toBeInTheDocument();
+    // True as well when no parent has an account, or when it comes from no fee.
+    expect(
+      inWindow().getByText(
+        "Elle ne comptera plus dans les totaux et ne pourra pas être rétablie. Les parents qui ont un compte le lisent dans leurs notifications. Si elle vient d'un frais affecté, il reste dû : vous pourrez le facturer de nouveau depuis « Impayés ».",
+      ),
+    ).toBeInTheDocument();
     expect(sent).toEqual([]);
 
     await userEvent.click(inWindow().getByRole('button', { name: 'Annuler la facture' }));

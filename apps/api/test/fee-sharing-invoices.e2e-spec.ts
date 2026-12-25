@@ -7,6 +7,13 @@ import { type Account, SchoolHarness } from './support/school-harness';
 
 /** As it is read: without the marks that say which way a word goes. */
 const asRead = (text: string): string => text.replace(/[\u200f\u2068\u2069]/g, '');
+/** Said to the parents after what is cancelled, when a fee of their child stays. */
+const STILL_DUE = {
+  fr: 'Les frais encore dus vous seront facturés de nouveau.',
+  en: 'You will be invoiced again for the fees still due.',
+  es: 'Las cuotas que sigan pendientes se te facturarán de nuevo.',
+  ar: 'ستصلك فاتورة جديدة بالرسوم التي لا تزال مستحقّة.',
+};
 const sumOf = (lines: readonly UnpaidLine[]): number =>
   lines.reduce((sum, { amount }) => sum + amount, 0);
 
@@ -240,24 +247,24 @@ describe('A fee that shares its invoices (e2e)', () => {
     expect(await Promise.all(parents.map(heardBy))).toEqual([
       notice(
         'Factures annulées',
-        `Les factures ${a}, ${b} et ${c} d'${name} sont annulées : elles ne sont plus à payer. Le reste vous sera facturé de nouveau.`,
+        `Les factures ${a}, ${b} et ${c} d'${name} sont annulées : elles ne sont plus à payer. ${STILL_DUE.fr}`,
       ),
       notice(
         'Invoices cancelled',
-        `Invoices ${a}, ${b} and ${c} for ${name} are cancelled: they no longer have to be paid. You will be invoiced again for the rest.`,
+        `Invoices ${a}, ${b} and ${c} for ${name} are cancelled: they no longer have to be paid. ${STILL_DUE.en}`,
       ),
       notice(
         'Facturas anuladas',
-        `Las facturas ${a}, ${b} y ${c} de ${name} están anuladas: ya no hay que pagarlas. El resto se te facturará de nuevo.`,
+        `Las facturas ${a}, ${b} y ${c} de ${name} están anuladas: ya no hay que pagarlas. ${STILL_DUE.es}`,
       ),
       notice(
         'فواتير ملغاة',
-        `أُلغيت الفواتير ${a} و${b} و${c} الخاصة بـ ${name}: لم يعد عليك دفعها. ستصلك فاتورة جديدة بالمبلغ الباقي.`,
+        `أُلغيت الفواتير ${a} و${b} و${c} الخاصة بـ ${name}: لم يعد عليك دفعها. ${STILL_DUE.ar}`,
       ),
     ]);
   });
 
-  it('speaks to them of one invoice as it always did, and of the rest only when there is one', async () => {
+  it('speaks to them of one invoice as it always did, and of what is due only when something is', async () => {
     const { pupil, schoolClass, tuition } = await sharing();
     const father = await parentOf(pupil, 'fr');
     const bus = await office.fee({ name: 'Transport', defaultAmount: 60 });
@@ -272,6 +279,22 @@ describe('A fee that shares its invoices (e2e)', () => {
 
     expect(first).toMatchObject({ title: 'Facture annulée', data: { amount: 60 } });
     expect(first!.body).toMatch(/^La facture \S+ d.+ \(60,000\sTND\) est annulée : .+ à payer\.$/);
-    expect(second!.body).toMatch(/Le reste vous sera facturé de nouveau\.$/);
+    expect(second!.body.endsWith(STILL_DUE.fr)).toBe(true);
+  });
+
+  describe('One of its invoices, cancelled by itself', () => {
+    it('tells the parents that what it asked for is still due: no fee went with it', async () => {
+      const { pupil } = await sharing();
+      const father = await parentOf(pupil, 'fr');
+      const [{ id, number }] = (await numbers()) as [{ id: string; number: string }];
+
+      expect((await office.delete(`invoices/${id}`)).status).toBe(204);
+
+      const [notice, ...others] = await heardBy(father);
+      expect(others).toEqual([]);
+      expect(notice!.body.replace(/\s/g, ' ')).toBe(
+        `La facture ${number} d'${pupil.firstName} ${pupil.lastName} (400,000 TND) est annulée : elle n'est plus à payer. ${STILL_DUE.fr}`,
+      );
+    });
   });
 });

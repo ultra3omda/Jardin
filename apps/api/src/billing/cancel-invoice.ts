@@ -10,7 +10,7 @@ import { factsOf } from './invoice-traces';
 
 /**
  * Cancels an invoice that was locked and on which nothing was received, frees its instalments
- * and tells the parents.
+ * and tells the parents: that these fees are still due too, since none of them goes with it.
  *
  * @returns what the journal has to keep of it; null when it was cancelled already.
  */
@@ -18,20 +18,22 @@ export async function cancelInvoice(
   tx: Prisma.TransactionClient,
   invoice: InvoiceWithDetail,
 ): Promise<AuditEvent | null> {
-  const [cancelled = null] = await cancelInvoices(tx, [invoice], { isRestDue: false });
+  const { id: invoiceId, tenantId } = invoice;
+  const fees = await tx.feeInstallment.count({ where: { tenantId, invoiceId } });
+  const [cancelled = null] = await cancelInvoices(tx, [invoice], { isFeeDue: fees > 0 });
   return cancelled;
 }
 
 /**
- * The same for several invoices of one pupil, which the parents hear of once. `isRestDue`: they
- * hold something that will be invoiced again.
+ * The same for several invoices of one pupil, which the parents hear of once. `isFeeDue`: they
+ * hold a fee that will be invoiced again.
  *
  * @returns what the journal has to keep of each; nothing for one that was cancelled already.
  */
 export async function cancelInvoices(
   tx: Prisma.TransactionClient,
   invoices: readonly InvoiceWithDetail[],
-  { isRestDue }: { isRestDue: boolean },
+  { isFeeDue }: { isFeeDue: boolean },
 ): Promise<AuditEvent[]> {
   const standing = invoices.filter(({ status }) => status !== InvoiceStatus.CANCELLED);
   const withPayments = standing.find(({ payments }) => payments.length > 0);
@@ -43,7 +45,7 @@ export async function cancelInvoices(
       data: { status: InvoiceStatus.CANCELLED, paidAt: null },
     });
   }
-  await tellInvoicesCancelled(tx, standing, { isRestDue });
+  await tellInvoicesCancelled(tx, standing, { isFeeDue });
   return standing.map((invoice) => ({
     action: 'invoice.cancelled',
     resource: 'invoice',

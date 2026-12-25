@@ -42,7 +42,7 @@ export class TakeFeeBackService {
       if (held.status === FeeAssignmentStatus.CANCELLED) return ALREADY_TAKEN_BACK;
       assertNothingPaid(held);
       assertNoOtherInvoice(missed);
-      const cancelled = await cancelInvoices(tx, invoices, { isRestDue: others.length > 0 });
+      const cancelled = await cancelInvoices(tx, invoices, { isFeeDue: others.length > 0 });
       await cancelHeld(tx, tenantId, [held]);
       for (const event of [...cancelled, takenBack(held)]) {
         await this.audit.record(event, user, meta, tx);
