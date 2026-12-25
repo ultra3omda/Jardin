@@ -7,7 +7,7 @@ import { compareByName } from '../students/student-name-search';
 import { rosterOf } from '../students/student-roster';
 import { toAttendanceDto } from './attendance.mapper';
 import { fromDateColumn, toDateColumn } from './classroom/calendar-day';
-import { findClassOfSchool, schoolOf } from './classroom/school-checks';
+import { childrenOf, findClassOfSchool, schoolOf } from './classroom/school-checks';
 import {
   AttendanceDayQueryDto,
   AttendanceHistoryQueryDto,
@@ -80,13 +80,10 @@ export class AttendanceService {
     { page, pageSize }: AttendanceHistoryQueryDto,
   ): Promise<MyChildrenAttendanceResponseDto> {
     const tenantId = schoolOf(user);
-    const links = await this.prisma.parentStudent.findMany({
-      where: { tenantId, parentUserId: user.id },
-      select: { student: { select: PUPIL_NAME } },
-    });
-    if (links.length === 0) return { items: [], total: 0 };
+    const children = await childrenOf(this.prisma, tenantId, user.id);
+    if (children.length === 0) return { items: [], total: 0 };
     const nameById = new Map(
-      links.map(({ student }) => [student.id, `${student.firstName} ${student.lastName}`.trim()]),
+      children.map((child) => [child.id, `${child.firstName} ${child.lastName}`.trim()]),
     );
     const where = { tenantId, studentId: { in: [...nameById.keys()] } };
     const [rows, total] = await this.prisma.$transaction([

@@ -27,7 +27,7 @@ function makePrisma() {
       count: vi.fn().mockResolvedValue(0),
       findFirst: vi.fn(),
     },
-    parentStudent: { findMany: vi.fn().mockResolvedValue([{ studentId: 's1' }]) },
+    parentStudent: { findMany: vi.fn().mockResolvedValue([{ student: { id: 's1' } }]) },
   };
 }
 
@@ -41,9 +41,10 @@ describe('JournalService', () => {
 
   it('list as PARENT restricts studentId to owned children', async () => {
     await service.list({ page: 1, pageSize: 50 }, parent);
-    expect(prisma.parentStudent.findMany).toHaveBeenCalledWith({
-      where: { tenantId: 't1', parentUserId: 'p1' },
-      select: { studentId: true },
+    expect(prisma.parentStudent.findMany.mock.calls[0]?.[0].where).toEqual({
+      tenantId: 't1',
+      parentUserId: 'p1',
+      student: { deletedAt: null },
     });
     const arg = prisma.dailyLogEntry.findMany.mock.calls[0][0];
     expect(arg.where.studentId).toEqual({ in: ['s1'] });
