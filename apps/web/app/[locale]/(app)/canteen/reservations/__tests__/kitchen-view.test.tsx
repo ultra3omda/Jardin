@@ -83,7 +83,10 @@ function openKitchen({
 } = {}) {
   const pupils = [pupil('s1', 'Lina', 'Ben Ali'), pupil('s4', 'Nour', 'Trabelsi')];
   const requested = fakeSchoolApi({
-    '/api/classes': () => ({ items: [{ id: 'c1', name: 'CP-A' }], total: 1 }),
+    '/api/classes': () => ({
+      items: [{ id: 'c1', name: 'CP-A', level: 'CP', schoolYear: '2026-2027' }],
+      total: 1,
+    }),
     '/api/students/directory': () => ({ items: pupils, total: pupils.length }),
     '/api/canteen-menus': () => ({ items: menus, total: menus.length }),
     '/api/canteen/reservations': (_, init) =>

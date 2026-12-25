@@ -1,3 +1,4 @@
+import { currentSchoolYear, DEFAULT_TIME_ZONE } from '@ecole-saas/shared';
 import { screen } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 
@@ -85,7 +86,15 @@ const staff = {
       total: 5,
     }),
     '/api/canteen/dishes': () => [COUSCOUS, YOGHURT],
-    '/api/classes': () => ({ items: [{ id: 'c1', name: 'الأولى أ' }], total: 1 }),
+    '/api/classes': () => ({
+      items: [currentSchoolYear(DEFAULT_TIME_ZONE), '2024-2025'].map((schoolYear, i) => ({
+        id: `c${i + 1}`,
+        name: 'الأولى أ',
+        level: 'الأولى',
+        schoolYear,
+      })),
+      total: 2,
+    }),
     '/api/students/directory': () => ({
       items: [
         { ...pupil('s1', 'لينا', 'بن علي'), className: 'الأولى أ' },
