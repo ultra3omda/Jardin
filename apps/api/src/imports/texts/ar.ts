@@ -37,6 +37,11 @@ const PERSON = {
   },
 };
 const SCHOOL_YEAR = { label: 'السنة الدراسية', example: '2026-2027' };
+/**
+ * Among Arabic letters, `2026-2027` would be read `2027-2026`: this mark holds it as it is typed.
+ * Every spreadsheet knows it, which is not sure of the isolates that the screens use.
+ */
+const AS_TYPED = '\u200e';
 
 const people = (say: InThisSchool): Pick<ListTexts, 'parents' | 'staff' | 'teachers'> => ({
   parents: { label: 'الأولياء', columns: PERSON },
@@ -104,7 +109,7 @@ const pupils = (say: InThisSchool): ListTexts['students'] => ({
       example: RELATIONS.MOTHER,
       hint: either(Object.values(RELATIONS)),
     },
-    schoolYear: { example: '', hint: 'مثلًا 2026-2027. فارغ: السنة الحالية.' },
+    schoolYear: { example: '', hint: `مثلًا ${AS_TYPED}2026-2027. فارغ: السنة الحالية.` },
     nationality: { example: 'TN', hint: 'رمز البلد من حرفين' },
     city: { example: 'تونس' },
     country: { example: 'TN', hint: 'رمز البلد من حرفين' },
@@ -177,9 +182,9 @@ const CELL: CellTexts = {
   yesOrNo: 'اكتب نعم أو لا',
   number: (min, max) => `اكتب عددًا من ${min} إلى ${max}`,
   notATime: (typed) => `«${typed}» ليس وقتًا (مثلًا 07:30)`,
-  notADay: (typed, year) => `«${typed}» ليس تاريخًا (15/09/${year} أو ${year}-09-15)`,
+  notADay: (typed, year) => `«${typed}» ليس تاريخًا (15/09/${year} أو ${AS_TYPED}${year}-09-15)`,
   checkYear: (typed) => `تحقّق من السنة (${typed})`,
-  notASchoolYear: (typed) => `«${typed}» ليست سنة دراسية (2026-2027)`,
+  notASchoolYear: (typed) => `«${typed}» ليست سنة دراسية (${AS_TYPED}2026-2027)`,
   notAnEmail: (typed) => `«${typed}» ليس عنوان بريد إلكتروني`,
   twoLetters: (example) => `اكتب رمزًا من حرفين، مثل ${example}`,
   tooManyLevels: (max, length) => `${max} على الأكثر، ولا يتجاوز كل منها ${length} حرفًا`,
