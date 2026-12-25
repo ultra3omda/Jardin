@@ -10,9 +10,14 @@ describe('formatMoney', () => {
     ['fr', '1 450,500 TND'],
     ['en', 'TND 1,450.500'],
     ['es', '1450,500 TND'],
-    ['ar', '1.450,500 د.ت.'],
+    ['ar', '1.450,500 د.ت'],
   ] as const)('writes dinars as they are read in %s', (locale, expected) => {
     expect(plain(formatMoney(1450.5, 'TND', locale))).toBe(expected);
+  });
+
+  it('leaves the full stop to the sentence that it ends', () => {
+    expect(plain(`المجموع: ${formatMoney(12, 'TND', 'ar')}.`)).toBe('المجموع: 12,000 د.ت.');
+    expect(plain(`المجموع: ${formatMoney(12, 'EUR', 'ar')}.`)).toBe('المجموع: 12,00 €.');
   });
 
   it('gives each currency its own decimals', () => {

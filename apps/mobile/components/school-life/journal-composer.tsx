@@ -18,6 +18,7 @@ import {
 import { formatLongDay, isCalendarDay } from '@/lib/api/school-day';
 import { useSendOnce } from '@/lib/api/use-send-once';
 import { listOf } from '@/lib/i18n/punctuation';
+import { FileRefused } from './file-refused';
 import { UsualAnswers, storedOf, wordsOf } from './journal-answers';
 
 interface JournalComposerProps {
@@ -296,7 +297,7 @@ function PhotoField({
           </Text>
         </Pressable>
       )}
-      <ErrorText text={failure} />
+      <FileRefused reason={failure} />
     </View>
   );
 }
