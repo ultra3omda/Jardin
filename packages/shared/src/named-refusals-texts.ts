@@ -9,6 +9,7 @@ export const NAMED_REFUSALS = [
   'ROLL_CALL_NOT_TAKEN',
   'ROOM_ALREADY_USED',
   'TEACHER_ALREADY_TEACHING',
+  'UPLOAD_TOO_LARGE',
 ] as const;
 export type NamedRefusal = (typeof NAMED_REFUSALS)[number];
 
@@ -37,6 +38,7 @@ export const NAMED_TEXTS: Record<Locale, NamedTexts> = {
       ROOM_ALREADY_USED: '{class} occupe déjà {room} le {weekday} de {from} à {to}.',
       TEACHER_ALREADY_TEACHING:
         '{teacher} enseigne déjà « {subject} » à {class} le {weekday} de {from} à {to}.',
+      UPLOAD_TOO_LARGE: 'Ce fichier dépasse {megabytes} Mo. Choisissez-en un plus léger.',
     },
     directionDeactivated:
       'Cette adresse e-mail appartient à {account} désactivé. Contactez le support de Klasso pour le rouvrir.',
@@ -60,6 +62,7 @@ export const NAMED_TEXTS: Record<Locale, NamedTexts> = {
       ROOM_ALREADY_USED: '{class} already uses {room} on {weekday} from {from} to {to}.',
       TEACHER_ALREADY_TEACHING:
         '{teacher} already teaches “{subject}” to {class} on {weekday} from {from} to {to}.',
+      UPLOAD_TOO_LARGE: 'This file is over {megabytes} MB. Choose a lighter one.',
     },
     directionDeactivated:
       'This email address belongs to {account} that is deactivated. Contact Klasso support to reopen it.',
@@ -82,6 +85,7 @@ export const NAMED_TEXTS: Record<Locale, NamedTexts> = {
       ROOM_ALREADY_USED: '{class} ya ocupa {room} el {weekday} de {from} a {to}.',
       TEACHER_ALREADY_TEACHING:
         '{teacher} ya da «{subject}» a {class} el {weekday} de {from} a {to}.',
+      UPLOAD_TOO_LARGE: 'Este archivo supera los {megabytes} MB. Elige uno más ligero.',
     },
     directionDeactivated:
       'Esta dirección de correo pertenece a {account} desactivada. Contacta con el soporte de Klasso para reabrirla.',
@@ -103,6 +107,7 @@ export const NAMED_TEXTS: Record<Locale, NamedTexts> = {
       ROOM_ALREADY_USED: 'توجد حصة مع {class} في {room} يوم {weekday} من {from} إلى {to}.',
       TEACHER_ALREADY_TEACHING:
         'لدى {teacher} حصة «{subject}» مع {class} يوم {weekday} من {from} إلى {to}.',
+      UPLOAD_TOO_LARGE: 'يتجاوز هذا الملف {megabytes} ميغابايت. اختر ملفًا أخفّ.',
     },
     directionDeactivated:
       'هناك {account} معطّل بعنوان البريد الإلكتروني هذا. اتصل بدعم كلاسو لإعادة فتحه.',
