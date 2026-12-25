@@ -13,8 +13,9 @@ import { waitForTurn } from '../attendance/classroom/turn';
 
 /**
  * Nobody else can open, close or fill the till of the school until the end of
- * the transaction: the count of a closing always holds every line of it. Whoever
- * also locks an invoice locks it first, so that nobody waits in a circle.
+ * the transaction: the count of a closing always holds every line of it. One order
+ * for everybody, so that nobody waits in a circle: what the money is for (an invoice,
+ * an expense), then the till, then the fees.
  */
 const waitForTill = (tx: Prisma.TransactionClient, tenantId: string): Promise<void> =>
   waitForTurn(tx, `till:${tenantId}`);
