@@ -59,6 +59,13 @@ case "$task" in
     required_parameters=''
     container_command='pnpm exec tsx scripts/purge-demo-fixtures.ts'
     ;;
+  purge-old-sessions)
+    # In every school, by dates alone. How long each thing is kept is in the
+    # code: nothing is accepted here. Runs every night, see klasso-purge@.timer.
+    allowed_parameters=''
+    required_parameters=''
+    container_command='pnpm exec tsx scripts/purge-old-sessions.ts'
+    ;;
   set-tenant-admin)
     allowed_parameters='TENANT_SLUG ADMIN_EMAIL ADMIN_PASSWORD'
     required_parameters='TENANT_SLUG ADMIN_EMAIL ADMIN_PASSWORD'

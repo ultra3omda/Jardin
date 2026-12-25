@@ -15,11 +15,22 @@ export const fr: NoticeCatalogue = {
     body: `Une nouvelle annonce a été publiée : « ${title} ».`,
     action: "Lire l'annonce",
   }),
-  grade: ({ student, course, period }) => ({
-    title: `Nouvelle note : ${course}`,
-    body: `Une nouvelle note en ${course} a été publiée pour ${student}${period ? ` (${period})` : ''}.`,
-    action: 'Voir les notes',
-  }),
+  grade: ({ student, course, period, isCorrection }) => {
+    const term = period ? ` (${period})` : '';
+    const action = 'Voir les notes';
+    if (isCorrection) {
+      return {
+        title: `Note modifiée : ${course}`,
+        body: `La note ${ofName(student)} en ${course} a été modifiée${term}.`,
+        action,
+      };
+    }
+    return {
+      title: `Nouvelle note : ${course}`,
+      body: `Une nouvelle note en ${course} a été publiée pour ${student}${term}.`,
+      action,
+    };
+  },
   absence: ({ student, day, isExcused }, format) => ({
     title: `Absence signalée pour ${student}`,
     body: `Une absence ${isExcused ? 'justifiée' : 'non justifiée'} a été enregistrée pour ${student} le ${format.day(day)}.`,

@@ -78,6 +78,18 @@ test_maintenance() {
   run_maintenance prod reset-and-seed-demo ''
   assert_eq 'reset-and-seed-demo is still refused on prod (65)' 65 "$MAINT_CODE"
 
+  # Every night in the database of the real schools: how long a session is kept
+  # is in the code, and nobody can shorten it from here.
+  : > "$STUB_LOG"
+  run_maintenance prod purge-old-sessions ''
+  assert_eq 'purge-old-sessions runs on prod' 0 "$MAINT_CODE"
+  assert_contains 'it runs the script of the old sessions' "$(cat "$STUB_LOG")" 'scripts/purge-old-sessions.ts'
+  assert_not_contains 'it never touches the schema' "$(cat "$STUB_LOG")" 'prisma migrate'
+  : > "$STUB_LOG"
+  run_maintenance prod purge-old-sessions $'DAYS=1\n'
+  assert_eq 'it accepts no parameter (64)' 64 "$MAINT_CODE"
+  assert_eq 'and removes nothing then' '' "$(cat "$STUB_LOG")"
+
   # Writes in the files of every school: counting is the default.
   : > "$STUB_LOG"
   run_maintenance preprod backfill-student-links ''

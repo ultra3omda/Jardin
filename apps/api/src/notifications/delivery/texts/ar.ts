@@ -13,11 +13,22 @@ export const ar: NoticeCatalogue = {
     body: `نُشر إعلان جديد: «${title}».`,
     action: 'قراءة الإعلان',
   }),
-  grade: ({ student, course, period }) => ({
-    title: `عدد جديد: ${course}`,
-    body: `نُشر عدد جديد في ${course} يخص ${student}${period ? ` (${period})` : ''}.`,
-    action: 'الاطلاع على الأعداد',
-  }),
+  grade: ({ student, course, period, isCorrection }) => {
+    const term = period ? ` (${period})` : '';
+    const action = 'الاطلاع على الأعداد';
+    if (isCorrection) {
+      return {
+        title: `تعديل عدد: ${course}`,
+        body: `عُدّل عدد ${student} في ${course}${term}.`,
+        action,
+      };
+    }
+    return {
+      title: `عدد جديد: ${course}`,
+      body: `نُشر عدد جديد في ${course} يخص ${student}${term}.`,
+      action,
+    };
+  },
   absence: ({ student, day, isExcused }, format) => ({
     title: `تسجيل غياب: ${student}`,
     body: `سُجّل غياب ${isExcused ? 'مبرّر' : 'غير مبرّر'} باسم ${student} يوم ${format.day(day)}.`,
