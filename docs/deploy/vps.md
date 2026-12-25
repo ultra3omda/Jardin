@@ -238,8 +238,7 @@ Si elle ne se compile pas, le site et l'API sont déployés quand même, et l'ex
 | `70` | disque de données non monté                                                   |
 | `75` | une autre opération a duré plus de 5 minutes sur cet environnement            |
 
-« Rien n'a été modifié » vaut pour le site, l'API et la base. L'application mobile web est livrée à part :
-elle peut déjà être la nouvelle.
+« Rien n'a été modifié » vaut aussi pour l'application mobile web, livrée après l'API.
 
 Le retour arrière restaure les images, pas le schéma : une migration déjà appliquée le reste. D'où
 la règle du projet, des migrations toujours rétro-compatibles.

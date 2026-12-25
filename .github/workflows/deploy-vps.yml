@@ -170,6 +170,24 @@ jobs:
           docker logs --tail 80 smoke-api
           exit 1
 
+      # The command the server runs on the new image before it touches anything
+      # (deploy.sh, code 6). An image it cannot load would stop there every time.
+      - name: Smoke test — first load of the API
+        run: |
+          eval "$(grep '^readonly LOAD_API=' deploy/bin/deploy.sh)"
+          load() {
+            docker run --rm -e NODE_ENV=production \
+              -e DATABASE_URL=postgresql://smoke-db:5432/klasso \
+              -e JWT_ACCESS_SECRET="$(openssl rand -hex 32)" \
+              -e JWT_REFRESH_SECRET="$(openssl rand -hex 32)" \
+              "$@" "$API_IMAGE" node -e "$LOAD_API"
+          }
+          load -e RESEND_API_KEY=re_smoke_test_placeholder
+          if load; then
+            echo 'A missing setting went unnoticed.'
+            exit 1
+          fi
+
       - name: Smoke test — tools image runs the Prisma CLI and tsx
         run: |
           docker run --rm --network smoke \

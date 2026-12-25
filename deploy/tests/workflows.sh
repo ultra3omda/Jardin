@@ -116,6 +116,30 @@ gives_up_publishing() {
   ! publish_with_cuts 99 > /dev/null
 }
 
+# Runs the step that loads the API image, with a stand-in that answers one code
+# when it has every setting and another one when a setting is missing.
+first_load() { # code-with-every-setting code-without-one
+  local script
+  script="$(step_script deploy-vps 'Smoke test — first load of the API')"
+  [[ -n "$script" ]] || return 1
+  (
+    cd "$REPO_ROOT" || exit 1
+    export complete="$1" incomplete="$2"
+    docker() {
+      # The command must be the one the server runs.
+      grep -qF -- "readonly LOAD_API=\"${!#}\"" deploy/bin/deploy.sh || return 99
+      [[ "$*" == *' -e RESEND_API_KEY='* ]] && return "$complete"
+      return "$incomplete"
+    }
+    export -f docker
+    API_IMAGE=api bash -e -c "$script" > /dev/null
+  )
+}
+
+refuses_first_load() { # code-with-every-setting code-without-one
+  [[ -n "$(step_script deploy-vps 'Smoke test — first load of the API')" ]] && ! first_load "$@"
+}
+
 check 'every action of a third party is pinned to a commit' nothing unpinned_actions
 check 'the tests of every package run before a deployment' nothing untested_packages
 check 'tests, developers and the server share one PostgreSQL version' one_line postgres_versions
@@ -124,6 +148,11 @@ check 'a deployment waits for the whole test suite' file_has "$WORKFLOWS_DIR/dep
 check 'the images are published when nothing goes wrong' publishes_despite_cuts 0
 check 'an image is sent again when the registry cuts the connection' publishes_despite_cuts 2
 check 'a deployment stops when the registry stays out of reach' gives_up_publishing
+check 'the API is loaded as the server will do' first_load 0 1
+check 'an API that the server would refuse is not published' refuses_first_load 1 1
+check 'an API that misses a missing setting is not published' refuses_first_load 0 0
+check 'the API is loaded before the images are published' \
+  comes_before "$WORKFLOWS_DIR/deploy-vps.yml" 'name: Smoke test — first load' 'name: Publish images'
 check 'the mobile web is installed after the API it calls' \
   comes_before "$WORKFLOWS_DIR/deploy-vps.yml" 'command: deploy ' 'command: mobile '
 check 'an error of the site is told with the commit it runs' \
