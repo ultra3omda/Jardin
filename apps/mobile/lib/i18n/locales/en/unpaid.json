@@ -39,6 +39,6 @@
   "leftOf": "{{left}} left to pay out of {{amount}}",
   "gone": "Has left the school",
   "selectAll": "Select all",
-  "outOfReach": "Nothing gets to the parents of one of them, no SMS, email or notification: they will only see this reminder if they open Klasso. Tell them yourself.",
-  "outOfReach_plural": "Nothing gets to the parents of {{count}} of them, no SMS, email or notification: they will only see this reminder if they open Klasso. Tell them yourself."
+  "outOfReach": "{{count}} child: nothing gets to the parents, no SMS, email or notification. They will only see this reminder if they open Klasso. Correct their email address on the website, in “Parents”, then remind them again, or tell them yourself.",
+  "outOfReach_plural": "{{count}} children: nothing gets to their parents, no SMS, email or notification. They will only see this reminder if they open Klasso. Correct their email address on the website, in “Parents”, then remind them again, or tell them yourself."
 }

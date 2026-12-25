@@ -35,13 +35,18 @@ export interface InvoicedInstalments {
   skipped: number;
 }
 
+export interface UnreachedPupil {
+  id: string;
+  name: string;
+}
+
 /** Counted in pupils: their parents get one message, however many instalments are late. */
 export interface Reminders {
   sent: number;
   /** Among them, those whose parents left no phone number: no SMS. */
   withoutPhone: number;
-  /** Among them, those whose parents get no SMS, mail or push: they have to open Klasso. */
-  outOfReach: number;
+  /** Whose parents get no SMS, mail or push: they are not counted as reminded. */
+  outOfReach: UnreachedPupil[];
   skipped: Record<'recentlyReminded' | 'withoutParent' | 'notDue' | 'left', number>;
 }
 

@@ -1,27 +1,22 @@
 /** Reminding the families of what they owe: whom, about what, and how often. */
 import { isoDateIn } from '@ecole-saas/shared';
-import {
-  type Notification,
-  NotificationType,
-  SmsStatus,
-  type User,
-  UserRole,
-} from '@prisma/client';
-import { createId } from '@paralleldrive/cuid2';
+import { NotificationType, SmsStatus } from '@prisma/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SmsService } from '../src/common/sms/sms.service';
-import { dayFromNow, FeeOffice, type UnpaidLine } from './support/fee-office';
-import type { Account } from './support/school-harness';
+import { familyReminders } from './support/family-reminders';
+import { FeeOffice, type UnpaidLine } from './support/fee-office';
 import { SchoolHarness } from './support/school-harness';
 
 const NOBODY_SKIPPED = { notDue: 0, recentlyReminded: 0, withoutParent: 0, left: 0 };
-const ALL_REACHED = { withoutPhone: 0, outOfReach: 0 };
+const ALL_REACHED = { withoutPhone: 0, outOfReach: [] };
 const MARKS = /[\u2068\u2069]/;
 
 describe('Reminding the families (e2e)', () => {
   let harness: SchoolHarness;
   let office: FeeOffice;
+  const { parentOf, owing, change, textsLeave, remind, received, reminderOf } = familyReminders(
+    () => office,
+  );
 
   beforeAll(async () => {
     harness = await SchoolHarness.start('fee-reminders');
@@ -36,54 +31,6 @@ describe('Reminding the families (e2e)', () => {
   afterAll(async () => {
     await harness.stop();
   });
-
-  const parentOf = async (
-    studentId: string,
-    { isPrimaryContact, ...account }: Partial<User> & { isPrimaryContact?: boolean } = {},
-  ): Promise<Account> => {
-    const parent = await harness.account(office.school, UserRole.PARENT, account);
-    const pupil = { id: studentId, tenantId: office.school.id };
-    await harness.linkParent(parent, pupil, { isPrimaryContact });
-    return parent;
-  };
-
-  /** A pupil who owes 900 dinars in three months, two of which are past due, and their mother. */
-  async function owing() {
-    const { schoolClass, pupils } = await office.classOf(1);
-    const fee = await office.fee();
-    await office.assign(fee.id, {
-      classId: schoolClass.id,
-      installments: 3,
-      firstDueDate: dayFromNow(-40),
-    });
-    const [pupil] = pupils as [(typeof pupils)[number]];
-    const mother = await parentOf(pupil.id, { phone: '20 000 001' });
-    const late = await office.unpaid(`?studentId=${pupil.id}`);
-    const upcoming = await office.unpaid(`?studentId=${pupil.id}&when=upcoming`);
-    return { pupil, mother, late, upcoming };
-  }
-
-  const change = ({ user: { id } }: Account, data: Partial<User>) =>
-    office.prisma.user.update({ where: { id }, data });
-  /** As with the credentials of the provider: none is called here. */
-  const textsLeave = () =>
-    vi.spyOn(harness.accounts.app.get(SmsService), 'isConfigured', 'get').mockReturnValue(true);
-
-  const remind = (...lines: UnpaidLine[]) =>
-    office.post('unpaid/remind', {
-      installmentIds: lines.map(({ installmentId }) => installmentId),
-    });
-  const received = ({ user }: Account): Promise<Notification[]> =>
-    office.prisma.notification.findMany({ where: { userId: user.id } });
-  /** The notices leave after the answer. */
-  const reminderOf = async (parent: Account): Promise<Notification> => {
-    const [reminder, ...others] = await harness.accounts.eventually(
-      () => received(parent),
-      (found) => found.length > 0,
-    );
-    expect(others).toEqual([]);
-    return reminder!;
-  };
 
   it('writes once for a pupil, with the total and the list of what is past due', async () => {
     const { mother, late, upcoming } = await owing();
@@ -284,34 +231,6 @@ describe('Reminding the families (e2e)', () => {
       await change(mother, { phone: null });
 
       expect((await remind(...late)).body).toMatchObject({ sent: 1, withoutPhone: 0 });
-    });
-  });
-
-  describe('A family that no message gets to', () => {
-    const invented = () => ({ email: `parent-${createId()}@import.invalid` });
-
-    it('is said: they only read it if they open Klasso', async () => {
-      const { mother, late } = await owing();
-      await change(mother, invented());
-
-      expect((await remind(...late)).body).toMatchObject({ sent: 1, outOfReach: 1 });
-      await reminderOf(mother);
-    });
-
-    it('is not one with a phone number, once Klasso sends text messages', async () => {
-      textsLeave();
-      const { mother, late } = await owing();
-      await change(mother, invented());
-
-      expect((await remind(...late)).body).toMatchObject({ sent: 1, outOfReach: 0 });
-    });
-
-    it('is not one where another parent gets it', async () => {
-      const { pupil, mother, late } = await owing();
-      await change(mother, invented());
-      await parentOf(pupil.id);
-
-      expect((await remind(...late)).body).toMatchObject({ sent: 1, outOfReach: 0 });
     });
   });
 

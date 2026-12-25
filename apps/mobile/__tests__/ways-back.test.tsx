@@ -16,6 +16,7 @@ import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
 
 import ManageHubScreen from '@/app/(app)/manage/index';
+import { UnpaidNews } from '@/components/billing/unpaid-news';
 import { LeaveQuestion } from '@/components/ui/leave-question';
 import { openAfterLogin } from '@/lib/auth/return-path';
 import { endSession, openSession } from '@/lib/auth/session';
@@ -55,6 +56,11 @@ function Transport() {
   return null;
 }
 
+/** Whom the reminders did not get to. */
+const Unpaid = () => (
+  <UnpaidNews news={{ isDone: false, lines: [], unreached: [{ id: '42', name: 'Nour' }] }} />
+);
+
 let marksOf: string | undefined;
 function Marks() {
   marksOf = useLocalSearchParams<{ id: string }>().id;
@@ -66,6 +72,7 @@ const CONTENTS: Record<string, () => ReactNode> = {
   'manage/index': ManageHubScreen,
   'manage/settings': SchoolLook,
   'manage/transport': Transport,
+  'manage/unpaid': Unpaid,
   'bulletin/[id]': Marks,
 };
 
@@ -237,6 +244,20 @@ it('the marks of a child do not lead back to those of another', async () => {
   await pressArrow(screen);
 
   expect(address).toBe('/students/43');
+});
+
+it('the page of a pupil whose parents nothing gets to has the list of pupils behind it', async () => {
+  const screen = await openAppAs(DIRECTION);
+  await go(screen, () => openScreen('/(app)/manage/unpaid'));
+
+  await screen.press('Nour', 'link');
+  await screen.wait(CHANGE_OF_TAB_MS);
+  expect(address).toBe('/students/42');
+
+  await pressArrow(screen);
+  expect(address).toBe('/students');
+  await go(screen, () => router.back());
+  expect(address).toBe('/manage/unpaid');
 });
 
 describe('the tools', () => {

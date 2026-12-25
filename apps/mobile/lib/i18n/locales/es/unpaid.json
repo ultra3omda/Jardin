@@ -39,6 +39,6 @@
   "leftOf": "{{left}} por pagar de un total de {{amount}}",
   "gone": "Ya no está en el centro",
   "selectAll": "Seleccionar todo",
-  "outOfReach": "A la familia de uno de ellos no le llega nada, ni SMS, ni correo, ni notificación: solo verá este recordatorio si abre Klasso. Avísala tú.",
-  "outOfReach_plural": "A las familias de {{count}} de ellos no les llega nada, ni SMS, ni correo, ni notificación: solo verán este recordatorio si abren Klasso. Avísalas tú."
+  "outOfReach": "{{count}} niño: a su familia no le llega nada, ni SMS, ni correo, ni notificación. Solo verá este recordatorio si abre Klasso. Corrige su dirección de correo en el sitio web, en «Familias», y envíale otro, o avísala tú.",
+  "outOfReach_plural": "{{count}} niños: a sus familias no les llega nada, ni SMS, ni correo, ni notificación. Solo verán este recordatorio si abren Klasso. Corrige sus direcciones de correo en el sitio web, en «Familias», y envíales otro, o avísalas tú."
 }

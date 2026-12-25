@@ -8,7 +8,7 @@ import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { EVERY_FEE, FeeFilters } from '../_components/fee-filters';
 import { FeePage } from '../_components/fee-page';
-import { News } from './news';
+import { News, type NewsLine } from './news';
 import { UnpaidList } from './unpaid-list';
 
 /** G2 — What families still owe: to invoice, to collect, or to remind them of. */
@@ -25,7 +25,7 @@ function Unpaid() {
   const t = useSchoolTexts('unpaid');
   const [when, setWhen] = useState<UnpaidFilter['when']>('late');
   const [filter, setFilter] = useState(EVERY_FEE);
-  const [news, setNews] = useState<readonly string[]>([]);
+  const [news, setNews] = useState<readonly NewsLine[]>([]);
   const isNarrowed = Object.values(filter).some(Boolean);
   return (
     <Tabs

@@ -227,8 +227,8 @@ export interface Reminders {
   sent: number;
   /** Among them: no SMS, for want of a phone number. */
   withoutPhone: number;
-  /** Among them: no SMS, mail or notification. The parents have to open Klasso to know. */
-  outOfReach: number;
+  /** Beside them: no SMS, mail or notification. The parents have to open Klasso to know. */
+  outOfReach: Pick<FeePupil, 'id' | 'name'>[];
   skipped: Record<'recentlyReminded' | 'withoutParent' | 'notDue' | 'left', number>;
 }
 

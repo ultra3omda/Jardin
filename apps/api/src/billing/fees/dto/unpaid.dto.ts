@@ -78,18 +78,25 @@ export class SkippedPupilsDto {
   @ApiProperty({ description: 'No longer at the school' }) left!: number;
 }
 
+export class UnreachedPupilDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() name!: string;
+}
+
 /** Counted in pupils: their parents get one message for each of them. */
 export class RemindersDto {
-  @ApiProperty({ description: 'Pupils whose parents are being written to, after the answer' })
+  @ApiProperty({ description: 'Pupils one parent of whom is being reached, after the answer' })
   sent!: number;
   @ApiProperty({
     description: 'Of these, those whose parents left no phone number: no SMS (0 if none is sent)',
   })
   withoutPhone!: number;
   @ApiProperty({
-    description: 'Of these, those whose parents get no SMS, mail or push: they have to open Klasso',
+    type: [UnreachedPupilDto],
+    description:
+      'Beside these, those whose parents get no SMS, mail or push: they only read it if they open Klasso. They can be reminded again as soon as something gets to one of them.',
   })
-  outOfReach!: number;
+  outOfReach!: UnreachedPupilDto[];
   @ApiProperty({ type: SkippedPupilsDto, description: 'Pupils nobody is written to about' })
   skipped!: SkippedPupilsDto;
 }

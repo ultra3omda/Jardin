@@ -4,8 +4,8 @@ import { ActivityIndicator, FlatList, Text, View } from 'react-native';
 
 import { EmptyState, ErrorState, colors } from '@klasso/ui-mobile';
 import { UnpaidActions } from '@/components/billing/unpaid-actions';
+import { UnpaidNews } from '@/components/billing/unpaid-news';
 import { EveryUnpaid, UnpaidRow } from '@/components/billing/unpaid-row';
-import { Notice } from '@/components/ui/notice';
 import { Reserved } from '@/components/ui/reserved';
 import { MOST_UNPAID, useUnpaid, type UnpaidInstalment } from '@/lib/api/fees';
 import { useAuthStore } from '@/lib/auth/store';
@@ -57,11 +57,7 @@ function UnpaidList({ unpaid, refetch }: UnpaidListProps) {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
-      {news ? (
-        <View style={{ padding: 16, paddingBottom: 0 }}>
-          <Notice tone={news.isDone ? 'success' : 'info'} text={news.lines.join('\n')} />
-        </View>
-      ) : null}
+      {news ? <UnpaidNews news={news} /> : null}
       <FlatList
         data={unpaid}
         keyExtractor={({ installmentId }) => installmentId}

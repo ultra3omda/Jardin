@@ -67,17 +67,19 @@ describe('The traces of the fees', () => {
       lines({
         sent: 12,
         withoutPhone: 2,
-        outOfReach: 1,
+        outOfReach: [PUPIL],
         skipped: { recentlyReminded: 1, left: 0 },
         amount: 640,
       }),
     ).toEqual([
       ['Élèves dont les parents sont relancés', '12'],
       ['Sans téléphone', '2'],
-      ['Sans SMS, e-mail ni notification', '1'],
+      ['Sans SMS, e-mail ni notification', 'Lina Haddad'],
       ['Montant', '640,000'],
       ['Laissés de côté', "Déjà relancés depuis moins d'un jour : 1 ; Partis : 0"],
     ]);
+    // As it was written before those nothing gets to were named.
+    expect(lines({ outOfReach: 1 })).toEqual([['Sans SMS, e-mail ni notification', '1']]);
   });
 
   it('say what an archived pupil no longer owes, then what they owe again', () => {

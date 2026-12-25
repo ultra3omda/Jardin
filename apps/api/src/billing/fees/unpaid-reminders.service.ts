@@ -36,7 +36,8 @@ export class UnpaidRemindersService {
   /**
    * One message per parent and pupil, which leaves after the answer. What it speaks of is
    * invoiced first, so that the parents find it in their app. A second request within a
-   * day changes nothing: it waits for the first, then finds its trace.
+   * day changes nothing: it waits for the first, then finds its trace. Only a family that
+   * nothing got to is reminded again, as soon as something does.
    */
   async remind(
     user: AuthenticatedUser,
@@ -52,7 +53,8 @@ export class UnpaidRemindersService {
         installments: { some: { id: { in: [...wanted] } } },
       });
       const today = toDateColumn(await todayAt(tx, tenantId));
-      const planned = await planReminders(tx, tenantId, held, { wanted, today });
+      const reaches = (parent: RemindedParent) => this.messages.reaches(parent);
+      const planned = await planReminders(tx, tenantId, held, { wanted, today, reaches });
       if (planned.reminders.length === 0) return planned;
 
       const invoiced = await invoiceInstalments(tx, tenantId, held, idsOf(planned));
@@ -65,13 +67,13 @@ export class UnpaidRemindersService {
     return this.summaryOf(plan);
   }
 
-  private summaryOf({ reminders, skipped }: ReminderPlan): RemindersDto {
-    const withNone = (isOne: (parent: RemindedParent) => boolean) =>
-      reminders.filter(({ parents }) => !parents.some(isOne)).length;
+  private summaryOf({ reminders, outOfReach, skipped }: ReminderPlan): RemindersDto {
+    const reached = reminders.filter(({ isReached }) => isReached);
+    const withoutPhone = reached.filter(({ parents }) => !parents.some(({ phone }) => !!phone));
     return {
-      sent: reminders.length,
-      withoutPhone: this.messages.isTexting ? withNone(({ phone }) => !!phone) : 0,
-      outOfReach: withNone((parent) => this.messages.reaches(parent)),
+      sent: reached.length,
+      withoutPhone: this.messages.isTexting ? withoutPhone.length : 0,
+      outOfReach,
       skipped,
     };
   }
@@ -93,10 +95,12 @@ export class UnpaidRemindersService {
 const idsOf = ({ reminders }: ReminderPlan): Set<string> =>
   new Set(reminders.flatMap(({ dues }) => dues.map(({ instalment }) => instalment.id)));
 
+/** What was tried: `studentIds` holds those whose parents were written to, reached or not. */
 function remindersEvent(plan: ReminderPlan, summary: RemindersDto) {
   const dues = plan.reminders.flatMap((reminder) => reminder.dues);
   const metadata = {
     ...summary,
+    outOfReach: plan.outOfReach.map(({ id }) => id),
     skipped: { ...plan.skipped },
     amount: totalOf(dues.map(({ instalment }) => instalment.left)),
     studentIds: plan.reminders.map(({ studentId }) => studentId),
