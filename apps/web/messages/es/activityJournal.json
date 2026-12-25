@@ -153,6 +153,7 @@
     "installments": "Plazos",
     "sent": "{schoolType, select, kindergarten {Niños cuya familia recibió un recordatorio} other {Alumnos cuya familia recibió un recordatorio}}",
     "withoutPhone": "Sin teléfono",
+    "outOfReach": "Sin SMS, correo ni notificación",
     "invoiceNumber": "Número de factura",
     "supplierId": "Proveedor",
     "recentlyReminded": "Ya avisados hace menos de un día",

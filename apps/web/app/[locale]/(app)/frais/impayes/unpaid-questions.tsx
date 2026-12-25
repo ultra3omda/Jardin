@@ -55,9 +55,10 @@ export function RemindQuestion({ instalments, onDone, onClose }: Props) {
   const t = useSchoolTexts('unpaid');
   const notDone = t('notReminded');
   const { isPending, send } = useSending(remindParents, notDone);
-  const newsOf = ({ sent, withoutPhone, skipped }: Reminders) => [
+  const newsOf = ({ sent, withoutPhone, outOfReach, skipped }: Reminders) => [
     sent > 0 ? t('reminding', { count: sent }) : notDone,
     ...(withoutPhone > 0 ? [t('withoutPhone', { count: withoutPhone })] : []),
+    ...(outOfReach > 0 ? [t('outOfReach', { count: outOfReach })] : []),
     ...LEFT_OUT.filter((why) => skipped[why] > 0).map((why) =>
       t(`skipped.${why}`, { count: skipped[why] }),
     ),

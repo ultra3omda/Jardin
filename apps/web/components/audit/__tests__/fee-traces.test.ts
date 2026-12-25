@@ -64,10 +64,17 @@ describe('The traces of the fees', () => {
 
   it('say who was reminded, and who was not', () => {
     expect(
-      lines({ sent: 12, withoutPhone: 2, skipped: { recentlyReminded: 1, left: 0 }, amount: 640 }),
+      lines({
+        sent: 12,
+        withoutPhone: 2,
+        outOfReach: 1,
+        skipped: { recentlyReminded: 1, left: 0 },
+        amount: 640,
+      }),
     ).toEqual([
       ['Élèves dont les parents sont relancés', '12'],
       ['Sans téléphone', '2'],
+      ['Sans SMS, e-mail ni notification', '1'],
       ['Montant', '640,000'],
       ['Laissés de côté', "Déjà relancés depuis moins d'un jour : 1 ; Partis : 0"],
     ]);

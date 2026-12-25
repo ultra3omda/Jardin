@@ -153,6 +153,7 @@
     "installments": "Instalments",
     "sent": "{schoolType, select, kindergarten {Children whose parents were reminded} other {Students whose parents were reminded}}",
     "withoutPhone": "Without a phone number",
+    "outOfReach": "No SMS, email or notification",
     "invoiceNumber": "Invoice number",
     "supplierId": "Supplier",
     "recentlyReminded": "Already reminded less than a day ago",

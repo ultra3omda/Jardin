@@ -82,8 +82,14 @@ export class SkippedPupilsDto {
 export class RemindersDto {
   @ApiProperty({ description: 'Pupils whose parents are being written to, after the answer' })
   sent!: number;
-  @ApiProperty({ description: 'Of these, those whose parents left no phone number: no SMS' })
+  @ApiProperty({
+    description: 'Of these, those whose parents left no phone number: no SMS (0 if none is sent)',
+  })
   withoutPhone!: number;
+  @ApiProperty({
+    description: 'Of these, those whose parents get no SMS, mail or push: they have to open Klasso',
+  })
+  outOfReach!: number;
   @ApiProperty({ type: SkippedPupilsDto, description: 'Pupils nobody is written to about' })
   skipped!: SkippedPupilsDto;
 }

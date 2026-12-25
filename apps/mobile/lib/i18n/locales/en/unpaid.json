@@ -38,5 +38,7 @@
   "tooMany": "Only the {{shown}} oldest instalments are shown. The others are on the website.",
   "leftOf": "{{left}} left to pay out of {{amount}}",
   "gone": "Has left the school",
-  "selectAll": "Select all"
+  "selectAll": "Select all",
+  "outOfReach": "Nothing gets to the parents of one of them, no SMS, email or notification: they will only see this reminder if they open Klasso. Tell them yourself.",
+  "outOfReach_plural": "Nothing gets to the parents of {{count}} of them, no SMS, email or notification: they will only see this reminder if they open Klasso. Tell them yourself."
 }

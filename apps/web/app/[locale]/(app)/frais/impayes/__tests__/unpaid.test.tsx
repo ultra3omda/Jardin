@@ -295,7 +295,7 @@ describe('Parents to remind', () => {
   }
 
   it('are told once per pupil, and the page never says that a message has arrived', async () => {
-    const { sent } = await remind({ sent: 2, withoutPhone: 1, skipped: NONE });
+    const { sent } = await remind({ sent: 2, withoutPhone: 1, outOfReach: 0, skipped: NONE });
 
     expect(await news()).toEqual([
       "Rappels en cours d'envoi aux parents de 2 élèves.",
@@ -305,10 +305,20 @@ describe('Parents to remind', () => {
     expect(document.body.textContent).not.toMatch(/envoyés?(?!\p{L})/u);
   });
 
+  it('are not all reached: the direction reads whom to tell itself', async () => {
+    await remind({ sent: 2, withoutPhone: 0, outOfReach: 1, skipped: NONE });
+
+    expect(await news()).toEqual([
+      "Rappels en cours d'envoi aux parents de 2 élèves.",
+      "Rien n'arrive aux parents de l'un d'entre eux, ni SMS, ni e-mail, ni notification : ils ne verront ce rappel qu'en ouvrant Klasso. Prévenez-les vous-même.",
+    ]);
+  });
+
   it('are not all written to: the page says who was left out, and why', async () => {
     await remind({
       sent: 0,
       withoutPhone: 0,
+      outOfReach: 0,
       skipped: { ...NONE, recentlyReminded: 1, withoutParent: 1 },
     });
 
@@ -324,7 +334,7 @@ describe('Parents to remind', () => {
     const { user } = open(() => unpaid, {
       [`POST ${REMIND}`]: () => {
         unpaid = [];
-        return { sent: 0, withoutPhone: 0, skipped: { ...NONE, notDue: 1 } };
+        return { sent: 0, withoutPhone: 0, outOfReach: 0, skipped: { ...NONE, notDue: 1 } };
       },
     });
     await user.click(await screen.findByRole('checkbox', { name: /Lina/ }));

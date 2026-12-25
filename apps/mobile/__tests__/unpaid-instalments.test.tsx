@@ -76,10 +76,11 @@ function listening(answer: () => Response) {
   return { sent, route };
 }
 
-const reminders = (sent: number, withoutPhone = 0, skipped: object = {}) =>
+const reminders = (sent: number, withoutPhone = 0, skipped: object = {}, outOfReach = 0) =>
   json(200, {
     sent,
     withoutPhone,
+    outOfReach,
     skipped: { notDue: 0, recentlyReminded: 0, withoutParent: 0, left: 0, ...skipped },
   });
 
@@ -219,9 +220,9 @@ describe('reminding the parents', () => {
     expect(screen.shows('Relancer les parents de 1 enfant ?')).toBe(true);
   });
 
-  it('says who gets no SMS, who was left out, and why', async () => {
+  it('says who gets no SMS, whom nothing reaches, who was left out, and why', async () => {
     const screen = await open({
-      [REMIND]: () => reminders(5, 2, { recentlyReminded: 3, withoutParent: 1, left: 1 }),
+      [REMIND]: () => reminders(5, 2, { recentlyReminded: 3, withoutParent: 1, left: 1 }, 2),
     });
 
     await tick(screen, 'Tout sélectionner');
@@ -231,6 +232,7 @@ describe('reminding the parents', () => {
     const news = [
       "Rappels en cours d'envoi aux parents de 5 enfants.",
       "Pas de SMS pour 2 d'entre eux : aucun numéro de téléphone n'est connu.",
+      "Rien n'arrive aux parents de 2 d'entre eux, ni SMS, ni e-mail, ni notification : ils ne verront ce rappel qu'en ouvrant Klasso. Prévenez-les vous-même.",
       '3 enfants : un rappel est déjà parti il y a moins de 24 heures.',
       "1 enfant : aucun parent n'a de compte. Rattachez-en un depuis sa fiche.",
       '1 enfant parti : ses parents ne reçoivent plus de messages.',
@@ -380,7 +382,7 @@ describe('the page of what is late, in Arabic', () => {
   it('asks and answers in Arabic', async () => {
     const screen = await openInArabic({
       [REMIND]: () =>
-        reminders(2, 1, { notDue: 1, recentlyReminded: 2, withoutParent: 3, left: 11 }),
+        reminders(2, 1, { notDue: 1, recentlyReminded: 2, withoutParent: 3, left: 11 }, 1),
       [INVOICE]: () => json(200, { invoices: 2, installments: 2, amount: 110, skipped: 1 }),
     });
 

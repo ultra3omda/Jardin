@@ -38,5 +38,7 @@
   "tooMany": "Seules les {{shown}} échéances les plus anciennes sont affichées. Les autres sont sur le site.",
   "leftOf": "{{left}} à payer sur {{amount}}",
   "gone": "A quitté l'établissement",
-  "selectAll": "Tout sélectionner"
+  "selectAll": "Tout sélectionner",
+  "outOfReach": "Rien n'arrive aux parents de l'un d'entre eux, ni SMS, ni e-mail, ni notification : ils ne verront ce rappel qu'en ouvrant Klasso. Prévenez-les vous-même.",
+  "outOfReach_plural": "Rien n'arrive aux parents de {{count}} d'entre eux, ni SMS, ni e-mail, ni notification : ils ne verront ce rappel qu'en ouvrant Klasso. Prévenez-les vous-même."
 }

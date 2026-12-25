@@ -153,6 +153,7 @@
     "installments": "الأقساط",
     "sent": "{schoolType, select, kindergarten {الأطفال الذين ذُكّر أولياؤهم} other {التلاميذ الذين ذُكّر أولياؤهم}}",
     "withoutPhone": "دون رقم هاتف",
+    "outOfReach": "دون رسالة نصية ولا بريد إلكتروني ولا إشعار",
     "invoiceNumber": "رقم الفاتورة",
     "supplierId": "المورّد",
     "recentlyReminded": "سبق تذكيرهم قبل أقل من يوم",

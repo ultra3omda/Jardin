@@ -40,6 +40,8 @@ export interface Reminders {
   sent: number;
   /** Among them, those whose parents left no phone number: no SMS. */
   withoutPhone: number;
+  /** Among them, those whose parents get no SMS, mail or push: they have to open Klasso. */
+  outOfReach: number;
   skipped: Record<'recentlyReminded' | 'withoutParent' | 'notDue' | 'left', number>;
 }
 

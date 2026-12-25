@@ -35,5 +35,6 @@
     "notDue": "{schoolType, select, kindergarten {{count, plural, one {{count} child: nothing is overdue any more.} other {{count} children: nothing is overdue any more.}}} other {{count, plural, one {{count} student: nothing is overdue any more.} other {{count} students: nothing is overdue any more.}}}}",
     "left": "{schoolType, select, kindergarten {{count, plural, one {{count} child who left: the parents no longer get messages.} other {{count} children who left: their parents no longer get messages.}}} other {{count, plural, one {{count} former student: the parents no longer get messages.} other {{count} former students: their parents no longer get messages.}}}}"
   },
-  "result": "Result"
+  "result": "Result",
+  "outOfReach": "{count, plural, one {Nothing gets to the parents of one of them, no SMS, email or notification: they will only see this reminder if they open Klasso. Tell them yourself.} other {Nothing gets to the parents of {count} of them, no SMS, email or notification: they will only see this reminder if they open Klasso. Tell them yourself.}}"
 }

@@ -153,6 +153,7 @@
     "installments": "Échéances",
     "sent": "{schoolType, select, kindergarten {Enfants dont les parents sont relancés} other {Élèves dont les parents sont relancés}}",
     "withoutPhone": "Sans téléphone",
+    "outOfReach": "Sans SMS, e-mail ni notification",
     "invoiceNumber": "Numéro de facture",
     "supplierId": "Fournisseur",
     "recentlyReminded": "Déjà relancés depuis moins d'un jour",

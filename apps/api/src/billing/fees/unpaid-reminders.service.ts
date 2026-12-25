@@ -14,7 +14,13 @@ import type { RemindersDto } from './dto/unpaid.dto';
 import { holdAssignments } from './held-assignments';
 import { invoicedEvent, invoiceInstalments } from './invoice-instalments';
 import { LONG_WRITE } from './long-write';
-import { planReminders, type Reminder, type ReminderPlan, REMINDERS_SENT } from './reminder-plan';
+import {
+  planReminders,
+  type RemindedParent,
+  type Reminder,
+  type ReminderPlan,
+  REMINDERS_SENT,
+} from './reminder-plan';
 import { ReminderMessagesService } from './reminder-messages.service';
 
 /** G2 — Reminds the families of what is past due, and of nothing else. */
@@ -51,11 +57,23 @@ export class UnpaidRemindersService {
 
       const invoiced = await invoiceInstalments(tx, tenantId, held, idsOf(planned));
       if (invoiced.length > 0) await this.audit.record(invoicedEvent(invoiced), user, meta, tx);
-      await this.audit.record(remindersEvent(planned), user, meta, tx);
+      const summary = this.summaryOf(planned);
+      await this.audit.record(remindersEvent(planned, summary), user, meta, tx);
       return planned;
     }, LONG_WRITE);
     this.writeTo(tenantId, plan.reminders);
-    return summaryOf(plan);
+    return this.summaryOf(plan);
+  }
+
+  private summaryOf({ reminders, skipped }: ReminderPlan): RemindersDto {
+    const withNone = (isOne: (parent: RemindedParent) => boolean) =>
+      reminders.filter(({ parents }) => !parents.some(isOne)).length;
+    return {
+      sent: reminders.length,
+      withoutPhone: this.messages.isTexting ? withNone(({ phone }) => !!phone) : 0,
+      outOfReach: withNone((parent) => this.messages.reaches(parent)),
+      skipped,
+    };
   }
 
   private writeTo(tenantId: string, reminders: readonly Reminder[]): void {
@@ -75,16 +93,10 @@ export class UnpaidRemindersService {
 const idsOf = ({ reminders }: ReminderPlan): Set<string> =>
   new Set(reminders.flatMap(({ dues }) => dues.map(({ instalment }) => instalment.id)));
 
-const summaryOf = ({ reminders, skipped }: ReminderPlan): RemindersDto => ({
-  sent: reminders.length,
-  withoutPhone: reminders.filter(({ parents }) => parents.every(({ phone }) => !phone)).length,
-  skipped,
-});
-
-function remindersEvent(plan: ReminderPlan) {
+function remindersEvent(plan: ReminderPlan, summary: RemindersDto) {
   const dues = plan.reminders.flatMap((reminder) => reminder.dues);
   const metadata = {
-    ...summaryOf(plan),
+    ...summary,
     skipped: { ...plan.skipped },
     amount: totalOf(dues.map(({ instalment }) => instalment.left)),
     studentIds: plan.reminders.map(({ studentId }) => studentId),

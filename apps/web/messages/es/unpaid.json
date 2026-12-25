@@ -35,5 +35,6 @@
     "notDue": "{schoolType, select, kindergarten {{count, plural, one {{count} niño: ya no hay nada vencido.} other {{count} niños: ya no hay nada vencido.}}} other {{count, plural, one {{count} alumno: ya no hay nada vencido.} other {{count} alumnos: ya no hay nada vencido.}}}}",
     "left": "{schoolType, select, kindergarten {{count, plural, one {{count} niño que se fue: su familia ya no recibe mensajes.} other {{count} niños que se fueron: sus familias ya no reciben mensajes.}}} other {{count, plural, one {{count} antiguo alumno: su familia ya no recibe mensajes.} other {{count} antiguos alumnos: sus familias ya no reciben mensajes.}}}}"
   },
-  "result": "Resultado"
+  "result": "Resultado",
+  "outOfReach": "{count, plural, one {A la familia de uno de ellos no le llega nada, ni SMS, ni correo, ni notificación: solo verá este recordatorio si abre Klasso. Avísala tú.} other {A las familias de {count} de ellos no les llega nada, ni SMS, ni correo, ni notificación: solo verán este recordatorio si abren Klasso. Avísalas tú.}}"
 }

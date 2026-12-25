@@ -35,5 +35,6 @@
     "notDue": "{schoolType, select, kindergarten {{count, plural, one {{count} enfant : plus rien n'est en retard.} other {{count} enfants : plus rien n'est en retard.}}} other {{count, plural, one {{count} élève : plus rien n'est en retard.} other {{count} élèves : plus rien n'est en retard.}}}}",
     "left": "{schoolType, select, kindergarten {{count, plural, one {{count} enfant parti : ses parents ne reçoivent plus de messages.} other {{count} enfants partis : leurs parents ne reçoivent plus de messages.}}} other {{count, plural, one {{count} ancien élève : ses parents ne reçoivent plus de messages.} other {{count} anciens élèves : leurs parents ne reçoivent plus de messages.}}}}"
   },
-  "result": "Résultat"
+  "result": "Résultat",
+  "outOfReach": "{count, plural, one {Rien n'arrive aux parents de l'un d'entre eux, ni SMS, ni e-mail, ni notification : ils ne verront ce rappel qu'en ouvrant Klasso. Prévenez-les vous-même.} other {Rien n'arrive aux parents de {count} d'entre eux, ni SMS, ni e-mail, ni notification : ils ne verront ce rappel qu'en ouvrant Klasso. Prévenez-les vous-même.}}"
 }

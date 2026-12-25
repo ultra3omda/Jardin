@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 
 import { groupBy } from '../../imports/educakids/group-by';
+import { WITHIN_REACH } from '../../notifications/delivery/within-reach';
 import type { SkippedPupilsDto } from './dto/unpaid.dto';
 import { type HeldAssignment, type HeldInstalment, isPupilOfToday } from './held-assignments';
 import { oldestFirst } from './instalment-dues';
@@ -16,11 +17,16 @@ export interface Due {
   instalment: HeldInstalment;
 }
 
+const WRITTEN_TO = { id: true, phone: true, ...WITHIN_REACH } satisfies Prisma.UserSelect;
+
+/** A parent to write to, and by which ways. */
+export type RemindedParent = Prisma.UserGetPayload<{ select: typeof WRITTEN_TO }>;
+
 export interface Reminder {
   studentId: string;
   /** From the oldest. */
   dues: Due[];
-  parents: { id: string; phone: string | null }[];
+  parents: RemindedParent[];
 }
 
 export interface ReminderPlan {
@@ -96,11 +102,7 @@ async function parentsToWriteTo(
 ): Promise<Map<string, Reminder['parents']>> {
   const links = await tx.parentStudent.findMany({
     where: { tenantId, studentId: { in: studentIds }, parent: { deletedAt: null } },
-    select: {
-      studentId: true,
-      isPrimaryContact: true,
-      parent: { select: { id: true, phone: true } },
-    },
+    select: { studentId: true, isPrimaryContact: true, parent: { select: WRITTEN_TO } },
   });
   const byPupil = [...groupBy(links, ({ studentId }) => studentId)];
   return new Map(

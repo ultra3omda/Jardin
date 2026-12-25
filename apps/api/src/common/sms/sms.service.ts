@@ -75,6 +75,11 @@ export class SmsService {
     }
   }
 
+  /** Whether Klasso sends text messages at all: without a provider, none leaves. */
+  get isConfigured(): boolean {
+    return this.enabled;
+  }
+
   /**
    * Send a single SMS via Orange BulkSmsAPI. Non-blocking by contract — always
    * resolves, never rejects.

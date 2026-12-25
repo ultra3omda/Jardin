@@ -226,7 +226,10 @@ export const invoiceInstalments = (
 /** Counted in pupils. The messages leave after the answer. */
 export interface Reminders {
   sent: number;
+  /** Among them: no SMS, for want of a phone number. */
   withoutPhone: number;
+  /** Among them: no SMS, mail or notification. The parents have to open Klasso to know. */
+  outOfReach: number;
   skipped: Record<'recentlyReminded' | 'withoutParent' | 'notDue' | 'left', number>;
 }
 

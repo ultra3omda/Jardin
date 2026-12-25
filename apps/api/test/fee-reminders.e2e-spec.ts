@@ -7,13 +7,16 @@ import {
   type User,
   UserRole,
 } from '@prisma/client';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createId } from '@paralleldrive/cuid2';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { SmsService } from '../src/common/sms/sms.service';
 import { dayFromNow, FeeOffice, type UnpaidLine } from './support/fee-office';
 import type { Account } from './support/school-harness';
 import { SchoolHarness } from './support/school-harness';
 
 const NOBODY_SKIPPED = { notDue: 0, recentlyReminded: 0, withoutParent: 0, left: 0 };
+const ALL_REACHED = { withoutPhone: 0, outOfReach: 0 };
 const MARKS = /[\u2068\u2069]/;
 
 describe('Reminding the families (e2e)', () => {
@@ -27,6 +30,8 @@ describe('Reminding the families (e2e)', () => {
   beforeEach(async () => {
     office = await FeeOffice.open(harness);
   });
+
+  afterEach(() => vi.restoreAllMocks());
 
   afterAll(async () => {
     await harness.stop();
@@ -58,6 +63,12 @@ describe('Reminding the families (e2e)', () => {
     return { pupil, mother, late, upcoming };
   }
 
+  const change = ({ user: { id } }: Account, data: Partial<User>) =>
+    office.prisma.user.update({ where: { id }, data });
+  /** As with the credentials of the provider: none is called here. */
+  const textsLeave = () =>
+    vi.spyOn(harness.accounts.app.get(SmsService), 'isConfigured', 'get').mockReturnValue(true);
+
   const remind = (...lines: UnpaidLine[]) =>
     office.post('unpaid/remind', {
       installmentIds: lines.map(({ installmentId }) => installmentId),
@@ -80,7 +91,7 @@ describe('Reminding the families (e2e)', () => {
     const { status, body } = await remind(...late, ...upcoming);
 
     expect(status).toBe(200);
-    expect(body).toEqual({ sent: 1, withoutPhone: 0, skipped: NOBODY_SKIPPED });
+    expect(body).toEqual({ sent: 1, ...ALL_REACHED, skipped: NOBODY_SKIPPED });
     const { type, body: text } = await reminderOf(mother);
     expect(type).toBe(NotificationType.PAYMENT_REMINDER);
     expect(text).toMatch(/600,000\sTND/);
@@ -130,7 +141,7 @@ describe('Reminding the families (e2e)', () => {
 
     const { body } = await remind(...late, ...upcoming);
 
-    expect(body).toEqual({ sent: 0, withoutPhone: 0, skipped: { ...NOBODY_SKIPPED, notDue: 1 } });
+    expect(body).toEqual({ sent: 0, ...ALL_REACHED, skipped: { ...NOBODY_SKIPPED, notDue: 1 } });
     expect(await harness.traces(office.school, 'fee.reminders_sent')).toEqual([]);
     const told = await received(mother);
     expect(told.filter(({ type }) => type === NotificationType.PAYMENT_REMINDER)).toEqual([]);
@@ -160,7 +171,7 @@ describe('Reminding the families (e2e)', () => {
 
       expect(body).toEqual({
         sent: 0,
-        withoutPhone: 0,
+        ...ALL_REACHED,
         skipped: { ...NOBODY_SKIPPED, recentlyReminded: 1 },
       });
       expect(await received(mother)).toHaveLength(1);
@@ -261,10 +272,46 @@ describe('Reminding the families (e2e)', () => {
     });
 
     it('is missing for a parent without a phone number, which is said', async () => {
+      textsLeave();
       const { mother, late } = await owing();
-      await office.prisma.user.update({ where: { id: mother.user.id }, data: { phone: null } });
+      await change(mother, { phone: null });
 
       expect((await remind(...late)).body).toMatchObject({ sent: 1, withoutPhone: 1 });
+    });
+
+    it('is not spoken of as long as Klasso sends none', async () => {
+      const { mother, late } = await owing();
+      await change(mother, { phone: null });
+
+      expect((await remind(...late)).body).toMatchObject({ sent: 1, withoutPhone: 0 });
+    });
+  });
+
+  describe('A family that no message gets to', () => {
+    const invented = () => ({ email: `parent-${createId()}@import.invalid` });
+
+    it('is said: they only read it if they open Klasso', async () => {
+      const { mother, late } = await owing();
+      await change(mother, invented());
+
+      expect((await remind(...late)).body).toMatchObject({ sent: 1, outOfReach: 1 });
+      await reminderOf(mother);
+    });
+
+    it('is not one with a phone number, once Klasso sends text messages', async () => {
+      textsLeave();
+      const { mother, late } = await owing();
+      await change(mother, invented());
+
+      expect((await remind(...late)).body).toMatchObject({ sent: 1, outOfReach: 0 });
+    });
+
+    it('is not one where another parent gets it', async () => {
+      const { pupil, mother, late } = await owing();
+      await change(mother, invented());
+      await parentOf(pupil.id);
+
+      expect((await remind(...late)).body).toMatchObject({ sent: 1, outOfReach: 0 });
     });
   });
 
@@ -276,7 +323,7 @@ describe('Reminding the families (e2e)', () => {
       installmentIds: late.map(({ installmentId }) => installmentId),
     });
 
-    expect(body).toEqual({ sent: 0, withoutPhone: 0, skipped: NOBODY_SKIPPED });
+    expect(body).toEqual({ sent: 0, ...ALL_REACHED, skipped: NOBODY_SKIPPED });
     expect(await received(mother)).toEqual([]);
   });
 
@@ -290,7 +337,7 @@ describe('Reminding the families (e2e)', () => {
     expect(trace?.userId).toBe(office.direction.user.id);
     expect(trace?.metadata).toEqual({
       sent: 1,
-      withoutPhone: 0,
+      ...ALL_REACHED,
       skipped: NOBODY_SKIPPED,
       amount: 600,
       studentIds: [pupil.id],

@@ -6,9 +6,10 @@ import { SmsLogService } from '../../common/sms/sms-log.service';
 import { type SmsResult, SmsService } from '../../common/sms/sms.service';
 import type { NoticeOf } from '../../notifications/delivery/notice';
 import { noticeText, withoutMarks } from '../../notifications/delivery/notice-text';
+import { isWithinReach } from '../../notifications/delivery/within-reach';
 import { NotificationFanoutService } from '../../notifications/notification-fanout.service';
 import { FEE_CURRENCY } from './invoice-instalments';
-import type { Due } from './reminder-plan';
+import type { Due, RemindedParent } from './reminder-plan';
 
 type ReminderNotice = NoticeOf<'payment-reminder'>;
 
@@ -24,6 +25,16 @@ export class ReminderMessagesService {
     private readonly sms: SmsService,
     private readonly smsLog: SmsLogService,
   ) {}
+
+  /** Whether a text message goes with the reminder, for a parent whose number is known. */
+  get isTexting(): boolean {
+    return this.sms.isConfigured;
+  }
+
+  /** Whether something gets to this parent, beside what they read when they open Klasso. */
+  reaches(parent: RemindedParent): boolean {
+    return isWithinReach(parent) || (this.isTexting && !!parent.phone);
+  }
 
   async send(
     tenantId: string,
