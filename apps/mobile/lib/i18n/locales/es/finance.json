@@ -47,6 +47,7 @@
   "atMost": "Quedan {{amount}} por pagar: escribe ese importe o menos.",
   "receivedTitle": "Pago registrado",
   "receivedAmount": "{{amount}} recibidos por la factura {{number}}.",
+  "countedOnce": "Este pago ya estaba registrado: solo se cuenta una vez.",
   "settled": "La factura está pagada del todo.",
   "stillLeft": "Quedan {{amount}} por pagar.",
   "noTill": "No hay ninguna caja abierta: este efectivo no entrará en ninguna.",

@@ -77,6 +77,7 @@
   "reference": "Référence",
   "paidOn": "Payé le",
   "receivedAmount": "{amount} reçus pour la facture {number}.",
+  "countedOnce": "Ce paiement était déjà enregistré : il n'est compté qu'une fois.",
   "settled": "La facture est entièrement payée.",
   "stillLeft": "Il reste {amount} à payer.",
   "noTill": "Aucune caisse n'est ouverte : ces espèces n'entreront dans aucune caisse.",

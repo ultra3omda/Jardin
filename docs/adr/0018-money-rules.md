@@ -37,7 +37,10 @@ no longer makes sense. Nobody waits in a circle.
 **Money is entered once.** A payment never exceeds what is left to pay. The same
 amount by the same means within ten seconds is a second click, and is refused as
 such (`DUPLICATE_PAYMENT`). After a cut, the screen reads the invoice again
-instead of sending again.
+instead of sending again. A browser that lost the answer does send again by
+itself: the refusal says which payment is there already, and the screen shows that
+one as received, counted once. When the screen knew that one before, somebody is
+entering a second payment of the same amount: it is refused, and said to be.
 
 **A payment is undone, never edited.** It is taken back with a reason, an expense
 by the direction only, and an invoice cannot be cancelled while it holds a

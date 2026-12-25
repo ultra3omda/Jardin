@@ -8,7 +8,7 @@ import { formatAmount } from '@/lib/school/money';
 import { ReceiptButton } from './receipt-button';
 
 /** What was just recorded, what is left to pay, and the receipt for the family. */
-export function PaymentReceived({ invoice, payment }: Received) {
+export function PaymentReceived({ invoice, payment, isCountedOnce }: Received) {
   const { t } = useTranslation();
   const { balance, currency } = invoice;
   const news = [
@@ -17,6 +17,7 @@ export function PaymentReceived({ invoice, payment }: Received) {
         amount: formatAmount(payment.amount, currency),
         number: numberOf(invoice),
       }),
+    isCountedOnce && t('finance.countedOnce'),
     balance > 0
       ? t('finance.stillLeft', { amount: formatAmount(balance, currency) })
       : t('finance.settled'),

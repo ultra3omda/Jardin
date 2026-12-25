@@ -3,7 +3,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { invoice, partPaid, payment } from '@/lib/api/__tests__/fake-invoices';
+import { invoice, partPaid, payment, settled } from '@/lib/api/__tests__/fake-invoices';
 import { closeSchool, fakeSchoolApi, refuse, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import type { Invoice } from '@/lib/api/billing';
@@ -14,9 +14,12 @@ import { RecordPaymentModal } from '../_components/record-payment-modal';
 
 const ONE = '/api/billing/invoices/inv-1';
 const DOUBT = /^Nous ne savons pas si le paiement est enregistré\./;
+const ONCE = "Ce paiement était déjà enregistré : il n'est compté qu'une fois.";
 
 const theirs = payment({ id: 'theirs', amount: 200, paidAt: '2026-10-06T09:30:00.000Z' });
 const mine = (overrides: object = {}) => payment({ id: 'mine', amount: 50, ...overrides });
+/** The invoice of the list, once 50 dinars more are received. */
+const recorded = partPaid({ paidAmount: 150, balance: 200.5, payments: [payment(), mine()] });
 
 interface School {
   /** The invoice as the API has it. Nothing when it cannot be read. */
@@ -108,9 +111,82 @@ describe('the payment that was just recorded', () => {
   });
 });
 
-describe('a payment whose answer was lost', () => {
-  const recorded = partPaid({ paidAmount: 150, balance: 200.5, payments: [payment(), mine()] });
+describe('a payment that the browser sent again by itself', () => {
+  /** The API refuses the second one, and says which one it has. */
+  const twice = (amount = 50) =>
+    refuse(409, {
+      code: 'DUPLICATE_PAYMENT',
+      payment: { id: 'mine', amount, invoiceNumber: '2026-000123' },
+    });
 
+  it('is said to be recorded, counted once, with its receipt', async () => {
+    const school: School = {
+      stored: partPaid(),
+      pay: () => {
+        school.stored = recorded;
+        return twice();
+      },
+    };
+    const sent = open(partPaid(), school);
+    await pay('50');
+
+    expect(await screen.findByText(ONCE)).toBeInTheDocument();
+    expect(screen.getByText(/^Il reste 200,500\sTND à payer\.$/)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await expectReceived('50,000', 'mine');
+    expect(sent).toHaveLength(1);
+  });
+
+  it('is said with its own amount when nothing is left to pay', async () => {
+    const all = mine({ amount: 250.5 });
+    const school: School = {
+      stored: partPaid(),
+      pay: () => {
+        school.stored = settled({ payments: [payment(), all] });
+        return twice(250.5);
+      },
+    };
+    open(partPaid(), school);
+    await record();
+
+    expect(await screen.findByText(ONCE)).toBeInTheDocument();
+    expect(screen.getByText('La facture est entièrement payée.')).toBeInTheDocument();
+    await expectReceived('250,500', 'mine');
+  });
+
+  it('is said to be recorded as soon as the invoice can be read, when it could not at once', async () => {
+    const school: School = {
+      stored: partPaid(),
+      pay: () => {
+        school.stored = null;
+        return twice();
+      },
+    };
+    open(partPaid(), school);
+    await pay('50');
+    expect(await screen.findByText(/^Ce paiement vient d'être enregistré\./)).toBeInTheDocument();
+
+    school.stored = recorded;
+    act(() => void window.dispatchEvent(new Event('visibilitychange')));
+
+    expect(await screen.findByText(ONCE)).toBeInTheDocument();
+    await expectReceived('50,000', 'mine');
+  });
+
+  it('is another one when the window knew the first: it is not taken, and stays typed', async () => {
+    open(recorded, { stored: recorded, pay: () => twice() });
+    await pay('50');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Pour en ajouter un autre du même montant, attendez quelques secondes.',
+    );
+    expect(field('Montant')).toHaveValue('50');
+    expect(screen.queryByText(ONCE)).not.toBeInTheDocument();
+    expect(screen.queryByText('Paiement encaissé')).not.toBeInTheDocument();
+  });
+});
+
+describe('a payment whose answer was lost', () => {
   it('is looked for at once, and said to be recorded with its receipt', async () => {
     const school: School = {
       stored: partPaid(),
@@ -147,6 +223,8 @@ describe('a payment whose answer was lost', () => {
     school.stored = recorded;
     await record();
 
+    // It was pressed twice.
+    expect(await screen.findByText(ONCE)).toBeInTheDocument();
     await expectReceived('50,000', 'mine');
     expect(sent).toHaveLength(1);
   });

@@ -1,17 +1,17 @@
-/** What comes in on the phone: a payment recorded once, whatever happens to its answer. */
+/** What comes in on the phone: a payment recorded, or refused and why. */
 jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory-secure-store'));
 jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-mock'));
 
 import { visit } from '@/lib/test-utils/expo-router-mock';
-import { json, networkDown } from '@/lib/test-utils/fake-api';
+import { json } from '@/lib/test-utils/fake-api';
 import { pressTwice } from '@/lib/test-utils/press-twice';
 import { useFakeClock } from '@/lib/test-utils/render';
-import { backToFrench, listOf, type Routes } from './support/in-language';
+import { backToFrench, type Routes } from './support/in-language';
 import { NUMBER_IN_ARABIC, partPaid, paymentOf } from './support/invoices';
+import { PAY, lina, openPayment, paid } from './support/payment-sheet';
 import {
-  LIST,
   NOW,
   READ,
   expectArabic,
@@ -21,8 +21,6 @@ import {
   openIn,
 } from './support/school-invoices';
 
-const PAY = 'POST /api/billing/invoices/i1/payments';
-
 beforeEach(() => {
   useFakeClock(NOW);
   visit('/manage/finance');
@@ -30,27 +28,6 @@ beforeEach(() => {
 afterEach(backToFrench);
 
 describe('a payment', () => {
-  const RECORD = 'Encaisser un paiement pour Lina, Facture 2027-000001';
-  const lina = (rest: object = {}) => partPaid('i1', { studentName: 'Lina', ...rest });
-  const paid = (payment: object, rest: object = {}) =>
-    lina({
-      paidAmount: 150,
-      balance: 0,
-      status: 'PAID',
-      payments: [paymentOf('p1', 50), payment],
-      ...rest,
-    });
-
-  const openPayment = async (routes: Routes = {}) => {
-    const screen = await openIn('fr', {
-      [LIST]: () => listOf(lina()),
-      [READ]: () => json(200, lina()),
-      ...routes,
-    });
-    await screen.press(RECORD);
-    return screen;
-  };
-
   it('starts with what is left to pay now, whatever the list said', async () => {
     const { bodies, route } = listening(() => json(201, paid(paymentOf('p2', 60.5))));
     const screen = await openPayment({
@@ -133,75 +110,6 @@ describe('a payment', () => {
     await screen.press('Encaisser');
 
     expect(screen.shows('dans aucune caisse.')).toBe(true);
-  });
-
-  it('is recorded once when its answer was lost, however often it is sent', async () => {
-    let now = lina();
-    const { calls, route } = listening(() => {
-      now = paid(paymentOf('p2', 100));
-      return networkDown();
-    });
-    const screen = await openPayment({ [READ]: () => json(200, now), [PAY]: route });
-
-    await screen.press('Encaisser');
-    expect(screen.shows('Nous ne savons pas si le paiement est enregistré.')).toBe(true);
-    expect(screen.field('Montant').props.editable).toBe(false);
-
-    await screen.press('Encaisser');
-    expect(calls).toHaveLength(1);
-    expect(screen.shows(`${inFrench(100)} reçus pour la facture 2027-000001.`)).toBe(true);
-  });
-
-  it('is sent again when it was lost on the way', async () => {
-    const { bodies, route } = listening((nth) =>
-      nth === 1 ? networkDown() : json(201, paid(paymentOf('p2', 40))),
-    );
-    const screen = await openPayment({ [PAY]: route });
-
-    await screen.type('Montant', '40');
-    await screen.press('Encaisser');
-    await screen.press('Encaisser');
-
-    expect(bodies()).toEqual([
-      { amount: 40, method: 'cash' },
-      { amount: 40, method: 'cash' },
-    ]);
-    expect(screen.shows('Paiement encaissé')).toBe(true);
-  });
-
-  it('is found when the first one arrived after all', async () => {
-    let now = lina();
-    const { calls, route } = listening((nth) => {
-      if (nth === 1) return networkDown();
-      now = paid(paymentOf('p2', 100));
-      return json(409, { code: 'DUPLICATE_PAYMENT', message: 'Déjà enregistré.' });
-    });
-    const screen = await openPayment({ [READ]: () => json(200, now), [PAY]: route });
-
-    await screen.press('Encaisser');
-    await screen.press('Encaisser');
-
-    expect(calls).toHaveLength(2);
-    expect(screen.shows(`${inFrench(100)} reçus pour la facture 2027-000001.`)).toBe(true);
-  });
-
-  it('stays in doubt as long as the invoice cannot be read again', async () => {
-    let isReadable = true;
-    const { calls, route } = listening(() => {
-      isReadable = false;
-      return networkDown();
-    });
-    const screen = await openPayment({
-      [READ]: () => (isReadable ? json(200, lina()) : json(429, {})),
-      [PAY]: route,
-    });
-
-    await screen.press('Encaisser');
-    await screen.press('Encaisser');
-
-    expect(calls).toHaveLength(1);
-    expect(screen.shows('Nous ne savons pas si le paiement est enregistré.')).toBe(true);
-    expect(screen.shows("Le paiement n'est pas enregistré.")).toBe(false);
   });
 
   it('is not said to be missing when a colleague has just recorded the same one', async () => {

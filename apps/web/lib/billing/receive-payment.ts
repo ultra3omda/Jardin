@@ -21,23 +21,48 @@ export interface Received {
   /** As it is after the payment. */
   invoice: Invoice;
   payment?: InvoicePayment;
+  /** It was sent more than once, by somebody or by the browser itself. */
+  isCountedOnce?: boolean;
 }
 
 /** The API has recorded the same payment a moment ago: this one is not missing. */
 export const isDuplicate = (error: unknown): boolean =>
   error instanceof ApiError && error.code === 'DUPLICATE_PAYMENT';
 
-/** The payment of an attempt, when the invoice has it. */
-export function arrivedIn(invoice: Invoice, attempt: Attempt): Received | undefined {
-  const { amount, method } = attempt.payment;
-  const payment = invoice.payments.find(
-    (each) => !attempt.known.includes(each.id) && each.amount === amount && each.method === method,
-  );
-  return payment && { invoice, payment };
+/** The payment that the API already has, as its refusal of the second one says. */
+function namedBy(error: unknown): string | undefined {
+  const refusal = error instanceof ApiError ? error.body : undefined;
+  return (refusal as { payment?: { id?: string } } | undefined)?.payment?.id;
 }
 
-const lookFor = async (token: string, attempt: Attempt): Promise<Received | undefined> =>
-  arrivedIn(await readInvoice(token, attempt.invoiceId), attempt);
+/** After such an error, the invoice may have the payment. */
+export const mayHaveArrived = (error: unknown): boolean =>
+  mayBeRecorded(error) || isDuplicate(error);
+
+/**
+ * The payment of an attempt, when the invoice has it: the one that the refusal names, or one like
+ * it. Never one that was there before: the second of two equal payments is not received yet.
+ */
+export function arrivedIn(
+  invoice: Invoice,
+  { payment: { amount, method }, known, isAgain }: Attempt,
+  error?: unknown,
+): Received | undefined {
+  const named = namedBy(error);
+  const payment = invoice.payments.find(
+    (each) =>
+      !known.includes(each.id) &&
+      (named ? each.id === named : each.amount === amount && each.method === method),
+  );
+  return payment && { invoice, payment, isCountedOnce: isAgain || isDuplicate(error) };
+}
+
+const lookFor = async (
+  token: string,
+  attempt: Attempt,
+  error?: unknown,
+): Promise<Received | undefined> =>
+  arrivedIn(await readInvoice(token, attempt.invoiceId), attempt, error);
 
 async function send(token: string, attempt: Attempt): Promise<Received> {
   const { invoiceId, payment } = attempt;
@@ -60,9 +85,10 @@ export async function receivePayment(token: string, attempt: Attempt): Promise<R
   try {
     return await send(token, attempt);
   } catch (error) {
-    // The first one may still have been on its way when it was looked for.
-    const isPerhapsThere = mayBeRecorded(error) || (attempt.isAgain && isDuplicate(error));
-    const arrived = isPerhapsThere && (await lookFor(token, attempt).catch(() => undefined));
+    // The first one was still on its way when it was looked for, or the browser, which had lost
+    // the answer, sent it again by itself.
+    const arrived =
+      mayHaveArrived(error) && (await lookFor(token, attempt, error).catch(() => undefined));
     if (arrived) return arrived;
     throw error;
   }

@@ -1,6 +1,6 @@
 import { formatMoney, isoDateIn, localDateTimeToIso } from '@ecole-saas/shared';
 import { BadRequestException, ConflictException } from '@nestjs/common';
-import { InvoiceStatus } from '@prisma/client';
+import { InvoiceStatus, type Payment } from '@prisma/client';
 
 import type { RecordPaymentDto } from './dto/payment.dto';
 import type { InvoiceWithDetail } from './invoice-response';
@@ -39,28 +39,38 @@ export function assertNotCancelled({ status }: Pick<InvoiceWithDetail, 'status'>
   });
 }
 
-/** Refuses money that the invoice, read under its lock, cannot take. */
-export function assertCanReceive(
-  invoice: InvoiceWithDetail,
+/** The same money, recorded a moment ago: the one that a second click meets. */
+function justRecorded(
+  { payments }: InvoiceWithDetail,
   { amount, method }: RecordPaymentDto,
-  today: string,
-): void {
-  assertNotCancelled(invoice);
-  const { status, balance } = invoiceStateOf(invoice, today);
-  // Before the balance: the second of two clicks has to hear that the first one worked.
+): Payment | undefined {
   const lastMoment = Date.now() - DOUBLE_CLICK_MS;
-  const isDoubleClick = invoice.payments.some(
+  return payments.find(
     (payment) =>
       payment.method === method &&
       payment.amount.equals(amount) &&
       payment.recordedAt !== null &&
       payment.recordedAt.getTime() > lastMoment,
   );
-  if (isDoubleClick) {
+}
+
+/** Refuses money that the invoice, read under its lock, cannot take. */
+export function assertCanReceive(
+  invoice: InvoiceWithDetail,
+  dto: RecordPaymentDto,
+  today: string,
+): void {
+  assertNotCancelled(invoice);
+  const { status, balance } = invoiceStateOf(invoice, today);
+  // Before the balance: the second of two clicks has to hear that the first one worked.
+  const first = justRecorded(invoice, dto);
+  if (first) {
     throw new ConflictException({
       code: 'DUPLICATE_PAYMENT',
       message:
         "Ce paiement vient d'être enregistré. Pour en ajouter un autre du même montant, attendez quelques secondes.",
+      // Its own answer may have been lost: the screen then shows this one as received.
+      payment: { id: first.id, amount: first.amount.toNumber(), invoiceNumber: invoice.number },
     });
   }
   if (status === InvoiceStatus.PAID) {
@@ -69,7 +79,7 @@ export function assertCanReceive(
       message: 'Cette facture est déjà réglée.',
     });
   }
-  if (balance.lt(amount)) {
+  if (balance.lt(dto.amount)) {
     throw new BadRequestException({
       code: 'PAYMENT_EXCEEDS_BALANCE',
       message: `Il reste ${formatMoney(balance.toNumber(), invoice.currency)} à payer sur cette facture.`,

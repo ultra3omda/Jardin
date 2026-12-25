@@ -47,6 +47,7 @@
   "atMost": "{{amount}} is left to pay: write that amount or less.",
   "receivedTitle": "Payment recorded",
   "receivedAmount": "{{amount}} received for invoice {{number}}.",
+  "countedOnce": "This payment was already recorded: it is counted only once.",
   "settled": "The invoice is fully paid.",
   "stillLeft": "{{amount}} is left to pay.",
   "noTill": "No cash desk is open: this cash will not go into any cash desk.",
