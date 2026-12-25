@@ -86,6 +86,24 @@ async function goThrough(tenantId: string, directorId: string): Promise<void> {
   ]);
 }
 
+const withoutSubscription = ({
+  TenantSubscription: _subscription,
+  PaymentTransaction: _payment,
+  ...rest
+}: SchoolContent): SchoolContent => rest;
+
+/** A database that stops once everything is written, before any of it is kept. */
+const stoppingAtTheEnd = {
+  $transaction: (write: (tx: Prisma.TransactionClient) => Promise<unknown>) =>
+    db.$transaction(
+      async (tx) => {
+        await write(tx);
+        throw new Error('stopped');
+      },
+      { timeout: 60_000 },
+    ),
+} as unknown as Pick<PrismaClient, '$transaction'>;
+
 describe('The demo schools (e2e)', () => {
   beforeAll(async () => {
     await ensureSubscriptionPlans(db);
@@ -203,15 +221,21 @@ describe('The demo schools (e2e)', () => {
       expect(years).toEqual([{ schoolYear: '2026-2027' }]);
     });
 
-    it('stay as they are when they cannot be written to the end', async () => {
+    it('have no subscription where Klasso has nothing on sale yet', async () => {
       const code = 'starter-annual';
       await db.subscriptionPlan.update({ where: { code }, data: { code: 'gone' } });
 
       try {
-        await expect(resetDemoSchools(db, LATER)).rejects.toThrow(/starter-annual/);
+        await resetDemoSchools(db, NOW);
       } finally {
         await db.subscriptionPlan.update({ where: { code: 'gone' }, data: { code } });
       }
+
+      expect(await demoContents()).toEqual(before.map(withoutSubscription));
+    });
+
+    it('stay as they are when they cannot be written to the end', async () => {
+      await expect(resetDemoSchools(stoppingAtTheEnd, LATER)).rejects.toThrow('stopped');
 
       expect(await demoContents()).toEqual(before);
     });
