@@ -22,8 +22,14 @@ const parents = (count: number): ParentAccount[] =>
   );
 
 async function openPage(count: number) {
-  const items = parents(count);
-  fakeSchoolRoutes({ 'GET /api/parents': () => ({ items, total: count }) });
+  let items = parents(count);
+  fakeSchoolRoutes({
+    'GET /api/parents': () => ({ items, total: count }),
+    'PATCH /api/parents/p101': ({ body }) => {
+      items = items.map((p) => (p.id === 'p101' ? { ...p, ...(body as object) } : p));
+      return items[100];
+    },
+  });
   const user = userEvent.setup();
   render(<ParentsPage />, { wrapper: frenchTab() });
   await screen.findByRole('list', { name: 'Parents' });
@@ -92,6 +98,20 @@ describe('The parents of a large school', () => {
     await user.clear(screen.getByRole('searchbox'));
     expect(cards()).toHaveLength(60);
     expect(screen.getByText('60 sur 300')).toBeVisible();
+  });
+
+  it('stay as many on the screen once one of them has been corrected', async () => {
+    const user = await openPage(150);
+    await user.click(nextOnes()!);
+    await user.click(within(cards()[100]!).getByRole('button', { name: /^Modifier/ }));
+    const dialog = within(screen.getByRole('dialog'));
+
+    await user.clear(dialog.getByLabelText(/^Prénom/));
+    await user.type(dialog.getByLabelText(/^Prénom/), 'Nour');
+    await user.click(dialog.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByText('Nour Nom101')).toBeVisible();
+    expect(cards()).toHaveLength(120);
   });
 
   it('start again at the first ones when only those without an address are kept', async () => {
