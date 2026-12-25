@@ -13,6 +13,7 @@ jest.mock(
 
 import { DEFAULT_BRAND } from '@ecole-saas/shared';
 import type { JSX } from 'react';
+import { Text } from 'react-native';
 
 import SchoolLifeScreen from '@/app/(app)/life';
 import ManageSettingsScreen from '@/app/(app)/manage/settings';
@@ -113,6 +114,7 @@ beforeEach(() => itIs(`${TODAY}T08:00:00.000Z`));
 afterEach(async () => {
   await close();
   leaveBrowser();
+  Reflect.deleteProperty(Text.prototype, 'scrollIntoView');
 });
 
 it.each(CASES)('$what is saved without the file', async (one) => {
@@ -129,4 +131,21 @@ it.each(CASES)('$what is saved without the file', async (one) => {
   // Nothing else left the phone: neither the file, nor a first attempt.
   const written = calls.filter(({ route }) => !/^GET |upload-url$/.test(route));
   expect(written).toEqual([one.saved]);
+});
+
+const FAR_DOWN = CASES.filter(({ what }) => what !== 'the look of the school');
+
+it.each(FAR_DOWN)('$what: the refusal comes into view, at the end of the form', async (one) => {
+  // In a browser, a text is an element of the page.
+  const scrollIntoView = jest.fn();
+  Object.assign(Text.prototype, { scrollIntoView });
+  inBrowserWith(one.file);
+  signIn(one.role);
+  fakeSchoolApi(DEMO_SCHOOL);
+  await open(one.screen);
+
+  await one.before();
+  await press(one.button);
+
+  expect(scrollIntoView.mock.contexts).toMatchObject([{ props: { children: REFUSAL } }]);
 });
