@@ -11,6 +11,7 @@ describe('what the crash of a screen says of itself', () => {
       "undefined is not an object (evaluating 'pupil.lastName.charAt')",
     ],
     ['Invalid time value', 'Invalid time value'],
+    ["it's the pupil's 'firstName'", "it's the pupil's 'firstName'"],
   ])('keeps the names of the code: %s', (message, words) => {
     expect(crashWords(message)).toBe(words);
   });
@@ -26,6 +27,8 @@ describe('what the crash of a screen says of itself', () => {
       'Text string `أمين` must be rendered within a <Text>',
       'Text string `…` must be rendered within a <Text>',
     ],
+    ["Can't read 'Amine''Sarra' of it's list", "Can't read '…''…' of it's list"],
+    ["'Amine Trabelsi' and a 'mark", "'…' and a 'mark"],
   ])('leaves out the text of the page it quotes: %s', (message, words) => {
     expect(crashWords(message)).toBe(words);
   });
