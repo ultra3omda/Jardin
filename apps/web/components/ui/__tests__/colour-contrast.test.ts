@@ -142,6 +142,12 @@ const TEXT_PAIRS: Pair[] = [
   ['V8: status on the page', 'new', 'text-caution', 'bg-page'],
   ['V8: filled status', 'new', 'text-negative-on-solid', 'bg-negative-solid'],
   ['V8: filled status, to watch', 'new', 'text-caution-on-solid', 'bg-caution-solid'],
+  ['V8: filled status, done', 'new', 'text-positive-on-solid', 'bg-positive-solid'],
+  ['V8: filled status, planned', 'new', 'text-info-on-solid', 'bg-info-solid'],
+  ['V8: filled status, rest', 'new', 'text-rest-on-solid', 'bg-rest-solid'],
+  ['V8: filled status, without follow-up', 'new', 'text-neutral-on-solid', 'bg-neutral-solid'],
+  ['V8: message of the page, title of a card', 'new', 'text-foreground', 'bg-white'],
+  ['V8: tab that is not chosen', 'new', 'text-muted-foreground', 'bg-sunken'],
   // The families of Tailwind that pages wrote by hand, as they are painted until converted.
   ['by hand: green chip', 'new', 'text-green-800', 'bg-green-100'],
   ['by hand: emerald chip', 'new', 'text-emerald-700', 'bg-emerald-50'],
@@ -171,6 +177,11 @@ const CONTROL_PAIRS: Pair[] = [
   ['V8: dot of a status', 'new', 'bg-positive-dot', 'bg-white'],
   ['V8: dot of a status to watch', 'new', 'bg-caution-dot', 'bg-white'],
   ['V8: dot of a status, on the page', 'new', 'bg-info-dot', 'bg-page'],
+  ['V8: field border under the pointer', 'new', 'border-control-strong', 'bg-white'],
+  ['V8: shape of a confirmation in a toast', 'new', 'text-positive-dot', 'bg-night'],
+  ['V8: shape of a failure in a toast', 'new', 'text-negative-dot', 'bg-night'],
+  ['V8: shape of a note in a toast', 'new', 'text-info-dot', 'bg-night'],
+  ['V8: focus of the close button of a toast', 'new', 'ring-on-night', 'bg-night'],
 ];
 
 describe.each([
@@ -195,7 +206,7 @@ function measureOrZero(...pair: Parameters<typeof measure>): number {
 
 describe('colour classes', () => {
   const FAMILIES =
-    'navy|ambre|ink|paper|terracotta|ochre|olive|teal-deep|rose-dust|surface|primary|secondary|destructive|muted|accent|card|popover|page|sunken|night|on-night|hairline|control|spark|positive|caution|negative|info|rest|neutral|category';
+    'navy|ambre|ink|paper|terracotta|ochre|olive|teal-deep|rose-dust|surface|primary|secondary|destructive|muted|accent|card|popover|page|sunken|night|on-night|hairline|control|disabled|scrim|spark|positive|caution|negative|info|rest|neutral|category';
   const COLOUR_CLASS = new RegExp(
     `(?<=[\\s"'\`:])(?:bg|text|border|ring|from|to|via|fill|stroke|divide|decoration|accent|outline|placeholder)-(?:${FAMILIES})(?:-[a-z0-9]+)*(?:/\\d+)?(?=[\\s"'\`])`,
     'g',

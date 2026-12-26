@@ -19,15 +19,22 @@ const PICTURE_WIDTH = 160;
 
 /** What stands above the title: a small icon, or one of the pictures of Klasso. */
 type Emblem =
-  | { /** Icon element rendered at the top (e.g. a Lucide icon) */ icon: React.ReactNode; illustration?: undefined }
-  | { /** The picture drawn for this page. It takes the place of the icon. */ illustration: SpotName; icon?: undefined };
+  | {
+      /** Icon element rendered at the top (e.g. a Lucide icon) */ icon: React.ReactNode;
+      illustration?: undefined;
+    }
+  | {
+      /** The picture drawn for this page. It takes the place of the icon. */
+      illustration: SpotName;
+      icon?: undefined;
+    };
 
 interface EmptyStateTexts {
   /** Main title — short, descriptive */
   title: string;
-  /** Optional secondary text */
+  /** One sentence: what will be here, or what to do. */
   description?: string;
-  /** Optional CTA button (link or click handler) */
+  /** The button that fills the state (link or click handler). */
   action?: Action;
   className?: string;
 }
@@ -35,11 +42,12 @@ interface EmptyStateTexts {
 export type EmptyStateProps = EmptyStateTexts & Emblem;
 
 /**
- * Reusable empty state component for tables, lists, and pages with no data.
+ * Reusable empty state component for tables, lists, and pages with no data: a title, a sentence
+ * and, whenever possible, the button that fills it.
  *
  * @example
  * <EmptyState
- *   icon={<Users className="h-8 w-8" />}
+ *   illustration="aucun-eleve"
  *   title="Aucun élève"
  *   description="Ajoutez votre premier élève pour commencer."
  *   action={{ label: 'Ajouter un élève', href: '/students/new' }}
@@ -56,42 +64,37 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center py-16 px-6 text-center',
+        'flex flex-col items-center justify-center gap-3 px-4 py-6 text-center',
         className,
       )}
       role="status"
       aria-label={title}
     >
       {illustration ? (
-        <Illustration name={illustration} width={PICTURE_WIDTH} className="mb-4" />
+        <Illustration name={illustration} width={PICTURE_WIDTH} />
       ) : (
         <div
-          className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-paper-100 text-navy-500"
+          className="flex h-16 w-16 items-center justify-center rounded-full bg-sunken text-muted-foreground"
           aria-hidden="true"
         >
           {icon}
         </div>
       )}
 
-      <p className="mb-1 text-base font-semibold text-navy-900">{title}</p>
+      <p className="text-base font-semibold text-foreground">{title}</p>
 
-      {description && (
-        <p className="mb-6 max-w-xs text-sm text-ink-500">{description}</p>
-      )}
+      {description && <p className="max-w-[22rem] text-sm text-muted-foreground">{description}</p>}
 
-      {action && (
-        <div className="mt-2">
-          {isHrefAction(action) ? (
-            <Button asChild variant="default" size="sm">
-              <Link href={action.href}>{action.label}</Link>
-            </Button>
-          ) : (
-            <Button variant="default" size="sm" onClick={action.onClick}>
-              {action.label}
-            </Button>
-          )}
-        </div>
-      )}
+      {action &&
+        (isHrefAction(action) ? (
+          <Button asChild variant="default">
+            <Link href={action.href}>{action.label}</Link>
+          </Button>
+        ) : (
+          <Button variant="default" onClick={action.onClick}>
+            {action.label}
+          </Button>
+        ))}
     </div>
   );
 }

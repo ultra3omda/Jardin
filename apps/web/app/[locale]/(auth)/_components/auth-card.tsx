@@ -55,7 +55,7 @@ export function AuthCard({
           as="h1"
           ref={heading}
           tabIndex={isResult ? -1 : undefined}
-          className="flex items-center gap-2 leading-tight focus:outline-none"
+          className="flex items-center gap-2 text-2xl leading-tight focus:outline-none"
         >
           {Icon && <Icon className="h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />}
           <span className="min-w-0 break-words">{title}</span>

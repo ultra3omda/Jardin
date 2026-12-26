@@ -80,7 +80,7 @@ export function PasswordCard({ accessToken }: { accessToken: string }) {
         <CardFooter>
           <Button type="submit" disabled={change.isPending}>
             {change.isPending && (
-              <Loader2 className="me-2 h-4 w-4 animate-spin" aria-hidden="true" />
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             )}
             {t('change')}
           </Button>

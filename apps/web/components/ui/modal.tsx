@@ -91,24 +91,24 @@ function OpenModal({
       aria-describedby={description ? `${id}-description` : undefined}
       className={cn(
         // `!m-0`: a parent with `space-y-*` would push the dialog down.
-        'fixed inset-0 !m-0 h-full max-h-none w-full max-w-none items-center justify-center bg-black/40 text-foreground backdrop:bg-transparent open:flex',
+        'fixed inset-0 !m-0 h-full max-h-none w-full max-w-none items-center justify-center bg-scrim text-foreground backdrop:bg-transparent open:flex',
         isCard ? 'p-4' : 'sm:p-4',
       )}
     >
       <div
         className={cn(
-          'flex max-h-full w-full flex-col overflow-hidden bg-white shadow-xl',
-          isCard ? 'rounded-xl' : 'h-full sm:h-auto sm:rounded-xl',
+          'flex max-h-full w-full flex-col overflow-hidden bg-card shadow-modal',
+          isCard ? 'rounded-2xl' : 'h-full sm:h-auto sm:rounded-2xl',
           PANEL_WIDTH[size],
         )}
       >
         <div className="flex shrink-0 items-start justify-between gap-4 px-6 pb-3 pt-6">
           <div className="min-w-0 break-words">
-            <h2 id={`${id}-title`} className="text-lg font-semibold text-navy-900">
+            <h2 id={`${id}-title`} className="text-lg font-semibold text-foreground">
               {title}
             </h2>
             {description && (
-              <p id={`${id}-description`} className="mt-1 text-sm text-ink-500">
+              <p id={`${id}-description`} className="mt-1 text-sm text-muted-foreground">
                 {description}
               </p>
             )}
@@ -148,7 +148,7 @@ export function ModalActions({ children, className }: { children: ReactNode; cla
     <div
       className={cn(
         // `!-mb-6`: a form with `space-y-*` resets the bottom margin of its children.
-        'sticky bottom-0 z-10 -mx-6 !-mb-6 mt-6 flex flex-wrap justify-end gap-2 border-t border-border bg-white px-6 py-4',
+        'sticky bottom-0 z-10 -mx-6 !-mb-6 mt-6 flex flex-wrap justify-end gap-2 border-t border-hairline bg-card px-6 py-4',
         className,
       )}
     >

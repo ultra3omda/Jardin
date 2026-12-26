@@ -220,7 +220,7 @@ Un composant existe une fois par plateforme, avec le même nom et les mêmes var
 | `Select` | `components/ui/select.tsx` | `Picker` (existant) | 77 `<select>` du navigateur, 14 styles de champ |
 | `DataTable` | un seul en-tête | sans objet | 3 styles d'en-tête |
 | `Notice` | `components/ui/alert.tsx`, à généraliser | `notice.tsx` | encadrés bleus, ambre, rouges écrits à la main |
-| `Illustration` | `components/ui/illustration.tsx` | `ui-mobile` | rien : il n'y a pas d'image aujourd'hui |
+| `Illustration`, `Film` | `components/ui/illustration.tsx`, `film.tsx` | `picture` de `EmptyState`, `components/ui/film.tsx` | faits (ADR 0019) |
 | `DayThread` (le fil du jour) | `components/journal/` | `components/school-life/` | le tableau « Humeur / Repas / Sieste » |
 | `Toast` | existant | à créer | rien sur le mobile |
 | `Text` | sans objet | `ui-mobile` | 449 `<Text>` sans police |
@@ -290,13 +290,15 @@ humeur, propreté, mot de l'équipe, photo. Une ligne verticale relie des statio
 10. Les animations de la page publique (`float`, `glow-pulse`, `reveal`) quittent `globals.css` pour une
     feuille propre à cette page.
 
-## 9. Illustrations
+## 9. Illustrations et films
 
-Aucune image dans l'application aujourd'hui. Le pack (34 illustrations faites, 6 animations à faire) est
-décrit dans `assets/ASSETS.md`.
+Les images et les films de Klasso sont décidés par l'ADR 0019 et décrits dans `assets/ASSETS.md`. Ils sont
+dans l'application depuis le 26 décembre 2026 : `Illustration` et `Film` sur le site, `picture` de
+`EmptyState` et `Film` sur le mobile.
 
-- **Où** : entrée et premiers pas, états vides, en-têtes de quelques vues de la vie scolaire. Jamais dans un
-  tableau, un formulaire, une liste pleine.
+- **Où** : entrée et premiers pas, états vides, en-têtes de quelques vues de la vie scolaire, site public.
+  Jamais dans un tableau, un formulaire, une liste pleine. Une recherche ou un filtre qui ne trouve rien
+  garde une icône : l'image dit « il n'y a encore rien ici », pas « rien ne correspond ».
 - **Style** : kawaii, choisi par le propriétaire le 26 décembre 2026. Formes rondes, contour net, ombrage
   pastel doux, petites étincelles ; un objet seul a un petit visage. Pas de 3D, pas de rendu réaliste, pas de
   texte dans l'image (quatre langues).
@@ -305,17 +307,17 @@ décrit dans `assets/ASSETS.md`.
 - **Ce qu'on dessine** : les objets de l'école tunisienne (cahier et protège-cahier, cartable, ardoise,
   tablier, gamelle, cour et son arbre, portail) et neuf personnages inventés, toujours les mêmes, vus de face
   (`assets/ASSETS.md` § 1.2). Jamais un enfant réel.
-- **Sur fond clair seulement** : blanc ou papier. Jamais sur le bandeau nuit, où les ombres font des taches.
-- **Petite sur les écrans de travail.** Dans un état vide de la direction (factures, imports, ressources
-  humaines), l'image fait 120 px au plus : elle accompagne la phrase et le bouton, elle ne les remplace pas.
-  Les grandes scènes sont pour l'entrée, les premiers pas et le site public.
+- **Sur fond clair seulement** pour les petites images : blanc ou papier. Une surface nuit prend une image
+  pleine, dans un cadre.
+- **160 px sur une page vide** : l'image accompagne le titre, la phrase et le bouton, elle ne les remplace
+  pas. Les grandes scènes sont pour l'entrée, les premiers pas et le site public.
 - **Les couleurs des images sont fixes** : elles ne suivent pas la couleur de l'école.
-- **Six illustrations s'animent, pas une de plus** (`assets/ASSETS.md` § 4) : l'ouverture de l'application,
-  les trois écrans des premiers pas, la tête du site public, « tout est lu ». Moins de cinq secondes, sans
-  son, caméra fixe ; l'animation part de l'image fixe et y revient. Hors écran, sous « réduire les
-  animations » ou en économie de données, on montre l'image fixe.
-- **Technique** : WebP à deux tailles (`assets/ASSETS.md` § 6). Une image a toujours une largeur, une
-  hauteur et un texte de remplacement, ou `alt=""` si elle décore. On ne la retourne pas en arabe.
+- **Quatre films, pas un de plus** : les trois écrans des premiers pas et la tête du site public. Muets,
+  quelques secondes, moins de 800 Ko, chacun avec sa première image. Un film démarre quand il arrive à
+  l'écran, jamais sous « réduire les animations », et il a un bouton pour l'arrêter.
+- **Technique** : WebP à deux tailles sur le site, une dans le mobile ; des tests tiennent chaque fichier à
+  son poids et refusent un fichier qu'aucune page ne montre. Une image a toujours une largeur, une hauteur
+  et un texte de remplacement, ou `alt=""` si elle décore. On ne la retourne pas en arabe.
 
 ## 10. Mots
 

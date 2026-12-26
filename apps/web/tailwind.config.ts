@@ -30,6 +30,16 @@ function statusVars(role: string) {
   };
 }
 
+/**
+ * How much of a colour is left under the pointer and under the finger. On the teal of Klasso they
+ * give `--action-primary-hover` and `--action-primary-active`; on the colour of a school, the same
+ * step darker, which no fixed value could follow.
+ */
+const HOVER = 83;
+const ACTIVE = 65;
+const darker = (color: string, percent: number) =>
+  `color-mix(in srgb, ${color} ${percent}%, black)`;
+
 const config: Config = {
   darkMode: ['class'],
   content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}', './lib/**/*.{ts,tsx}'],
@@ -49,7 +59,11 @@ const config: Config = {
         night: { DEFAULT: hexVar('surface-nav'), active: hexVar('surface-nav-active') },
         'on-night': { DEFAULT: hexVar('text-on-nav'), muted: hexVar('text-on-nav-muted') },
         hairline: hexVar('border-hairline'),
-        control: hexVar('border-control'),
+        control: { DEFAULT: hexVar('border-control'), strong: hexVar('border-strong') },
+        // What is switched off says so by its colour, never by an opacity.
+        disabled: hexVar('text-disabled'),
+        // The veil behind a dialog.
+        scrim: 'var(--surface-scrim)',
         spark: {
           DEFAULT: hexVar('brand-spark'),
           soft: hexVar('brand-spark-soft'),
@@ -57,7 +71,10 @@ const config: Config = {
         },
         positive: statusVars('positive'),
         caution: statusVars('caution'),
-        negative: statusVars('negative'),
+        negative: {
+          ...statusVars('negative'),
+          'solid-hover': darker('var(--status-negative-solid)', HOVER),
+        },
         info: statusVars('info'),
         rest: statusVars('rest'),
         neutral: { ...PALETTE_ALIASES.neutral, ...statusVars('neutral') },
@@ -71,6 +88,8 @@ const config: Config = {
         primary: {
           DEFAULT: 'hsl(var(--primary))',
           foreground: 'hsl(var(--primary-foreground))',
+          hover: darker('hsl(var(--primary))', HOVER),
+          active: darker('hsl(var(--primary))', ACTIVE),
         },
         secondary: {
           DEFAULT: 'hsl(var(--secondary))',

@@ -1,14 +1,18 @@
-import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps } from 'react';
-import { Image, Text, View, type ImageSourcePropType } from 'react-native';
-import { colors } from '../tokens/colors';
-import { fonts } from '../tokens/fonts';
+import { Image, View, type ImageSourcePropType } from 'react-native';
+import { semantic } from '../tokens/colors';
+import { Button } from './Button';
+import { LegacyIcon } from './Icon';
+import type { Glyph } from './icon-glyphs';
+import { Text } from './Text';
 
 /** Side of the picture of an empty screen, in points. */
 const PICTURE_SIDE = 168;
+const MEDALLION = 72;
+const SENTENCE_WIDTH = 352;
 
 interface EmptyStateProps {
-  icon?: ComponentProps<typeof Ionicons>['name'];
+  /** The drawing shown without a picture. Still a name of the icon font, until screens give a picture. */
+  icon?: Glyph;
   /**
    * The picture drawn for this screen. It takes the place of the icon, and says nothing the
    * title does not: a screen reader skips it.
@@ -16,17 +20,22 @@ interface EmptyStateProps {
   picture?: ImageSourcePropType;
   title: string;
   description?: string;
+  /** The button that fills the state: it says what it does. */
+  actionLabel?: string;
+  onAction?: () => void;
 }
 
-/** Friendly empty state: a picture or a soft circular icon, title and helper text. */
+/** Nothing to show yet: a title, a sentence and, when there is one, the button that fills it. */
 export function EmptyState({
   icon = 'sparkles-outline',
   picture,
   title,
   description,
+  actionLabel,
+  onAction,
 }: EmptyStateProps) {
   return (
-    <View style={{ alignItems: 'center', paddingVertical: 48, paddingHorizontal: 24 }}>
+    <View style={{ alignItems: 'center', gap: 12, paddingVertical: 24, paddingHorizontal: 16 }}>
       {picture ? (
         <Image
           source={picture}
@@ -34,39 +43,34 @@ export function EmptyState({
           accessible={false}
           accessibilityElementsHidden
           importantForAccessibility="no"
-          style={{ width: PICTURE_SIDE, height: PICTURE_SIDE, marginBottom: 12 }}
+          style={{ width: PICTURE_SIDE, height: PICTURE_SIDE }}
         />
       ) : (
         <View
           style={{
-            width: 72,
-            height: 72,
-            borderRadius: 36,
-            backgroundColor: colors.ambre[50],
+            width: MEDALLION,
+            height: MEDALLION,
+            borderRadius: MEDALLION / 2,
+            backgroundColor: semantic.sunken,
             alignItems: 'center',
             justifyContent: 'center',
-            marginBottom: 16,
           }}
         >
-          <Ionicons name={icon} size={32} color={colors.ambre[500]} />
+          <LegacyIcon glyph={icon} size={32} tone="muted" />
         </View>
       )}
-      <Text style={{ color: colors.ink[900], fontSize: 18, fontFamily: fonts.display, textAlign: 'center' }}>
+      <Text variant="cardTitle" style={{ textAlign: 'center' }}>
         {title}
       </Text>
       {description ? (
-        <Text
-          style={{
-            color: colors.ink[500],
-            fontSize: 13,
-            textAlign: 'center',
-            marginTop: 6,
-            lineHeight: 19,
-            fontFamily: fonts.body,
-          }}
-        >
+        <Text tone="muted" style={{ textAlign: 'center', maxWidth: SENTENCE_WIDTH }}>
           {description}
         </Text>
+      ) : null}
+      {actionLabel && onAction ? (
+        <View style={{ marginTop: 4 }}>
+          <Button label={actionLabel} onPress={onAction} />
+        </View>
       ) : null}
     </View>
   );

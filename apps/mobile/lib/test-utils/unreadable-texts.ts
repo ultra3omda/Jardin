@@ -5,7 +5,7 @@
 import { StyleSheet, type TextStyle } from 'react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
 
-import { colors } from '@klasso/ui-mobile/src/tokens/colors';
+import { semantic } from '@klasso/ui-mobile/src/tokens/colors';
 import { contrastRatio } from '@klasso/ui-mobile/src/tokens/contrast';
 
 const NORMAL_TEXT = 4.5;
@@ -25,10 +25,7 @@ interface Surroundings {
 const DEFAULTS = { color: '#000000', size: 14, isBold: false };
 
 /** One line per text that cannot be read, with the colours that are too close. */
-export function unreadableTexts(
-  root: ReactTestInstance,
-  page: string = colors.paper[50],
-): string[] {
+export function unreadableTexts(root: ReactTestInstance, page: string = semantic.page): string[] {
   return visit(root, { ...DEFAULTS, background: page });
 }
 

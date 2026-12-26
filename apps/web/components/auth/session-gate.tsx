@@ -80,7 +80,7 @@ function Unreachable({ failure, onFailure }: UnreachableProps) {
       text={`${errorMessage(failure)} ${t('kept')}`}
     >
       <Button onClick={() => void retry()} aria-busy={isRetrying}>
-        {isRetrying && <Loader2 className="me-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+        {isRetrying && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
         {tCommon('retry')}
       </Button>
       <Button variant="ghost" onClick={() => void endSession()}>

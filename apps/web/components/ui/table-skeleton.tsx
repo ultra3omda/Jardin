@@ -40,7 +40,7 @@ export function TableSkeleton({ rows = 5, cols = 4, className }: TableSkeletonPr
       {Array.from({ length: rows }).map((_, row) => (
         <div
           key={row}
-          className="flex items-center gap-4 rounded-lg border border-paper-100 bg-white px-4 py-3"
+          className="flex items-center gap-4 rounded-lg border border-hairline bg-card px-4 py-3"
         >
           {Array.from({ length: cols }).map((_, col) => (
             <Skeleton

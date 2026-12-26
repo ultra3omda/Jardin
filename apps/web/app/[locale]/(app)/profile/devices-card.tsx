@@ -106,9 +106,9 @@ function Device({ device, isLeaving, onSignOut }: DeviceProps) {
         aria-label={t('devices.signOutOf', { device: name })}
       >
         {isLeaving ? (
-          <Loader2 className="me-2 h-4 w-4 animate-spin" aria-hidden="true" />
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
         ) : (
-          <LogOut className="me-2 h-4 w-4" aria-hidden="true" />
+          <LogOut className="h-4 w-4" aria-hidden="true" />
         )}
         {t('devices.signOut')}
       </Button>

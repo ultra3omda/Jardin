@@ -7,6 +7,7 @@ import { FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native'
 import { colors } from '../tokens/colors';
 import { radius } from '../tokens/spacing';
 import { useUiTexts } from '../texts';
+import { useTheme } from '../theme';
 import { AboveKeyboard } from './AboveKeyboard';
 import { Choice } from './Choice';
 
@@ -51,6 +52,7 @@ export function Picker({
   disabled,
 }: PickerProps) {
   const texts = useUiTexts();
+  const theme = useTheme();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
 
@@ -214,9 +216,9 @@ export function Picker({
                       paddingHorizontal: 12,
                       marginTop: 8,
                       borderRadius: radius.md,
-                      backgroundColor: isSel ? colors.ambre[50] : colors.surface,
+                      backgroundColor: isSel ? theme.primaryTint : colors.surface,
                       borderWidth: 1,
-                      borderColor: isSel ? colors.ambre[100] : colors.line,
+                      borderColor: isSel ? theme.primaryTint : colors.line,
                     }}
                   >
                     <View style={{ flex: 1 }}>

@@ -14,6 +14,7 @@
     --surface-sunken:      #f1eee6;   /* table header, tab track, skeleton */
     --surface-nav:         #0f2a32;   /* side menu, dark blocks, toast */
     --surface-nav-active:  #1c4049;
+    --surface-scrim:       rgb(11 32 39 / 0.48);   /* the veil behind a dialog */
     --text-default:        #14262e;
     --text-muted:          #4a5a63;
     --text-disabled:       #7b878c;
@@ -223,6 +224,8 @@
     @apply text-foreground antialiased;
     /* The page is paper; what is laid on it (cards, fields) is white. */
     background-color: var(--surface-page);
+    /* Figures line up everywhere: an amount, a count, a time. */
+    font-variant-numeric: tabular-nums;
     max-width: 100%;
   }
   /* The letters of an Arabic word are joined: any space between them takes the word apart. */

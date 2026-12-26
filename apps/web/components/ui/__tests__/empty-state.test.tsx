@@ -1,4 +1,4 @@
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { EmptyState } from '@/components/ui/empty-state';
@@ -34,5 +34,24 @@ describe('An empty list', () => {
     // The title already says it: the picture adds nothing for a screen reader.
     expect(screen.getByRole('status', { name: 'Aucun message' })).toBeInTheDocument();
     expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  it('still takes an icon, and says its title, its sentence and its button', () => {
+    const onClick = vi.fn();
+    renderInLocale(
+      <EmptyState
+        icon={<svg data-testid="icon" />}
+        title="Aucune facture"
+        description="Les factures du mois apparaîtront ici."
+        action={{ label: 'Créer une facture', onClick }}
+      />,
+      'fr',
+    );
+
+    expect(screen.getByTestId('icon').parentElement).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText('Aucune facture')).toBeVisible();
+    expect(screen.getByText('Les factures du mois apparaîtront ici.')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Créer une facture' }));
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 });

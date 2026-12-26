@@ -81,7 +81,7 @@ export function Film({ name, pauseLabel, playLabel, className }: FilmProps) {
         type="button"
         onClick={() => setWish(isPlaying ? 'pause' : 'play')}
         aria-label={isPlaying ? pauseLabel : playLabel}
-        className="absolute bottom-3 end-3 flex h-11 w-11 items-center justify-center rounded-full bg-navy-900/70 text-white backdrop-blur-sm transition hover:bg-navy-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        className="absolute bottom-3 end-3 flex h-11 w-11 items-center justify-center rounded-full bg-night/70 text-on-night backdrop-blur-sm transition hover:bg-night focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-night"
       >
         <Icon className="h-4 w-4" aria-hidden="true" />
       </button>
