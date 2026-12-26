@@ -96,15 +96,26 @@ export const MOOD_ICONS: Record<ChildMood, IconName> = {
 /** The moods that take a colour (pages/cahier-de-liaison.md): the others are told in ink. */
 const MOODS_TO_SEE: ChildMood[] = ['UPSET', 'SICK'];
 
-const isUsualMeal = (meals: string): meals is UsualMeal => meals in MEAL_TEXTS;
-const isUsualNap = (nap: string): nap is UsualNap => nap in NAP_TEXTS;
+/**
+ * Whether a table has this very entry. `in` would also find what every object inherits: a meal
+ * typed « constructor » would be taken for a usual one. (`Object.hasOwn`, which the site uses,
+ * is not among the functions this app is compiled for.)
+ */
+const has = (table: object, entry: string): boolean =>
+  Object.prototype.hasOwnProperty.call(table, entry);
+
+const isUsualMeal = (meals: string): meals is UsualMeal => has(MEAL_TEXTS, meals);
+const isUsualNap = (nap: string): nap is UsualNap => has(NAP_TEXTS, nap);
+/** A mood this version of the app knows: another is shown as it is stored. */
+export const isKnownMood = (mood: string): mood is ChildMood => has(MOOD_ICONS, mood);
 
 /** How a child was marked at the register: the station a day opens on. */
 export function presenceStation(presence: AttendanceStatus, t: TFunction): Station {
   const isAway = presence === 'ABSENT';
   return {
     name: 'presence',
-    icon: isAway ? 'alert' : 'check',
+    // A tick says « was there »: an excused child gets the dash of what has no follow-up.
+    icon: isAway ? 'alert' : presence === 'EXCUSED' ? 'minus' : 'check',
     title: t('journal.presence'),
     words: isAway ? t('journal.absentToday') : t(`rollCall.status.${presence}`),
     role: toSee(statusRoleOf('attendance', presence)),
@@ -141,7 +152,8 @@ function napOf(nap: string, t: TFunction): Station {
 function moodOf(mood: ChildMood, t: TFunction): Station {
   return {
     name: 'mood',
-    icon: MOOD_ICONS[mood] ?? 'smile',
+    // A mood the app does not know keeps its word, without the face of another.
+    icon: isKnownMood(mood) ? MOOD_ICONS[mood] : 'info',
     title: t('journal.fields.mood'),
     words: t(`journal.moods.${mood}`, { defaultValue: mood }),
     role: MOODS_TO_SEE.includes(mood) ? toSee(statusRoleOf('mood', mood)) : undefined,

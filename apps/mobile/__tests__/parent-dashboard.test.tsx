@@ -265,6 +265,22 @@ describe('the children of a nursery', () => {
     expect(router.push).toHaveBeenCalledWith('/(app)/messages/new', expect.anything());
   });
 
+  it('does not wait for the journal of a child who is excused, nor asks to tell the school', async () => {
+    await openFor(
+      {
+        totalStudents: 1,
+        attendanceTaken: true,
+        presentToday: 0,
+        todayAttendance: { present: 0, absent: 0, late: 0, excused: 1 },
+      },
+      { school: NURSERY, routes: { [CHILDREN]: () => [LINA] } },
+    );
+
+    expect(texts()).toContain('Excusé');
+    expect(texts()).not.toContain("Le journal d'aujourd'hui n'est pas encore écrit.");
+    expect(buttonNames()).not.toContain("Prévenir l'école");
+  });
+
   it('has no choice of child to make with an only child', async () => {
     await openFor({ totalStudents: 1 }, { school: NURSERY, routes: { [CHILDREN]: () => [LINA] } });
 

@@ -131,11 +131,16 @@ export function toHandleByDirection(
   return linesOf([lateInvoices, absences, registerToCall, journalsToFill], overview, t, school);
 }
 
-/** What a teacher still has to do, beside the lines of their classes. */
+/**
+ * What a teacher still has to do, beside the lines of their classes. At a nursery each class
+ * says where its journals stand. A mixed school does not say which of its classes keep one: its
+ * teachers read the count of the school, as their first screen always gave it.
+ */
 export function toDoByTeacher(
   overview: DashboardOverview,
   t: TFunction,
   school: TenantType,
 ): HandleLine[] {
-  return linesOf([marksToEnter, lessonsOfTheDay], overview, t, school);
+  const reads = [marksToEnter, lessonsOfTheDay, ...(school === 'MIXED' ? [journalsToFill] : [])];
+  return linesOf(reads, overview, t, school);
 }

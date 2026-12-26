@@ -21,8 +21,10 @@ interface Known {
 
 /**
  * Read from what the roll call and the journal already hold. A register is called once a child
- * is marked; a journal is expected for each child who is not absent.
+ * is marked; a journal is expected for each child who came, not for one who is absent or excused.
  */
+const isAway = (status: string | null) => status === 'ABSENT' || status === 'EXCUSED';
+
 export function groupStateOf({ sheet, journals }: Known): GroupState {
   if (!sheet) return { step: 'unknown' };
   if (sheet.lines.length > 0 && sheet.lines.every(({ status }) => status === null)) {
@@ -30,7 +32,7 @@ export function groupStateOf({ sheet, journals }: Known): GroupState {
   }
   if (journals === undefined) return { step: 'done' };
   if (journals === null) return { step: 'unknown' };
-  const expected = sheet.lines.filter(({ status }) => status !== 'ABSENT').length;
+  const expected = sheet.lines.filter(({ status }) => !isAway(status)).length;
   return journals < expected ? { step: 'journal', written: journals, expected } : { step: 'done' };
 }
 

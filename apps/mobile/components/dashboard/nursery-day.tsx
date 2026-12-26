@@ -43,7 +43,8 @@ export function NurseryDay({ pupil, day, presence, overview }: NurseryDayProps) 
   const journal = useJournalEntry({ studentId: pupil.id, date: day });
   const { data: entry, isError, refetch } = journal;
   const status = presence.known === 'status' ? presence.status : null;
-  const isAway = status === 'ABSENT';
+  // Absent or excused, the child was not there: no journal is waited for.
+  const isAway = status === 'ABSENT' || status === 'EXCUSED';
   const activities = overview.activitiesToday ?? 0;
   return (
     <Card style={{ gap: 16 }}>
@@ -53,7 +54,7 @@ export function NurseryDay({ pupil, day, presence, overview }: NurseryDayProps) 
       {entry === undefined ? null : (
         <DayThread entry={entry ?? untoldDay(pupil, day)} presence={status} />
       )}
-      {isAway ? (
+      {status === 'ABSENT' ? (
         <View style={{ flexDirection: 'row', marginStart: -8 }}>
           <TextLink
             label={t('home.day.tellSchool')}
