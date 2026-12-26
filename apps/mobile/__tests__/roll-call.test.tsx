@@ -392,6 +392,31 @@ describe('The gesture of the roll call', () => {
     expect(screen.allByRole('button', "Enregistrer l'appel")).toEqual([]);
   });
 
+  it('says nothing of the kind when there was nothing to save', async () => {
+    seeToasts();
+    const api = openClass([
+      { ...AMINE, status: 'PRESENT' },
+      { ...BAYA, status: 'ABSENT' },
+    ]);
+    const screen = await render(WITH_TOASTS);
+
+    await saveAndSee(screen);
+
+    expect(api.callsTo(SAVE)).toEqual([]);
+    expect(screen.shows('Appel enregistré')).toBe(false);
+  });
+
+  it('does not tick for a roll call that had nothing to save', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const pulse = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
+    openClass([{ ...AMINE, status: 'PRESENT' }]);
+    const screen = await openScreen();
+
+    await screen.press("Enregistrer l'appel");
+
+    expect(pulse).not.toHaveBeenCalled();
+  });
+
   it('says nothing of the kind when the roll call is refused', async () => {
     seeToasts();
     openClass([AMINE], { save: () => json(503, UNAVAILABLE) });
@@ -416,5 +441,117 @@ describe('The gesture of the roll call', () => {
 
     // A selection, twice; choosing the status a pupil already has changes nothing; then a success.
     expect(pulse.mock.calls).toEqual([[10], [10], [20]]);
+  });
+});
+
+describe('A note written under the name of a pupil', () => {
+  it('is told to a screen reader by the button of the name, and nothing else is', async () => {
+    openClass([{ ...AMINE, status: 'ABSENT', notes: 'certificat médical' }, BAYA]);
+    const screen = await openScreen();
+    const hintOf = (name: string) =>
+      screen.byRole('button', name).props.accessibilityHint as string;
+
+    expect(hintOf('Amine Ayari')).toBe('certificat médical. Ouvre les quatre statuts.');
+    expect(hintOf('Baya Bouzid')).toBe('Ouvre les quatre statuts.');
+  });
+
+  it('keeps the full stop that it already ends with', async () => {
+    openClass([{ ...AMINE, notes: 'Arrivé à 8 h 20.' }]);
+    const screen = await openScreen();
+
+    expect(screen.byRole('button', 'Amine Ayari').props.accessibilityHint).toBe(
+      'Arrivé à 8 h 20. Ouvre les quatre statuts.',
+    );
+  });
+});
+
+describe('The sheet read again by pulling the list down', () => {
+  const pulls = (screen: Screen) =>
+    screen.root.findAll(({ props }) => typeof props.onRefresh === 'function');
+  /** Whether the list answers to the gesture. A count: a failure does not print the screen. */
+  const canBePulled = (screen: Screen) => pulls(screen).length > 0;
+  /** Starts the gesture, without waiting for the school to answer. */
+  const pullDown = (screen: Screen) =>
+    screen.run(() => {
+      void (pulls(screen)[0]?.props.onRefresh as () => Promise<void>)();
+    });
+
+  it('keeps the marks that are not saved, beside what somebody else recorded', async () => {
+    let isRecordedElsewhere = false;
+    const api = openClass([AMINE, BAYA], {
+      sheet: ({ query }) =>
+        isRecordedElsewhere
+          ? json(200, {
+              classId: 'c1',
+              className: 'CP-A',
+              date: query.date,
+              lastSaved: { at: '2026-10-15T07:05:00.000Z', by: 'Nabil Gharbi' },
+              lines: [
+                { ...AMINE, status: 'PRESENT' },
+                { ...BAYA, status: 'LATE' },
+              ],
+            })
+          : undefined,
+    });
+    const screen = await openScreen();
+    await mark(screen, 'Amine Ayari', 'Absent');
+
+    isRecordedElsewhere = true;
+    await pullDown(screen);
+
+    expect(api.callsTo(SHEET)).toHaveLength(2);
+    expect(isChosen(screen, 'Amine Ayari : Absent')).toBe(true);
+    expect(isChosen(screen, 'Baya Bouzid : Retard')).toBe(true);
+    expect(screen.shows("1 modification n'est pas enregistrée.")).toBe(true);
+    expect(api.callsTo(SAVE)).toEqual([]);
+  });
+
+  it('is not offered while the roll call is being saved', async () => {
+    let finish: () => void = () => undefined;
+    const api = openClass([AMINE, BAYA]);
+    const answer = global.fetch;
+    global.fetch = jest.fn(async (...call: Parameters<typeof fetch>) => {
+      if (String(call[0]).endsWith('/bulk')) await new Promise<void>((done) => (finish = done));
+      return answer(...call);
+    }) as typeof fetch;
+    const screen = await openScreen();
+    await mark(screen, 'Amine Ayari', 'Absent');
+    expect(canBePulled(screen)).toBe(true);
+
+    await screen.press("Enregistrer l'appel");
+    expect(canBePulled(screen)).toBe(false);
+
+    await screen.run(() => finish());
+    expect(canBePulled(screen)).toBe(true);
+    // Read once on opening, and once more by the save itself.
+    expect(api.callsTo(SHEET)).toHaveLength(2);
+    expect(isChosen(screen, 'Amine Ayari : Absent')).toBe(true);
+  });
+
+  it('does not bring back the sheet of before a save when its answer comes after it', async () => {
+    let deliver: () => void = () => undefined;
+    const api = openClass([AMINE, BAYA]);
+    const answer = global.fetch;
+    let readings = 0;
+    global.fetch = jest.fn(async (...call: Parameters<typeof fetch>) => {
+      const isReading = String(call[0]).includes('/attendance/sheet');
+      if (isReading) readings += 1;
+      const isThePull = isReading && readings === 2;
+      // Written by the school before the save, and received after it.
+      const response = await answer(...call);
+      if (isThePull) await new Promise<void>((done) => (deliver = done));
+      return response;
+    }) as typeof fetch;
+    const screen = await openScreen();
+    await mark(screen, 'Amine Ayari', 'Absent');
+
+    await pullDown(screen);
+    await screen.press("Enregistrer l'appel");
+    expect(api.callsTo(SAVE)).toHaveLength(1);
+    await screen.run(() => deliver());
+
+    expect(isChosen(screen, 'Amine Ayari : Absent')).toBe(true);
+    expect(screen.shows('Dernier enregistrement')).toBe(true);
+    expect(screen.shows('modification')).toBe(false);
   });
 });

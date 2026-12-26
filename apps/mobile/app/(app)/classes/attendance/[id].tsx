@@ -55,7 +55,8 @@ export default function AttendanceScreen() {
     <View style={{ flex: 1, backgroundColor: semantic.page }}>
       <ScrollView
         contentContainerStyle={{ padding: 16, paddingBottom: 24 }}
-        refreshControl={refreshControl}
+        // Not while it is being saved: what is read then may be the sheet of before the save.
+        refreshControl={isSaving ? undefined : refreshControl}
       >
         <Head sheet={sheet} statusOf={statusOf} timeZone={timeZone} />
 

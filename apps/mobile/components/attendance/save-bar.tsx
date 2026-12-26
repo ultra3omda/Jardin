@@ -28,7 +28,9 @@ export function SaveBar({ rollCall, isRecorded }: SaveBarProps) {
   const toast = useToast();
   const { unsavedCount, save, isSaving, saveError } = rollCall;
 
-  function saved() {
+  /** Says that the roll call is saved, when something was: a save with nothing to send is silent. */
+  function saved(sentCount: number) {
+    if (sentCount === 0) return;
     haptic('success');
     toast.show({ message: t('rollCall.saved') });
   }
