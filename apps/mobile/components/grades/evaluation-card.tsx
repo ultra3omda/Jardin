@@ -1,9 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text } from 'react-native';
 
-import { colors, radius } from '@klasso/ui-mobile';
+import { Card, StatusChip, Text } from '@klasso/ui-mobile';
 import type { Evaluation } from '@/lib/api/evaluations';
-import { PROBLEM_TEXT } from '@/lib/grades/grade-tone';
 import { useMarkDrafts } from '@/lib/grades/mark-drafts';
 import { scoreText } from '@/lib/grades/marks';
 import { dayText } from '@/lib/grades/school-terms';
@@ -23,34 +21,24 @@ export function EvaluationCard({ evaluation, onOpen }: EvaluationCardProps) {
     ? t('evaluations.closedTerm', { term: gradePeriodName })
     : gradePeriodName;
   const opening = isPeriodClosed ? 'seeMarks' : 'enterMarks';
-  const details = { fontSize: 12, color: colors.ink[500], marginTop: 3 } as const;
 
   return (
-    <Pressable
+    <Card
       onPress={onOpen}
-      accessibilityRole="button"
       accessibilityLabel={t(`evaluations.${opening}`, { title, class: className })}
-      style={{
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.line,
-        padding: 14,
-        marginBottom: 10,
-      }}
+      style={{ marginBottom: 12 }}
     >
-      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>{title}</Text>
-      <Text style={details}>
+      <Text variant="cardTitle">{title}</Text>
+      <Text variant="hint" tone="muted">
         {className} · {subjectName} · {t('evaluations.outOf', { scale: scoreText(maxScore) })}
       </Text>
-      <Text style={details}>
+      <Text variant="hint" tone="muted">
         {term} · {dayText(date)} · {t('marks.count', { count: gradeCount })}
       </Text>
+      {/* Marks typed on this phone and not sent yet: to watch, until they are saved. */}
       {hasUnsaved ? (
-        <Text style={{ ...details, fontWeight: '700', color: PROBLEM_TEXT }}>
-          {t('marks.notSaved')}
-        </Text>
+        <StatusChip role="caution" label={t('marks.notSaved')} style={{ marginTop: 8 }} />
       ) : null}
-    </Pressable>
+    </Card>
   );
 }

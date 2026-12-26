@@ -1,38 +1,44 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { EmptyState, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
-import { AttachmentLink } from '@/components/school-life/attachment-link';
-import { SubmissionCard } from '@/components/school-life/submission-card';
+import { Card, EmptyState, ErrorState, Skeleton, Text, semantic } from '@klasso/ui-mobile';
+import { AttachmentLink } from '@/components/homework/attachment-link';
+import { SubmissionCard } from '@/components/homework/submission-card';
+import { Coming } from '@/components/ui/coming';
 import { WrittenText } from '@/components/ui/written-text';
 import { useHomeworkDetail, type Homework } from '@/lib/api/homework';
 import { formatLongDay } from '@/lib/api/school-day';
+import { useRefreshControl } from '@/lib/use-refresh-control';
+
+const PUPILS = [0, 1, 2];
+/** The instructions, then the card of a pupil with its three statuses. */
+const INSTRUCTIONS_HEIGHT = 96;
+const PUPIL_HEIGHT = 112;
 
 /** Un devoir et ce que chaque élève en a rendu (enseignant, direction). */
 export default function HomeworkDetailScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, isLoading, refetch } = useHomeworkDetail(id);
+  const refreshControl = useRefreshControl(refetch);
 
   if (isLoading) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.paper[50], padding: 16, gap: 10 }}>
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} height={i === 0 ? 90 : 64} radius={radius.lg} />
-        ))}
+      <View style={{ flex: 1, backgroundColor: semantic.page, padding: 16 }}>
+        <Coming label={t('common.loading')} gap={12}>
+          <Skeleton height={INSTRUCTIONS_HEIGHT} shape="block" />
+          {PUPILS.map((pupil) => (
+            <Skeleton key={pupil} height={PUPIL_HEIGHT} shape="block" />
+          ))}
+        </Coming>
       </View>
     );
   }
   if (!data) {
     return (
       <View
-        style={{
-          flex: 1,
-          backgroundColor: colors.paper[50],
-          padding: 20,
-          justifyContent: 'center',
-        }}
+        style={{ flex: 1, backgroundColor: semantic.page, padding: 16, justifyContent: 'center' }}
       >
         <ErrorState message={t('homework.oneNotLoaded')} onRetry={() => void refetch()} />
       </View>
@@ -42,19 +48,15 @@ export default function HomeworkDetailScreen() {
   const { homework, submissions } = data;
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
+      style={{ flex: 1, backgroundColor: semantic.page }}
       contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+      refreshControl={refreshControl}
     >
       <Assignment homework={homework} />
       <Text
+        variant="section"
         accessibilityRole="header"
-        style={{
-          fontSize: 15,
-          fontWeight: '700',
-          color: colors.ink[900],
-          marginTop: 20,
-          marginBottom: 10,
-        }}
+        style={{ marginTop: 32, marginBottom: 12 }}
       >
         {t('homework.handedIn')}
       </Text>
@@ -80,30 +82,16 @@ function Assignment({ homework }: { homework: Homework }) {
   const facts = [className, subjectName, due];
   return (
     <>
-      <Text
-        accessibilityRole="header"
-        style={{ fontSize: 19, fontWeight: '700', color: colors.ink[900] }}
-      >
+      <Text variant="section" accessibilityRole="header">
         {title}
       </Text>
-      <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 2 }}>
+      <Text variant="hint" tone="muted">
         {facts.filter(Boolean).join(' · ')}
       </Text>
-      <View
-        style={{
-          backgroundColor: colors.white,
-          borderRadius: radius.lg,
-          borderWidth: 1,
-          borderColor: colors.line,
-          padding: 14,
-          marginTop: 12,
-        }}
-      >
-        <WrittenText style={{ fontSize: 14, color: colors.ink[700], lineHeight: 20 }}>
-          {instructions}
-        </WrittenText>
+      <Card style={{ marginTop: 12, gap: 4 }}>
+        <WrittenText variant="body">{instructions}</WrittenText>
         <AttachmentLink address={attachmentUrl} />
-      </View>
+      </Card>
     </>
   );
 }

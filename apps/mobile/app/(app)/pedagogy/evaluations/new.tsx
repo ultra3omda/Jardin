@@ -1,14 +1,17 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
-
-import { ErrorState, Skeleton, colors } from '@klasso/ui-mobile';
+import { ErrorState, Skeleton } from '@klasso/ui-mobile';
 import { NewEvaluationForm } from '@/components/grades/new-evaluation-form';
+import { Coming } from '@/components/ui/coming';
 import { FormScreen } from '@/components/ui/form-screen';
 import { useMyClasses } from '@/lib/api/classes';
 import { useGradePeriods } from '@/lib/api/grade-periods';
 import { useSubjects } from '@/lib/api/subjects';
 import { useAuthStore } from '@/lib/auth/store';
+
+const FIELDS = [0, 1, 2, 3, 4, 5];
+/** A field under its label. */
+const FIELD_HEIGHT = 72;
 
 /** Création d'une évaluation (admin + enseignant). */
 export default function NewEvaluationScreen() {
@@ -21,7 +24,7 @@ export default function NewEvaluationScreen() {
   const failed = [classes, subjects, periods].filter(({ isError }) => isError);
 
   return (
-    <FormScreen contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
+    <FormScreen contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       {classes.data && subjects.data && periods.data ? (
         <NewEvaluationForm
           classes={classes.data}
@@ -38,15 +41,11 @@ export default function NewEvaluationScreen() {
           onRetry={() => failed.forEach((list) => void list.refetch())}
         />
       ) : (
-        <View
-          style={{ gap: 14 }}
-          accessibilityRole="progressbar"
-          accessibilityLabel={t('evaluations.formLoading')}
-        >
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <Skeleton key={i} height={66} />
+        <Coming label={t('evaluations.formLoading')} gap={16}>
+          {FIELDS.map((field) => (
+            <Skeleton key={field} height={FIELD_HEIGHT} shape="block" />
           ))}
-        </View>
+        </Coming>
       )}
     </FormScreen>
   );

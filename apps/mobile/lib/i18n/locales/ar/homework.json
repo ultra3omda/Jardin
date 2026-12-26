@@ -40,5 +40,12 @@
   "attach": "إرفاق ملف",
   "attachKinds": "إرفاق ملف (PDF أو صورة)",
   "detach": "إزالة",
-  "detachFile": "إزالة الملف المرفق"
+  "detachFile": "إزالة الملف المرفق",
+  "groups": {
+    "past": "انقضى أجلها",
+    "today": "لليوم",
+    "tomorrow": "للغد",
+    "thisWeek": "هذا الأسبوع",
+    "later": "لاحقًا"
+  }
 }

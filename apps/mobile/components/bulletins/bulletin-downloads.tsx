@@ -1,10 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
-import { whose } from '@ecole-saas/shared';
-import { ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
+import { TOUCH_TARGET_PX, whose } from '@ecole-saas/shared';
+import { Card, ErrorState, Icon, Skeleton, Tap, Text, useTheme } from '@klasso/ui-mobile';
+import { Coming } from '@/components/ui/coming';
 import {
   openReportCard,
   useMyChildrenBulletins,
@@ -12,7 +12,6 @@ import {
   type ChildBulletins,
 } from '@/lib/api/bulletins';
 import { savesDocuments } from '@/lib/api/documents';
-import { PROBLEM_TEXT } from '@/lib/grades/grade-tone';
 
 /** Les bulletins officiels (PDF) d'un enfant : ceux que l'établissement a émis, et eux seuls. */
 export function BulletinDownloads({ studentId }: { studentId: string }) {
@@ -21,30 +20,18 @@ export function BulletinDownloads({ studentId }: { studentId: string }) {
   const child = data?.find((each) => each.studentId === studentId);
 
   return (
-    <View
-      style={{
-        marginTop: 8,
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.line,
-        padding: 14,
-      }}
-    >
-      <Text
-        accessibilityRole="header"
-        style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900], marginBottom: 8 }}
-      >
+    <View style={{ gap: 12 }}>
+      <Text variant="section" accessibilityRole="header">
         {t('reportCards.title')}
       </Text>
       {child && child.bulletins.length > 0 ? (
-        child.bulletins.map((bulletin) => (
-          <Bulletin key={bulletin.gradePeriodId} child={child} bulletin={bulletin} />
-        ))
+        <Card style={{ paddingVertical: 4 }}>
+          {child.bulletins.map((bulletin) => (
+            <Bulletin key={bulletin.gradePeriodId} child={child} bulletin={bulletin} />
+          ))}
+        </Card>
       ) : data ? (
-        <Text style={{ fontSize: 13, lineHeight: 19, color: colors.ink[500] }}>
-          {t('reportCards.none')}
-        </Text>
+        <Text tone="muted">{t('reportCards.none')}</Text>
       ) : isError ? (
         <ErrorState
           message={t('reportCards.notLoaded')}
@@ -53,9 +40,9 @@ export function BulletinDownloads({ studentId }: { studentId: string }) {
           }}
         />
       ) : (
-        <View accessibilityRole="progressbar" accessibilityLabel={t('reportCards.loading')}>
-          <Skeleton height={20} />
-        </View>
+        <Coming label={t('reportCards.loading')}>
+          <Skeleton height={TOUCH_TARGET_PX.mobile} shape="block" />
+        </Coming>
       )}
     </View>
   );
@@ -78,32 +65,27 @@ function Bulletin({ child, bulletin }: { child: ChildBulletins; bulletin: ChildB
       }),
   });
   const isSaved = savesDocuments();
+  const theme = useTheme();
 
   return (
     <View>
-      <Pressable
+      <Tap
         onPress={() => opening.mutate()}
         disabled={opening.isPending}
-        accessibilityRole="button"
         accessibilityLabel={t(isSaved ? 'reportCards.downloadOf' : 'reportCards.openOf', {
           term: gradePeriodName,
           ...whose(child.studentName),
         })}
         aria-busy={opening.isPending}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
       >
-        <Ionicons
-          name={isSaved ? 'download-outline' : 'open-outline'}
-          size={18}
-          color={colors.action}
-        />
-        <Text style={{ flex: 1, fontSize: 14, color: colors.ink[900] }}>
-          {`${gradePeriodName} (${schoolYear})`}
-        </Text>
-        {opening.isPending ? <ActivityIndicator size="small" color={colors.ambre[500]} /> : null}
-      </Pressable>
+        <Icon name={isSaved ? 'download' : 'external'} tone="action" />
+        <Text style={{ flex: 1 }}>{`${gradePeriodName} (${schoolYear})`}</Text>
+        {/* The report card is being made: the row is the button, and its wheel turns. */}
+        {opening.isPending ? <ActivityIndicator size="small" color={theme.primaryText} /> : null}
+      </Tap>
       {opening.isError ? (
-        <Text accessibilityRole="alert" style={{ fontSize: 13, color: PROBLEM_TEXT }}>
+        <Text variant="hint" tone="negative" accessibilityRole="alert">
           {opening.error.message}
         </Text>
       ) : null}
