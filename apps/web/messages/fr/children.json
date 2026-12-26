@@ -8,8 +8,8 @@
   "attendance": "Présences",
   "recentAttendance": "Présences récentes",
   "reportCardsText": "Télécharger le bulletin de notes",
-  "payments": "Paiements",
-  "paymentsText": "Factures et règlements",
+  "payments": "Mes factures",
+  "paymentsText": "Ce qui reste à payer, et ce que vous avez payé",
   "journalText": "Repas, sieste, activités et photos",
   "activitiesText": "Ateliers, sorties et photos"
 }

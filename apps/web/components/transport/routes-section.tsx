@@ -121,6 +121,7 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
         isEmpty={routes.length === 0}
         onRetry={refetch}
         errorMessage={t('linesNotLoaded')}
+        emptyIllustration="transport-arret"
         emptyTitle={t('noLine')}
         emptyDescription={t('noLineText')}
         emptyAction={

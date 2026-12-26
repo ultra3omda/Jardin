@@ -81,7 +81,15 @@ async function goThrough(tenantId: string, directorId: string): Promise<void> {
     }),
     db.tenant.update({
       where: { id: tenantId },
-      data: { name: 'École des visiteurs', brand: Prisma.DbNull, locale: 'en' },
+      data: {
+        name: 'École des visiteurs',
+        brand: Prisma.DbNull,
+        locale: 'en',
+        address: 'Chez un visiteur',
+        phone: '0',
+        contactEmail: 'visitor@example.com',
+        taxId: '0',
+      },
     }),
   ]);
 }
@@ -173,6 +181,10 @@ describe('The demo schools (e2e)', () => {
         name: 'Démo École Pilote',
         locale: 'fr',
         brand: { primaryColor: '#02a896' },
+        address: 'Avenue de la Démonstration, Tunis',
+        phone: '+216 00 000 000',
+        contactEmail: 'contact@ecole.example',
+        taxId: null,
       });
       expect(await db.user.findUniqueOrThrow({ where: { id: director.id } })).toMatchObject({
         firstName: 'Hatem',

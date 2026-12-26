@@ -14,6 +14,7 @@ import { Footer } from '../footer';
 import { Hero } from '../hero';
 import { ModulesGrid } from '../modules-grid';
 import { Pricing } from '../pricing';
+import { SchoolLife } from '../school-life';
 import { SchoolSegments } from '../school-segments';
 import { Stats } from '../stats';
 import { TopNav } from '../top-nav';
@@ -50,6 +51,10 @@ const UNTRUE: [reason: string, words: RegExp][] = [
   ['an answer delay or a trial that nobody guarantees', /\b(24|30)\b/],
   ['a certificate that nobody has issued', /100 ?%|conform|compliant|certifi|RGPD|GDPR/i],
   ['words of developers', /multi-?tenant|SaaS|CRUD|onboarding/i],
+  [
+    'pages in French only, which are translated',
+    /encore en français|still in French|siguen en francés|ما زالت?/i,
+  ],
 ];
 
 describe('texts of the public site', () => {
@@ -86,6 +91,7 @@ const SECTIONS: [name: string, section: ReactElement][] = [
   ['hero', <Hero key="hero" />],
   ['figures', <Stats key="figures" />],
   ['types of school', <SchoolSegments key="types" />],
+  ['a day at school', <SchoolLife key="day" />],
   ['reasons', <Benefits key="reasons" />],
   ['dashboard example', <DashboardMockup key="dashboard" />],
   ['modules', <ModulesGrid key="modules" />],

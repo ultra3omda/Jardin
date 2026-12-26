@@ -1,7 +1,6 @@
 'use client';
 
 import { schoolYearOf } from '@ecole-saas/shared';
-import { BookOpen } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -84,7 +83,7 @@ function NoClass(): JSX.Element {
   const isTeacher = useAuthStore((s) => s.user?.role) === 'TEACHER';
   return (
     <EmptyState
-      icon={<BookOpen className="h-8 w-8" aria-hidden="true" />}
+      illustration="aucun-groupe"
       title={tClasses('none')}
       description={t(isTeacher ? 'noClassForTeacher' : 'noClassForDirection')}
     />

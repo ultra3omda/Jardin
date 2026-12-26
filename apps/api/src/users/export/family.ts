@@ -73,6 +73,7 @@ function readInvoices(db: Db, tenantId: string, childIds: string[]) {
     orderBy: [{ dueDate: 'asc' }, { createdAt: 'asc' }],
     select: {
       studentId: true,
+      number: true,
       title: true,
       amount: true,
       currency: true,

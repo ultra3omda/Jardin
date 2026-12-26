@@ -1,5 +1,5 @@
 import { inDinars } from './cells';
-import { beyond } from './group-by';
+import { beyond } from '../../common/group-by';
 import { type PupilCandidate, type PupilMatch, pupilMatcher } from './match-pupil';
 import { nameKey } from './names';
 import type { PaymentRow } from './payment-rows';

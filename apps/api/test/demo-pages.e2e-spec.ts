@@ -66,8 +66,10 @@ describe('The pages of the demo schools (e2e)', () => {
     return harness.http.get(`/api/${path}`).set('Authorization', `Bearer ${session.accessToken}`);
   }
 
-  const rowsOf = (body: Row | Row[], { rowsIn = 'items' }: Pick<DemoPage, 'rowsIn'> = {}): Row[] =>
-    Array.isArray(body) ? body : ((body[rowsIn] ?? []) as Row[]);
+  function rowsOf(body: Row | Row[], { rowsIn = 'items', isOneThing }: Partial<DemoPage> = {}) {
+    if (Array.isArray(body)) return body;
+    return isOneThing ? [body] : ((body[rowsIn] ?? []) as Row[]);
+  }
 
   async function visitOf(session: Session, day: string): Promise<Visit> {
     const classes = rowsOf((await read(session, 'classes?mine=true')).body);

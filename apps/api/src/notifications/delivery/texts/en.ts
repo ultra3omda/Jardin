@@ -59,11 +59,27 @@ export const en: NoticeCatalogue = {
     body: `A new invoice of ${format.money(amount, currency)} has been issued for ${student}.`,
     action: 'See the invoice',
   }),
-  'payment-reminder': (due, format) => ({
-    title: 'Payment reminder',
-    body: `${due.fee} (${due.instalment}) for ${due.student}: ${format.money(due.amount, due.currency)}, due on ${format.day(due.dueDay)}.`,
+  invoices: ({ student, count, total, currency, firstDay, lastDay }, format) => ({
+    title: 'New invoices',
+    body:
+      `${count} invoices have been issued for ${student}, ${format.money(total, currency)} in total. ` +
+      `They are due from ${format.day(firstDay)} to ${format.day(lastDay)}.`,
     action: 'See my invoices',
   }),
+  'payment-reminder': ({ student, total, currency, dues }, format) => {
+    const title = 'Payment reminder';
+    const left = `There is ${format.money(total, currency)} left to pay for ${student}.`;
+    const details = dues.map(({ fee, instalment, amount, dueDay }) => {
+      const money = dues.length > 1 ? `: ${format.money(amount, currency)}` : '';
+      return `${fee} (${instalment})${money}, due on ${format.day(dueDay)}.`;
+    });
+    return {
+      title,
+      body: [left, ...details].join(' '),
+      action: 'See my invoices',
+      discreet: { title, body: left },
+    };
+  },
   observation: ({ title }) => ({
     title: 'New observation',
     body: title,

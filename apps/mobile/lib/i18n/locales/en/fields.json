@@ -58,6 +58,7 @@
   "notes": "Notes",
   "duration": "Duration (minutes)",
   "durationLimits": "A number of minutes, from 1 to {{max}}",
+  "threeDecimals": "An amount has three decimals at most.",
   "firstName": "First name",
   "lastName": "Last name",
   "email": "Email",

@@ -4,8 +4,16 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Button, FormField, Picker, colors } from '@klasso/ui-mobile';
-import { HR_KEY, addPayslipLine, type Payslip, type PayslipLineKind } from '@/lib/api/hr';
+import { AmountField } from '@/components/ui/amount-field';
+import {
+  HR_KEY,
+  addPayslipLine,
+  type NewPayslipLine,
+  type Payslip,
+  type PayslipLineKind,
+} from '@/lib/api/hr';
 import { useSendOnce } from '@/lib/api/use-send-once';
+import { readAmount } from '@/lib/billing/millimes';
 import i18n, { currentIntlLocale } from '@/lib/i18n';
 import { typedAmount } from '@/lib/school/money';
 import { amountProblem, hasProblem } from './form-checks';
@@ -31,8 +39,7 @@ function useLineForm(payslipId: string) {
   const [texts, setTexts] = useState(EMPTY);
   const [problems, setProblems] = useState<Partial<ReturnType<typeof problemsOf>>>({});
   const adding = useMutation({
-    mutationFn: ({ label, kind, amount }: typeof EMPTY) =>
-      addPayslipLine(payslipId, { label: label.trim(), kind, amount: Number(amount) }),
+    mutationFn: (line: NewPayslipLine) => addPayslipLine(payslipId, line),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: HR_KEY });
       setTexts(EMPTY);
@@ -47,8 +54,10 @@ function useLineForm(payslipId: string) {
     change: (part: Partial<typeof EMPTY>) => setTexts((before) => ({ ...before, ...part })),
     add: () => {
       const found = problemsOf(texts);
+      const amount = readAmount(texts.amount);
       setProblems(found);
-      if (!hasProblem(found)) send(texts);
+      if (amount === null || hasProblem(found)) return;
+      send({ label: texts.label.trim(), kind: texts.kind, amount });
     },
   };
 }
@@ -96,13 +105,12 @@ export function PayslipLineForm({ payslip }: { payslip: Payslip }) {
         onChange={(kind) => change({ kind: kind as PayslipLineKind })}
         options={optionsOf(namesOf(LINE_KINDS))}
       />
-      <FormField
+      <AmountField
         label={t('hr.inDinars', { label: t('hr.payslips.amount') })}
         required
         value={texts.amount}
         onChangeText={(amount) => change({ amount })}
         error={problems.amount}
-        keyboardType="decimal-pad"
         placeholder={typedAmount(A_BONUS)}
       />
       <View style={{ gap: 8 }}>

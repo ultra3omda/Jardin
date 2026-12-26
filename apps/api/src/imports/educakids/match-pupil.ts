@@ -1,4 +1,4 @@
-import { groupBy } from './group-by';
+import { groupBy } from '../../common/group-by';
 import { foldWords, nameKey } from './names';
 
 /** A pupil a payment may belong to. */

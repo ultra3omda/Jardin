@@ -37,7 +37,7 @@ const nextConfig = {
       {
         // Next asks a browser to check a picture again on every page: the logo of a demo school
         // came half a second after the menu.
-        source: '/:folder(demo|landing)/:picture*',
+        source: '/:folder(demo|landing|illustrations)/:picture*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }],
       },
     ];

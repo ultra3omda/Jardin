@@ -164,7 +164,6 @@
     "employee": "Elige un empleado.",
     "baseSalary": "Indica el salario base.",
     "hours": "Entre {{min}} y {{max}} horas.",
-    "threeDecimals": "Un importe tiene tres decimales como máximo.",
     "tooLarge": "Este importe es demasiado alto.",
     "endBeforeStart": "La fecha de fin no puede ser anterior a la fecha de inicio.",
     "reason": "Indica el motivo.",

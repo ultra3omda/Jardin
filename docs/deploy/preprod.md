@@ -20,11 +20,16 @@ feature branch ──PR──▶ fatma ──(tests préprod OK + validation)─
 
 ## Ce qui se déclenche
 
-| Événement                 | CI (`ci.yml`) | Déploiement (`deploy-vps.yml`)                                |
-| ------------------------- | ------------- | ------------------------------------------------------------- |
-| PR vers `fatma` ou `main` | ✅            | images compilées et testées, **rien n'est publié ni déployé** |
-| Push / merge sur `fatma`  | ✅            | web + API + mobile web déployés sur la **préprod** du VPS     |
-| Push / merge sur `main`   | ✅            | web + API + mobile web déployés sur la **production** du VPS  |
+| Événement                              | Tests (`ci.yml`) | Déploiement (`deploy-vps.yml`)                                                                 |
+| -------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------- |
+| PR vers `fatma` ou `main`              | ✅               | si le code change : images et mobile web compilés et essayés, **rien n'est publié ni déployé** |
+| Push / merge sur `fatma`               | ✅ d'abord       | API, web, puis mobile web déployés sur la **préprod** du VPS                                   |
+| Push / merge sur `main`                | ✅ d'abord       | API, web, puis mobile web déployés sur la **production** du VPS                                |
+| Push de guides seuls (`docs/`, `*.md`) | —                | rien : le service n'est pas relancé                                                            |
+
+Au push, `deploy-vps.yml` lance lui-même `ci.yml` : un seul test en échec, et rien n'arrive sur le
+serveur. En urgence, lancer `Deploy (VPS)` à la main en cochant « Urgence : déployer sans attendre les
+tests » : l'exécution en cours sur la branche est arrêtée, pas attendue.
 
 Un déploiement lancé depuis une ref autre que `main` (y compris en `workflow_dispatch`) ne peut
 jamais cibler la production : l'environnement est déduit de la branche dans le workflow.

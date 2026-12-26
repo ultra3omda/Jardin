@@ -1,0 +1,29 @@
+{
+  "title": "Suscripción a Klasso",
+  "checking": "Estamos preguntando al banco si el pago se ha realizado.",
+  "paid": "Pago recibido",
+  "paidText": "Gracias. La suscripción de tu centro está al día.",
+  "refused": "Pago rechazado",
+  "refusedText": "El banco no ha aceptado este pago. Tu suscripción no ha cambiado.",
+  "pending": "Pago aún sin confirmar",
+  "pendingText": "El banco aún no ha respondido. Espera unos minutos y compruébalo de nuevo, sin pagar otra vez.",
+  "checkAgain": "Comprobar de nuevo",
+  "refunded": "Pago reembolsado",
+  "refundedText": "Este pago se ha devuelto a tu centro.",
+  "unknown": "Pago no encontrado",
+  "unknownText": "Si se ha cobrado un importe, escribe a {email}.",
+  "notChecked": "No se ha podido comprobar el pago.",
+  "yours": "Tu suscripción",
+  "notLoaded": "No se ha podido cargar tu suscripción.",
+  "none": "Tu centro aún no tiene suscripción.",
+  "noneText": "Para contratarla, escribe a <mail>{email}</mail>.",
+  "plan": "Plan",
+  "state": "Estado",
+  "states": {
+    "TRIALING": "Periodo de prueba",
+    "ACTIVE": "Activa",
+    "PAST_DUE": "Terminada",
+    "CANCELED": "Cancelada"
+  },
+  "until": "Hasta el"
+}

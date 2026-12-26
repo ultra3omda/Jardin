@@ -6,7 +6,7 @@ Backend API NestJS pour la plateforme SaaS multi-tenant.
 
 - NestJS 10 (Express adapter)
 - TypeScript strict
-- Prisma ORM + PostgreSQL 16
+- Prisma ORM + PostgreSQL 17
 - JWT (access 15min + refresh 30j, rotation)
 - Pino structured logging (PII redaction)
 - Swagger / OpenAPI auto-généré

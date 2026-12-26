@@ -13,11 +13,11 @@ const MENUS = [
 ] as const;
 
 /**
- * These have a title of their own: the home page greets its reader, two pages of the parents speak
- * of their children, and the finance pages are still to be named after the menu.
+ * These have a title of their own: the home page greets its reader, and two pages of the parents
+ * speak of their children.
  */
 const HOME = ['dashboard', 'myChildren'];
-const TITLED_OTHERWISE = [...HOME, 'notes', 'myInvoices', 'feeTypes', 'feeAssign'];
+const TITLED_OTHERWISE = [...HOME, 'notes'];
 const PARENTS_TITLE_OTHERWISE = [...TITLED_OTHERWISE, 'absences'];
 
 /** Some forty pages for the direction. */

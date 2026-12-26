@@ -1,6 +1,5 @@
 'use client';
 
-import { CheckCircle2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
@@ -56,7 +55,7 @@ function Confirmed() {
   return (
     <AuthCard
       title={t('verify.done')}
-      icon={CheckCircle2}
+      illustration="adresse-verifiee"
       isResult
       description={t('verify.doneText')}
     >
@@ -77,7 +76,11 @@ function NotConfirmed({ error, onRetry }: { error: unknown; onRetry: () => void 
     error instanceof ApiError && error.code?.startsWith('EMAIL_VERIFICATION_TOKEN_');
 
   return (
-    <AuthCard title={t('verify.failed')} isResult>
+    <AuthCard
+      title={t('verify.failed')}
+      illustration={isLinkRefused ? 'lien-expire' : undefined}
+      isResult
+    >
       <Refusal>{errorMessage(error)}</Refusal>
       {isLinkRefused ? (
         <div className="text-sm text-muted-foreground">

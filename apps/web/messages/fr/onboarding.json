@@ -16,5 +16,8 @@
   "logoLater": "Vous pouvez continuer sans logo et l'ajouter plus tard.",
   "submit": "Ouvrir mon application",
   "saving": "Enregistrement…",
-  "loadFailed": "La configuration n'a pas pu s'ouvrir"
+  "loadFailed": "La configuration n'a pas pu s'ouvrir",
+  "readyTitle": "Votre établissement est prêt",
+  "readyText": "Tout est en place. Vous pouvez commencer.",
+  "open": "Ouvrir Klasso"
 }

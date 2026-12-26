@@ -1,9 +1,11 @@
 {
-  "title": "Pagos",
+  "title": "Mis facturas",
   "notLoaded": "No se han podido cargar las facturas.",
   "none": "No hay facturas",
   "nothingDue": "No tienes nada pendiente de pago.",
-  "balance": "Saldo pendiente",
+  "allPaid": "Todo está pagado",
+  "allPaidText": "No tienes ninguna factura pendiente.",
+  "balance": "Por pagar",
   "due": "Vencimiento: {{day}}",
   "payAtSchool": "El pago en línea aún no está disponible: paga en el centro.",
   "status": {
@@ -12,5 +14,18 @@
     "PAID": "Pagada",
     "OVERDUE": "Vencida",
     "CANCELLED": "Anulada"
-  }
+  },
+  "invoiceNumber": "Factura {{number}}",
+  "paid": "Ya pagado",
+  "left": "Por pagar",
+  "paidOf": "{{paid}} pagados de {{amount}}",
+  "receipt": "Descargar el recibo",
+  "receiptNotDownloaded": "El recibo no se ha descargado.",
+  "openReceipt": "Abrir el recibo",
+  "receiptNotOpened": "El recibo no se ha abierto.",
+  "history": "Pagos recibidos",
+  "download": "Descargar la factura",
+  "notDownloaded": "La factura no se ha descargado.",
+  "open": "Abrir la factura",
+  "notOpened": "La factura no se ha abierto."
 }

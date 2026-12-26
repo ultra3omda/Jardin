@@ -11,6 +11,7 @@ import { ReportCard } from '@/components/imports/report-card';
 import { useFileImport } from '@/components/imports/use-file-import';
 import { CardSkeleton } from '@/components/ui/card-skeleton';
 import { canSendFiles, useImportLists, type ImportList } from '@/lib/api/imports';
+import { SPOTS } from '@/lib/illustrations';
 
 export default function ManageImportsScreen() {
   const { t } = useTranslation();
@@ -19,7 +20,7 @@ export default function ManageImportsScreen() {
   if (!canSendFiles()) {
     return (
       <EmptyState
-        icon="desktop-outline"
+        picture={SPOTS['aucun-import']}
         title={t('imports.onComputer.title')}
         description={t('imports.onComputer.text')}
       />

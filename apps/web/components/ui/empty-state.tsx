@@ -1,7 +1,9 @@
 import React from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Illustration } from '@/components/ui/illustration';
 import { Link } from '@/i18n/routing';
+import type { SpotName } from '@/lib/illustrations/catalogue';
 import { cn } from '@/lib/utils';
 
 type ActionWithHref = { label: string; href: string };
@@ -12,9 +14,15 @@ function isHrefAction(action: Action): action is ActionWithHref {
   return 'href' in action;
 }
 
-interface EmptyStateProps {
-  /** Icon element rendered at the top (e.g. a Lucide icon) */
-  icon: React.ReactNode;
+/** Width of the picture of an empty page, in pixels. */
+const PICTURE_WIDTH = 160;
+
+/** What stands above the title: a small icon, or one of the pictures of Klasso. */
+type Emblem =
+  | { /** Icon element rendered at the top (e.g. a Lucide icon) */ icon: React.ReactNode; illustration?: undefined }
+  | { /** The picture drawn for this page. It takes the place of the icon. */ illustration: SpotName; icon?: undefined };
+
+interface EmptyStateTexts {
   /** Main title — short, descriptive */
   title: string;
   /** Optional secondary text */
@@ -23,6 +31,8 @@ interface EmptyStateProps {
   action?: Action;
   className?: string;
 }
+
+export type EmptyStateProps = EmptyStateTexts & Emblem;
 
 /**
  * Reusable empty state component for tables, lists, and pages with no data.
@@ -35,7 +45,14 @@ interface EmptyStateProps {
  *   action={{ label: 'Ajouter un élève', href: '/students/new' }}
  * />
  */
-export function EmptyState({ icon, title, description, action, className }: EmptyStateProps) {
+export function EmptyState({
+  icon,
+  illustration,
+  title,
+  description,
+  action,
+  className,
+}: EmptyStateProps) {
   return (
     <div
       className={cn(
@@ -45,12 +62,16 @@ export function EmptyState({ icon, title, description, action, className }: Empt
       role="status"
       aria-label={title}
     >
-      <div
-        className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-paper-100 text-navy-500"
-        aria-hidden="true"
-      >
-        {icon}
-      </div>
+      {illustration ? (
+        <Illustration name={illustration} width={PICTURE_WIDTH} className="mb-4" />
+      ) : (
+        <div
+          className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-paper-100 text-navy-500"
+          aria-hidden="true"
+        >
+          {icon}
+        </div>
+      )}
 
       <p className="mb-1 text-base font-semibold text-navy-900">{title}</p>
 

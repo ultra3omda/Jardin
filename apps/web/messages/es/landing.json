@@ -17,7 +17,9 @@
     "description": "Klasso reúne a la dirección, los profesores y las familias: alumnos, asistencia, notas, mensajes y facturas en un solo lugar. Pensado para las escuelas de Túnez.",
     "ctaPrimary": "Solicitar una demo",
     "ctaSecondary": "Iniciar sesión",
-    "installNote": "Nada que instalar: Klasso se usa en el navegador, en el ordenador, la tableta o el teléfono."
+    "installNote": "Nada que instalar: Klasso se usa en el navegador, en el ordenador, la tableta o el teléfono.",
+    "scenePause": "Pausar la animación",
+    "scenePlay": "Reanudar la animación"
   },
   "stats": {
     "items": {
@@ -54,6 +56,23 @@
         "name": "Centros mixtos",
         "ageRange": "Infantil y primaria",
         "description": "Los dos niveles en el mismo espacio: un solo directorio de alumnos, una sola facturación y las mismas cuentas para las familias."
+      }
+    }
+  },
+  "schoolLife": {
+    "eyebrow": "En el día a día",
+    "title": "Del aula al despacho de dirección",
+    "subtitle": "Cada cual encuentra en Klasso lo que llena su jornada.",
+    "items": {
+      "classroom": {
+        "name": "En clase",
+        "text": "La asistencia de la mañana, el diario del día, las notas y los deberes se anotan en pocos gestos, desde un teléfono o una tableta.",
+        "alt": "Una maestra ante sus alumnos, que levantan la mano."
+      },
+      "office": {
+        "name": "En dirección",
+        "text": "Las inscripciones, las facturas, el comedor, el transporte y los mensajes a las familias se siguen desde una sola pantalla.",
+        "alt": "Una directora en su escritorio, con el patio del colegio detrás."
       }
     }
   },
@@ -305,7 +324,7 @@
       },
       "languages": {
         "q": "¿Klasso está disponible en árabe?",
-        "a": "Sí. Este sitio y la mayor parte de la aplicación se leen en francés, árabe, inglés y español: alumnos, notas, vida escolar, mensajes. Solo la facturación sigue en francés."
+        "a": "Sí. Klasso se lee en francés, árabe, inglés y español, en este sitio y en la aplicación: alumnos, notas, vida escolar, mensajes, facturas y pagos. Cada persona elige su idioma, para las páginas y para los correos que recibe."
       },
       "start": {
         "q": "¿Cómo empezamos?",

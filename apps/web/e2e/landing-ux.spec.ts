@@ -20,6 +20,7 @@ for (const [locale, { landing }] of SITE) {
     await expect(page.getByRole('heading', { level: 1 })).toContainText(landing.hero.title);
     await expect(page.getByRole('heading', { level: 2 })).toHaveText([
       landing.schoolSegments.title,
+      landing.schoolLife.title,
       landing.benefits.title,
       landing.dashboardMockup.title,
       landing.modules.title,

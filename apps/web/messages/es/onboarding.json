@@ -16,5 +16,8 @@
   "logoLater": "Puedes continuar sin logotipo y añadirlo más adelante.",
   "submit": "Abrir mi aplicación",
   "saving": "Guardando…",
-  "loadFailed": "No se ha podido abrir la configuración"
+  "loadFailed": "No se ha podido abrir la configuración",
+  "readyTitle": "Tu centro está listo",
+  "readyText": "Todo está en su sitio. Ya puedes empezar.",
+  "open": "Abrir Klasso"
 }

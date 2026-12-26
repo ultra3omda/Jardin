@@ -21,8 +21,9 @@ COPY packages/shared/package.json ./packages/shared/
 COPY packages/typescript-config/package.json ./packages/typescript-config/
 COPY packages/ui-mobile/package.json ./packages/ui-mobile/
 # `web...` = the web app plus the workspace packages it depends on. Skips the
-# mobile toolchain (and its React 19 types) entirely.
-RUN pnpm install --frozen-lockfile --filter "@ecole-saas/web..."
+# mobile toolchain (and its React 19 types) entirely. `ecole-saas` = the root,
+# whose React types are read by the libraries that declare none (see .npmrc).
+RUN pnpm install --frozen-lockfile --filter "@ecole-saas/web..." --filter ecole-saas
 COPY . .
 
 ARG NEXT_PUBLIC_API_URL

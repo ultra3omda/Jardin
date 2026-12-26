@@ -1,6 +1,6 @@
 import { isUndeliverableEmail } from '@ecole-saas/shared';
 
-import { groupBy } from './group-by';
+import { groupBy } from '../../common/group-by';
 import { areSameFamily, foldWords } from './names';
 import { internationalPhone, tunisianPhone } from './phone';
 import type { PlannedPupil } from './plan-pupils';

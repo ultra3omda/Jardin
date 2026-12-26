@@ -132,7 +132,9 @@
     "noClassFound": "No group matches."
   },
   "finance": {
-    "forStudent": "Optional: link a child…"
+    "forStudent": "Optional: link a child…",
+    "search": "Child's name or invoice number",
+    "withoutStudent": "Without a child, no parent sees the invoice."
   },
   "health": {
     "readByKitchen": "The canteen sees it with each meal of this child.",

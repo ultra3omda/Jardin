@@ -1,6 +1,7 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    # Same version as the server (deploy/compose.yml).
+    image: postgres:17.12-alpine
     container_name: ecole-saas-postgres
     restart: unless-stopped
     environment:
@@ -22,4 +23,6 @@ services:
 
 volumes:
   postgres-data:
-    name: ecole-saas-postgres-data
+    # PostgreSQL 17 cannot read the files of version 16, kept in the former
+    # volume ecole-saas-postgres-data.
+    name: ecole-saas-postgres-17-data

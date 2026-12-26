@@ -14,6 +14,10 @@ interface FormFieldProps extends Omit<TextInputProps, 'style'> {
   error?: string;
   /** Helper text shown below the input when there is no error. */
   hint?: string;
+  /** How what was typed is understood, shown below the input even when there is an error. */
+  reading?: string;
+  /** Cleans the text at each key; a decimal pad has a cleaning of its own. */
+  clean?: (text: string) => string;
   /** Render as a multi-line textarea. */
   multiline?: boolean;
 }
@@ -23,28 +27,30 @@ interface FormFieldProps extends Omit<TextInputProps, 'style'> {
  * field pattern (label + input + error). For choice fields use `Picker`.
  *
  * With `keyboardType="decimal-pad"` the value is always a clean decimal number:
- * a comma typed on a French or Arabic keyboard arrives as a point.
+ * a comma typed on a French or Arabic keyboard arrives as a point, unless `clean`
+ * says otherwise.
  */
 export function FormField({
   label,
   required,
   error,
   hint,
+  reading,
+  clean,
   multiline,
   onChangeText,
   ...inputProps
 }: FormFieldProps) {
-  const isDecimal = inputProps.keyboardType === 'decimal-pad';
+  const cleaned =
+    clean ?? (inputProps.keyboardType === 'decimal-pad' ? sanitizeDecimal : undefined);
   const noteTyping = useContext(SheetTyping);
   function type(text: string) {
     noteTyping?.();
-    onChangeText?.(isDecimal ? sanitizeDecimal(text) : text);
+    onChangeText?.(cleaned ? cleaned(text) : text);
   }
   return (
     <View style={{ marginBottom: 14 }}>
-      <Text
-        style={{ fontSize: 13, fontWeight: '600', color: colors.ink[700], marginBottom: 6 }}
-      >
+      <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ink[700], marginBottom: 6 }}>
         {label}
         {required ? <Text style={{ color: colors.action }}> *</Text> : null}
       </Text>
@@ -67,6 +73,14 @@ export function FormField({
           textAlignVertical: multiline ? 'top' : 'center',
         }}
       />
+      {reading ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ fontSize: 12, color: colors.muted, marginTop: 4 }}
+        >
+          {reading}
+        </Text>
+      ) : null}
       {error ? (
         <Text style={{ fontSize: 12, color: colors.danger, marginTop: 4 }}>{error}</Text>
       ) : hint ? (

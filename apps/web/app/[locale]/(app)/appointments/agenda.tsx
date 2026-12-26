@@ -1,7 +1,6 @@
 'use client';
 
 import { whose } from '@ecole-saas/shared';
-import { CalendarClock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -74,7 +73,7 @@ function AgendaPage({ period }: { period: Period }): JSX.Element {
     const { title, description } = NOTHING[period];
     return (
       <EmptyState
-        icon={<CalendarClock className="h-8 w-8" />}
+        illustration="aucun-rendez-vous"
         title={t(title)}
         description={t(description)}
       />

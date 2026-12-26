@@ -17,7 +17,9 @@
     "description": "Klasso réunit la direction, les enseignants et les parents : élèves, présences, notes, messages et factures au même endroit. Conçu pour les écoles de Tunisie.",
     "ctaPrimary": "Demander une démo",
     "ctaSecondary": "Se connecter",
-    "installNote": "Rien à installer : Klasso s'utilise dans un navigateur, sur ordinateur, tablette ou téléphone."
+    "installNote": "Rien à installer : Klasso s'utilise dans un navigateur, sur ordinateur, tablette ou téléphone.",
+    "scenePause": "Mettre l'animation en pause",
+    "scenePlay": "Relancer l'animation"
   },
   "stats": {
     "items": {
@@ -54,6 +56,23 @@
         "name": "Établissements mixtes",
         "ageRange": "Jardin d'enfants et primaire",
         "description": "Les deux niveaux dans le même espace : un seul annuaire d'élèves, une seule facturation, les mêmes comptes parents."
+      }
+    }
+  },
+  "schoolLife": {
+    "eyebrow": "Au quotidien",
+    "title": "De la salle de classe au bureau de la direction",
+    "subtitle": "Chacun retrouve dans Klasso ce qui fait sa journée.",
+    "items": {
+      "classroom": {
+        "name": "En classe",
+        "text": "L'appel du matin, le journal du jour, les notes et les devoirs se saisissent en quelques gestes, sur un téléphone ou une tablette.",
+        "alt": "Une enseignante devant ses élèves, qui lèvent la main."
+      },
+      "office": {
+        "name": "À la direction",
+        "text": "Les inscriptions, les factures, la cantine, le transport et les messages aux familles se suivent depuis un seul écran.",
+        "alt": "Une directrice à son bureau, la cour de l'école derrière elle."
       }
     }
   },
@@ -305,7 +324,7 @@
       },
       "languages": {
         "q": "Klasso existe-t-il en arabe ?",
-        "a": "Oui. Ce site et la plus grande partie de l'application se lisent en français, en arabe, en anglais et en espagnol : les élèves, les notes, la vie scolaire, la messagerie. Seule la facturation est encore en français."
+        "a": "Oui. Klasso se lit en français, en arabe, en anglais et en espagnol, sur ce site comme dans l'application : les élèves, les notes, la vie scolaire, la messagerie, les factures et les paiements. Chacun choisit sa langue, pour les pages et pour les e-mails qu'il reçoit."
       },
       "start": {
         "q": "Comment se passe la prise en main ?",

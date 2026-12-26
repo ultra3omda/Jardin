@@ -33,7 +33,11 @@ function CutLink() {
   const authPath = useAuthPath();
 
   return (
-    <AuthCard title={t('reset.cut')} description={t('reset.cutText')}>
+    <AuthCard
+      title={t('reset.cut')}
+      illustration="lien-expire"
+      description={t('reset.cutText')}
+    >
       <Button asChild className="w-full">
         <Link href={authPath('forgot-password')}>{t('reset.newLink')}</Link>
       </Button>

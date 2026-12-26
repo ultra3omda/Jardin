@@ -5,13 +5,20 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, type ReactNode } from 'react';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Illustration } from '@/components/ui/illustration';
+import type { SpotName } from '@/lib/illustrations/catalogue';
 import { usePageTitle } from '@/lib/ui/use-page-title';
+
+/** Width of the picture, in pixels. */
+const PICTURE_WIDTH = 140;
 
 interface AuthCardProps {
   /** Also names the tab of the browser. */
   title: string;
   /** Before the title, when all went well. */
   icon?: LucideIcon;
+  /** Above the title: the picture of what happened. */
+  illustration?: SpotName;
   /**
    * The card takes the place of a form or of a wait: its title takes the focus, which the
    * button that was pressed has lost, so that a screen reader says what happened.
@@ -25,6 +32,7 @@ interface AuthCardProps {
 export function AuthCard({
   title,
   icon: Icon,
+  illustration,
   isResult = false,
   description,
   children,
@@ -40,6 +48,9 @@ export function AuthCard({
   return (
     <Card>
       <CardHeader>
+        {illustration && (
+          <Illustration name={illustration} width={PICTURE_WIDTH} isEager className="mx-auto mb-2" />
+        )}
         <CardTitle
           as="h1"
           ref={heading}

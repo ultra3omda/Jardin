@@ -1,10 +1,12 @@
 import { createId } from '@paralleldrive/cuid2';
 import { InvoiceStatus, type Prisma, RelationType, UserRole } from '@prisma/client';
 
+import { takeInvoiceNumbers } from '../../billing/invoice-number';
 import { releaseName } from '../../classes/class-names';
 import { describeChanges } from '../../common/audit/audit-trail.service';
 import { inDinars } from './cells';
 import { IMPORTED_LINE } from './fee-title';
+import { groupBy } from '../../common/group-by';
 import type { ImportPlan } from './plan';
 import type { NewPayment, PaymentRepair, Settlement } from './plan-payments';
 import { type GapCode } from './remarks';
@@ -142,12 +144,35 @@ async function writeLinks(tx: Tx, { families }: ImportPlan, context: ApplyContex
   await trace(tx, context, 'parent_link.created', 'parent_link', { links });
 }
 
+/**
+ * The number of each invoice, in the series of the year it was paid: the invoices
+ * that the school writes next follow it.
+ */
+async function numbersOf(
+  tx: Tx,
+  payments: readonly NewPayment[],
+  tenantId: string,
+): Promise<Map<string, string>> {
+  const inOrder = [...payments].sort((a, b) =>
+    a.settlement.paidOn.localeCompare(b.settlement.paidOn),
+  );
+  const years = groupBy(inOrder, ({ settlement }) => Number(settlement.paidOn.split('-')[0]));
+  const numbers = new Map<string, string>();
+  for (const [year, paid] of years) {
+    const taken = await takeInvoiceNumbers(tx, { tenantId, year }, paid.length);
+    paid.forEach(({ invoiceId }, i) => numbers.set(invoiceId, taken[i]));
+  }
+  return numbers;
+}
+
 async function writePayments(tx: Tx, payments: readonly NewPayment[], { tenantId }: ApplyContext) {
+  const numbers = await numbersOf(tx, payments, tenantId);
   await tx.invoice.createMany({
     data: payments.map(
       ({ invoiceId, externalRef, pupilId, title, millimes, dueOn, settlement }) => ({
         id: invoiceId,
         tenantId,
+        number: numbers.get(invoiceId),
         externalRef,
         studentId: pupilId,
         title,

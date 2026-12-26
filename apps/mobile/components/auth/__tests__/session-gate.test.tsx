@@ -9,7 +9,7 @@ jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 import { act } from 'react';
 import { Text } from 'react-native';
-import { getRefreshToken, saveRefreshToken } from '@/lib/auth/secure-storage';
+import { getRefreshToken, saveRefreshToken, saveWelcomeSeen } from '@/lib/auth/secure-storage';
 import { endSession, openSession } from '@/lib/auth/session';
 import { useAuthStore } from '@/lib/auth/store';
 import type { AuthSessionResponse } from '@/lib/auth/types';
@@ -110,6 +110,43 @@ describe('opening a page of the app directly', () => {
     screen = await render(<SessionGate allow="onboarding">{null}</SessionGate>);
 
     expect(router.replace).toHaveBeenCalledWith('/(app)/dashboard');
+  });
+});
+
+describe('opening the app, signed out', () => {
+  async function open(): Promise<void> {
+    installFakeApi({});
+    visit('/');
+    screen = await render(<SessionGate />);
+  }
+
+  it('shows the first steps the first time on a phone', async () => {
+    await reload(null);
+
+    await open();
+
+    expect(router.replace).toHaveBeenCalledWith('/(auth)/welcome');
+  });
+
+  it('goes straight to the login every other time', async () => {
+    await reload(null);
+    await saveWelcomeSeen();
+
+    await open();
+
+    expect(router.replace).toHaveBeenCalledWith('/(auth)/login');
+    expect(router.replace).not.toHaveBeenCalledWith('/(auth)/welcome');
+  });
+
+  it('does not show them to somebody who has just signed out', async () => {
+    await openSession(SESSION);
+    await endSession('logout');
+    useAuthStore.setState({ isHydrated: true });
+
+    await open();
+
+    expect(router.replace).toHaveBeenCalledWith('/(auth)/login');
+    expect(router.replace).not.toHaveBeenCalledWith('/(auth)/welcome');
   });
 });
 

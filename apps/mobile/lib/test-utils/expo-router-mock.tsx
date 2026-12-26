@@ -4,7 +4,13 @@
  * Assert on `router.replace` / `router.push`; set the current page with `visit`,
  * and hide or show it, as a change of tab does, with `leaveScreen` / `returnToScreen`.
  */
-import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
+import {
+  cloneElement,
+  useEffect,
+  useSyncExternalStore,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { Text } from 'react-native';
 
 const watching = new Set<() => void>();
@@ -93,6 +99,20 @@ export function Redirect({ href }: { href: unknown }) {
   useEffect(() => router.replace(href), [href]);
   return null;
 }
+
+interface LinkProps {
+  href: unknown;
+  children: ReactElement<{ onPress?: () => void }>;
+}
+
+/** As on a phone, it gives its press to the element it holds (`asChild`), after the one it has. */
+export const Link = ({ href, children }: LinkProps) =>
+  cloneElement(children, {
+    onPress: () => {
+      children.props.onPress?.();
+      router.push(href);
+    },
+  });
 
 let onTabFocus: (() => void) | undefined;
 let page: ReactNode = null;

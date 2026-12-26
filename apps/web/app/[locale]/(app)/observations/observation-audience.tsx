@@ -128,7 +128,10 @@ function GroupFields() {
           render={({ field: { value, onChange } }) => (
             <FormItem>
               <StudentMultiSelect
-                students={pupilsOf(classId)}
+                students={pupilsOf(classId).map(({ id, firstName, lastName }) => ({
+                  id,
+                  name: `${firstName} ${lastName}`,
+                }))}
                 value={value}
                 onChange={onChange}
                 emptyHint={tClasses('noStudent')}

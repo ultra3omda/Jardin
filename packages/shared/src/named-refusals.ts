@@ -1,3 +1,4 @@
+import { asWritten } from './as-written';
 import { intlLocaleOf } from './calendar';
 import type { Locale } from './index';
 import {
@@ -24,12 +25,16 @@ interface Details {
     room: string | null;
   };
   studentCount?: number;
+  /** That a subscription is for. */
+  maxStudents?: number;
   /** `2027-03-01` */
   date?: string;
   /** Of the account that has the address. */
   role?: string;
   /** What a file of this kind may weigh. */
   megabytes?: number;
+  /** Of the invoice on which something was received, or its title for the few that have none. */
+  invoiceNumber?: string;
 }
 
 const PLACEHOLDER = /\{(\w+)\}/g;
@@ -74,7 +79,7 @@ function templateOf(texts: NamedTexts, code: NamedRefusal, { role }: Details): s
 function valuesOf(
   texts: NamedTexts,
   language: Locale,
-  { conflict, studentCount, date, role, megabytes }: Details,
+  { conflict, studentCount, maxStudents, date, role, megabytes, invoiceNumber }: Details,
 ): Record<string, string | null | undefined> {
   const accounts = new Map(Object.entries(texts.accounts));
   return {
@@ -83,6 +88,8 @@ function valuesOf(
     count: studentCount?.toString(),
     day: date && inWords(language, date, { day: 'numeric', month: 'long', year: 'numeric' }),
     from: conflict?.periodStart,
+    invoice: invoiceNumber && asWritten(invoiceNumber, language),
+    limit: maxStudents?.toString(),
     megabytes: megabytes?.toString(),
     room: conflict?.room,
     subject: conflict?.subject,

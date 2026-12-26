@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { PROMOTION_COMMITTED, PROMOTION_UNDONE } from '../../classes/promotion-trace';
 import { normalizeEmail } from '../../users/accounts/new-account';
-import { groupBy } from './group-by';
+import { groupBy } from '../../common/group-by';
 import { PAYMENT_REF_PREFIX } from './payment-key';
 
 /** How the audit trail tells the writes of this import from those of the school. */

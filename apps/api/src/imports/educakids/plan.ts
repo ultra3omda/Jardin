@@ -4,7 +4,7 @@ import type { Sex } from '@prisma/client';
 import { attachPayments } from './attach-payments';
 import { checkExport } from './export-checks';
 import type { EducakidsExport, ExportedPupil } from './export-files';
-import { groupBy } from './group-by';
+import { groupBy } from '../../common/group-by';
 import type { ImportYear } from './import-year';
 import type { PupilCandidate } from './match-pupil';
 import { checkPaymentFile, sumOf } from './payment-checks';

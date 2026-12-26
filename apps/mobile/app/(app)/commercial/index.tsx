@@ -8,6 +8,7 @@ import { OrganizationCard } from '@/components/commercial/organization-card';
 import { CardSkeleton } from '@/components/ui/card-skeleton';
 import { useOrganizations } from '@/lib/api/commercial';
 import { useRefreshControl } from '@/lib/use-refresh-control';
+import { SPOTS } from '@/lib/illustrations';
 
 /** The schools that a sales agent has registered. */
 export default function CommercialOrgsScreen() {
@@ -62,6 +63,10 @@ function NothingToList({ organizations }: { organizations: ReturnType<typeof use
   }
   if (!data) return <ErrorState message={t('sales.notLoaded')} onRetry={() => void refetch()} />;
   return (
-    <EmptyState icon="business-outline" title={t('sales.none')} description={t('sales.noneText')} />
+    <EmptyState
+      picture={SPOTS['premiere-ecole']}
+      title={t('sales.none')}
+      description={t('sales.noneText')}
+    />
   );
 }

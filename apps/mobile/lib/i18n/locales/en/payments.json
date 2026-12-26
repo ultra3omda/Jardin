@@ -1,16 +1,31 @@
 {
-  "title": "Payments",
+  "title": "My invoices",
   "notLoaded": "The invoices could not be loaded.",
   "none": "No invoices",
   "nothingDue": "Nothing to pay for now.",
-  "balance": "Balance due",
+  "allPaid": "Everything is paid",
+  "allPaidText": "You have no invoice waiting.",
+  "balance": "Left to pay",
   "due": "Due on {{day}}",
   "payAtSchool": "Online payment is not open yet: please pay at the school.",
   "status": {
-    "PENDING": "To pay",
+    "PENDING": "Awaiting payment",
     "PARTIAL": "Partly paid",
     "PAID": "Paid",
     "OVERDUE": "Overdue",
     "CANCELLED": "Cancelled"
-  }
+  },
+  "invoiceNumber": "Invoice {{number}}",
+  "paid": "Already paid",
+  "left": "Left to pay",
+  "paidOf": "{{paid}} paid out of {{amount}}",
+  "receipt": "Download the receipt",
+  "receiptNotDownloaded": "The receipt has not been downloaded.",
+  "openReceipt": "Open the receipt",
+  "receiptNotOpened": "The receipt has not been opened.",
+  "history": "Payments received",
+  "download": "Download the invoice",
+  "notDownloaded": "The invoice has not been downloaded.",
+  "open": "Open the invoice",
+  "notOpened": "The invoice has not been opened."
 }

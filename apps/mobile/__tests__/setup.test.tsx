@@ -43,6 +43,12 @@ it('proposes the name given at the creation, and opens the app with it', async (
   await screen.press('Ouvrir mon application');
 
   expect(api.callsTo(COMPLETE)[0]?.body).toEqual({ name: SCHOOL.name });
+  // The school is saved: it is said first, and the app opens when the director asks.
+  expect(screen.shows('Votre établissement est prêt')).toBe(true);
+  expect(useAuthStore.getState().tenant?.onboardingCompleted).toBe(false);
+
+  await screen.press('Ouvrir Klasso');
+
   expect(useAuthStore.getState().tenant).toMatchObject({
     onboardingCompleted: true,
     status: 'ACTIVE',
@@ -63,6 +69,9 @@ it('gives the school the colour that was touched', async () => {
   };
   expect(name).toBe('Les Petits Génies');
   expect(brand.primaryColor).toMatch(/^#[0-9a-f]{6}$/);
+
+  await screen.press('Ouvrir Klasso');
+
   expect(useAuthStore.getState().tenant).toMatchObject({ name, brand });
 });
 

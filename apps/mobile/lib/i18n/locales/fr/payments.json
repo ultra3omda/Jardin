@@ -1,9 +1,11 @@
 {
-  "title": "Paiements",
+  "title": "Mes factures",
   "notLoaded": "Impossible de charger les factures.",
   "none": "Aucune facture",
   "nothingDue": "Rien à régler pour le moment.",
-  "balance": "Solde à régler",
+  "allPaid": "Tout est réglé",
+  "allPaidText": "Vous n'avez aucune facture en attente.",
+  "balance": "Reste à payer",
   "due": "Échéance : {{day}}",
   "payAtSchool": "Le paiement en ligne n'est pas encore ouvert : réglez auprès de l'établissement.",
   "status": {
@@ -12,5 +14,18 @@
     "PAID": "Payée",
     "OVERDUE": "En retard",
     "CANCELLED": "Annulée"
-  }
+  },
+  "invoiceNumber": "Facture {{number}}",
+  "paid": "Déjà payé",
+  "left": "Reste à payer",
+  "paidOf": "{{paid}} payés sur {{amount}}",
+  "receipt": "Télécharger le reçu",
+  "receiptNotDownloaded": "Le reçu n'est pas téléchargé.",
+  "openReceipt": "Ouvrir le reçu",
+  "receiptNotOpened": "Le reçu n'est pas ouvert.",
+  "history": "Paiements reçus",
+  "download": "Télécharger la facture",
+  "notDownloaded": "La facture n'est pas téléchargée.",
+  "open": "Ouvrir la facture",
+  "notOpened": "La facture n'est pas ouverte."
 }

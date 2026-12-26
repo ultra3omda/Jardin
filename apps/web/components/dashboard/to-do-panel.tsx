@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { Illustration } from '@/components/ui/illustration';
 import { Link } from '@/i18n/routing';
 
 import { NothingYet, Panel } from './panel';
@@ -20,6 +21,9 @@ export interface ToDoItem {
   tone: 'danger' | 'warn' | 'info';
 }
 
+/** Width of the picture shown when nothing waits, in pixels. */
+const NOTHING_PICTURE_WIDTH = 88;
+
 const TONE: Record<ToDoItem['tone'], string> = {
   danger: 'bg-red-50 text-red-700',
   warn: 'bg-amber-50 text-amber-700',
@@ -32,7 +36,10 @@ export function ToDoPanel({ items }: { items: ToDoItem[] }) {
   return (
     <Panel title={t('title')}>
       {items.length === 0 ? (
-        <NothingYet>{t('nothing')}</NothingYet>
+        <div className="flex items-center gap-4">
+          <Illustration name="rien-a-traiter" width={NOTHING_PICTURE_WIDTH} className="shrink-0" />
+          <NothingYet>{t('nothing')}</NothingYet>
+        </div>
       ) : (
         <ul className="space-y-2">
           {items.map(({ id, icon: Icon, label, detail, href, cta, ctaName, tone }) => (

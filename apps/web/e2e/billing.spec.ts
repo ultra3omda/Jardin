@@ -1,103 +1,77 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { openDemoAs } from './demo-account';
+import fr from '../messages/fr/index';
+import { openDemoAs, openPage } from './demo-account';
 
-/** The invoices of the school, for its direction. */
-test.describe('Billing @smoke', () => {
-  test.beforeEach(({ page }) => openDemoAs(page, 'management'));
+const t = fr.invoices;
+/** Of the year, then of the invoice in that year: "2027-000123". */
+const NUMBER = /\d{4}-\d{6}/;
 
-  test('KPI cards are visible on /billing', async ({ page }) => {
-    await page.goto('/billing');
-
-    // Page heading
-    await expect(page.getByRole('heading', { name: /Facturation/i })).toBeVisible();
-
-    // 4 KPI cards identified by their stable label text.
-    // Use .first() for labels that also appear in filter dropdowns.
-    await expect(page.getByText('Total facturé').first()).toBeVisible();
-    await expect(page.getByText('Encaissé').first()).toBeVisible();
-    await expect(page.getByText('En attente').first()).toBeVisible();
-    await expect(page.getByText('En retard').first()).toBeVisible();
-  });
-
-  test('create invoice → appears in table with status "En attente"', async ({ page }) => {
-    await page.goto('/billing');
-
-    // Open the create-invoice modal via the "+ Nouvelle facture" button
-    await page.getByRole('button', { name: /Nouvelle facture/i }).first().click();
-
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByRole('heading', { name: /Nouvelle facture/i })).toBeVisible();
-
-    // Title — unique suffix avoids collision with pre-existing rows
-    const title = `Frais scolarité T1 ${Date.now().toString(36)}`;
-    await page.getByLabel('Titre').fill(title);
-
-    // Due date = next month (YYYY-MM-DD)
-    const nextMonth = new Date();
-    nextMonth.setMonth(nextMonth.getMonth() + 1);
-    await page.locator('#inv-due').fill(nextMonth.toISOString().slice(0, 10));
-
-    // First line-item
-    await page.getByLabel('Libellé article 1').fill('Frais inscription');
-    await page.getByLabel('Prix unitaire article 1').fill('500');
-
-    // Submit
-    await page.getByRole('button', { name: /Créer la facture/i }).click();
-
-    // Modal closes on success
-    await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
-
-    // Invoice appears in the table
-    await expect(page.getByText(title)).toBeVisible({ timeout: 10_000 });
-
-    // Status badge = "En attente"
-    const row = page.locator('tr', { hasText: title });
-    await expect(row.getByText(/En attente/i)).toBeVisible();
-  });
-
-  test('record payment → invoice status changes to "Payé"', async ({ page }) => {
-    await page.goto('/billing');
-
-    // Create a fresh invoice so this test is fully self-contained
-    await page.getByRole('button', { name: /Nouvelle facture/i }).first().click();
-    await expect(page.getByRole('dialog')).toBeVisible();
-
-    const title = `Paiement test ${Date.now().toString(36)}`;
-    await page.getByLabel('Titre').fill(title);
-
-    const nextMonth = new Date();
-    nextMonth.setMonth(nextMonth.getMonth() + 1);
-    await page.locator('#inv-due').fill(nextMonth.toISOString().slice(0, 10));
-
-    await page.getByLabel('Libellé article 1').fill('Article test');
-    await page.getByLabel('Prix unitaire article 1').fill('200');
-
-    await page.getByRole('button', { name: /Créer la facture/i }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
-    await expect(page.getByText(title)).toBeVisible({ timeout: 10_000 });
-
-    // Click the payment button (💳) on the newly created row
-    const row = page.locator('tr', { hasText: title });
-    await row.getByRole('button', { name: /Enregistrer un paiement/i }).click();
-
-    // Payment modal
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByRole('heading', { name: /Enregistrer un paiement/i })).toBeVisible();
-
-    // Amount — full invoice amount
-    await page.locator('#pay-amount').fill('200');
-
-    // Method: Espèces (cash) — radio label text
-    await page.getByRole('radio', { name: /Espèces/i }).check();
-
-    // Validate
-    await page.getByRole('button', { name: /Valider le paiement/i }).click();
-
-    // Modal closes
-    await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
-
-    // Status badge on the row should now be "Payé"
-    await expect(row.getByText(/Payé/i)).toBeVisible({ timeout: 10_000 });
-  });
+/** What the direction asks the families to pay, and what it receives from them. */
+test.beforeEach(async ({ page }) => {
+  await openDemoAs(page, 'management');
+  await openPage(page, '/billing', t.title);
 });
+
+test('The page opens on what is billed, received, awaited and late', async ({ page }) => {
+  const totals = page.getByRole('group', { name: t.figures, exact: true });
+
+  await expect(totals.getByRole('term')).toHaveText([t.billed, t.received, t.awaited, t.late]);
+  await expect(totals.getByText(/^[\d\s]+,\d{3}\sTND$/)).toHaveCount(4);
+});
+
+test('An invoice that is created is found by its number, waiting to be paid', async ({ page }) => {
+  const row = await find(page, await createInvoice(page));
+
+  await expect(cell(row, t.status.PENDING)).toBeVisible();
+  await expect(cell(row, '500,000 TND')).toHaveCount(2);
+});
+
+test('The state of an invoice follows what is paid of it', async ({ page }) => {
+  const row = await find(page, await createInvoice(page));
+
+  await receive(page, row, '200');
+  await expect(cell(row, t.status.PARTIAL)).toBeVisible();
+  await expect(cell(row, '300,000 TND')).toBeVisible();
+
+  await receive(page, row);
+  await expect(cell(row, t.status.PAID)).toBeVisible();
+  await expect(row.getByRole('button', { name: t.receiveIt })).toHaveCount(0);
+});
+
+const cell = (row: Locator, name: string) => row.getByRole('cell', { name, exact: true });
+
+/** Bills 500 dinars, and gives the number that the school gave to the invoice. */
+async function createInvoice(page: Page): Promise<string> {
+  await page.getByRole('button', { name: t.new }).click();
+  const dialog = page.getByRole('dialog', { name: t.new });
+  await dialog.getByLabel(fr.fields.title).fill('Sortie au musée');
+  await dialog.getByLabel(t.lineLabel.replace('{number}', '1')).fill('Entrée et transport');
+  await dialog.getByLabel(t.linePrice.replace('{number}', '1')).fill('500');
+  await dialog.getByRole('button', { name: t.create }).click();
+  await expect(dialog).toHaveCount(0);
+
+  const news = await page.getByRole('status').getByText(NUMBER).innerText();
+  return NUMBER.exec(news)?.[0] ?? '';
+}
+
+/** Searches the list for one invoice: a school has more of them than a page can show. */
+async function find(page: Page, number: string): Promise<Locator> {
+  const invoices = page.getByRole('region', { name: t.title, exact: true });
+  await invoices.getByRole('searchbox').fill(number);
+  const rows = invoices.getByRole('row').filter({ hasNot: page.getByRole('columnheader') });
+  await expect(rows).toHaveCount(1);
+  return rows.filter({ hasText: number });
+}
+
+/** Records a payment in cash: what is left to pay, unless another amount is given. */
+async function receive(page: Page, row: Locator, amount?: string): Promise<void> {
+  await row.getByRole('button', { name: t.receiveIt }).click();
+  const form = page.getByRole('dialog', { name: t.receive });
+  if (amount) await form.getByLabel(t.amount).fill(amount);
+  await form.getByRole('button', { name: t.receiveIt, exact: true }).click();
+
+  const received = page.getByRole('dialog', { name: t.receivedTitle });
+  await received.getByRole('button', { name: fr.common.close, exact: true }).click();
+  await expect(received).toHaveCount(0);
+}

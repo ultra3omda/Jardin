@@ -36,8 +36,14 @@ export function recordOf(notice: Notice): NoticeRecord {
         amount: notice.amount,
         invoiceId: notice.invoiceId,
       });
+    case 'invoices':
+      return record(NotificationType.INVOICE, {
+        studentName: notice.student,
+        count: notice.count,
+        amount: notice.total,
+      });
     case 'payment-reminder':
-      return record(NotificationType.PAYMENT_REMINDER, { installmentId: notice.installmentId });
+      return record(NotificationType.PAYMENT_REMINDER, { studentId: notice.studentId });
     case 'observation':
       return record(NotificationType.OBSERVATION, { studentId: notice.studentId });
     case 'activity-report':

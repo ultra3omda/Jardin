@@ -1,0 +1,22 @@
+{
+  "skip": "Skip",
+  "next": "Next",
+  "start": "Get started",
+  "step": "Step {{step}} of {{total}}",
+  "pause": "Pause the animation",
+  "play": "Play the animation",
+  "slides": {
+    "day": {
+      "title": "The day, as it happened",
+      "text": "Meals, naps, activities and photos: the daily journal follows every child."
+    },
+    "messages": {
+      "title": "School and families talk",
+      "text": "Messages, announcements and appointments in one place, with no notebook to lose."
+    },
+    "invoices": {
+      "title": "Clear accounts",
+      "text": "Invoices and payments are up to date, for the school and for parents alike."
+    }
+  }
+}

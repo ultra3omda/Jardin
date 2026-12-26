@@ -182,7 +182,7 @@ describe('Activity journal of a school (e2e)', () => {
 
     const [entry] = body.items;
     expect(entry.details.rowCount).toBe(500);
-    expect(entry.details.studentIds).toHaveLength(20);
+    expect(entry.details.studentIds).toHaveLength(30);
     expect(entry.listLengths).toEqual({ studentIds: 500 });
     expect(body.names).toEqual({ [pupil.id]: 'Sami Gharbi' });
   });

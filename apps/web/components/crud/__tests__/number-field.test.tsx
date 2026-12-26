@@ -10,20 +10,20 @@ import { inLocale } from '@/lib/test-utils/in-locale';
 import { NumberField } from '../number-field';
 
 interface Values {
-  salary: number | null;
+  count: number | null;
 }
 
-const LABEL = 'Salaire (TND)';
+const LABEL = 'Nombre';
 
-/** Opens a form on a salary; `send` receives what the form holds. */
-function openForm(salary?: number, locale: Locale = 'fr') {
+/** Opens a form on a number; `send` receives what the form holds. */
+function openForm(count?: number, locale: Locale = 'fr') {
   const send = vi.fn();
   const Page = () => {
-    const form = useForm<Values>({ defaultValues: { salary } });
+    const form = useForm<Values>({ defaultValues: { count } });
     return (
       <Form {...form}>
-        <form onSubmit={form.handleSubmit((values) => send(values.salary))}>
-          <NumberField control={form.control} name="salary" label={LABEL} />
+        <form onSubmit={form.handleSubmit((values) => send(values.count))}>
+          <NumberField control={form.control} name="count" label={LABEL} />
           <button type="submit">Envoyer</button>
           <button type="button" onClick={() => form.reset()}>
             Vider

@@ -1,27 +1,12 @@
 import { sumOutstanding } from '../outstanding';
 
-describe('sumOutstanding', () => {
-  it('sums PENDING/OVERDUE/PARTIAL amounts', () => {
-    expect(
-      sumOutstanding([
-        { amount: 100, status: 'PENDING' },
-        { amount: 50, status: 'OVERDUE' },
-        { amount: 30, status: 'PARTIAL' },
-      ]),
-    ).toBe(180);
-  });
+it('adds what is left to pay, not what the invoices amount to', () => {
+  // 900 with 600.100 paid, one not paid at all, one settled.
+  const invoices = [{ balance: 299.9 }, { balance: 0.1 }, { balance: 0 }];
 
-  it('excludes PAID and CANCELLED', () => {
-    expect(
-      sumOutstanding([
-        { amount: 100, status: 'PAID' },
-        { amount: 999, status: 'CANCELLED' },
-        { amount: 20, status: 'PENDING' },
-      ]),
-    ).toBe(20);
-  });
+  expect(sumOutstanding(invoices)).toBe(300);
+});
 
-  it('returns 0 for an empty list', () => {
-    expect(sumOutstanding([])).toBe(0);
-  });
+it('is nothing for a family without an invoice', () => {
+  expect(sumOutstanding([])).toBe(0);
 });

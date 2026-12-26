@@ -1,4 +1,4 @@
-import { schoolYearOf } from '@ecole-saas/shared';
+import { ofName, schoolYearOf } from '@ecole-saas/shared';
 import { describe, expect, it } from 'vitest';
 
 import { addDays, instantAt, isSchoolDay, weekdayOf } from '../../prisma/demo/demo-clock';
@@ -123,6 +123,16 @@ describe.each(DEMO_SCHOOL_SLUGS)('What is said at %s', (slug) => {
     ];
     const expected = slug === 'demo-ecole' ? [...usual, 'GRADE'] : usual;
     expect([...new Set(told.map(({ type }) => type))].sort()).toEqual([...expected].sort());
+  });
+
+  it("says « d'Amine » of a pupil, never « de Amine »", () => {
+    const texts = of('Notification').map(({ title, body }) => `${title} ${body}`);
+    const pupils = school.pupils.map(({ fullName }) => fullName);
+    const wrong = pupils
+      .filter((name) => ofName(name).startsWith("d'"))
+      .filter((name) => texts.some((text) => text.includes(`de ${name}`)));
+
+    expect(wrong).toEqual([]);
   });
 
   it('leads each notification to something that exists', () => {

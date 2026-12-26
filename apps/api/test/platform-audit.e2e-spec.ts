@@ -167,7 +167,7 @@ describe('The audit log of the platform (e2e)', () => {
 
     const [entry] = await entries({ tenantId });
 
-    expect(entry!.metadata.studentIds).toEqual(studentIds.slice(0, 20));
+    expect(entry!.metadata.studentIds).toEqual(studentIds.slice(0, 30));
     expect(entry!.listLengths).toEqual({ studentIds: 45 });
   });
 

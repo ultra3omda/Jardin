@@ -101,6 +101,7 @@ describe('The export of one’s own data (e2e)', () => {
       data: {
         tenantId,
         studentId: child.id,
+        number: `2026-00000${name.length}`,
         title: `Scolarité ${name}`,
         amount: '450.250',
         dueDate: day,
@@ -142,6 +143,7 @@ describe('The export of one’s own data (e2e)', () => {
     ]);
     expect(body.invoices).toEqual([
       expect.objectContaining({
+        number: '2026-000002',
         title: 'Scolarité Un',
         amount: '450.25',
         currency: 'TND',

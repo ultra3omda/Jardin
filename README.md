@@ -65,8 +65,8 @@ branche courte ──PR──▶ fatma (préprod) ──PR──▶ main (produc
 ```
 
 - Rien n'arrive sur `main` sans être passé par `fatma`.
-- Une fusion déclenche `deploy-vps.yml` : les images sont compilées par GitHub Actions, puis lancées sur
-  le serveur.
+- Une fusion déclenche `deploy-vps.yml` : GitHub Actions lance tous les tests et compile les images, puis
+  le serveur les lance si tout est vert.
 - Messages de commit : [Conventional Commits](https://www.conventionalcommits.org/).
 
 Détails : [docs/deploy/preprod.md](docs/deploy/preprod.md) et [docs/deploy/vps.md](docs/deploy/vps.md).

@@ -5,7 +5,8 @@
  *
  * On the server it is run by `deploy/bin/maintenance.sh`, whose output ends in a
  * public log: always choose the password there. Without one, a password is made up
- * and printed, once: only do that in a terminal of your own.
+ * and printed, once: only do that in a terminal of your own. A password made of
+ * spaces is a slip, not a password left out: it is refused.
  *
  * Usage (from apps/api, DATABASE_URL set):
  *   SUPER_ADMIN_NEW_PASSWORD=… pnpm exec tsx scripts/reset-super-admin-password.ts
@@ -23,7 +24,7 @@ const GENERATED_PASSWORD_BYTES = 18;
 
 // The form that starts this script sends an empty text for what was left out.
 const email = process.env.SUPER_ADMIN_EMAIL?.trim() || PLATFORM_SUPER_ADMIN_EMAIL;
-const chosen = process.env.SUPER_ADMIN_NEW_PASSWORD?.trim();
+const chosen = process.env.SUPER_ADMIN_NEW_PASSWORD;
 
 void runMaintenance(async (tools) => {
   const password = chosen || randomBytes(GENERATED_PASSWORD_BYTES).toString('base64url');

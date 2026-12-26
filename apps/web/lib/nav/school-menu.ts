@@ -85,6 +85,7 @@ const FINANCE = domain('finance', 'finance', [
   page('cashClosures', { href: '/caisse/closures' }),
   page('expenses', { href: '/depenses' }),
   page('suppliers', { href: '/fournisseurs' }),
+  page('subscription', { href: '/billing/subscription' }),
 ]);
 
 function directionMenu({ hasNursery, hasPrimary }: School): MenuDomain[] {

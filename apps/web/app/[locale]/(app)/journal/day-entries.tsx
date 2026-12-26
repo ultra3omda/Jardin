@@ -1,6 +1,5 @@
 'use client';
 
-import { BookOpen } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -120,7 +119,7 @@ function NothingThatDay({ classId, date, onSeeDay }: Omit<DayEntriesProps, 'onEd
   const latest = data?.items[0]?.date;
   return (
     <EmptyState
-      icon={<BookOpen className="h-8 w-8" aria-hidden="true" />}
+      illustration="journal-en-attente"
       title={t('nothingOn', { day: longDay(date) })}
       description={t(latest ? 'othersUnchanged' : 'fillFirst')}
       action={

@@ -9,11 +9,13 @@
 | `VPS_HOST`                                                     | secret   | nom ou adresse du serveur                                                      |
 | `VPS_SSH_KEY`                                                  | secret   | clé de déploiement, limitée côté serveur à `deploy/bin/klasso-ci` (sans shell) |
 | `VPS_KNOWN_HOSTS`                                              | secret   | empreinte du serveur                                                           |
-| `RESEND_API_KEY`                                               | secret   | tests de la CI seulement                                                       |
+| `EDUCAKIDS_IDENTIFIANT`, `EDUCAKIDS_PASSWORD`                  | secret   | compte EducaKids de l'école à reprendre ([import](../educakids/import.md))     |
 | `NEXT_PUBLIC_SENTRY_DSN_WEB`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | variable | valeurs publiques, inscrites dans l'image du site à la compilation             |
 
-Sans les trois secrets `VPS_*`, le job de déploiement est sauté avec un avis. Les secrets `VERCEL_*` et
-`RAILWAY_TOKEN*` ne sont plus lus par aucun workflow.
+Sans les trois secrets `VPS_*`, le job de déploiement est sauté avec un avis. Les secrets `VERCEL_*`,
+`RAILWAY_TOKEN*` et `RESEND_API_KEY`, et la variable `EXPO_PUBLIC_PERSONA`, ne sont plus lus par aucun
+workflow. Ne les retirer de GitHub qu'une fois ces workflows sur `main` : les précédents lisent encore les
+deux derniers.
 
 ## Serveur
 

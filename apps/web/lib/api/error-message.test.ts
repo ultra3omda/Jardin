@@ -69,8 +69,8 @@ describe('errorMessage', () => {
   });
 
   it('keeps the details that only the server knows', async () => {
-    const message = 'Ce palier est limité à 50 élèves.';
-    const error = await failure(400, { code: 'PLAN_STUDENT_LIMIT_EXCEEDED', message });
+    const message = 'Ce fichier est limité à 50 lignes.';
+    const error = await failure(400, { code: 'TOO_MANY_LINES', message });
 
     expect(errorMessage(error)).toBe(message);
   });
@@ -108,6 +108,12 @@ describe('errorMessage', () => {
 
     expect(errorMessage(till)).toBe(fr.errors.codes.CASH_SESSION_ALREADY_OPEN);
     expect(errorMessage(fee)).toBe(fr.errors.codes.ALREADY_INVOICED);
+  });
+
+  it.each([fr, en, es, ar])('says that an instalment is already invoiced', async ({ errors }) => {
+    const taken = await failure(409, { code: 'INSTALLMENT_ALREADY_INVOICED' });
+
+    expect(errorMessage(taken, errors)).toBe(errors.codes.ALREADY_INVOICED);
   });
 
   it('stays general when the error does not come from the API', () => {

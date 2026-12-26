@@ -13,6 +13,8 @@ import { useEffect, useState } from 'react';
 
 import { BulkActionBar } from '@/components/crud/bulk-action-bar';
 import { ListPagination } from '@/components/crud/list-pagination';
+import { useOpenBalance } from '@/components/students/open-balance';
+import { useRestoring } from '@/components/students/restoring';
 import { ClassFilter, FILTER, StudentSearch } from '@/components/students/student-filters';
 import {
   useStudentPages,
@@ -25,9 +27,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import {
-  deleteStudent,
   exportStudents,
-  restoreStudent,
   type ExportedStudent,
   type StudentListStatus,
   type StudentSummary,
@@ -62,14 +62,13 @@ export function StudentsList() {
   const selected = students.filter((s) => isStudentSelected(selection, s.id));
   const keepSelected = (ids: string[]) => setSelection(new Set(ids));
 
+  const { archiveStudent, isAsked, question } = useOpenBalance(selected);
   const archive = useForEachStudent({
-    send: deleteStudent,
-    done: (count) => t('archived', { count }),
+    send: archiveStudent,
+    done: (_, { length: count }) => t('archived', { count }),
   });
-  const restore = useForEachStudent({
-    send: restoreStudent,
-    done: (count, names) => t('restored', { count, names }),
-  });
+  const restoring = useRestoring();
+  const restore = useForEachStudent({ send: restoring.restore, done: restoring.said });
   const exportFile = useStudentExport();
 
   return (
@@ -143,7 +142,7 @@ export function StudentsList() {
       )}
 
       <ConfirmDialog
-        open={isArchiving}
+        open={isArchiving && !isAsked}
         title={t('archiveQuestion', { count: selected.length })}
         description={t('archiveText', { filter: t('statuses.ARCHIVED') })}
         confirmLabel={t('archive')}
@@ -157,6 +156,7 @@ export function StudentsList() {
         }
         onCancel={() => setIsArchiving(false)}
       />
+      {question}
     </div>
   );
 }
@@ -224,7 +224,7 @@ function NoStudent({ filter, canWrite }: { filter: StudentFilter; canWrite: bool
   }
   return (
     <EmptyState
-      icon={icon}
+      illustration="aucun-eleve"
       title={t('none')}
       description={canWrite ? t('noneText') : undefined}
       action={canWrite ? { label: t('new'), href: '/students/new' } : undefined}
