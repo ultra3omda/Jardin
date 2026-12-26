@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { router } from '@/lib/api/__tests__/fake-navigation';
 
-import { Table, TableBody, TableHead, Td, Th, Tr } from '../data-table';
+import { RowLink, Table, TableBody, TableHead, Td, Th, Tr } from '../data-table';
 
 const onOpen = vi.fn();
 const onRemind = vi.fn();
@@ -29,7 +29,9 @@ function Invoices() {
           </Td>
         </Tr>
         <Tr href="/billing/42">
-          <Td>Gharbi</Td>
+          <Td>
+            <RowLink label="Voir : Gharbi">Gharbi</RowLink>
+          </Td>
           <Td isNumber>80,000</Td>
           <Td />
         </Tr>
@@ -172,7 +174,7 @@ describe('DataTable', () => {
     const opened = vi.spyOn(window, 'open').mockReturnValue(null);
     render(<Invoices />);
 
-    fireEvent.click(screen.getByText('Gharbi'), held);
+    fireEvent.click(screen.getByText('80,000'), held);
 
     // The address carries the language, as the links of the site do.
     expect(opened).toHaveBeenCalledWith('/fr/billing/42', '_blank', 'noopener,noreferrer');
@@ -184,9 +186,9 @@ describe('DataTable', () => {
     const opened = vi.spyOn(window, 'open').mockReturnValue(null);
     render(<Invoices />);
 
-    fireEvent(screen.getByText('Gharbi'), new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+    fireEvent(screen.getByText('80,000'), new MouseEvent('auxclick', { bubbles: true, button: 1 }));
     // The right button is for the menu of the browser.
-    fireEvent(screen.getByText('Gharbi'), new MouseEvent('auxclick', { bubbles: true, button: 2 }));
+    fireEvent(screen.getByText('80,000'), new MouseEvent('auxclick', { bubbles: true, button: 2 }));
 
     expect(opened).toHaveBeenCalledTimes(1);
     expect(opened).toHaveBeenCalledWith('/fr/billing/42', '_blank', 'noopener,noreferrer');
@@ -207,15 +209,83 @@ describe('DataTable', () => {
     opened.mockRestore();
   });
 
-  it('goes to the page of a row that has an address, by click and by Enter', async () => {
+  it('goes to the page of a row that has an address, by a click anywhere on the row', async () => {
     const user = userEvent.setup();
     render(<Invoices />);
-    await user.click(screen.getByText('Gharbi'));
-    expect(router.push).toHaveBeenLastCalledWith('/billing/42');
 
-    row('Gharbi').focus();
-    await user.keyboard('{Enter}');
-    expect(router.push).toHaveBeenCalledTimes(2);
+    await user.click(screen.getByText('80,000'));
+
+    expect(router.push).toHaveBeenLastCalledWith('/billing/42');
+    expect(router.push).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives a row that leads to a page a real link, which says what opens', () => {
+    render(<Invoices />);
+
+    const link = within(row('Gharbi')).getByRole('link', { name: 'Voir : Gharbi' });
+    // Where the row goes: it is in the list of links, and the menu of the browser opens on it.
+    expect(link).toHaveAttribute('href', '/billing/42');
+    expect(link).toHaveTextContent('Gharbi');
+    expect(link.className).toMatch(/focus-visible:outline/);
+    expect(within(row('Gharbi')).getAllByRole('link')).toHaveLength(1);
+  });
+
+  it('makes one stop for the Tab key on such a row, on its link: the row is not one', async () => {
+    const user = userEvent.setup();
+    render(<Invoices />);
+
+    // The row that opens a panel, its button, then the link of the row that leads to a page.
+    await user.tab();
+    expect(row('Ben Ali')).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Relancer' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'Voir : Gharbi' })).toHaveFocus();
+    await user.tab();
+    expect(document.body).toHaveFocus();
+
+    expect(row('Gharbi')).not.toHaveAttribute('tabindex');
+    expect(row('Gharbi')).not.toHaveAttribute('role');
+  });
+
+  it('does not open the page a second time for a click on the link of the row', () => {
+    render(<Invoices />);
+
+    // The link goes there by itself: the row does not push the same page beside it.
+    fireEvent.click(screen.getByRole('link', { name: 'Voir : Gharbi' }));
+
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('leaves the keys to the link: Enter on a row that leads to a page is not heard twice', () => {
+    render(<Invoices />);
+
+    fireEvent.keyDown(row('Gharbi'), { key: 'Enter' });
+    fireEvent.keyDown(row('Gharbi'), { key: ' ' });
+
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('writes the link of a row as plain words where the row leads nowhere', () => {
+    render(
+      <Table label="Factures">
+        <TableBody>
+          <Tr>
+            <Td>
+              <RowLink>Mrad</RowLink>
+            </Td>
+          </Tr>
+          <Tr onOpen={onOpen}>
+            <Td>
+              <RowLink>Ben Ali</RowLink>
+            </Td>
+          </Tr>
+        </TableBody>
+      </Table>,
+    );
+
+    expect(screen.getByText('Mrad')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).toBeNull();
   });
 
   it('leaves a button of the row to its own job', async () => {
@@ -248,6 +318,9 @@ describe('DataTable', () => {
     expect(row('Ben Ali')).toHaveAttribute('tabindex', '0');
     expect(row('Ben Ali')).toHaveClass('cursor-pointer', 'hover:bg-accent');
     expect(row('Ben Ali').className).toMatch(/focus-visible:outline/);
+    // A row that leads to a page shows the pointer, and where the keyboard is on its link.
+    expect(row('Gharbi')).toHaveClass('cursor-pointer', 'hover:bg-accent');
+    expect(row('Gharbi').className).toMatch(/has-\[a:focus-visible\]:bg-accent/);
     expect(row('Mrad')).not.toHaveAttribute('tabindex');
     expect(row('Mrad')).not.toHaveClass('cursor-pointer');
   });

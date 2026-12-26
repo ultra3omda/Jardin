@@ -70,16 +70,18 @@ describe('the closings of the till', () => {
     fakeSchoolApi({ [CLOSURES]: () => closures([closure()]) });
     renderScreen(<ClosuresPage />);
 
-    // The whole row is the way in, by a click or by Enter: no « Voir » link stands at its end.
+    expect(await screen.findByRole('link', { name: /^Voir/ })).toHaveAttribute(
+      'href',
+      '/caisse/closures/till-1',
+    );
+    // The link is the day of the closing, the one stop of the row for the keyboard; a click
+    // anywhere on the row opens the same page.
     const [, row] = await screen.findAllByRole('row');
+    expect(within(row!).getByRole('link')).toHaveTextContent('05 oct. 2026');
+    expect(row).not.toHaveAttribute('tabindex');
     router.push.mockClear();
     await userEvent.click(within(row!).getByText('Sami Gharbi'));
-    expect(router.push).toHaveBeenLastCalledWith('/caisse/closures/till-1');
-
-    row!.focus();
-    await userEvent.keyboard('{Enter}');
-    expect(router.push).toHaveBeenCalledTimes(2);
-    expect(within(row!).queryByRole('link')).toBeNull();
+    expect(router.push.mock.calls).toEqual([['/caisse/closures/till-1']]);
   });
 
   it('are not said to be missing when they could not be loaded', async () => {

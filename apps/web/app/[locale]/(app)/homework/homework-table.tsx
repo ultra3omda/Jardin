@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import { RowLink, Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
 import type { Homework } from '@/lib/api/homework';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -48,7 +48,9 @@ function HomeworkRow({
   const nameOf = (label: string) => tCommon('labelled', { label, value: title });
   return (
     <Tr href={`/homework/${id}`}>
-      <Td className="font-medium text-foreground">{title}</Td>
+      <Td className="font-medium text-foreground">
+        <RowLink>{title}</RowLink>
+      </Td>
       <Td className="text-muted-foreground">{className}</Td>
       <Td className="text-muted-foreground">{subjectName}</Td>
       <Td className="whitespace-nowrap tabular-nums text-muted-foreground">{day(dueDate)}</Td>

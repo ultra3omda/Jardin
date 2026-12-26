@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { InvoiceStatusBadge } from '@/components/billing/invoice-status-badge';
 import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
 import { Button } from '@/components/ui/button';
+import { RowLink } from '@/components/ui/data-table';
 import type { Invoice } from '@/lib/api/billing';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -48,11 +49,12 @@ function InvoiceRow({ invoice, onReceive }: { invoice: Invoice; onReceive: () =>
   const about = (label: string) => tCommon('labelled', { label, value: number ?? title });
 
   return (
-    // The whole row opens the invoice; its one button records a payment, and only while one is due.
+    // A click anywhere on the row opens the invoice, and its number is the link that the keyboard
+    // and a screen reader find. Its one button records a payment, and only while one is due.
     <DataRow href={`/billing/${id}`}>
       <DataCell>
         <p className="whitespace-nowrap font-medium text-foreground">
-          {number ?? t('withoutNumber')}
+          <RowLink label={about(t('view'))}>{number ?? t('withoutNumber')}</RowLink>
         </p>
         <p className="text-muted-foreground">{title}</p>
       </DataCell>

@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import { RowLink, Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
 import { StatusChip } from '@/components/ui/status-chip';
 import type { Evaluation } from '@/lib/api/evaluations';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -56,7 +56,9 @@ function EvaluationRow(props: EvaluationRowProps): JSX.Element {
   const { subjectEmoji, subjectName, isPeriodClosed } = evaluation;
   return (
     <Tr href={marksPageOf(evaluation)}>
-      <Td className="min-w-40 font-medium text-foreground">{evaluation.title}</Td>
+      <Td className="min-w-40 font-medium text-foreground">
+        <RowLink>{evaluation.title}</RowLink>
+      </Td>
       <Td className="text-muted-foreground">{evaluation.className}</Td>
       <Td className="text-muted-foreground">
         {/* The picture of a subject stays on the line of its name. */}

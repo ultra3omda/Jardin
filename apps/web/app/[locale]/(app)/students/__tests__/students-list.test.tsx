@@ -283,18 +283,23 @@ describe('The list of pupils', () => {
 describe('A line of the list', () => {
   beforeEach(() => router.push.mockClear());
 
-  it('opens the file of its pupil by a click or by Enter, without a link at its end', async () => {
+  it('opens the file of its pupil by a click, or by the link of their name', async () => {
     school();
     const user = await openList();
     const line = screen.getByRole('row', { name: /Lina Ben Ali/ });
 
-    await user.click(within(line).getByText('Lina Ben Ali'));
+    await user.click(within(line).getByText('08/03/2019'));
     expect(router.push).toHaveBeenLastCalledWith('/students/s1');
 
-    screen.getByRole('row', { name: /Élyes Zouari/ }).focus();
-    await user.keyboard('{Enter}');
-    expect(router.push).toHaveBeenLastCalledWith('/students/s2');
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    // The name is the one link of the line, for the keyboard and for a screen reader: the line
+    // itself is not a second stop, and no « Voir » link stands at its end.
+    const other = screen.getByRole('row', { name: /Élyes Zouari/ });
+    expect(within(other).getByRole('link', { name: 'Élyes Zouari' })).toHaveAttribute(
+      'href',
+      '/students/s2',
+    );
+    expect(within(other).getAllByRole('link')).toHaveLength(1);
+    expect(other).not.toHaveAttribute('tabindex');
   });
 
   it('stays closed when its box is ticked', async () => {

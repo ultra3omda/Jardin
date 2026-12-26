@@ -144,14 +144,22 @@ describe('the invoices of a school', () => {
     });
 
     const [awaited, paid] = await rows();
-    // The row itself opens the invoice, by a click or by Enter: no « Voir » link at its end.
+    expect(within(awaited!).getByRole('link', { name: /^Voir/ })).toHaveAttribute(
+      'href',
+      '/billing/inv-1',
+    );
+    // The link is the number of the invoice, the one stop of the row for the keyboard: the row
+    // itself is not a second one, and a click anywhere on it opens the same page.
+    expect(within(awaited!).getByRole('link')).toHaveTextContent('2026-000123');
+    expect(within(awaited!).getByRole('link')).toHaveAccessibleName('Voir : 2026-000123');
+    expect(awaited).not.toHaveAttribute('tabindex');
+    expect(within(paid!).getByRole('link', { name: 'Voir : 2026-000124' })).toHaveAttribute(
+      'href',
+      '/billing/inv-2',
+    );
     router.push.mockClear();
     await userEvent.click(within(awaited!).getByText('Yasmine Ben Ali'));
-    expect(router.push).toHaveBeenLastCalledWith('/billing/inv-1');
-    paid!.focus();
-    await userEvent.keyboard('{Enter}');
-    expect(router.push).toHaveBeenLastCalledWith('/billing/inv-2');
-    expect(within(awaited!).queryByRole('link')).toBeNull();
+    expect(router.push.mock.calls).toEqual([['/billing/inv-1']]);
 
     expect(within(awaited!).getByRole('button', { name: /^Encaisser/ })).toBeInTheDocument();
     expect(within(paid!).queryByRole('button', { name: /^Encaisser/ })).toBeNull();
