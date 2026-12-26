@@ -13,7 +13,7 @@ export function SubmitButton({ isSending, children, ...button }: SubmitButtonPro
 
   return (
     <Button type="submit" className="w-full" disabled={!isReady || isSending} {...button}>
-      {isSending && <Loader2 className="me-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+      {isSending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
       {children}
     </Button>
   );

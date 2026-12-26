@@ -32,7 +32,7 @@ export function OwnDataCard({ accessToken, role }: { accessToken: string; role: 
           </h3>
           <p className="text-sm text-muted-foreground">{t('data.closingText')}</p>
           <Button variant="outline" onClick={() => setIsDeleteOpen(true)}>
-            <Trash2 className="me-2 h-4 w-4" aria-hidden="true" />
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
             {t('closing.confirm')}
           </Button>
           <DeleteAccountDialog
@@ -65,7 +65,7 @@ function ExportOwnData({ role }: { role: UserRole }) {
       <p className="text-sm text-muted-foreground">{t(kindOf(role))}</p>
       <NotSaved what={t('notDownloaded')} error={error} />
       <Button variant="outline" onClick={() => mutate()} disabled={isPending}>
-        <Icon className={`me-2 h-4 w-4 ${isPending ? 'animate-spin' : ''}`} aria-hidden="true" />
+        <Icon className={`h-4 w-4 ${isPending ? 'animate-spin' : ''}`} aria-hidden="true" />
         {t('download')}
       </Button>
       <p role="status" className="text-sm text-ink-500">
