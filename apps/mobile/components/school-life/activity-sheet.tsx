@@ -1,10 +1,10 @@
 import { isoDateIn } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, FormField, FormSheet, colors } from '@klasso/ui-mobile';
+import { Button, FormField, FormSheet, Notice, Text, haptic } from '@klasso/ui-mobile';
 import {
   ACTIVITIES_KEY,
   addPresentPupils,
@@ -15,7 +15,7 @@ import { useClassChoices } from '@/lib/api/class-choices';
 import { isCalendarDay, useSchoolTimeZone } from '@/lib/api/school-day';
 import i18n from '@/lib/i18n';
 import { ActivityFields } from './activity-fields';
-import { useActivityForm } from './use-activity-form';
+import { useActivityForm, type ActivityForm } from './use-activity-form';
 
 interface ActivitySheetProps {
   /** An activity to enrol the pupils of. Left out, the sheet records a new one first. */
@@ -34,6 +34,7 @@ export function ActivitySheet({ activity: opened, onClose }: ActivitySheetProps)
   const [activity, setActivity] = useState(opened);
 
   const form = useActivityForm(classes.ownClassId, (saved) => {
+    haptic('success');
     const day = saved.scheduledAt && isoDateIn(timeZone, new Date(saved.scheduledAt));
     // Nobody has come yet to an activity of tomorrow.
     if (saved.classId && day && day <= isoDateIn(timeZone)) setActivity(saved);
@@ -48,27 +49,7 @@ export function ActivitySheet({ activity: opened, onClose }: ActivitySheetProps)
         title={t('activities.enrol')}
         onClose={onClose}
         isBusy={enrolment.isSaving}
-        footer={
-          enrolment.added ? (
-            <Button label={t('activities.done')} onPress={onClose} />
-          ) : (
-            <Choices
-              failure={
-                enrolment.error && t('activities.notEnrolled', { reason: enrolment.error.message })
-              }
-              cancelLabel={opened ? t('common.cancel') : t('activities.later')}
-              onCancel={onClose}
-              isSending={enrolment.isSaving}
-            >
-              <Button
-                label={t('activities.enrol')}
-                onPress={enrolment.save}
-                loading={enrolment.isSaving}
-                disabled={!isCalendarDay(enrolment.day)}
-              />
-            </Choices>
-          )
-        }
+        footer={<EnrolChoices enrolment={enrolment} isAskedFor={!!opened} onClose={onClose} />}
       >
         <EnrolmentFields activity={activity} enrolment={enrolment} />
       </FormSheet>
@@ -80,24 +61,63 @@ export function ActivitySheet({ activity: opened, onClose }: ActivitySheetProps)
       title={t('activities.new')}
       onClose={onClose}
       isBusy={form.isSaving}
-      footer={
-        <Choices
-          failure={form.saveError && t('activities.notSaved', { reason: form.saveError.message })}
-          cancelLabel={t('common.cancel')}
-          onCancel={onClose}
-          isSending={form.isSaving}
-        >
-          <Button
-            label={t('common.create')}
-            onPress={form.save}
-            loading={form.isSaving}
-            disabled={classes.isLoading}
-          />
-        </Choices>
-      }
+      footer={<RecordChoices form={form} isWaiting={classes.isLoading} onClose={onClose} />}
     >
       <ActivityFields form={form} classes={classes} />
     </FormSheet>
+  );
+}
+
+interface RecordChoicesProps {
+  form: ActivityForm;
+  /** The classes are still coming: the one of the teacher is not known yet. */
+  isWaiting: boolean;
+  onClose: () => void;
+}
+
+function RecordChoices({ form, isWaiting, onClose }: RecordChoicesProps) {
+  const { t } = useTranslation();
+  return (
+    <Choices
+      failure={form.saveError && t('activities.notSaved', { reason: form.saveError.message })}
+      cancelLabel={t('common.cancel')}
+      onCancel={onClose}
+      isSending={form.isSaving}
+    >
+      <Button
+        label={t('common.create')}
+        onPress={form.save}
+        loading={form.isSaving}
+        disabled={isWaiting}
+      />
+    </Choices>
+  );
+}
+
+interface EnrolChoicesProps {
+  enrolment: ReturnType<typeof useEnrolment>;
+  /** The sheet was opened to enrol; else it follows the recording, and enrolling can wait. */
+  isAskedFor: boolean;
+  onClose: () => void;
+}
+
+function EnrolChoices({ enrolment, isAskedFor, onClose }: EnrolChoicesProps) {
+  const { t } = useTranslation();
+  if (enrolment.added) return <Button label={t('activities.done')} onPress={onClose} />;
+  return (
+    <Choices
+      failure={enrolment.error && t('activities.notEnrolled', { reason: enrolment.error.message })}
+      cancelLabel={isAskedFor ? t('common.cancel') : t('activities.later')}
+      onCancel={onClose}
+      isSending={enrolment.isSaving}
+    >
+      <Button
+        label={t('activities.enrol')}
+        onPress={enrolment.save}
+        loading={enrolment.isSaving}
+        disabled={!isCalendarDay(enrolment.day)}
+      />
+    </Choices>
   );
 }
 
@@ -106,14 +126,14 @@ interface ChoicesProps {
   cancelLabel: string;
   onCancel: () => void;
   isSending: boolean;
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
 function Choices({ failure, cancelLabel, onCancel, isSending, children }: ChoicesProps) {
   return (
     <View style={{ gap: 10 }}>
       {failure ? (
-        <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.danger }}>
+        <Text variant="hint" tone="negative" accessibilityRole="alert">
           {failure}
         </Text>
       ) : null}
@@ -137,7 +157,10 @@ function useEnrolment(activity: Activity | undefined) {
 
   const adding = useMutation({
     mutationFn: ({ id }: Activity) => addPresentPupils(id, day),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ACTIVITIES_KEY }),
+    onSuccess: () => {
+      haptic('success');
+      return queryClient.invalidateQueries({ queryKey: ACTIVITIES_KEY });
+    },
   });
   return {
     day,
@@ -172,7 +195,7 @@ function EnrolmentFields({
   const { day, onDay, added } = enrolment;
   return (
     <>
-      <Text style={{ fontSize: 14, color: colors.ink[700], lineHeight: 20, marginBottom: 14 }}>
+      <Text style={{ marginBottom: 16 }}>
         {t('activities.enrolText', { name: activity.name, class: activity.className })}
       </Text>
       <FormField
@@ -185,12 +208,14 @@ function EnrolmentFields({
         keyboardType="numbers-and-punctuation"
       />
       {added ? (
-        <Text
+        // Nobody enrolled is not a failure, and not done either: it is to look at.
+        <Notice
+          role={added.present + added.late > 0 ? 'positive' : 'caution'}
           accessibilityLiveRegion="polite"
-          style={{ fontSize: 14, fontWeight: '600', color: colors.ink[900], marginBottom: 14 }}
+          style={{ marginBottom: 16 }}
         >
           {addedText(added)}
-        </Text>
+        </Notice>
       ) : null}
     </>
   );
