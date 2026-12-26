@@ -1,3 +1,4 @@
+import { initialsOf } from '@/lib/ui/initials';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -42,7 +43,7 @@ export function StudentAvatar({ student, size = LIST_SIZE, className }: Props) {
       )}
       style={side}
     >
-      {`${firstName[0] ?? ''}${lastName[0] ?? ''}`.toUpperCase()}
+      {initialsOf(firstName, lastName)}
     </span>
   );
 }

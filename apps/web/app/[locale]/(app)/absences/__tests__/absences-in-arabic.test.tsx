@@ -44,7 +44,9 @@ readsInArabic('The roll call of a teacher', {
   routes: ROUTES,
   // A mark that is not saved, then another day: the page asks what to do.
   open: async (user) => {
-    await user.click((await screen.findAllByRole('radio'))[2] as HTMLElement);
+    // The first pupil is recorded away: marked late, by the name of the state and not by its place.
+    const states = (await screen.findAllByRole('radio')) as HTMLInputElement[];
+    await user.click(states.find(({ value }) => value === 'LATE') as HTMLElement);
     await user.selectOptions(screen.getAllByRole('combobox')[0] as HTMLElement, 'c2');
     await screen.findByRole('dialog');
   },

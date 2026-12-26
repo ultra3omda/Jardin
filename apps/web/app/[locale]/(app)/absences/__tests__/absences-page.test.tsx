@@ -352,8 +352,13 @@ describe('The look of a roll call', () => {
     await user.keyboard('{ArrowDown}');
     expect(choice('Baya Bouzid', 'Présent')).toHaveFocus();
     expect(choice('Amine Ayari', 'Absent')).toBeChecked();
-    await user.keyboard('3');
+    // The figures follow the segments: there, late, away, excused.
+    await user.keyboard('2');
     expect(choice('Baya Bouzid', 'Retard')).toBeChecked();
+    await user.keyboard('3');
+    expect(choice('Baya Bouzid', 'Absent')).toBeChecked();
+    await user.keyboard('4');
+    expect(choice('Baya Bouzid', 'Excusé')).toBeChecked();
 
     await user.keyboard('{ArrowUp}');
     expect(choice('Amine Ayari', 'Absent')).toHaveFocus();
@@ -378,8 +383,8 @@ describe('The look of a roll call', () => {
     const count = within(screen.getByRole('list', { name: "Compte de l'appel" }));
     expect(count.getAllByRole('listitem').map((chip) => chip.textContent)).toEqual([
       'Présent : 0',
-      'Absent : 1',
       'Retard : 1',
+      'Absent : 1',
       'Excusé : 0',
     ]);
     expect(count.getByText('Absent : 1')).toHaveAttribute('data-status', 'negative');
@@ -400,7 +405,39 @@ describe('The look of a roll call', () => {
     expect(line.getAllByRole('radio')).toHaveLength(4);
   });
 
-  it('says above the list who saved it, and then offers to update it', async () => {
+  it('offers the states in the order of the sheet: there, late, away, excused', async () => {
+    openSchool({});
+    renderScreen(<AbsencesPage />);
+    const line = within((await screen.findByText('Amine Ayari')).closest('li') as HTMLElement);
+
+    expect(line.getAllByRole('radio').map((radio) => radio.getAttribute('value'))).toEqual([
+      'PRESENT',
+      'LATE',
+      'ABSENT',
+      'EXCUSED',
+    ]);
+    expect(screen.getByText(/P, R, A, E ou 1 à 4/)).toBeInTheDocument();
+  });
+
+  it('takes no mark from the keyboard while the roll call is being saved', async () => {
+    // A save that never answers: the sheet stays switched off.
+    openSchool({ bulk: () => new Promise(() => undefined) });
+    const user = userEvent.setup();
+    renderScreen(<AbsencesPage />);
+    await screen.findByText('Amine Ayari');
+    await user.click(choice('Amine Ayari', 'Retard'));
+    await user.click(saveButton());
+    await waitFor(() => expect(choice('Baya Bouzid', 'Présent')).toBeDisabled());
+
+    // A browser may still hand a key to the radio that had the focus.
+    fireEvent.keyDown(choice('Baya Bouzid', 'Présent'), { key: 'a' });
+    fireEvent.keyDown(choice('Amine Ayari', 'Retard'), { key: '4' });
+
+    expect(choice('Baya Bouzid', 'Présent')).toBeChecked();
+    expect(choice('Amine Ayari', 'Retard')).toBeChecked();
+  });
+
+  it('says in the bar who saved it, where it is read out, and then offers to update it', async () => {
     openSchool({});
     const user = userEvent.setup();
     renderScreen(<AbsencesPage />);
@@ -409,8 +446,16 @@ describe('The look of a roll call', () => {
 
     await user.click(saveButton());
 
-    expect(await screen.findByText(/Dernier enregistrement.*par Test TEACHER/)).toBeInTheDocument();
+    // In the bar that follows the screen, in the paragraph a screen reader announces.
+    const said = await screen.findByText(/Dernier enregistrement.*par Test TEACHER/);
+    expect(said).toHaveAttribute('role', 'status');
+    expect(said.parentElement?.parentElement).toHaveClass('sticky', 'bottom-0');
     expect(screen.getByRole('button', { name: "Mettre à jour l'appel" })).toBeInTheDocument();
+
+    // A new mark takes its place: what is not saved is what matters then.
+    await user.click(choice('Amine Ayari', 'Absent'));
+    expect(screen.getByRole('status')).toHaveTextContent('1 modification');
+    expect(screen.queryByText(/Dernier enregistrement/)).not.toBeInTheDocument();
   });
 });
 

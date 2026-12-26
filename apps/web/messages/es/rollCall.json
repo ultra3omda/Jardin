@@ -28,7 +28,7 @@
     "emptyHint": "La asistencia de tus hijos aparecerá aquí."
   },
   "update": "Actualizar la lista",
-  "keysHint": "{schoolType, select, kindergarten {Con el teclado: las flechas arriba y abajo cambian de niño; P, A, R, J o del 1 al 4 eligen el estado.} other {Con el teclado: las flechas arriba y abajo cambian de alumno; P, A, R, J o del 1 al 4 eligen el estado.}}",
+  "keysHint": "{schoolType, select, kindergarten {Con el teclado: las flechas arriba y abajo cambian de niño; P, R, A, J o del 1 al 4 eligen el estado.} other {Con el teclado: las flechas arriba y abajo cambian de alumno; P, R, A, J o del 1 al 4 eligen el estado.}}",
   "key": {
     "PRESENT": "P",
     "ABSENT": "A",

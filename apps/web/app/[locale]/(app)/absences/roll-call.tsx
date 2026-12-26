@@ -5,7 +5,6 @@ import { CalendarCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { ATTENDANCE_STATUSES } from '@/components/attendance/attendance-status-badge';
 import { ClassDayFilter, type ClassDay } from '@/components/attendance/class-day-filter';
 import { NotSaved } from '@/components/crud/not-saved';
 import { Button } from '@/components/ui/button';
@@ -13,7 +12,6 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatusChip } from '@/components/ui/status-chip';
-import { StatusIcon } from '@/components/ui/status-icon';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import type { AttendanceSheet, SheetLine } from '@/lib/api/attendance';
 import { useClassChoices, useSchoolTimeZone, type ClassChoices } from '@/lib/api/classroom';
@@ -22,7 +20,7 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useUnsavedChanges } from '@/lib/ui/use-unsaved-changes';
-import { RollCallList } from './roll-call-list';
+import { ROLL_CALL_STATUSES, RollCallList } from './roll-call-list';
 import { useRollCall, type RollCallState } from './use-roll-call';
 
 /** Roll call of a class for a day. The API lets the direction and the teachers save it. */
@@ -129,7 +127,6 @@ function FilledSheet({ rollCall, sheet, canSave }: FilledSheetProps) {
     <>
       <div className="space-y-2">
         <Counts lines={sheet.lines} statusOf={canSave ? statusOf : (line) => line.status} />
-        <LastSaved sheet={sheet} />
         {/* Read by whoever has a keyboard: a phone has none. */}
         {canSave && (
           <p className="hidden text-sm text-muted-foreground lg:block">{t('keysHint')}</p>
@@ -142,6 +139,7 @@ function FilledSheet({ rollCall, sheet, canSave }: FilledSheetProps) {
             lines={sheet.lines}
             statusOf={statusOf}
             onMark={canSave ? mark : undefined}
+            isSaving={isSaving}
           />
         </fieldset>
         {(canSave || state) && (
@@ -170,7 +168,7 @@ function Counts({
   const tCommon = useTranslations('common');
   return (
     <ul aria-label={t('counts')} className="flex flex-wrap gap-2">
-      {ATTENDANCE_STATUSES.map((status) => (
+      {ROLL_CALL_STATUSES.map((status) => (
         <li key={status} className="flex">
           <StatusChip domain="attendance" value={status} size="md" className="tabular-nums">
             {tCommon('labelled', {
@@ -184,30 +182,24 @@ function Counts({
   );
 }
 
-/** Above the list: who saved this roll call, and when. Nothing for one nobody has saved. */
-function LastSaved({ sheet: { lastSaved } }: { sheet: AttendanceSheet }) {
-  const t = useTranslations('rollCall');
-  const { moment } = useFormats();
-  if (!lastSaved) return null;
-  return (
-    <p className="flex items-center gap-2 text-sm text-muted-foreground">
-      <StatusIcon role="positive" className="h-4 w-4 shrink-0 text-positive" />
-      {t('lastSaved', { at: moment(lastSaved.at), by: lastSaved.by })}
-    </p>
-  );
-}
-
-/** Says at any moment what is on the screen and not stored yet. */
+/**
+ * Says at any moment whether what is on the screen is stored. It is read in the bar that follows
+ * the screen, by whoever is at the bottom of a long sheet, and read out when it changes.
+ */
 function useStateText(): (sheet: AttendanceSheet, unsavedCount: number) => string {
   const t = useSchoolTexts('rollCall');
   const tCommon = useTranslations('common');
+  const { moment } = useFormats();
 
-  return ({ lines }, unsavedCount) => {
+  return ({ lines, lastSaved }, unsavedCount) => {
     const missing = lines.filter((line) => line.status === null).length;
     if (missing === lines.length) return t('neverSaved');
 
     const sentences = missing > 0 ? [t('notMarked', { number: missing })] : [];
     if (unsavedCount > 0) sentences.push(tCommon('unsaved', { count: unsavedCount }));
+    else if (lastSaved) {
+      sentences.push(t('lastSaved', { at: moment(lastSaved.at), by: lastSaved.by }));
+    }
     return sentences.join(' ');
   };
 }

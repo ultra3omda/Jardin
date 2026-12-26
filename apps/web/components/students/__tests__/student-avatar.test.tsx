@@ -29,6 +29,19 @@ describe('The picture of a pupil', () => {
     }
   });
 
+  it('writes one letter for a name in Arabic, and two for a name in Latin letters', () => {
+    const { container } = render(
+      <>
+        <StudentAvatar student={pupil('سلمى', 'بن علي')} />
+        <StudentAvatar student={pupil('Lina', 'Ben Ali')} />
+      </>,
+    );
+
+    const [salma, lina] = Array.from(container.querySelectorAll('span'));
+    expect(salma).toHaveTextContent(/^س$/);
+    expect(lina).toHaveTextContent(/^LB$/);
+  });
+
   it('shows the photo when there is one, at the size asked, without a name of its own', () => {
     const { container } = render(
       <StudentAvatar

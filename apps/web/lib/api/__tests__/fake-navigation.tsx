@@ -22,3 +22,7 @@ export function Link({
 export const router = { push: vi.fn(), replace: vi.fn(), back: vi.fn() };
 export const useRouter = () => router;
 export const usePathname = () => '/';
+
+/** The address of a page in a language, as the real one writes it: `/fr/students/42`. */
+export const getPathname = ({ href, locale }: { href: string; locale: string }): string =>
+  `/${locale}${href}`;

@@ -436,3 +436,17 @@ describe('The children of a parent', () => {
     expect(await dialog.findByRole('alert')).toHaveTextContent(/déjà rattaché/);
   });
 });
+
+describe('The letters beside a parent', () => {
+  it('are two for a name in Latin letters, and one for a name written in Arabic', async () => {
+    school([SALMA, { ...KARIM, firstName: 'منى', lastName: 'الغربي' }]);
+    await openPage();
+
+    const letters = within(screen.getByRole('list', { name: 'Parents' }))
+      .getAllByRole('listitem')
+      .map((line) => line.querySelector('[aria-hidden="true"]')?.textContent);
+
+    expect(letters).toHaveLength(2);
+    expect(letters).toEqual(expect.arrayContaining(['SG', 'م']));
+  });
+});

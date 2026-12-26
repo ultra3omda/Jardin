@@ -20,6 +20,7 @@ import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { initialsOf } from '@/lib/ui/initials';
 import { useUnsavedChanges } from '@/lib/ui/use-unsaved-changes';
 import { editStudentSchema, type EditStudentFormValues } from '@/lib/validation/student.schemas';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
@@ -73,7 +74,7 @@ export function EditStudentForm({ student, onClose }: Props) {
         <FormCard title={t('sections.identity')}>
           <PhotoUpload
             current={student.photoUrl}
-            initials={`${student.firstName[0] ?? ''}${student.lastName[0] ?? ''}`}
+            initials={initialsOf(student.firstName, student.lastName)}
             value={photo}
             onChange={choosePhoto}
             error={save.photoError && errorText(save.photoError)}

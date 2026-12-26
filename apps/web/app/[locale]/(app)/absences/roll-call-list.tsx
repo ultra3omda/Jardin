@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import type { KeyboardEvent } from 'react';
 
 import {
-  ATTENDANCE_STATUSES,
   AttendanceStatusBadge,
   type AttendanceStatus,
 } from '@/components/attendance/attendance-status-badge';
@@ -15,11 +14,24 @@ import { StatusIcon } from '@/components/ui/status-icon';
 import type { SheetLine } from '@/lib/api/attendance';
 import { cn } from '@/lib/utils';
 
+/**
+ * The states as the roll call offers them, on the site as in the mobile app: there, late, away,
+ * excused (design-system/klasso/pages/appel-presences.md). The figures 1 to 4 follow this order.
+ */
+export const ROLL_CALL_STATUSES: readonly AttendanceStatus[] = [
+  'PRESENT',
+  'LATE',
+  'ABSENT',
+  'EXCUSED',
+];
+
 export interface RollCallListProps {
   lines: SheetLine[];
   statusOf: (line: SheetLine) => AttendanceStatus;
   /** Left out for those who may only read the sheet. */
   onMark?: (line: SheetLine, status: AttendanceStatus) => void;
+  /** While the roll call is being sent: a mark made now would be wiped by the answer. */
+  isSaving?: boolean;
 }
 
 /** A shape of 16 pixels needs a thicker line to be told from its neighbours. */
@@ -32,7 +44,7 @@ const nameOf = ({ firstName, lastName }: SheetLine) => `${firstName} ${lastName}
  * then the four states as segments, each with its shape. The keyboard goes from pupil to pupil
  * with the up and down arrows, and marks with a letter or a figure.
  */
-export function RollCallList({ lines, statusOf, onMark }: RollCallListProps) {
+export function RollCallList({ lines, statusOf, onMark, isSaving = false }: RollCallListProps) {
   return (
     // `-mb-px`: the line under the last pupil goes under the edge of the card, which clips it.
     <ul className="-mb-px xl:columns-2 xl:gap-x-0 xl:[column-rule:1px_solid_var(--border-hairline)]">
@@ -47,7 +59,7 @@ export function RollCallList({ lines, statusOf, onMark }: RollCallListProps) {
             {line.notes && <p className="text-sm text-muted-foreground">{line.notes}</p>}
           </div>
           {onMark && !line.recordedIn ? (
-            <StatusChoice line={line} chosen={statusOf(line)} onMark={onMark} />
+            <StatusChoice line={line} chosen={statusOf(line)} onMark={onMark} isSaving={isSaving} />
           ) : (
             <StoredStatus line={line} />
           )}
@@ -61,7 +73,7 @@ export function RollCallList({ lines, statusOf, onMark }: RollCallListProps) {
 function useStatusOfKey(): (key: string) => AttendanceStatus | undefined {
   const t = useTranslations('rollCall.key');
   return (key) =>
-    ATTENDANCE_STATUSES.find(
+    ROLL_CALL_STATUSES.find(
       (status, index) =>
         key === String(index + 1) || key.toLocaleLowerCase() === t(status).toLocaleLowerCase(),
     );
@@ -82,13 +94,17 @@ interface StatusChoiceProps {
   line: SheetLine;
   chosen: AttendanceStatus;
   onMark: (line: SheetLine, status: AttendanceStatus) => void;
+  isSaving: boolean;
 }
 
-function StatusChoice({ line, chosen, onMark }: StatusChoiceProps) {
+function StatusChoice({ line, chosen, onMark, isSaving }: StatusChoiceProps) {
   const statusOfKey = useStatusOfKey();
 
   function keyPressed(event: KeyboardEvent<HTMLDivElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
+    // The sheet is switched off while it is saved, but a browser may still hand a key to the
+    // radio that had the focus.
+    if (isSaving || (event.target as HTMLInputElement).disabled) return;
     const choices = event.currentTarget;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       // The arrows of a group of radios would change the status: here they change the pupil.
@@ -110,7 +126,7 @@ function StatusChoice({ line, chosen, onMark }: StatusChoiceProps) {
       onKeyDown={keyPressed}
       className="ms-auto inline-flex divide-x divide-hairline overflow-hidden rounded-md border border-control bg-card rtl:divide-x-reverse"
     >
-      {ATTENDANCE_STATUSES.map((status) => (
+      {ROLL_CALL_STATUSES.map((status) => (
         <Segment
           key={status}
           line={line}
