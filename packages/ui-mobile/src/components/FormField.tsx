@@ -59,7 +59,9 @@ const RING: ViewStyle = { outlineStyle: 'solid', outlineWidth: 2, outlineOffset:
 const NO_RING_INSIDE = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object as TextStyle) : null;
 
 const { fontFamily, fontSize } = textVariants.body;
-const TYPED: TextStyle = { flex: 1, fontFamily, fontSize, color: semantic.text };
+// Without `minWidth`, a browser never makes a field narrower than its own width: two fields side
+// by side would overflow their frames on a phone.
+const TYPED: TextStyle = { flex: 1, minWidth: 0, fontFamily, fontSize, color: semantic.text };
 
 /**
  * Labeled text input used across all mobile write forms. Mirrors the web

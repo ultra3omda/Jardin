@@ -14,6 +14,7 @@ import { Topbar } from '@/components/app-shell/topbar';
 import { OpenPage } from '@/components/app-shell/open-page';
 import { PageLoader, SessionGate } from '@/components/auth/session-gate';
 import { AppTexts, useAppTextsEarly } from '@/components/i18n/app-texts';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Toaster } from '@/components/ui/toaster';
 import { useRouter } from '@/i18n/routing';
 import { coverDirectRequests } from '@/lib/api/http';
@@ -59,6 +60,12 @@ function FrameLoader() {
     <div role="status" className="flex min-h-screen bg-page">
       <div className="hidden h-screen w-72 shrink-0 flex-col bg-night lg:flex">
         <MenuSkeleton />
+      </div>
+      {/* On a phone the menu is closed: the page itself shows that something is coming. */}
+      <div className="flex-1 space-y-4 p-4 lg:p-8">
+        <Skeleton className="h-9 w-48" />
+        <Skeleton className="h-5 w-72 max-w-full" />
+        <Skeleton className="h-40 w-full rounded-lg" />
       </div>
       <span className="sr-only">{t('loading')}</span>
     </div>
