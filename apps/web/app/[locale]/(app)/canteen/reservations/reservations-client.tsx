@@ -7,8 +7,11 @@ import { ClassSelect } from '@/components/attendance/class-select';
 import { AllergyWatch } from '@/components/canteen/allergy-watch';
 import { DayMenu } from '@/components/canteen/day-menu';
 import { MealsTable, type MealRow } from '@/components/canteen/meals-table';
+import { WaitingList } from '@/components/crud/resource-list-page';
 import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
+import { SELECT_CLASS } from '@/components/ui/field-styles';
+import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import {
   useReservations,
@@ -26,11 +29,10 @@ import type { TextsOf } from '@/lib/i18n/texts-of';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
+import { cn } from '@/lib/utils';
 import { REGIMES } from '@/lib/validation/canteen.schemas';
 
-const SELECT =
-  'h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500';
-const FIELD_LABEL = 'mb-1 block text-xs font-medium text-muted-foreground';
+const FIELD_LABEL = 'mb-1.5 block text-sm font-medium text-foreground';
 
 /** "32 repas : 20 Standard, 8 Halal, 4 Végétarien": what to cook, cancelled meals left out. */
 function useMealsByDiet(meals: Meal[]): string {
@@ -77,7 +79,7 @@ export function ReservationsClient() {
   return (
     <div className="space-y-6">
       <PageHeader title={t('mealsTitle')} description={t('mealsIntro')} />
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-end gap-4">
         <div>
           <label htmlFor="res-class" className={FIELD_LABEL}>
             {tField('class')}
@@ -88,19 +90,19 @@ export function ReservationsClient() {
             noClass={tClasses('all')}
             value={classId}
             onChange={setClassId}
-            className={SELECT}
+            className={cn(SELECT_CLASS, 'w-auto min-w-48')}
           />
         </div>
         <div>
           <label htmlFor="res-date" className={FIELD_LABEL}>
             {tField('date')}
           </label>
-          <input
+          <Input
             id="res-date"
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className={SELECT}
+            className="w-auto"
           />
         </div>
       </div>
@@ -146,20 +148,14 @@ function MealsOfDay({ date, classId }: { date: string; classId: string }) {
     );
   }
   if (reservations.isLoading || pupils.isLoading) {
-    return (
-      <div className="space-y-2" role="status" aria-label={t('loadingMeals')}>
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />
-        ))}
-      </div>
-    );
+    return <WaitingList cols={3} rows={4} />;
   }
   return (
     <>
       <AllergyWatch meals={meals} />
       <DayMenu day={date} />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p role="status" className="font-medium">
+        <p role="status" className="text-base font-semibold tabular-nums text-foreground">
           {mealsByDiet}
         </p>
         {classId ? (

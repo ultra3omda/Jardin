@@ -332,3 +332,14 @@ describe('Importing a list', () => {
     expect(await screen.findByLabelText('Liste à importer')).toBeInTheDocument();
   });
 });
+
+describe('Somebody who may import nothing', () => {
+  it('is told so, and is offered no file to choose', async () => {
+    openPage({ 'GET /api/imports/entities': () => [] });
+
+    expect(
+      await screen.findByRole('status', { name: 'Votre compte ne peut importer aucune liste.' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('Choisir le fichier')).not.toBeInTheDocument();
+  });
+});

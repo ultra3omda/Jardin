@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
-import { WideTable } from '@/components/ui/wide-table';
+import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
 import type { SchoolSubject } from '@/lib/api/subjects';
 import { useFormats } from '@/lib/i18n/use-formats';
 
@@ -18,26 +18,25 @@ export function SubjectsTable({ subjects, ...actions }: SubjectsTableProps): JSX
   const t = useTranslations('subjects');
   const tCommon = useTranslations('common');
   const tField = useTranslations('fields');
-  const columns = [tField('subject'), t('levels'), t('coefficient'), tCommon('actions')];
   return (
-    <WideTable label={t('title')}>
-      <thead>
-        <tr className="border-b bg-slate-50 text-xs font-semibold uppercase tracking-wide text-navy-700">
-          {columns.map((column) => (
-            <th key={column} scope="col" className="px-4 py-3 text-start">
-              {column}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
+    <Table label={t('title')}>
+      <TableHead>
+        <Th>{tField('subject')}</Th>
+        <Th>{t('levels')}</Th>
+        <Th isNumber>{t('coefficient')}</Th>
+        <Th isActions>{tCommon('actions')}</Th>
+      </TableHead>
+      <TableBody>
         {subjects.map((subject) => (
           <SubjectRow key={subject.id} subject={subject} {...actions} />
         ))}
-      </tbody>
-    </WideTable>
+      </TableBody>
+    </Table>
   );
 }
+
+/** The name of a row, said with each of its cells: the look of `Td`, in a heading. */
+const ROW_NAME = 'h-11 border-t border-hairline px-4 text-start font-medium text-foreground';
 
 type SubjectRowProps = Omit<SubjectsTableProps, 'subjects'> & { subject: SchoolSubject };
 
@@ -48,19 +47,19 @@ function SubjectRow({ subject, onEdit, onRemove }: SubjectRowProps): JSX.Element
   const nameOf = (label: string) => tCommon('labelled', { label, value: subject.name });
   const removal = subject.isUsed ? t('archive') : tCommon('delete');
   return (
-    <tr className="border-b last:border-0 hover:bg-slate-50">
-      <th scope="row" className="px-4 py-3 text-start font-medium text-navy-900">
+    <Tr>
+      <th scope="row" className={ROW_NAME}>
         {subject.emoji && <span aria-hidden="true">{subject.emoji} </span>}
         {subject.name}
       </th>
-      <td className="px-4 py-3">
+      <Td className="py-2">
         <Levels levels={subject.levels} />
-      </td>
-      <td className="px-4 py-3 text-navy-700">{mark(subject.coefficient)}</td>
-      <td className="px-4 py-2">
-        <div className="flex gap-1">
+      </Td>
+      <Td isNumber>{mark(subject.coefficient)}</Td>
+      <Td className="py-1">
+        <div className="flex justify-end gap-2">
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             aria-label={nameOf(tCommon('edit'))}
             onClick={() => onEdit(subject)}
@@ -68,7 +67,7 @@ function SubjectRow({ subject, onEdit, onRemove }: SubjectRowProps): JSX.Element
             {tCommon('edit')}
           </Button>
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             aria-label={nameOf(removal)}
             onClick={() => onRemove(subject)}
@@ -76,8 +75,8 @@ function SubjectRow({ subject, onEdit, onRemove }: SubjectRowProps): JSX.Element
             {removal}
           </Button>
         </div>
-      </td>
-    </tr>
+      </Td>
+    </Tr>
   );
 }
 
@@ -89,7 +88,7 @@ function Levels({ levels }: { levels: string[] }): JSX.Element {
   return (
     <ul className="flex flex-wrap gap-1">
       {levels.map((level) => (
-        <li key={level} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-navy-700">
+        <li key={level} className="rounded-sm bg-sunken px-2 py-0.5 text-sm text-foreground">
           {level}
         </li>
       ))}

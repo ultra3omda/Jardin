@@ -204,3 +204,32 @@ describe('the term form', () => {
     expect(screen.getByLabelText(/Nom/)).toHaveValue('Trimestre 1');
   });
 });
+
+describe('the state of a term', () => {
+  it('is a word with a shape, in the colour of what it means', async () => {
+    fakeGradebook(terms);
+    open();
+
+    const closed = await screen.findByText('Clôturée');
+    expect(closed).toHaveAttribute('data-status', 'neutral');
+    expect(closed.querySelector('svg')).not.toBeNull();
+    expect(screen.getByText('En cours')).toHaveAttribute('data-status', 'positive');
+    for (const state of screen.getAllByText('Ouverte')) {
+      expect(state).toHaveAttribute('data-status', 'positive');
+      expect(state.querySelector('svg')).not.toBeNull();
+    }
+  });
+});
+
+describe('a school without any term', () => {
+  it('has one button to add the first, in the empty page', async () => {
+    fakeGradebook({ [LIST]: () => ({ items: [], total: 0 }) });
+    const user = open();
+    expect(await screen.findByRole('status', { name: 'Aucune période' })).toBeInTheDocument();
+
+    // `getByRole` would refuse two of them: the one of the page head is gone.
+    await user.click(screen.getByRole('button', { name: 'Nouvelle période' }));
+
+    expect(screen.getByRole('dialog', { name: 'Nouvelle période' })).toBeInTheDocument();
+  });
+});

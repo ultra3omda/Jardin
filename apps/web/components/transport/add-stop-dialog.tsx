@@ -116,7 +116,7 @@ function AddStopForm({ addition, onClose }: AddStopFormProps) {
           )}
         />
         {addition.isError && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-negative">
             {errorMessage(addition.error)}
           </p>
         )}
@@ -124,8 +124,8 @@ function AddStopForm({ addition, onClose }: AddStopFormProps) {
           <Button type="button" variant="outline" onClick={onClose} disabled={addition.isPending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={addition.isPending}>
-            {tCommon(addition.isPending ? 'adding' : 'add')}
+          <Button type="submit" loading={addition.isPending}>
+            {tCommon('add')}
           </Button>
         </ModalActions>
       </form>

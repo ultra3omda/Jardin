@@ -10,6 +10,7 @@ import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useToast } from '@/lib/ui/use-toast';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
+import { Surface } from '@/components/ui/card';
 import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { SearchableList } from '@/components/crud/searchable-list';
@@ -109,36 +110,40 @@ export function MenusSection({ canManage }: { canManage: boolean }) {
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {menus.map((m) => (
-            <article key={m.id} className="space-y-3 rounded-xl border bg-white p-4 shadow-sm">
-              <h3 className="border-b pb-2 font-semibold text-navy-900">{longDay(m.date)}</h3>
-              <MenuContents menu={m} className="space-y-2" />
-              {canManage && (
-                <div className="flex gap-2 pt-1">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    aria-label={tCommon('labelled', {
-                      label: tCommon('edit'),
-                      value: longDay(m.date),
-                    })}
-                    onClick={() => setEditing(m)}
-                  >
-                    {tCommon('edit')}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    aria-label={tCommon('labelled', {
-                      label: tCommon('delete'),
-                      value: longDay(m.date),
-                    })}
-                    onClick={() => setDeleting(m)}
-                  >
-                    {tCommon('delete')}
-                  </Button>
-                </div>
-              )}
-            </article>
+            <Surface key={m.id} asChild>
+              <article className="flex flex-col gap-3">
+                <h2 className="border-b border-hairline pb-3 text-base font-semibold leading-6 text-foreground">
+                  {longDay(m.date)}
+                </h2>
+                <MenuContents menu={m} className="space-y-3" />
+                {canManage && (
+                  <div className="mt-auto flex flex-wrap gap-2 pt-1">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={tCommon('labelled', {
+                        label: tCommon('edit'),
+                        value: longDay(m.date),
+                      })}
+                      onClick={() => setEditing(m)}
+                    >
+                      {tCommon('edit')}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={tCommon('labelled', {
+                        label: tCommon('delete'),
+                        value: longDay(m.date),
+                      })}
+                      onClick={() => setDeleting(m)}
+                    >
+                      {tCommon('delete')}
+                    </Button>
+                  </div>
+                )}
+              </article>
+            </Surface>
           ))}
         </div>
       </SearchableList>

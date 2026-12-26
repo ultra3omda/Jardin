@@ -6,11 +6,11 @@ import { useState } from 'react';
 
 import { FilterSelect } from '@/components/crud/filter-select';
 import { ListPagination } from '@/components/crud/list-pagination';
+import { WaitingList } from '@/components/crud/resource-list-page';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { PageHeader } from '@/components/ui/page-header';
-import { TableSkeleton } from '@/components/ui/table-skeleton';
 import {
   DISCIPLINE_KEY,
   listDiscipline,
@@ -21,6 +21,7 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { IncidentDialog } from './incident-dialog';
+import { IncidentNotes } from './incident-notes';
 import { IncidentRemoval, IncidentResolution } from './incident-question';
 import { IncidentTable, type IncidentAction } from './incident-table';
 
@@ -67,14 +68,18 @@ export default function DisciplinePage() {
         onChange={(chosen) => setShown({ status: chosen, page: 1 })}
       />
       {isLoading ? (
-        <TableSkeleton rows={5} cols={6} />
+        <WaitingList cols={6} />
       ) : !data ? (
         <ErrorRetry message={t('notLoaded')} onRetry={refetch} />
       ) : data.total === 0 ? (
         <NoIncident status={status} />
       ) : (
         <>
-          <Incidents incidents={data.items} isDirection={isDirection} />
+          {role === 'PARENT' ? (
+            <IncidentNotes incidents={data.items} />
+          ) : (
+            <Incidents incidents={data.items} isDirection={isDirection} />
+          )}
           <ListPagination
             page={page}
             pageSize={PAGE_SIZE}

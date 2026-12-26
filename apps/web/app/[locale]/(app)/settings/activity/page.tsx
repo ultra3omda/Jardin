@@ -7,10 +7,11 @@ import { ListPagination } from '@/components/crud/list-pagination';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { PageHeader } from '@/components/ui/page-header';
-import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { listActivity, type ActivityFilters } from '@/lib/api/school-activity';
 import { useFilteredList } from '@/lib/hooks/use-filtered-list';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+
+import { WaitingTable } from '../_components/waiting-table';
 
 import { ActivityFilterBar } from './activity-filter-bar';
 import { ActivityTable } from './activity-table';
@@ -37,10 +38,11 @@ export default function ActivityPage() {
         onClear={hasFilter(filters) ? clear : undefined}
       />
       {!data && isError && <ErrorRetry message={t('notLoaded')} onRetry={refetch} />}
-      {!data && !isError && <TableSkeleton rows={8} cols={5} />}
+      {!data && !isError && <WaitingTable rows={8} cols={5} />}
       {data && data.total === 0 && <NothingToShow isFiltered={hasFilter(asked)} />}
       {data && data.total > 0 && (
-        <div className={isStale ? 'space-y-4 opacity-60' : 'space-y-4'} aria-busy={isStale}>
+        // While another page or another question is on its way, the lines stay as they are.
+        <div className="space-y-4" aria-busy={isStale}>
           <ActivityTable activity={data} />
           <ListPagination
             {...data}

@@ -3,13 +3,16 @@
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
-import { WideTable } from '@/components/ui/wide-table';
+import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import { StatusChip } from '@/components/ui/status-chip';
 import type { GradePeriod } from '@/lib/api/grade-periods';
 import { useSchoolToday } from '@/lib/grades/school-terms';
 import { useFormats } from '@/lib/i18n/use-formats';
-import { cn } from '@/lib/utils';
 
 import type { TermAction } from './term-action-dialog';
+
+/** The name of a row, said with each of its cells: the look of `Td`, in a heading. */
+const ROW_NAME = 'h-11 border-t border-hairline px-4 text-start font-medium text-foreground';
 
 interface TermsTableProps {
   terms: GradePeriod[];
@@ -22,44 +25,35 @@ export function TermsTable({ terms, onEdit, onAct }: TermsTableProps): JSX.Eleme
   const tCommon = useTranslations('common');
   const tField = useTranslations('fields');
   const { day } = useFormats();
-  const columns = [
-    tField('term'),
-    tField('schoolYear'),
-    tField('start'),
-    tField('end'),
-    tField('status'),
-    tCommon('actions'),
-  ];
+  const columns = [tField('term'), tField('schoolYear'), tField('start'), tField('end')];
   return (
-    <WideTable label={t('title')}>
-      <thead>
-        <tr className="border-b bg-slate-50 text-xs font-semibold uppercase tracking-wide text-navy-700">
-          {columns.map((column) => (
-            <th key={column} scope="col" className="px-4 py-3 text-start">
-              {column}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
+    <Table label={t('title')}>
+      <TableHead>
+        {columns.map((column) => (
+          <Th key={column}>{column}</Th>
+        ))}
+        <Th>{tField('status')}</Th>
+        <Th isActions>{tCommon('actions')}</Th>
+      </TableHead>
+      <TableBody>
         {terms.map((term) => (
-          <tr key={term.id} className="border-b last:border-0 hover:bg-slate-50">
-            <th scope="row" className="px-4 py-3 text-start font-medium text-navy-900">
+          <Tr key={term.id}>
+            <th scope="row" className={ROW_NAME}>
               {term.name}
             </th>
-            <td className="px-4 py-3 text-navy-700">{term.schoolYear}</td>
-            <td className="px-4 py-3 text-navy-700">{day(term.startDate)}</td>
-            <td className="px-4 py-3 text-navy-700">{day(term.endDate)}</td>
-            <td className="px-4 py-3">
+            <Td className="whitespace-nowrap tabular-nums">{term.schoolYear}</Td>
+            <Td className="whitespace-nowrap tabular-nums">{day(term.startDate)}</Td>
+            <Td className="whitespace-nowrap tabular-nums">{day(term.endDate)}</Td>
+            <Td>
               <Status term={term} />
-            </td>
-            <td className="px-4 py-2">
+            </Td>
+            <Td className="py-1">
               <Actions term={term} onEdit={onEdit} onAct={onAct} />
-            </td>
-          </tr>
+            </Td>
+          </Tr>
         ))}
-      </tbody>
-    </WideTable>
+      </TableBody>
+    </Table>
   );
 }
 
@@ -68,15 +62,11 @@ function Status({ term }: { term: GradePeriod }): JSX.Element {
   const today = useSchoolToday();
   const [first, last] = [term.startDate, term.endDate].map((day) => day.slice(0, today.length));
   const isRunning = first <= today && today <= last;
+  // Open, running or not, is the state where marks are taken; closed, nothing follows.
   return (
-    <span
-      className={cn(
-        'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
-        term.isClosed ? 'bg-slate-100 text-slate-700' : 'bg-green-100 text-green-800',
-      )}
-    >
+    <StatusChip role={term.isClosed ? 'neutral' : 'positive'}>
       {t(term.isClosed ? 'closed' : isRunning ? 'running' : 'open')}
-    </span>
+    </StatusChip>
   );
 }
 
@@ -92,11 +82,11 @@ function Actions({ term, onEdit, onAct }: { term: GradePeriod } & Omit<TermsTabl
     [tCommon('delete'), () => onAct('delete', term)],
   ];
   return (
-    <div className="flex gap-1">
+    <div className="flex justify-end gap-2">
       {actions.map(([label, run]) => (
         <Button
           key={label}
-          variant="ghost"
+          variant="outline"
           size="sm"
           aria-label={tCommon('labelled', { label, value })}
           onClick={run}

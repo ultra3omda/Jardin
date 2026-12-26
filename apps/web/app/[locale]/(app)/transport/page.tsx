@@ -1,33 +1,28 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
-import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { Tabs } from '@/components/ui/tabs';
-import { RoutesSection } from '@/components/transport/routes-section';
+
+import { SectionTabs } from '@/components/crud/section-tabs';
 import { AssignmentsSection } from '@/components/transport/assignments-section';
+import { RoutesSection } from '@/components/transport/routes-section';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
 
-const TABS = ['lines', 'assignments'] as const;
-
+/** The bus lines and the pupils they carry. `?tab=assignments` opens the pupils. */
 export default function TransportPage() {
   const t = useTranslations('transport');
   const user = useAuthStore((s) => s.user);
-  const [tab, setTab] = useState<string>('lines');
 
   // The parents read what the direction and the staff write.
   const canManage = user?.role === 'SCHOOL_ADMIN' || user?.role === 'STAFF';
 
   return (
-    <div className="space-y-6">
-      <Tabs
-        label={t('title')}
-        tabs={TABS.map((id) => ({ id, label: t(id) }))}
-        active={tab}
-        onChange={setTab}
-      >
-        {tab === 'lines' && <RoutesSection canManage={canManage} />}
-        {tab === 'assignments' && <AssignmentsSection canManage={canManage} />}
-      </Tabs>
-    </div>
+    <SectionTabs
+      label={t('title')}
+      sections={{
+        lines: { label: t('lines'), Section: RoutesSection },
+        assignments: { label: t('assignments'), Section: AssignmentsSection },
+      }}
+      sectionProps={{ canManage }}
+    />
   );
 }

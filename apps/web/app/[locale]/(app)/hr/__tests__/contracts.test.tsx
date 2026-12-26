@@ -83,6 +83,14 @@ describe('the contracts of the staff', () => {
     expect(rowOf('Salma')).toHaveTextContent('En cours');
     expect(rowOf('Amine')).toHaveTextContent('Terminé');
     expect(rowOf('Nour')).toHaveTextContent('À venir');
+    // Each with the shape of what it means: done, without a follow-up, planned.
+    const meaningOf = (name: string, word: string) =>
+      within(rowOf(name)).getByText(word).getAttribute('data-status');
+    expect([
+      meaningOf('Salma', 'En cours'),
+      meaningOf('Amine', 'Terminé'),
+      meaningOf('Nour', 'À venir'),
+    ]).toEqual(['positive', 'neutral', 'info']);
     expect(screen.getByRole('button', { name: /^Clôturer/ })).toHaveAccessibleName(
       'Clôturer : Salma Gharbi',
     );

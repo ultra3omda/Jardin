@@ -1,33 +1,28 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
-import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { Tabs } from '@/components/ui/tabs';
-import { MenusSection } from '@/components/canteen/menus-section';
+
 import { MealPlansSection } from '@/components/canteen/meal-plans-section';
+import { MenusSection } from '@/components/canteen/menus-section';
+import { SectionTabs } from '@/components/crud/section-tabs';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
 
-const TABS = ['menus', 'diets'] as const;
-
+/** The menus and the diets of the canteen. `?tab=diets` opens the diets. */
 export default function CanteenPage() {
   const t = useTranslations('canteen');
   const user = useAuthStore((s) => s.user);
-  const [tab, setTab] = useState<string>('menus');
 
   // The parents read what the direction and the staff write.
   const canManage = user?.role === 'SCHOOL_ADMIN' || user?.role === 'STAFF';
 
   return (
-    <div className="space-y-6">
-      <Tabs
-        label={t('title')}
-        tabs={TABS.map((id) => ({ id, label: t(`tabs.${id}`) }))}
-        active={tab}
-        onChange={setTab}
-      >
-        {tab === 'menus' && <MenusSection canManage={canManage} />}
-        {tab === 'diets' && <MealPlansSection canManage={canManage} />}
-      </Tabs>
-    </div>
+    <SectionTabs
+      label={t('title')}
+      sections={{
+        menus: { label: t('tabs.menus'), Section: MenusSection },
+        diets: { label: t('tabs.diets'), Section: MealPlansSection },
+      }}
+      sectionProps={{ canManage }}
+    />
   );
 }

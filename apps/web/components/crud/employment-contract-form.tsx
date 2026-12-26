@@ -18,10 +18,10 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { ModalActions } from '@/components/ui/modal';
+import { Select } from '@/components/ui/select';
 import { contractSchema, type ContractValues } from '@/lib/validation/hr.schemas';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
-import { SELECT_CLASS } from './field-class';
 import { AmountField } from './form-fields';
 import { NumberField } from './number-field';
 
@@ -90,13 +90,13 @@ export function EmploymentContractForm({
               <FormItem>
                 <FormLabel>{t('contracts.type')}</FormLabel>
                 <FormControl>
-                  <select className={SELECT_CLASS} {...field}>
+                  <Select {...field}>
                     {Object.entries(namesOf(CONTRACT_TYPES, t)).map(([type, label]) => (
                       <option key={type} value={type}>
                         {label}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -149,8 +149,8 @@ export function EmploymentContractForm({
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={pending}>
-            {pending ? tCommon('pleaseWait') : submitLabel}
+          <Button type="submit" loading={pending}>
+            {submitLabel}
           </Button>
         </ModalActions>
       </form>

@@ -53,7 +53,7 @@ async function openPayslips() {
 
 async function openOne() {
   const user = await openPayslips();
-  await user.click(screen.getByRole('button', { name: /^Ouvrir/ }));
+  await user.click(screen.getByRole('row', { name: /Novembre 2026/ }));
   await inWindow().findByRole('table');
   return user;
 }
@@ -89,6 +89,36 @@ describe('the payslips', () => {
     expect(row).toHaveTextContent('Novembre 2026');
     expect(row).toHaveTextContent(/1\s160,500 TND/);
     expect(row).toHaveTextContent('Émise');
+  });
+
+  it('say where each one stands with a shape and a word, never a colour alone', async () => {
+    school(aPayslip(ISSUED));
+    await openPayslips();
+
+    const chip = within(screen.getByRole('row', { name: /Novembre 2026/ })).getByText('Émise');
+    expect(chip).toHaveAttribute('data-status', 'positive');
+    expect(chip.querySelector('svg')).toBeInTheDocument();
+  });
+
+  it('open by a click on their row, which has no « Ouvrir » button', async () => {
+    school();
+    const user = await openPayslips();
+
+    const row = screen.getByRole('row', { name: /Novembre 2026/ });
+    expect(within(row).queryByRole('button')).not.toBeInTheDocument();
+    await user.click(row);
+
+    expect(await inWindow().findByText('Salaire de base')).toBeInTheDocument();
+  });
+
+  it('open by Enter, once the Tab key has reached their row', async () => {
+    school();
+    const user = await openPayslips();
+
+    screen.getByRole('row', { name: /Novembre 2026/ }).focus();
+    await user.keyboard('{Enter}');
+
+    expect(await inWindow().findByText('Salaire de base')).toBeInTheDocument();
   });
 
   it('are made for a month, for those who left too, while a notice may be paid', async () => {

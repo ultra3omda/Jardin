@@ -69,7 +69,7 @@ export function SubjectModal(props: SubjectModalProps): JSX.Element {
       <form noValidate onSubmit={(event) => void save(event)} className="space-y-4">
         <SubjectFields form={form} />
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-negative">
             {error}
           </p>
         )}
@@ -97,7 +97,7 @@ function SubjectFields({ form }: { form: UseFormReturn<SubjectValues> }): JSX.El
         <Input id="subject-name" required placeholder={t('nameExample')} {...register('name')} />
       </FormField>
       <FormField label={t('emoji')} hint={t('emojiHint')} error={errors.emoji?.message}>
-        <Input id="subject-emoji" placeholder="📐" {...register('emoji')} />
+        <Input id="subject-emoji" placeholder={t('emojiExample')} {...register('emoji')} />
       </FormField>
       <Controller
         control={control}

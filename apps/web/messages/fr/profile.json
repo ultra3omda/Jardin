@@ -62,6 +62,8 @@
     "file": "mes-donnees-klasso-{day}",
     "saved": "Vos données sont dans le fichier <ltr>{file}</ltr>.",
     "closing": "Suppression du compte",
-    "closingText": "Vos appareils seront déconnectés et vous ne pourrez plus entrer dans Klasso."
-  }
+    "closingText": "Vos appareils seront déconnectés et vous ne pourrez plus entrer dans Klasso. Cette suppression est définitive.",
+    "sensitive": "Zone sensible"
+  },
+  "security": "Sécurité"
 }

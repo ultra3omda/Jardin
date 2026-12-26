@@ -3,9 +3,10 @@
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
 import { LongText } from '@/components/ui/long-text';
-import { WideTable } from '@/components/ui/wide-table';
-import type { DisciplineIncident, DisciplineSeverity } from '@/lib/api/discipline';
+import { StatusChip } from '@/components/ui/status-chip';
+import type { DisciplineIncident } from '@/lib/api/discipline';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
@@ -17,15 +18,10 @@ export interface IncidentTableProps {
   onOpen?: (action: IncidentAction, incident: DisciplineIncident) => void;
 }
 
-const CELL = 'px-4 py-3 align-top';
-const BADGE =
-  'inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium';
-
-const SEVERITY_BADGE: Record<DisciplineSeverity, string> = {
-  MINOR: 'bg-caution-soft text-caution',
-  MAJOR: 'bg-negative-soft text-negative',
-  SUSPENSION: 'bg-negative-solid text-negative-on-solid',
-};
+/** Seven columns on one screen: a little less room between them than elsewhere. */
+const COLUMN = 'px-3 first:ps-4 last:pe-4';
+/** A description may take several lines: every cell starts at the top. */
+const CELL = `${COLUMN} py-2.5 align-top`;
 
 export function IncidentTable({ incidents, onOpen }: IncidentTableProps) {
   const t = useTranslations('discipline');
@@ -38,25 +34,27 @@ export function IncidentTable({ incidents, onOpen }: IncidentTableProps) {
     tField('description'),
     t('sanction'),
     tField('status'),
-    ...(onOpen ? [tCommon('actions')] : []),
   ];
   return (
-    <WideTable label={t('title')}>
-      <thead>
-        <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
-          {columns.map((column) => (
-            <th key={column} scope="col" className="px-4 py-3">
-              {column}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
+    <Table label={t('title')}>
+      <TableHead>
+        {columns.map((column) => (
+          <Th key={column} className={COLUMN}>
+            {column}
+          </Th>
+        ))}
+        {onOpen && (
+          <Th isActions className={COLUMN}>
+            {tCommon('actions')}
+          </Th>
+        )}
+      </TableHead>
+      <TableBody>
         {incidents.map((incident) => (
           <IncidentRow key={incident.id} incident={incident} onOpen={onOpen} />
         ))}
-      </tbody>
-    </WideTable>
+      </TableBody>
+    </Table>
   );
 }
 
@@ -68,29 +66,32 @@ function IncidentRow({
   const { day, list } = useFormats();
   const { occurredAt, studentName, type, description, sanction, status } = incident;
   return (
-    <tr className="border-b last:border-0 hover:bg-slate-50">
-      <td className={`${CELL} tabular-nums text-muted-foreground`}>{day(occurredAt)}</td>
-      <td className={`${CELL} font-medium`}>{studentName}</td>
-      <td className={CELL}>
-        <span className={`${BADGE} ${SEVERITY_BADGE[type]}`}>{t(`severity.${type}`)}</span>
-      </td>
-      <td className={`${CELL} max-w-xs text-muted-foreground`}>
+    <Tr>
+      <Td className={`${CELL} whitespace-nowrap tabular-nums text-muted-foreground`}>
+        {day(occurredAt)}
+      </Td>
+      <Td className={`${CELL} whitespace-nowrap font-medium`}>{studentName}</Td>
+      <Td className={CELL}>
+        <StatusChip domain="discipline" value={type}>
+          {t(`severity.${type}`)}
+        </StatusChip>
+      </Td>
+      <Td className={`${CELL} max-w-xs text-muted-foreground`}>
         <LongText text={description} about={list([studentName, day(occurredAt)])} />
-      </td>
-      <td className={`${CELL} text-muted-foreground`}>{sanction ?? '—'}</td>
-      <td className={CELL}>
-        <span
-          className={`${BADGE} ${status === 'RESOLVED' ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-700'}`}
-        >
+      </Td>
+      <Td className={`${CELL} text-muted-foreground`}>{sanction ?? '—'}</Td>
+      <Td className={CELL}>
+        <StatusChip domain="incident" value={status}>
           {t(`status.${status}`)}
-        </span>
-      </td>
+        </StatusChip>
+      </Td>
       {onOpen && (
-        <td className={CELL}>
+        // Room for two buttons side by side: the third goes under them.
+        <Td className={`${CELL} min-w-[13.5rem]`}>
           <IncidentActions incident={incident} onOpen={(action) => onOpen(action, incident)} />
-        </td>
+        </Td>
       )}
-    </tr>
+    </Tr>
   );
 }
 
@@ -111,7 +112,7 @@ function IncidentActions({
     { action: 'delete', label: tCommon('delete') },
   ];
   return (
-    <div className="flex gap-2">
+    <div className="flex flex-wrap justify-end gap-2">
       {actions.map(({ action, label }) => (
         <Button
           key={action}
