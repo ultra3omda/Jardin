@@ -47,7 +47,8 @@ it.each([
   ['Élèves', StudentsScreen],
   ['Mes classes', ClassesScreen],
   ['Pédagogie', PedagogyScreen],
-  ['Vie scolaire', SchoolLifeScreen],
+  // As its tab is called, in every school.
+  ['Journal', SchoolLifeScreen],
   ['Messages', MessagesScreen],
   ['Amel Trabelsi', ProfileScreen],
 ])('« %s » is a title', async (title, Page) => {

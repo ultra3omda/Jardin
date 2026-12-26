@@ -1,7 +1,6 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
   Button,
@@ -10,7 +9,13 @@ import {
   ErrorState,
   FormField,
   FormSheet,
-  colors,
+  Icon,
+  Skeleton,
+  Tap,
+  Text,
+  haptic,
+  semantic,
+  useDelayedFlag,
 } from '@klasso/ui-mobile';
 import {
   useGroupJournal,
@@ -29,10 +34,16 @@ interface GroupJournalSheetProps {
   onClose: () => void;
 }
 
+/** The line of a child: what an educator presses with one hand (MASTER.md § 3). */
+const LINE_HEIGHT = 56;
+
 /** One line per child of a class, to write about all of them in one go. */
 export function GroupJournalSheet({ classId, day, onClose }: GroupJournalSheetProps) {
   const { t } = useTranslation();
-  const group = useGroupJournal(classId, day, onClose);
+  const group = useGroupJournal(classId, day, () => {
+    haptic('success');
+    onClose();
+  });
   const [isLeaving, setLeaving] = useState(false);
   const { children, unsavedCount } = group;
 
@@ -45,7 +56,7 @@ export function GroupJournalSheet({ classId, day, onClose }: GroupJournalSheetPr
       hasOwnQuestion
       footer={children.length > 0 ? <SaveBar group={group} /> : undefined}
     >
-      <Text style={{ fontSize: 14, color: colors.ink[700], marginBottom: 14 }}>
+      <Text variant="hint" tone="muted" style={{ marginBottom: 16 }}>
         {formatLongDay(day)}
       </Text>
       <WholeSheet group={group} />
@@ -68,7 +79,7 @@ function WholeSheet({ group }: { group: GroupJournalState }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const { children, isLoading, hasFailed, reload } = group;
 
-  if (isLoading) return <ActivityIndicator color={colors.ambre[500]} style={{ margin: 24 }} />;
+  if (isLoading) return <Waiting />;
   if (hasFailed) {
     return <ErrorState message={t('journal.classNotLoaded')} onRetry={reload} />;
   }
@@ -92,18 +103,39 @@ function WholeSheet({ group }: { group: GroupJournalState }) {
   );
 }
 
+const WAITING = [0, 1, 2, 3];
+
+/** While the class is read: the lines of its children. Nothing for a wait too short to be seen. */
+function Waiting() {
+  const { t } = useTranslation();
+  const isShown = useDelayedFlag(true);
+  if (!isShown) return null;
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={t('common.loading')}
+      style={{ gap: 16 }}
+    >
+      {WAITING.map((line) => (
+        <Skeleton key={line} height={LINE_HEIGHT} shape="block" />
+      ))}
+    </View>
+  );
+}
+
 function SaveBar({ group }: { group: GroupJournalState }) {
   const { t } = useTranslation();
   const { children, unsavedCount, isSaving, saveError, save } = group;
   const written = children.filter((child) => child.hasEntry).length;
   return (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: 8 }}>
       {saveError ? (
-        <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.danger }}>
+        <Text variant="hint" tone="negative" accessibilityRole="alert">
           {t('journal.groupNotSaved', { reason: saveError.message })}
         </Text>
       ) : null}
-      <Text accessibilityLiveRegion="polite" style={{ fontSize: 13, color: colors.ink[500] }}>
+      <Text variant="hint" tone="muted" accessibilityLiveRegion="polite">
         {t('journal.writtenOf', { count: written, total: children.length })}{' '}
         {unsavedCount > 0 ? t('common.unsaved', { count: unsavedCount }) : t('journal.allSaved')}
       </Text>
@@ -123,11 +155,8 @@ function WholeClass({ group: { fillEmpty, isSaving } }: { group: GroupJournalSta
   const [answers, setAnswers] = useState<Answers>({});
   const whom = t('journal.ofWholeClass');
   return (
-    <View style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingBottom: 16 }}>
-      <Text
-        accessibilityRole="header"
-        style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900], marginBottom: 10 }}
-      >
+    <View style={{ borderBottomWidth: 1, borderBottomColor: semantic.hairline, paddingBottom: 16 }}>
+      <Text variant="cardTitle" accessibilityRole="header" style={{ marginBottom: 12 }}>
         {t('journal.wholeClass')}
       </Text>
       <UsualAnswers
@@ -151,9 +180,12 @@ function WholeClass({ group: { fillEmpty, isSaving } }: { group: GroupJournalSta
         label={t('journal.fillEmpty')}
         variant="secondary"
         disabled={isSaving}
-        onPress={() => fillEmpty(answers)}
+        onPress={() => {
+          haptic('selection');
+          fillEmpty(answers);
+        }}
       />
-      <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 8 }}>
+      <Text variant="hint" tone="muted" style={{ marginTop: 8 }}>
         {t('journal.fillEmptyHint')}
       </Text>
     </View>
@@ -167,56 +199,63 @@ function summaryOf({ answers: { meals, nap, mood, activitiesNote } }: GroupChild
 }
 
 /** What is written about a child; tapping the line opens the answers to change. */
-function ChildLine({
-  child,
-  isOpen,
-  onToggle,
-  group: { answer, isSaving },
-}: {
+interface ChildLineProps {
   child: GroupChild;
   isOpen: boolean;
   onToggle: () => void;
   group: GroupJournalState;
-}) {
+}
+
+function ChildLine({ child, isOpen, onToggle, group }: ChildLineProps) {
   const { t } = useTranslation();
-  const { studentId, name, isAbsent, answers } = child;
+  const { name, isAbsent } = child;
   const title = isAbsent ? t('journal.absentChild', { name }) : name;
   const summary = summaryOf(child);
   return (
-    <View style={{ borderBottomWidth: 1, borderBottomColor: colors.line }}>
-      <Pressable
+    <View style={{ borderBottomWidth: 1, borderBottomColor: semantic.hairline }}>
+      <Tap
         onPress={onToggle}
-        accessibilityRole="button"
         accessibilityLabel={`${title}. ${summary}`}
         aria-expanded={isOpen}
-        style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 8 }}
+        style={{ minHeight: LINE_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: 8 }}
       >
-        <View style={{ flex: 1, paddingVertical: 10 }}>
-          <Text style={{ fontSize: 15, fontWeight: '600', color: colors.ink[900] }}>{title}</Text>
-          <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 2 }}>{summary}</Text>
+        <View style={{ flex: 1, paddingVertical: 8 }}>
+          <Text variant="cardTitle">{title}</Text>
+          <Text variant="hint" tone="muted">
+            {summary}
+          </Text>
         </View>
-        <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.ink[500]} />
-      </Pressable>
-      {isOpen ? (
-        <View style={{ paddingTop: 4 }}>
-          {(['meals', 'nap', 'mood'] as const).map((field) => (
-            <UsualAnswers
-              key={field}
-              field={field}
-              of={name}
-              value={answers[field]}
-              disabled={isSaving}
-              onChange={(text) => answer(studentId, field, text)}
-            />
-          ))}
-          <FormField
-            label={t('common.labelled', { label: t('journal.fields.activities'), value: name })}
-            value={answers.activitiesNote}
-            editable={!isSaving}
-            onChangeText={(text) => answer(studentId, 'activitiesNote', text)}
-          />
-        </View>
-      ) : null}
+        <Icon name={isOpen ? 'chevron-up' : 'chevron-down'} tone="muted" />
+      </Tap>
+      {isOpen ? <ChildAnswers child={child} group={group} /> : null}
+    </View>
+  );
+}
+
+/** The answers about one child, once their line is opened. */
+function ChildAnswers({
+  child: { studentId, name, answers },
+  group: { answer, isSaving },
+}: Pick<ChildLineProps, 'child' | 'group'>) {
+  const { t } = useTranslation();
+  return (
+    <View style={{ paddingTop: 4 }}>
+      {(['meals', 'nap', 'mood'] as const).map((field) => (
+        <UsualAnswers
+          key={field}
+          field={field}
+          of={name}
+          value={answers[field]}
+          disabled={isSaving}
+          onChange={(text) => answer(studentId, field, text)}
+        />
+      ))}
+      <FormField
+        label={t('common.labelled', { label: t('journal.fields.activities'), value: name })}
+        value={answers.activitiesNote}
+        editable={!isSaving}
+        onChangeText={(text) => answer(studentId, 'activitiesNote', text)}
+      />
     </View>
   );
 }
