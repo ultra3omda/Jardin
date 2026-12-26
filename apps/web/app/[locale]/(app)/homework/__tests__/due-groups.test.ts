@@ -31,29 +31,49 @@ describe('When a homework is due, seen from today', () => {
 });
 
 describe('The homework of a family, by when it is due', () => {
-  it('keeps the order it came in, cut where the group changes', () => {
-    const [far, soon, tomorrow, yesterday, before] = [
+  it('is read nearest first, and what is over last, whatever order the school sends', () => {
+    const [far, soon, sunday, tomorrow, today, yesterday, before] = [
       due('2026-10-29'),
       due('2026-10-20'),
+      due('2026-10-18'),
       due('2026-10-16'),
+      due('2026-10-15'),
       due('2026-10-14'),
       due('2026-10-01'),
     ];
 
-    expect(inDueGroups([far, soon, tomorrow, yesterday, before], TODAY)).toEqual([
-      ['later', [far, soon]],
+    // The school sends the last due first.
+    const sent = [far, soon, sunday, tomorrow, today, yesterday, before];
+
+    expect(inDueGroups(sent, TODAY)).toEqual([
+      ['today', [today]],
       ['tomorrow', [tomorrow]],
+      ['thisWeek', [sunday]],
+      ['later', [far, soon]],
       ['past', [yesterday, before]],
     ]);
   });
 
-  it('sorts nothing: what comes out of order opens its group again', () => {
-    const [past, later] = [due('2026-10-01'), due('2026-10-29')];
+  it('has each group once, with its homework in the order they came', () => {
+    const [past, older, later, further] = [
+      due('2026-10-01'),
+      due('2026-09-01'),
+      due('2026-10-29'),
+      due('2026-11-12'),
+    ];
 
-    expect(inDueGroups([later, past, later], TODAY).map(([group]) => group)).toEqual([
-      'later',
-      'past',
-      'later',
+    expect(inDueGroups([later, past, further, older], TODAY)).toEqual([
+      ['later', [later, further]],
+      ['past', [past, older]],
+    ]);
+  });
+
+  it('never calls over a homework that is due today', () => {
+    const today = { dueDate: `${TODAY}T23:30:00.000Z` };
+
+    expect(inDueGroups([today, due('2026-10-14')], TODAY)).toEqual([
+      ['today', [today]],
+      ['past', [due('2026-10-14')]],
     ]);
   });
 
