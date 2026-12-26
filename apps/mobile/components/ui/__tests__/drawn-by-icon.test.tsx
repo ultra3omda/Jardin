@@ -8,7 +8,6 @@ import {
   Picker,
   ThemeProvider,
   buildTheme,
-  colors,
   semantic,
 } from '@klasso/ui-mobile';
 import { iconNamesIn, iconsIn } from '@/lib/test-utils/drawings';
@@ -53,7 +52,7 @@ describe('a sheet', () => {
     const screen = await render(sheet(false));
 
     expect(iconsIn(screen.root)).toEqual([
-      expect.objectContaining({ name: 'close', size: 24, color: colors.ink[500] }),
+      expect.objectContaining({ name: 'close', size: 24, color: semantic.textMuted }),
     ]);
     expect(screen.allByRole('button', 'Fermer')).toHaveLength(1);
   });
@@ -62,7 +61,7 @@ describe('a sheet', () => {
     const screen = await render(sheet(true));
 
     expect(iconsIn(screen.root)).toEqual([
-      expect.objectContaining({ name: 'close', color: colors.line }),
+      expect.objectContaining({ name: 'close', color: semantic.textDisabled }),
     ]);
   });
 });
@@ -74,7 +73,7 @@ describe('a choice', () => {
     const screen = await render(choice);
 
     expect(iconsIn(screen.root)).toEqual([
-      expect.objectContaining({ name: 'chevron-down', size: 18, color: colors.muted }),
+      expect.objectContaining({ name: 'chevron-down', size: 20, color: semantic.textMuted }),
     ]);
   });
 
@@ -85,9 +84,9 @@ describe('a choice', () => {
 
     const [, ...inTheList] = iconsIn(screen.root);
     expect(inTheList).toEqual([
-      expect.objectContaining({ name: 'close', size: 24, color: colors.ink[500] }),
-      expect.objectContaining({ name: 'search', size: 18, color: colors.muted }),
-      expect.objectContaining({ name: 'check', size: 20, color: colors.action }),
+      expect.objectContaining({ name: 'close', size: 24, color: semantic.textMuted }),
+      expect.objectContaining({ name: 'search', size: 20, color: semantic.textMuted }),
+      expect.objectContaining({ name: 'check', size: 20, color: semantic.action }),
     ]);
   });
 });

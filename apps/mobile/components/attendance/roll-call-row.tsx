@@ -4,7 +4,7 @@ import { AccessibilityInfo, Platform, View, type ViewStyle } from 'react-native'
 
 import { StatusChip, Tap, Text, semantic } from '@klasso/ui-mobile';
 import { Initials } from '@/components/lists/initials';
-import { WrittenText } from '@/components/ui/written-text';
+import { Written } from '@/components/ui/written';
 import { ATTENDANCE_STATUSES, type AttendanceStatus, type SheetLine } from '@/lib/api/attendance';
 
 interface RollCallRowProps {
@@ -129,9 +129,9 @@ function Aside({ line, status }: Pick<RollCallRowProps, 'line' | 'status'>) {
         </Text>
       ) : null}
       {notes ? (
-        <WrittenText variant="hint" tone="muted">
+        <Written variant="hint" tone="muted">
           {notes}
-        </WrittenText>
+        </Written>
       ) : null}
     </>
   );

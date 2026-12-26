@@ -10,10 +10,6 @@ import { familiesByHand } from '@/lib/test-utils/families-by-hand';
 describe('a family set by hand', () => {
   /** Each place is known, with the reason why the Arabic faces do not reach it. */
   const LEFT_ALONE: Record<string, string> = {
-    'packages/ui-mobile/src/components/Fab.tsx › fontFamily: fonts.bodyBold':
-      'being rewritten with the icons',
-    'apps/mobile/app/(app)/parent/payments.tsx › fontFamily: fonts.bodyBold':
-      'invoices and payments wait for their own wave',
     'apps/mobile/components/grades/mark-line.tsx › fontFamily': 'a mark is made of figures only',
   };
   const ROOT = path.join(__dirname, '../../../../..');

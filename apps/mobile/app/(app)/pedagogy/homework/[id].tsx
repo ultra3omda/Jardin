@@ -6,7 +6,7 @@ import { Card, EmptyState, ErrorState, Skeleton, Text, semantic } from '@klasso/
 import { AttachmentLink } from '@/components/homework/attachment-link';
 import { SubmissionCard } from '@/components/homework/submission-card';
 import { Coming } from '@/components/ui/coming';
-import { WrittenText } from '@/components/ui/written-text';
+import { Written } from '@/components/ui/written';
 import { useHomeworkDetail, type Homework } from '@/lib/api/homework';
 import { formatLongDay } from '@/lib/api/school-day';
 import { useRefreshControl } from '@/lib/use-refresh-control';
@@ -93,7 +93,7 @@ function Assignment({ homework }: { homework: Homework }) {
         {facts.filter(Boolean).join(' · ')}
       </Text>
       <Card style={{ marginTop: 12, gap: 4 }}>
-        <WrittenText variant="body">{instructions}</WrittenText>
+        <Written variant="body">{instructions}</Written>
         <AttachmentLink address={attachmentUrl} />
       </Card>
     </>

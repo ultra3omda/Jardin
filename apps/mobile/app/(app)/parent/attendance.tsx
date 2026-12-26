@@ -3,7 +3,7 @@ import { ScrollView, View, type ViewStyle } from 'react-native';
 
 import { StatusChip, Text, semantic } from '@klasso/ui-mobile';
 import { PagedCards } from '@/components/school-life/paged-cards';
-import { WrittenText } from '@/components/ui/written-text';
+import { Written } from '@/components/ui/written';
 import { useChildrenAttendance, type RecordedDay } from '@/lib/api/attendance';
 import { formatLongDay } from '@/lib/api/school-day';
 import { useRefreshControl } from '@/lib/use-refresh-control';
@@ -67,9 +67,9 @@ function DayRow({ day: { date, status, studentName, notes } }: { day: RecordedDa
         {studentName}
       </Text>
       {notes ? (
-        <WrittenText variant="hint" style={{ marginTop: 8 }}>
+        <Written variant="hint" style={{ marginTop: 8 }}>
           {notes}
-        </WrittenText>
+        </Written>
       ) : null}
     </View>
   );

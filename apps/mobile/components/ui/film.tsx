@@ -3,7 +3,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Image, Pressable, StyleSheet, View } from 'react-native';
 
-import { Icon, colors, semantic } from '@klasso/ui-mobile';
+import { Icon, semantic } from '@klasso/ui-mobile';
 import { FILMS, type FilmName } from '@/lib/illustrations';
 
 /** Side of the round sign that says whether the film plays, in points. */
@@ -85,10 +85,9 @@ export function Film({ name, pauseLabel, playLabel }: FilmProps) {
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: semantic.night,
-          opacity: 0.75,
         }}
       >
-        <Icon name={isPlaying ? 'pause' : 'play'} size={18} color={colors.white} filled />
+        <Icon name={isPlaying ? 'pause' : 'play'} size={18} color={semantic.card} filled />
       </View>
     </Pressable>
   );

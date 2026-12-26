@@ -1,6 +1,6 @@
 /**
- * What writes without `Text` — a field, the bar of a page, a few lines of the screens that are not
- * converted — takes the Arabic faces through the same helper, `useFace`.
+ * What writes without `Text` — a field, the bar of a page — takes the Arabic faces through the same
+ * helper, `useFace`; so do the lines that stand alone, which are a `Text`.
  */
 jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-mock'));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
@@ -16,7 +16,7 @@ import path from 'node:path';
 import type { ReactElement } from 'react';
 import { StyleSheet, type TextStyle } from 'react-native';
 
-import { ArabicFacesProvider, FormField, useFace } from '@klasso/ui-mobile';
+import { ArabicFacesProvider, Fab, FormField, Picker, useFace } from '@klasso/ui-mobile';
 import { Composer } from '@/components/messages/composer';
 import { NoticeLink } from '@/components/ui/notice';
 import { pageHeader, usePageHeader } from '@/components/ui/page-header';
@@ -194,7 +194,7 @@ describe('the bar of a page', () => {
   });
 });
 
-describe('the lines of the screens that are not converted', () => {
+describe('the lines that stand alone', () => {
   it.each([
     [
       'where a notice leads',
@@ -214,6 +214,24 @@ describe('the lines of the screens that are not converted', () => {
       'هذه الصفحة للإدارة',
       'IBMPlexSansArabic-Regular',
     ],
+    [
+      'the label of the round button',
+      <Fab key="fab" extended label="رسالة جديدة" onPress={jest.fn()} />,
+      'رسالة جديدة',
+      'IBMPlexSansArabic-SemiBold',
+    ],
+    [
+      'the answer chosen in a list',
+      <Picker
+        key="picker"
+        label="القسم"
+        value="cp"
+        onChange={jest.fn()}
+        options={[{ value: 'cp', label: 'التحضيري' }]}
+      />,
+      'التحضيري',
+      'IBMPlexSansArabic-Regular',
+    ],
   ] as const)(
     '%s is in the Arabic face once it is there',
     async (_what, line, text, fontFamily) => {
@@ -222,29 +240,4 @@ describe('the lines of the screens that are not converted', () => {
       expect(lineStyle(screen, text).fontFamily).toBe(fontFamily);
     },
   );
-
-  it.each([
-    [
-      'where a notice leads',
-      <NoticeLink key="link" href="/" text="سجّل الدخول" />,
-      'سجّل الدخول',
-      'PublicSans-SemiBold',
-    ],
-    [
-      'a refusal of the school',
-      <Refusal key="refusal" error={new Error('القسم ممتلئ')} />,
-      'القسم ممتلئ',
-      'PublicSans-Regular',
-    ],
-    [
-      'a screen for somebody else',
-      <Reserved key="reserved" text="هذه الصفحة للإدارة" />,
-      'هذه الصفحة للإدارة',
-      'PublicSans-Regular',
-    ],
-  ] as const)('%s keeps its face until then', async (_what, line, text, fontFamily) => {
-    const screen = await render(line);
-
-    expect(lineStyle(screen, text).fontFamily).toBe(fontFamily);
-  });
 });

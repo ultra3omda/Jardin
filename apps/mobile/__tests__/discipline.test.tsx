@@ -161,7 +161,8 @@ describe('the incidents of the school', () => {
     const screen = await open();
 
     expect(screen.shows('Suspension')).toBe(true);
-    expect(screen.shows('14/10/2026 · En cours')).toBe(true);
+    expect(screen.shows('14/10/2026')).toBe(true);
+    expect(screen.shows('En cours')).toBe(true);
     expect(screen.shows('20 sur 21')).toBe(true);
     await screen.press('Voir les incidents précédents');
 
@@ -176,7 +177,7 @@ describe('the incidents of the school', () => {
     expect(api.callsTo(RESOLVE)).toEqual([]);
     await screen.press('Résoudre');
 
-    expect(screen.shows('14/10/2026 · Résolu')).toBe(true);
+    expect(screen.shows('Résolu')).toBe(true);
     expect(screen.allByRole('button', 'Résoudre : Lina Ben Ali, 14/10/2026')).toEqual([]);
   });
 

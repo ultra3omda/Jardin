@@ -24,12 +24,15 @@ describe('contrastRatio', () => {
 });
 
 describe('the colours to write with', () => {
-  it.each([
+  const READ: [name: string, color: string][] = [
     ['the text', semantic.text],
     ['the muted text', semantic.textMuted],
     ['the action', semantic.action],
-    ...Object.entries(statusColors).map(([role, { fg }]) => [`the text « ${role} »`, fg] as const),
-  ])('%s can be read on a card and on the page', (_name, color) => {
+    ...Object.entries(statusColors).map(
+      ([role, { fg }]) => [`the text « ${role} »`, fg] as [string, string],
+    ),
+  ];
+  it.each(READ)('%s can be read on a card and on the page', (_name, color) => {
     expect(lowest(color, SURFACES)).toBeGreaterThanOrEqual(TEXT);
   });
 

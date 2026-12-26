@@ -82,11 +82,10 @@ This section is the summary a developer needs.
 - An unread counter is in the colour that acts: a message that is not read is not an error.
 - Nothing is said by an opacity: « inactive » has its own colours.
 
-Guard tests refuse, in what is converted, a colour outside these names
-(`apps/web/lib/ui/converted/`, `apps/mobile/lib/test-utils/converted/`). The money pages (invoices,
-payments, fees, till) are not converted yet: until they are, the names of V7 (`navy-*`, `ambre-*`,
-`ink-*`, `paper-*`) and the colour families of Tailwind (`slate`, `green`, `red`…) stay as aliases of
-the values above (`apps/web/lib/ui/palette-aliases.ts`). New code never uses them.
+Guard tests refuse a colour outside these names, on the whole site
+(`apps/web/lib/ui/__tests__/v8-names-only.test.ts`) and in the whole app
+(`apps/mobile/lib/__tests__/the-whole-app.test.ts`). The names of V7 (`navy-*`, `ambre-*`, `ink-*`,
+`paper-*`) are gone, and so are the colour families of Tailwind (`slate`, `green`, `red`…).
 
 ### Typography
 

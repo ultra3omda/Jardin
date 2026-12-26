@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Animated, Platform, View } from 'react-native';
 
 import { Text, semantic, useReducedMotion, useTheme } from '@klasso/ui-mobile';
-import { WrittenText } from '@/components/ui/written-text';
+import { Written } from '@/components/ui/written';
 import type { Message } from '@/lib/api/messaging';
 import { clockTimeIn, dayAfter, formatDay, useSchoolTimeZone } from '@/lib/api/school-day';
 
@@ -141,7 +141,7 @@ function MessageBubble({
         marginBottom: 8,
       }}
     >
-      <WrittenText variant="body">{message.body}</WrittenText>
+      <Written variant="body">{message.body}</Written>
       <Text variant="hint" tone="muted" style={{ marginTop: 2, alignSelf: 'flex-end' }}>
         {time}
       </Text>

@@ -1,8 +1,8 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { semantic } from '../tokens/colors';
-import { fonts } from '../tokens/fonts';
 import { useTheme } from '../theme';
 import { Icon, type IconName } from './Icon';
+import { Text } from './Text';
 
 interface FabProps {
   onPress: () => void;
@@ -50,7 +50,9 @@ export function Fab({ onPress, label, icon = 'add', extended }: FabProps) {
     >
       <Icon name={icon} size={26} color={theme.onPrimary} />
       {extended ? (
-        <Text style={{ color: theme.onPrimary, fontSize: 15, fontFamily: fonts.bodyBold }}>{label}</Text>
+        <Text variant="button" tone="onAction">
+          {label}
+        </Text>
       ) : (
         <View />
       )}

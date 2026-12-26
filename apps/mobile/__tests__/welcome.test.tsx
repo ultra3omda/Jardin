@@ -7,7 +7,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
-import { colors } from '@klasso/ui-mobile';
+import { semantic } from '@klasso/ui-mobile';
 import { AccessibilityInfo } from 'react-native';
 
 import WelcomeScreen from '@/app/(auth)/welcome';
@@ -105,8 +105,8 @@ it('draws on a film what a press does to it: a sign filled with white, over a mo
     expect.objectContaining({
       name: 'pause',
       size: 18,
-      color: colors.white,
-      fill: colors.white,
+      color: semantic.card,
+      fill: semantic.card,
     }),
   ]);
 
@@ -116,8 +116,8 @@ it('draws on a film what a press does to it: a sign filled with white, over a mo
     expect.objectContaining({
       name: 'play',
       size: 18,
-      color: colors.white,
-      fill: colors.white,
+      color: semantic.card,
+      fill: semantic.card,
     }),
   ]);
 });
