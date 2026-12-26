@@ -2,6 +2,7 @@
   "notLoaded": "Your school's appearance could not be loaded.",
   "loading": "Loading the appearance",
   "logo": "Logo",
+  "logoHelp": "The logo everybody sees with the name of your school.",
   "yourLogo": "Your school's logo",
   "noLogo": "Your school has no logo.",
   "changeLogo": "Change the logo",
@@ -14,6 +15,7 @@
   "tryAgain": "Try again in a moment.",
   "tooHeavy": "Choose an image of {{max}} KB at most: this one is {{size}} KB.",
   "colours": "Colours",
+  "coloursHelp": "What you save applies at once, for everybody.",
   "main": "Main colour",
   "mainHint": "Buttons and links.",
   "second": "Second colour",
@@ -21,6 +23,18 @@
   "mails": "Top of the emails",
   "mailsHint": "The band at the top of your school's emails.",
   "notColour": "Write a # followed by six digits or letters from A to F, for example #0B7A75.",
+  "colourExample": "#0B7A75",
+  "preview": {
+    "title": "Preview",
+    "help": "The main colour, as it will look in the app.",
+    "label": "Preview of the main colour",
+    "button": "Button",
+    "link": "A link",
+    "tab": "Chosen tab",
+    "otherTab": "Another tab",
+    "statuses": "The colours of the statuses do not change.",
+    "darker": "This colour is too pale to be read: links will be written in this darker shade."
+  },
   "notSaved": "Your school's appearance has not changed.",
   "saved": "Your school's appearance is saved."
 }

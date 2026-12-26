@@ -1,17 +1,19 @@
 import { useIsFocused, usePreventRemove } from '@react-navigation/native';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Text, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
-import { EmptyState, ErrorState, colors, fonts } from '@klasso/ui-mobile';
+import { EmptyState, ErrorState, Skeleton, Text, semantic } from '@klasso/ui-mobile';
 import { FileCard } from '@/components/imports/file-card';
 import { LineRemark, linesOf } from '@/components/imports/line-remark';
 import { AccountRow, PasswordsCard } from '@/components/imports/new-accounts';
 import { ReportCard } from '@/components/imports/report-card';
 import { useFileImport } from '@/components/imports/use-file-import';
-import { CardSkeleton } from '@/components/ui/card-skeleton';
 import { canSendFiles, useImportLists, type ImportList } from '@/lib/api/imports';
 import { SPOTS } from '@/lib/illustrations';
+
+/** Room for the card that is on its way. */
+const LOADING_HEIGHT = 280;
 
 export default function ManageImportsScreen() {
   const { t } = useTranslation();
@@ -29,8 +31,12 @@ export default function ManageImportsScreen() {
   if (error) return <ErrorState message={error.message} onRetry={() => void refetch()} />;
   if (!data) {
     return (
-      <View style={{ padding: 16 }}>
-        <CardSkeleton height={280} />
+      <View
+        accessibilityRole="progressbar"
+        accessibilityLabel={t('common.loading')}
+        style={{ padding: 16 }}
+      >
+        <Skeleton height={LOADING_HEIGHT} shape="block" />
       </View>
     );
   }
@@ -64,11 +70,7 @@ function ImportForm({ lists, first }: { lists: ImportList[]; first: ImportList }
   const blocks: Block[] = [
     {
       key: 'intro',
-      shown: (
-        <Text style={{ fontSize: 14, fontFamily: fonts.body, color: colors.ink[700] }}>
-          {t('imports.intro')}
-        </Text>
-      ),
+      shown: <Text variant="hint">{t('imports.intro')}</Text>,
     },
     {
       key: 'file',
@@ -103,7 +105,7 @@ function ImportForm({ lists, first }: { lists: ImportList[]; first: ImportList }
       data={blocks}
       keyExtractor={({ key }) => key}
       renderItem={({ item }) => item.shown}
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
+      style={{ flex: 1, backgroundColor: semantic.page }}
       contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 32 }}
     />
   );

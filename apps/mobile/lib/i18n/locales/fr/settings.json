@@ -2,6 +2,7 @@
   "notLoaded": "Impossible de charger l'apparence de votre établissement.",
   "loading": "Chargement de l'apparence",
   "logo": "Logo",
+  "logoHelp": "Le logo que tout le monde voit avec le nom de votre établissement.",
   "yourLogo": "Logo de votre établissement",
   "noLogo": "Votre établissement n'a pas de logo.",
   "changeLogo": "Changer le logo",
@@ -14,6 +15,7 @@
   "tryAgain": "Réessayez dans quelques instants.",
   "tooHeavy": "Choisissez une image de {{max}} Ko au plus : celle-ci en fait {{size}}.",
   "colours": "Couleurs",
+  "coloursHelp": "Ce que vous enregistrez s'applique tout de suite, pour tout le monde.",
   "main": "Couleur principale",
   "mainHint": "Les boutons et les liens.",
   "second": "Couleur secondaire",
@@ -21,6 +23,18 @@
   "mails": "En-tête des e-mails",
   "mailsHint": "Le bandeau en haut des e-mails de votre établissement.",
   "notColour": "Écrivez un # suivi de six chiffres ou lettres de A à F, par exemple #0B7A75.",
+  "colourExample": "#0B7A75",
+  "preview": {
+    "title": "Aperçu",
+    "help": "La couleur principale, telle qu'elle se verra dans l'application.",
+    "label": "Aperçu de la couleur principale",
+    "button": "Bouton",
+    "link": "Un lien",
+    "tab": "Onglet choisi",
+    "otherTab": "Autre onglet",
+    "statuses": "Les couleurs des statuts ne changent pas.",
+    "darker": "Cette couleur est trop pâle pour être lue : les liens s'écriront dans cette teinte plus foncée."
+  },
   "notSaved": "L'apparence de votre établissement n'a pas changé.",
   "saved": "L'apparence de votre établissement est enregistrée."
 }
