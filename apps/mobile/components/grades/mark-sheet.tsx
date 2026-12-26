@@ -14,16 +14,20 @@ import { MarkLine } from './mark-line';
 const isUnsaved = ({ change, problem }: MarkEntryRow) => change !== null || problem !== null;
 const namesOf = (rows: MarkEntryRow[]) => listOf(rows.map(({ pupil }) => pupilName(pupil)));
 
+/** The hand is told that the marks are on record, as the sentence under them says. */
+function useSavedPulse(hasSaved: boolean): void {
+  useEffect(() => {
+    if (hasSaved) haptic('success');
+  }, [hasSaved]);
+}
+
 /** The marks of an evaluation, saved together with the button at the end of the list. */
 export function MarkSheet({ sheet }: { sheet: EvaluationWithGrades }) {
   const { t } = useTranslation();
   const { evaluation, pupils, canEdit } = sheet;
   const { rows, type, removals, canSave, save, isSaving, hasSaved } = useMarkEntry(sheet);
   const [asksRemoval, setAsksRemoval] = useState(false);
-  // The hand is told that the marks are on record, as the sentence under them says.
-  useEffect(() => {
-    if (hasSaved) haptic('success');
-  }, [hasSaved]);
+  useSavedPulse(hasSaved);
 
   return (
     <View>

@@ -60,14 +60,18 @@ export function SubmissionCard({ homeworkId, submission }: SubmissionCardProps) 
         ))}
       </View>
       {recording.isError ? (
-        <Text variant="hint" tone="negative" accessibilityRole="alert">
-          {t('homework.statusNotSaved', {
-            status: submissionLabel(recording.variables),
-            reason: recording.error.message,
-          })}
-        </Text>
+        <NotSaved status={recording.variables} reason={recording.error.message} />
       ) : null}
     </Card>
+  );
+}
+
+function NotSaved({ status, reason }: { status: SubmissionStatus; reason: string }) {
+  const { t } = useTranslation();
+  return (
+    <Text variant="hint" tone="negative" accessibilityRole="alert">
+      {t('homework.statusNotSaved', { status: submissionLabel(status), reason })}
+    </Text>
   );
 }
 

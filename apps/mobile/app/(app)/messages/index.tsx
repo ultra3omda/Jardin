@@ -107,12 +107,50 @@ function AnnouncementsLink() {
   );
 }
 
+interface ConversationsProps {
+  list: ReturnType<typeof useConversations>;
+  meId?: string;
+}
+
+/** Loading, failed, empty or there: never one for another. */
+function Conversations({ list: { data, isError, refetch }, meId }: ConversationsProps) {
+  const { t } = useTranslation();
+  if (!data && isError) {
+    return <ErrorState message={t('conversations.notLoaded')} onRetry={() => void refetch()} />;
+  }
+  if (!data) {
+    return (
+      <Coming label={t('conversations.loading')}>
+        {PLACEHOLDERS.map((placeholder) => (
+          <Skeleton key={placeholder} height={ROW_HEIGHT} shape="block" />
+        ))}
+      </Coming>
+    );
+  }
+  if (data.items.length === 0) {
+    return (
+      <EmptyState
+        picture={SPOTS['aucun-message']}
+        title={t('conversations.none')}
+        description={t('conversations.noneText')}
+      />
+    );
+  }
+  return (
+    <View style={{ gap: 8 }}>
+      {data.items.map((conversation) => (
+        <ThreadRow key={conversation.id} conv={conversation} meId={meId} />
+      ))}
+    </View>
+  );
+}
+
 export default function MessagesScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const meId = useAuthStore((s) => s.user?.id);
-  const { data, isError, refetch } = useConversations(useScreenFocus());
-  const refreshControl = useRefreshControl(refetch);
+  const conversations = useConversations(useScreenFocus());
+  const refreshControl = useRefreshControl(conversations.refetch);
   const writeNew = () => router.push('/(app)/messages/new');
 
   return (
@@ -128,32 +166,7 @@ export default function MessagesScreen() {
         <SectionHeading section="messages" title={t('conversations.title')} />
         <AnnouncementsLink />
 
-        {!data && isError ? (
-          <ErrorState
-            message={t('conversations.notLoaded')}
-            onRetry={() => {
-              void refetch();
-            }}
-          />
-        ) : !data ? (
-          <Coming label={t('conversations.loading')}>
-            {PLACEHOLDERS.map((placeholder) => (
-              <Skeleton key={placeholder} height={ROW_HEIGHT} shape="block" />
-            ))}
-          </Coming>
-        ) : data.items.length === 0 ? (
-          <EmptyState
-            picture={SPOTS['aucun-message']}
-            title={t('conversations.none')}
-            description={t('conversations.noneText')}
-          />
-        ) : (
-          <View style={{ gap: 8 }}>
-            {data.items.map((conversation) => (
-              <ThreadRow key={conversation.id} conv={conversation} meId={meId} />
-            ))}
-          </View>
-        )}
+        <Conversations list={conversations} meId={meId} />
       </ScrollView>
 
       <Fab label={t('conversations.new')} extended onPress={writeNew} />

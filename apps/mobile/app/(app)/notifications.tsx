@@ -55,7 +55,6 @@ export default function NotificationsScreen() {
   const refreshControl = useRefreshControl(refetch);
   const markRead = useMarkRead();
   const markAllRead = useMarkAllRead();
-  const refusal = markAllRead.error ?? markRead.error;
 
   return (
     <ScrollView
@@ -73,11 +72,7 @@ export default function NotificationsScreen() {
           />
         </View>
       ) : null}
-      {refusal ? (
-        <Text variant="hint" tone="negative" accessibilityRole="alert" style={{ marginBottom: 8 }}>
-          {refusal.message}
-        </Text>
-      ) : null}
+      <Refused error={markAllRead.error ?? markRead.error} />
 
       {!notifications && inbox.isError ? (
         <ErrorState message={t('notifications.notLoaded')} onRetry={() => void refetch()} />
@@ -102,22 +97,38 @@ export default function NotificationsScreen() {
         />
       )}
 
-      {notifications?.length ? (
-        <View style={{ gap: 8, marginTop: 8 }}>
-          {inbox.isFetchNextPageError ? (
-            <Notice tone="error" text={t('notifications.olderNotLoaded')} />
-          ) : null}
-          {inbox.hasNextPage ? (
-            <Button
-              label={t('notifications.older')}
-              variant="ghost"
-              onPress={() => void inbox.fetchNextPage()}
-              loading={inbox.isFetchingNextPage}
-            />
-          ) : null}
-        </View>
-      ) : null}
+      {notifications?.length ? <OlderOnes inbox={inbox} /> : null}
     </ScrollView>
+  );
+}
+
+/** Why nothing was marked as read, in the words of the server. */
+function Refused({ error }: { error: Error | null }) {
+  if (!error) return null;
+  return (
+    <Text variant="hint" tone="negative" accessibilityRole="alert" style={{ marginBottom: 8 }}>
+      {error.message}
+    </Text>
+  );
+}
+
+/** The way to what came before, and the reason why it did not come. */
+function OlderOnes({ inbox }: { inbox: ReturnType<typeof useNotifications> }) {
+  const { t } = useTranslation();
+  return (
+    <View style={{ gap: 8, marginTop: 8 }}>
+      {inbox.isFetchNextPageError ? (
+        <Notice tone="error" text={t('notifications.olderNotLoaded')} />
+      ) : null}
+      {inbox.hasNextPage ? (
+        <Button
+          label={t('notifications.older')}
+          variant="ghost"
+          onPress={() => void inbox.fetchNextPage()}
+          loading={inbox.isFetchingNextPage}
+        />
+      ) : null}
+    </View>
   );
 }
 

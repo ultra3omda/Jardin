@@ -67,8 +67,6 @@ const COLUMN: ViewStyle = {
  * web `/schedule` grid so parents and teachers see one consistent format.
  */
 export function ScheduleGrid({ slots, secondary = 'room', today, formatHour }: ScheduleGridProps) {
-  const { hour, shortDays } = useUiTexts();
-  const theme = useTheme();
   const times = [...new Set(slots.map((s) => s.periodStart))].sort();
   const extraDays = [...new Set(slots.map((s) => s.dayOfWeek))]
     .filter((d) => d > 5)
@@ -93,34 +91,7 @@ export function ScheduleGrid({ slots, secondary = 'room', today, formatHour }: S
           overflow: 'hidden',
         }}
       >
-        {/* Header row */}
-        <View style={{ flexDirection: 'row', backgroundColor: semantic.sunken }}>
-          <View style={{ width: TIME_COL, padding: 8, justifyContent: 'center' }}>
-            <Text variant="hintStrong" tone="muted">
-              {hour}
-            </Text>
-          </View>
-          {days.map((d) => {
-            // Today is filled with the colour that acts: it is found before it is read.
-            const isToday = d === today;
-            return (
-              <View
-                key={d}
-                style={[
-                  COLUMN,
-                  { padding: 8, alignItems: 'center' },
-                  isToday ? { backgroundColor: theme.primary } : null,
-                ]}
-              >
-                <Text variant="hintStrong" tone={isToday ? 'onAction' : 'default'}>
-                  {shortDays[d - 1] ?? '—'}
-                </Text>
-              </View>
-            );
-          })}
-        </View>
-
-        {/* Time rows */}
+        <DaysHead days={days} today={today} />
         {times.map((time) => (
           <View
             key={time}
@@ -145,6 +116,38 @@ export function ScheduleGrid({ slots, secondary = 'room', today, formatHour }: S
         ))}
       </View>
     </ScrollView>
+  );
+}
+
+/** The days above their columns. Today is filled with the colour that acts: found before read. */
+function DaysHead({ days, today }: { days: number[]; today: number | undefined }) {
+  const { hour, shortDays } = useUiTexts();
+  const theme = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', backgroundColor: semantic.sunken }}>
+      <View style={{ width: TIME_COL, padding: 8, justifyContent: 'center' }}>
+        <Text variant="hintStrong" tone="muted">
+          {hour}
+        </Text>
+      </View>
+      {days.map((d) => {
+        const isToday = d === today;
+        return (
+          <View
+            key={d}
+            style={[
+              COLUMN,
+              { padding: 8, alignItems: 'center' },
+              isToday ? { backgroundColor: theme.primary } : null,
+            ]}
+          >
+            <Text variant="hintStrong" tone={isToday ? 'onAction' : 'default'}>
+              {shortDays[d - 1] ?? '—'}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 

@@ -22,7 +22,7 @@ export function CardActions({ of, onEdit, onRemove, removeLabel }: CardActionsPr
   const edit = t('common.edit');
   const remove = removeLabel ?? t('common.delete');
   return (
-    <View style={{ flexDirection: 'row', gap: 8, marginTop: 4, marginStart: -INSET }}>
+    <View style={{ flexDirection: 'row', gap: 8, marginStart: -INSET, marginBottom: -INSET }}>
       <CardAction label={edit} name={`${edit} ${of}`} color={theme.primaryText} onPress={onEdit} />
       <CardAction
         label={remove}

@@ -23,18 +23,7 @@ export default function HomeworkDetailScreen() {
   const { data, isLoading, refetch } = useHomeworkDetail(id);
   const refreshControl = useRefreshControl(refetch);
 
-  if (isLoading) {
-    return (
-      <View style={{ flex: 1, backgroundColor: semantic.page, padding: 16 }}>
-        <Coming label={t('common.loading')} gap={12}>
-          <Skeleton height={INSTRUCTIONS_HEIGHT} shape="block" />
-          {PUPILS.map((pupil) => (
-            <Skeleton key={pupil} height={PUPIL_HEIGHT} shape="block" />
-          ))}
-        </Coming>
-      </View>
-    );
-  }
+  if (isLoading) return <ComingHomework />;
   if (!data) {
     return (
       <View
@@ -72,6 +61,21 @@ export default function HomeworkDetailScreen() {
         ))
       )}
     </ScrollView>
+  );
+}
+
+/** The instructions and the first pupils, where they will be. */
+function ComingHomework() {
+  const { t } = useTranslation();
+  return (
+    <View style={{ flex: 1, backgroundColor: semantic.page, padding: 16 }}>
+      <Coming label={t('common.loading')} gap={12}>
+        <Skeleton height={INSTRUCTIONS_HEIGHT} shape="block" />
+        {PUPILS.map((pupil) => (
+          <Skeleton key={pupil} height={PUPIL_HEIGHT} shape="block" />
+        ))}
+      </Coming>
+    </View>
   );
 }
 
