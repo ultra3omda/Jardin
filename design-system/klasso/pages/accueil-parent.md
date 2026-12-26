@@ -27,6 +27,9 @@ savoir s'il doit faire quelque chose.
 5. **Tout le reste** : une liste de liens (emploi du temps, cantine, santé, transport…), pas une grille de
    quinze vignettes de couleur.
 
+Sur un ordinateur : à gauche les nouvelles de l'enfant (deux tiers), à droite « À faire » et les annonces.
+Sur un téléphone, l'ordre reste celui-ci.
+
 L'argent n'ouvre plus l'écran : il arrive après les nouvelles, sauf retard.
 
 **Fiche de l'enfant (`/children/[id]`, onglet « Mon enfant »).** Photo, prénom en titre, classe. Onglets :

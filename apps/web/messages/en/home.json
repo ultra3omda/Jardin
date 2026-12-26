@@ -1,6 +1,5 @@
 {
   "heading": {
-    "dashboard": "Dashboard",
     "hello": "Hello, {name}.",
     "today": "Today",
     "childToday": "{name} today",

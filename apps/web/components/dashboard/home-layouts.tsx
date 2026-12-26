@@ -109,20 +109,28 @@ export function FamilyHome({ user, dashboard, overview, day, words, waiting }: H
   const others = dashboard.panels.filter((id) => id !== 'journal');
   const toDo = overview ? toDoItems(user.role, overview, words) : [];
   return (
-    <div className="max-w-3xl space-y-8">
+    <>
       {waiting}
-      {overview && tellsTheDay && <JournalTodayPanel day={day} overview={overview} />}
-      {!tellsTheDay && <ChildrenPanel />}
-      {overview && <Panels ids={others} overview={overview} day={day} isParent />}
-      {toDo.length > 0 && <ToDoPanel items={toDo} title={words.t('toDo.familyTitle')} />}
-      {overview && (
-        <AnnouncementsPanel
-          announcements={overview.announcements.slice(0, ANNOUNCEMENTS_FOR_A_PARENT)}
-        />
-      )}
+      {/* One column on a phone, in this order; on a large screen the news of the children, and
+          beside it what the family has to do. */}
+      <div className="grid gap-8 lg:grid-cols-3">
+        <div className="space-y-8 lg:col-span-2">
+          {overview && tellsTheDay && <JournalTodayPanel day={day} overview={overview} />}
+          {!tellsTheDay && <ChildrenPanel />}
+          {overview && <Panels ids={others} overview={overview} day={day} isParent />}
+        </div>
+        {overview && (
+          <div className="space-y-8">
+            {toDo.length > 0 && <ToDoPanel items={toDo} title={words.t('toDo.familyTitle')} />}
+            <AnnouncementsPanel
+              announcements={overview.announcements.slice(0, ANNOUNCEMENTS_FOR_A_PARENT)}
+            />
+          </div>
+        )}
+      </div>
       {tellsTheDay && <ChildrenPanel />}
       {overview && <FigureCards cards={dashboard.kpis} overview={overview} />}
       <MoreLinks actions={dashboard.actions} t={words.t} />
-    </div>
+    </>
   );
 }

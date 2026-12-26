@@ -3,7 +3,6 @@
 import type { ReactNode } from 'react';
 
 import { ErrorRetry } from '@/components/ui/error-retry';
-import { PageHeader } from '@/components/ui/page-header';
 import { getDashboardOverview } from '@/lib/api/dashboard';
 import { useSchoolClock } from '@/lib/api/school-clock';
 import type { AuthUser, UserRole } from '@/lib/auth/types';
@@ -16,6 +15,7 @@ import { useResource } from '@/lib/hooks/use-resource';
 import { FigureCardsLoading } from './figure-cards';
 import { FamilyHome, TeacherHome, TeamHome, type HomeProps } from './home-layouts';
 import { useMyChildren } from './use-my-children';
+import { Welcome } from './welcome';
 
 /** How many lines the skeleton of « à traiter » draws, for those who open on it. */
 const TO_DO_SKELETON_LINES = 3;
@@ -59,16 +59,18 @@ export function SchoolDashboard({ user, dashboard }: Props) {
 
   return (
     <div className="space-y-8">
-      <PageHeader
+      <Welcome
+        role={user.role}
+        school={tenant?.type}
         title={headingOf(user, tenant?.type ?? null, children, t)}
         description={
           <>
             <span className="inline-block first-letter:capitalize">{formats.longDay(day)}</span>
             {/* The name of a school runs its own way, in a line that may run the other. */}
-            {user.role === 'SCHOOL_ADMIN' && tenant?.name ? (
+            {tenant?.name ? (
               <>
-                {' · '}
-                <bdi>{tenant.name}</bdi>
+                <span className="hidden sm:inline">{' · '}</span>
+                <bdi className="block sm:inline">{tenant.name}</bdi>
               </>
             ) : null}
           </>

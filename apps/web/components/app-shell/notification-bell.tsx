@@ -2,7 +2,7 @@
 
 import { Bell, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 
 import { NotificationRow } from '@/components/notifications/notification-row';
 import {
@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from '@/i18n/routing';
+import { useCloseOutside } from '@/lib/ui/use-close-outside';
 
 const LATEST = 10;
 const MAX_IN_BADGE = 9;
@@ -27,21 +28,8 @@ export function NotificationBell() {
   const panelId = useId();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const bellRef = useRef<HTMLButtonElement>(null);
-  const close = () => setOpen(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const closeFromOutside = ({ target }: Event) => {
-      if (!wrapperRef.current?.contains(target as Node)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', closeFromOutside);
-    // The next stop of Tab may be outside; a press on something without focus is seen above.
-    document.addEventListener('focusin', closeFromOutside);
-    return () => {
-      document.removeEventListener('pointerdown', closeFromOutside);
-      document.removeEventListener('focusin', closeFromOutside);
-    };
-  }, [open]);
+  const close = useCallback(() => setOpen(false), []);
+  useCloseOutside(wrapperRef, open, close);
 
   return (
     <div

@@ -12,16 +12,17 @@ import { useCommandPalette } from '@/lib/ui/use-command-palette';
 
 import { CommandPalette, useSearchLabel } from './command-palette';
 import { NotificationBell } from './notification-bell';
-import { UserPill } from './user-pill';
+import { UserMenu } from './user-menu';
 
 interface Props {
   /** Opens the menu of a phone; a large screen always shows it, at the side. */
   onMenuClick: () => void;
   isMenuOpen: boolean;
+  onLogout: () => void;
 }
 
 /** The bar above every page, laid on the paper: the search, the bell, the person. */
-export function Topbar({ onMenuClick, isMenuOpen }: Props) {
+export function Topbar({ onMenuClick, isMenuOpen, onLogout }: Props) {
   const t = useTranslations('shell');
   const tCommon = useTranslations('common');
   const { open, setOpen } = useCommandPalette();
@@ -67,7 +68,7 @@ export function Topbar({ onMenuClick, isMenuOpen }: Props) {
 
       <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-2">
         <NotificationBell />
-        <UserPill variant="topbar" />
+        <UserMenu onLogout={onLogout} />
       </div>
 
       <CommandPalette

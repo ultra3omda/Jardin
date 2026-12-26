@@ -19,7 +19,9 @@ secondes ce qui demande son attention.
 
 De haut en bas, sur le site :
 
-1. **Titre** Fraunces « Bonjour, Hatem », puis la date et le nom de l'école.
+1. **Bienvenue** (`welcome.tsx`) : « Bonjour, Hatem », la date et le nom de l'école, sur une teinte de la
+   couleur de l'école, avec une image du lieu. C'est la seule bande de couleur du back-office, et la même pour
+   tous les rôles, chacun avec son image.
 2. **À traiter aujourd'hui** : la seule carte de l'écran. Une ligne par sujet : point de statut, titre, une
    précision, un bouton de contour qui dit quoi faire (« Relancer », « Voir », « Répondre »). Cinq lignes au
    plus, les plus graves en haut. Vide : « Rien à traiter ce matin. » et l'illustration `rien-a-traiter`.

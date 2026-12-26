@@ -19,14 +19,17 @@
 
 **Site, ordinateur.** Menu à deux niveaux conservé, fond `--surface-nav`. Rail : icône de 24 px et libellé de
 12 px ; domaine choisi sur `--surface-nav-active`, texte blanc. Volet : titre du domaine en casse de phrase,
-14 px, `--text-on-nav-muted` ; page choisie sur `--surface-nav-active`. En bas : la personne, la langue, la
-sortie.
+14 px, `--text-on-nav-muted` ; page choisie sur `--surface-nav-active`.
+
+Un domaine d'une seule page est un lien vers elle, sous le nom de cette page (« Mes factures ») : il n'ouvre pas de volet, et le menu se réduit
+alors au rail. De là, choisir un autre domaine ouvre son volet **par-dessus** la page ; Échap, un appui
+ailleurs ou le choix d'une page le referme. Dans un domaine de plusieurs pages, le volet reste en place.
 
 **Site, téléphone.** Le tiroir (`phone-menu.tsx`) garde sa forme ; il reprend les mêmes couleurs et s'ouvre
 en 240 ms.
 
 **Barre du haut.** Posée sur le papier, sans carte autour : recherche (ouvre la palette, `Ctrl K`), cloche,
-personne. Le compteur de la cloche est turquoise.
+personne. Sous le nom de la personne : son profil, sa langue, la sortie. Le compteur de la cloche est turquoise.
 
 **Mobile.** Cinq onglets au plus, libellés de 12 px, cible de 48 px. Ce qui dépasse va dans « Plus »
 (l'écran `manage` pour l'équipe, la grille de raccourcis pour le parent).
