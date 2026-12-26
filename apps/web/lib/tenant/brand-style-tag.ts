@@ -1,4 +1,4 @@
-import { DEFAULT_BRAND, type TenantBrand, hexToHslTriplet } from '@ecole-saas/shared';
+import { DEFAULT_BRAND, type TenantBrand, brandOf, hexToHslTriplet } from '@ecole-saas/shared';
 
 // Colours below are the `H S% L%` triplets the browser paints: measuring the original
 // hex value instead would miss the rounding, and with it a contrast close to the limit.
@@ -92,14 +92,19 @@ export type BrandVariables = Record<`--${string}`, string>;
  * darkened text included, while the rest of the page keeps its own.
  */
 export function brandVariables(brand: TenantBrand): BrandVariables {
+  // A school keeps only what it chose: `brandOf` gives the rest the colours of Klasso, and leaves
+  // out what is not a colour, so that a preview never breaks the page it is on.
   return Object.fromEntries(
-    Object.entries(chosenColours(brand)).map(([name, triplet]) => [`--${name}`, triplet]),
+    Object.entries(chosenColours(brandOf(brand))).map(([name, triplet]) => [`--${name}`, triplet]),
   );
 }
 
 /** Whether a school's colour is too pale to be read as it is: its text is then darkened. */
 export function isDarkened(variables: BrandVariables): boolean {
-  const { '--primary': chosen, '--primary-text': link, '--primary-foreground': onButton } =
-    variables;
+  const {
+    '--primary': chosen,
+    '--primary-text': link,
+    '--primary-foreground': onButton,
+  } = variables;
   return chosen !== undefined && (link !== chosen || onButton === BLACK);
 }
