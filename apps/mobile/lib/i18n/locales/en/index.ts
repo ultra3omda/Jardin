@@ -42,6 +42,7 @@ import students from './students.json';
 import subjects from './subjects.json';
 import transport from './transport.json';
 import unpaid from './unpaid.json';
+import welcome from './welcome.json';
 
 export default {
   accounts,
@@ -88,4 +89,5 @@ export default {
   subjects,
   transport,
   unpaid,
+  welcome,
 };
