@@ -14,6 +14,7 @@ import ManageCanteenScreen from '@/app/(app)/manage/canteen';
 import ManageHealthScreen from '@/app/(app)/manage/health';
 import ManageSecurityScreen from '@/app/(app)/manage/security';
 import ManageTransportScreen from '@/app/(app)/manage/transport';
+import { visit } from '@/lib/test-utils/expo-router-mock';
 import { json } from '@/lib/test-utils/fake-api';
 import { latinWordsOn } from '@/lib/test-utils/latin-words';
 import { useFakeClock, type Screen } from '@/lib/test-utils/render';
@@ -145,7 +146,11 @@ async function open(page: ReactElement, tab = NO_TAB, routes: Routes = {}, langu
   return screen;
 }
 
-beforeEach(() => useFakeClock(NOW));
+// The part of a screen that is shown is in its address: each test opens the screen afresh.
+beforeEach(() => {
+  useFakeClock(NOW);
+  visit('/manage');
+});
 afterEach(backToFrench);
 
 const SCREENS: [name: string, page: ReactElement, tab: string][] = [

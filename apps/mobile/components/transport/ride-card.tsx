@@ -1,10 +1,11 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
-import { StatusChip } from '@/components/school-life/status-chip';
+import { StatusChip, Text } from '@klasso/ui-mobile';
 import { EntryCard } from '@/components/ui/entry-card';
+import { Tag } from '@/components/ui/tag';
 import type { Ride } from '@/lib/api/family-transport';
+import { Station, THREAD_ROOM, Thread } from './thread';
 
 /** The seat of a child on a line, as a parent reads it: the driver's number is for the school. */
 export function RideCard({ ride }: { ride: Ride }) {
@@ -12,27 +13,29 @@ export function RideCard({ ride }: { ride: Ride }) {
   const { seat, line } = ride;
   return (
     <EntryCard>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-        <Text
-          accessibilityRole="header"
-          style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.ink[900] }}
-        >
+      <View style={{ gap: 8, marginBottom: 12 }}>
+        <Text variant="cardTitle" accessibilityRole="header">
           {seat.routeName}
         </Text>
-        {line?.status === 'INACTIVE' ? (
-          <StatusChip label={t('transport.family.inactive')} color={colors.danger} />
-        ) : null}
-        <StatusChip
-          label={t(`transport.family.journeys.${seat.direction}`)}
-          color={colors.teal[700]}
-        />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {line?.status === 'INACTIVE' ? (
+            <StatusChip domain="route" value={line.status} label={t('transport.family.inactive')} />
+          ) : null}
+          {/* The way taken is a category, not a state: a word on the sunken paper. */}
+          <Tag icon="bus" label={t(`transport.family.journeys.${seat.direction}`)} />
+        </View>
       </View>
-      <View style={{ gap: 6 }}>
-        <Journey {...ride} />
-        {line?.driverName ? <Fact label={t('transport.driver')} value={line.driverName} /> : null}
-        {line?.vehiclePlate ? (
-          <Fact label={t('transport.family.plate')} value={line.vehiclePlate} />
-        ) : null}
+      <View style={{ gap: 8 }}>
+        <Thread>
+          <Journey {...ride} />
+        </Thread>
+        {/* Off the thread, but in line with what it says: the values stand one under the other. */}
+        <View style={{ gap: 8, paddingStart: THREAD_ROOM }}>
+          {line?.driverName ? <Fact label={t('transport.driver')} value={line.driverName} /> : null}
+          {line?.vehiclePlate ? (
+            <Fact label={t('transport.family.plate')} value={line.vehiclePlate} />
+          ) : null}
+        </View>
       </View>
     </EntryCard>
   );
@@ -50,17 +53,25 @@ function Journey({ seat, line }: Ride) {
   return (
     <>
       {line && isTakenThere ? (
-        <Hour label={t('transport.family.departure')} time={line.departureTime} />
+        <Station>
+          <Hour label={t('transport.family.departure')} time={line.departureTime} />
+        </Station>
       ) : null}
-      <Fact
-        label={t('transport.family.stop')}
-        value={seat.stopName ?? t('transport.family.withoutStop')}
-      />
-      {stop && isTakenThere ? (
-        <Hour label={t('transport.family.stopTime')} time={stop.pickupTime} />
-      ) : null}
+      <Station>
+        <View style={{ gap: 4 }}>
+          <Fact
+            label={t('transport.family.stop')}
+            value={seat.stopName ?? t('transport.family.withoutStop')}
+          />
+          {stop && isTakenThere ? (
+            <Hour label={t('transport.family.stopTime')} time={stop.pickupTime} />
+          ) : null}
+        </View>
+      </Station>
       {line && isTakenBack ? (
-        <Hour label={t('transport.family.return')} time={line.returnTime} />
+        <Station>
+          <Hour label={t('transport.family.return')} time={line.returnTime} />
+        </Station>
       ) : null}
     </>
   );
@@ -86,24 +97,12 @@ interface FactProps {
 function Fact({ label, value, isLeftToRight }: FactProps) {
   return (
     <View accessible style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-      <Text
-        style={{
-          width: LABEL_WIDTH,
-          flexShrink: 0,
-          fontSize: 12,
-          fontWeight: '600',
-          color: colors.ink[500],
-        }}
-      >
+      <Text variant="hint" tone="muted" style={{ width: LABEL_WIDTH, flexShrink: 0 }}>
         {label}
       </Text>
       <Text
-        style={{
-          flexShrink: 1,
-          fontSize: 13,
-          color: colors.ink[700],
-          writingDirection: isLeftToRight ? 'ltr' : undefined,
-        }}
+        variant="hint"
+        style={{ flexShrink: 1, writingDirection: isLeftToRight ? 'ltr' : undefined }}
       >
         {value}
       </Text>

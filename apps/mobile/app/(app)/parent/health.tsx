@@ -1,8 +1,9 @@
-import { useState, type JSX } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { semantic } from '@klasso/ui-mobile';
 import { HealthRecordCard } from '@/components/health/health-record-card';
 import { InfirmaryVisitCard } from '@/components/health/infirmary-visit-card';
 import { VaccinationCard } from '@/components/health/vaccination-card';
@@ -13,6 +14,9 @@ import {
   useChildrenVaccinations,
   useChildrenVisits,
 } from '@/lib/api/family-health';
+import { HEALTH_RECORDS_KEY } from '@/lib/api/health';
+import { useRefreshControl } from '@/lib/use-refresh-control';
+import { useTabInAddress } from '@/lib/use-tab-in-address';
 
 const PARTS = ['infirmary', 'vaccinations', 'record'] as const;
 type Part = (typeof PARTS)[number];
@@ -23,23 +27,35 @@ const LIST_OF: Record<Part, () => JSX.Element> = {
   record: Records,
 };
 
+/** What each part reads from the school, for a pull that asks for it again. */
+const READ_BY: Record<Part, readonly string[]> = {
+  infirmary: ['infirmary-visits'],
+  vaccinations: ['vaccinations'],
+  record: HEALTH_RECORDS_KEY,
+};
+
 /** What the school wrote down about the health of the children of the parent, who only reads it. */
 export default function ParentHealthScreen() {
   const { t } = useTranslation();
-  // A visit to the infirmary is what a notification leads here for.
-  const [part, setPart] = useState<Part>('infirmary');
+  const queryClient = useQueryClient();
+  // A visit to the infirmary, the first part, is what a notification leads here for.
+  const [part, setPart] = useTabInAddress(PARTS);
   const List = LIST_OF[part];
+  const refreshControl = useRefreshControl(() =>
+    queryClient.invalidateQueries({ queryKey: READ_BY[part] }),
+  );
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
+      style={{ flex: 1, backgroundColor: semantic.page }}
       contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+      refreshControl={refreshControl}
     >
       <SegmentedTabs
         tabs={PARTS.map((value) => ({ value, label: t(`health.parts.${value}`) }))}
         value={part}
         onChange={setPart}
       />
-      <View style={{ marginTop: 14 }}>
+      <View style={{ marginTop: 16 }}>
         <List />
       </View>
     </ScrollView>

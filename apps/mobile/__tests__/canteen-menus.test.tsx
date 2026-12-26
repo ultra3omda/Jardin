@@ -1,9 +1,15 @@
 /** The menus of the canteen on a phone: written and corrected with the dishes they serve. */
+jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-mock'));
+
 import ManageCanteenScreen from '@/app/(app)/manage/canteen';
+import { visit } from '@/lib/test-utils/expo-router-mock';
 import { fakeSchoolApi, refuse, signIn } from './support/fake-school-api';
 import { buttonNames, close, open, press, RENDER_TIMEOUT_MS, texts, type } from './support/screen';
 
 jest.setTimeout(RENDER_TIMEOUT_MS);
+
+// The part of a screen that is shown is in its address: each test opens the screen afresh.
+beforeEach(() => visit('/manage/canteen'));
 
 const DISHES = [
   { id: 'couscous', name: 'Couscous royal', allergens: ['gluten', 'céleri'], active: true },

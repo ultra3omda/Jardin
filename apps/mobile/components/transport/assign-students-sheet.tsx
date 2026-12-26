@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { Button, ErrorState, FormSheet, Picker, colors } from '@klasso/ui-mobile';
+import { Button, ErrorState, FormSheet, Picker, Skeleton, Text, haptic } from '@klasso/ui-mobile';
 import { StudentMultiSelect } from '@/components/students/student-multi-select';
 import { useStudentDirectory } from '@/lib/api/student-directory';
 import {
@@ -77,7 +77,10 @@ export function AssignStudentsSheet({ route, onClose }: AssignStudentsSheetProps
         }
       }
     },
-    onSuccess: onClose,
+    onSuccess: () => {
+      haptic('success');
+      onClose();
+    },
     // After a failure too: the pupils saved before it are on the line now.
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: BUS_ROUTES_KEY });
@@ -117,7 +120,15 @@ export function AssignStudentsSheet({ route, onClose }: AssignStudentsSheetProps
       }
     >
       {isLoading ? (
-        <ActivityIndicator color={colors.ambre[500]} style={{ marginVertical: 24 }} />
+        <View
+          style={{ gap: 12, marginVertical: 8 }}
+          accessibilityRole="progressbar"
+          accessibilityLabel={t('common.loading')}
+        >
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} height={48} shape="block" />
+          ))}
+        </View>
       ) : !isReady ? (
         <ErrorState
           message={t('transport.ridersNotLoaded')}
@@ -152,10 +163,7 @@ export function AssignStudentsSheet({ route, onClose }: AssignStudentsSheetProps
         </>
       )}
       {saveM.error ? (
-        <Text
-          accessibilityRole="alert"
-          style={{ fontSize: 13, color: colors.danger, marginTop: 8 }}
-        >
+        <Text variant="hint" tone="negative" accessibilityRole="alert" style={{ marginTop: 8 }}>
           {saveM.error.message}
         </Text>
       ) : null}

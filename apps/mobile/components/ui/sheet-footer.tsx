@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, colors } from '@klasso/ui-mobile';
+import { Button, Text } from '@klasso/ui-mobile';
 
 interface SheetFooterProps {
   /** What the form does: "Enregistrer", "Signaler"… */
@@ -31,7 +31,7 @@ export function SheetFooter({
   return (
     <View style={{ gap: 12 }}>
       {saving.error ? (
-        <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.danger }}>
+        <Text variant="hint" tone="negative" accessibilityRole="alert">
           {t('common.failure', { reason: saving.error.message })}
         </Text>
       ) : null}

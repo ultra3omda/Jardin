@@ -1,10 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { isoDateIn, whose } from '@ecole-saas/shared';
-import { Button, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
+import { Button, ErrorState, Notice, Skeleton, Text, haptic } from '@klasso/ui-mobile';
 import {
   MEALS_KEY,
   bookMeal,
@@ -40,13 +39,12 @@ export function ChildMeals({ child }: { child: MyChild }) {
   const change = useMutation({
     mutationFn: ({ day, booked }: MealChange) =>
       booked ? cancelMeal(booked.id) : bookMeal(child.id, day),
+    onSuccess: () => haptic('selection'),
     // After a refusal too: the meal may have been served or cancelled by the school meanwhile.
     onSettled: () => void queryClient.invalidateQueries({ queryKey: MEALS_KEY }),
   });
 
-  if (meals.isPending) {
-    return <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />;
-  }
+  if (meals.isPending) return <DaysToCome />;
   if (!meals.data) {
     return (
       <ErrorState
@@ -63,6 +61,7 @@ export function ChildMeals({ child }: { child: MyChild }) {
       {days.map((day) => {
         const meal = meals.data.find(({ date }) => date.startsWith(day));
         const booked = meal?.status === 'RESERVED' ? meal : undefined;
+        const isTheirs = change.variables?.day === day;
         return (
           <MealDayCard
             key={day}
@@ -70,9 +69,10 @@ export function ChildMeals({ child }: { child: MyChild }) {
             isToday={day === today}
             meal={meal}
             isBusy={change.isPending}
+            isChanging={isTheirs && change.isPending}
             onToggle={() => change.mutate({ day, booked })}
           >
-            {change.variables?.day === day ? <Outcome change={change} /> : null}
+            {isTheirs ? <Outcome change={change} /> : null}
             <DayMenu menus={menus} day={day} />
           </MealDayCard>
         );
@@ -81,30 +81,33 @@ export function ChildMeals({ child }: { child: MyChild }) {
   );
 }
 
+/** The days of the week, while their meals are on their way. */
+function DaysToCome() {
+  const { t } = useTranslation();
+  return (
+    <View
+      style={{ gap: 12 }}
+      accessibilityRole="progressbar"
+      accessibilityLabel={t('common.loading')}
+    >
+      {[0, 1, 2].map((i) => (
+        <Skeleton key={i} height={128} shape="block" />
+      ))}
+    </View>
+  );
+}
+
 /** Every meal carries the diet of the child as it is written now: any of them tells it. */
 function KnownDiet({ child, meal }: { child: MyChild; meal: Meal }) {
   const { t } = useTranslation();
   return (
-    <View
-      style={{
-        gap: 6,
-        padding: 14,
-        marginBottom: 12,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.line,
-        backgroundColor: colors.white,
-      }}
-    >
-      <Text
-        accessibilityRole="header"
-        style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}
-      >
+    <View style={{ gap: 8, marginBottom: 24 }}>
+      <Text variant="section" accessibilityRole="header">
         {t('canteen.knownOf', whose(child.firstName))}
       </Text>
       <PupilDiet meal={meal} />
       {meal.allergies.length === 0 ? (
-        <Text style={{ fontSize: 13, color: colors.ink[700] }}>
+        <Text variant="hint" tone="muted">
           {t('canteen.noAllergyNoted', { name: child.firstName })}
         </Text>
       ) : null}
@@ -123,27 +126,14 @@ function Outcome({
   const [done, notDone] = variables.booked
     ? (['canteen.cancelled', 'canteen.notCancelledOn'] as const)
     : (['canteen.booked', 'canteen.notBookedOn'] as const);
-  const tint = error ? colors.red : colors.teal;
   return (
-    <View
+    <Notice
+      role={error ? 'negative' : 'positive'}
       accessibilityRole={error ? 'alert' : undefined}
       accessibilityLiveRegion="polite"
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        padding: 12,
-        borderRadius: radius.md,
-        borderWidth: 1,
-        borderColor: tint[100],
-        backgroundColor: tint[50],
-      }}
     >
-      <Ionicons name={error ? 'alert-circle' : 'checkmark-circle'} size={18} color={tint[700]} />
-      <Text style={{ flex: 1, fontSize: 13, color: colors.ink[700] }}>
-        {error ? t(notDone, { day, reason: error.message }) : t(done, { day })}
-      </Text>
-    </View>
+      {error ? t(notDone, { day, reason: error.message }) : t(done, { day })}
+    </Notice>
   );
 }
 
@@ -151,7 +141,7 @@ function MissingMenus({ onRetry }: { onRetry: () => void }) {
   const { t } = useTranslation();
   return (
     <View style={{ gap: 8, marginBottom: 12 }}>
-      <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.ink[700] }}>
+      <Text variant="hint" accessibilityRole="alert">
         {t('canteen.menusNotLoaded')}
       </Text>
       <Button label={t('common.retry')} variant="secondary" onPress={onRetry} />
@@ -165,5 +155,9 @@ function DayMenu({ menus, day }: { menus: ReturnType<typeof useMenusBetween>; da
   if (!menus.data) return null;
   const menu = menus.data.find(({ date }) => date === day);
   if (menu) return <MenuContents menu={menu} />;
-  return <Text style={{ fontSize: 13, color: colors.ink[500] }}>{t('canteen.noMenuYet')}</Text>;
+  return (
+    <Text variant="hint" tone="muted">
+      {t('canteen.noMenuYet')}
+    </Text>
+  );
 }

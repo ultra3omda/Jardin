@@ -50,7 +50,9 @@
     "none": "No hay vacunas",
     "noneText": "Las vacunas registradas aparecerán aquí.",
     "earlier": "Ver las vacunas anteriores",
-    "nextBooster": "Próxima dosis de refuerzo"
+    "nextBooster": "Próxima dosis de refuerzo",
+    "done": "Hecha",
+    "boosterDue": "Refuerzo por prever"
   },
   "family": {
     "none": "No hay fichas de salud",

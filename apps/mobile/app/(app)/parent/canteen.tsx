@@ -1,26 +1,46 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, Text } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { whose } from '@ecole-saas/shared';
-import { EmptyState, ErrorState, Picker, colors } from '@klasso/ui-mobile';
+import { EmptyState, ErrorState, Picker, Skeleton, Text, semantic } from '@klasso/ui-mobile';
 import { ChildMeals } from '@/components/canteen/child-meals';
+import { MEALS_KEY, MENUS_KEY } from '@/lib/api/canteen';
 import { useMyChildren, type MyChild } from '@/lib/api/parent';
+import { useRefreshControl } from '@/lib/use-refresh-control';
 
 /** Cantine (parent) : les menus et les repas de ses enfants pour les prochains jours. */
 export default function ParentCanteenScreen() {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const children = useMyChildren();
+  const refreshControl = useRefreshControl(() =>
+    Promise.all([
+      children.refetch(),
+      queryClient.invalidateQueries({ queryKey: MEALS_KEY }),
+      queryClient.invalidateQueries({ queryKey: MENUS_KEY }),
+    ]),
+  );
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
+      style={{ flex: 1, backgroundColor: semantic.page }}
       contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+      refreshControl={refreshControl}
     >
       {children.data ? (
         <Meals kids={children.data} />
       ) : children.isPending ? (
-        <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 16 }} />
+        <View
+          style={{ gap: 12 }}
+          accessibilityRole="progressbar"
+          accessibilityLabel={t('common.loading')}
+        >
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} height={128} shape="block" />
+          ))}
+        </View>
       ) : (
         <ErrorState message={t('children.notLoaded')} onRetry={() => void children.refetch()} />
       )}
@@ -56,7 +76,7 @@ function Meals({ kids }: { kids: MyChild[] }) {
           }))}
         />
       ) : (
-        <Text style={{ fontSize: 13, color: colors.ink[500], marginBottom: 12 }}>
+        <Text variant="hint" tone="muted" style={{ marginBottom: 16 }}>
           {t('canteen.mealsOf', whose(`${child.firstName} ${child.lastName}`))}
         </Text>
       )}

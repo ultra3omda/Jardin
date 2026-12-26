@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ConfirmDialog } from '@klasso/ui-mobile';
+import { ConfirmDialog, haptic } from '@klasso/ui-mobile';
 import { ApiError } from '@/lib/api/client';
 
 /** What is said when it did not work. */
@@ -39,6 +40,10 @@ export function DeleteDialog({
 }: DeleteDialogProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  // The hand is warned as the question opens: what is deleted does not come back.
+  useEffect(() => {
+    if (action === 'delete') haptic('warning');
+  }, [action]);
   const removal = useMutation({
     mutationFn: async () => {
       try {

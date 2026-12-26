@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
-import { Fab, colors } from '@klasso/ui-mobile';
+import { Fab, semantic } from '@klasso/ui-mobile';
 import { IncidentList } from '@/components/school-life/incident-list';
 import { IncidentSheet } from '@/components/school-life/incident-sheet';
 import { useAuthStore } from '@/lib/auth/store';
@@ -13,7 +13,7 @@ export default function ManageDisciplineScreen() {
   const isDirection = useAuthStore((s) => s.user?.role) === 'SCHOOL_ADMIN';
   const [isReporting, setReporting] = useState(false);
   return (
-    <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
+    <View style={{ flex: 1, backgroundColor: semantic.page }}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 96 }}>
         <IncidentList canChange={isDirection} />
       </ScrollView>

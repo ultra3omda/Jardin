@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { Text } from 'react-native';
+import { View } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { StatusChip, Text } from '@klasso/ui-mobile';
 import { EntryCard } from '@/components/ui/entry-card';
-import { WrittenText } from '@/components/ui/written-text';
+import { Written } from '@/components/ui/written';
 import type { Vaccination } from '@/lib/api/family-health';
 import { formatDay } from '@/lib/api/school-day';
 import { listOf } from '@/lib/i18n/punctuation';
@@ -14,23 +14,29 @@ export function VaccinationCard({ vaccination }: { vaccination: Vaccination }) {
   const { vaccineName, studentName, administeredAt, nextDueAt, notes } = vaccination;
   return (
     <EntryCard>
-      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>{vaccineName}</Text>
-      <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 4 }}>
-        {listOf([studentName, formatDay(administeredAt)])}
-      </Text>
-      {nextDueAt ? (
-        <Text style={{ fontSize: 13, color: colors.ink[700], marginTop: 4 }}>
-          {t('common.labelled', {
-            label: t('health.vaccines.nextBooster'),
-            value: formatDay(nextDueAt),
-          })}
-        </Text>
-      ) : null}
-      {notes ? (
-        <WrittenText style={{ fontSize: 13, color: colors.ink[700], marginTop: 4 }}>
-          {notes}
-        </WrittenText>
-      ) : null}
+      <View style={{ gap: 8 }}>
+        <View>
+          <Text variant="cardTitle">{vaccineName}</Text>
+          <Text variant="hint" tone="muted">
+            {listOf([studentName, formatDay(administeredAt)])}
+          </Text>
+        </View>
+        {/* Given is done; a booster the school wrote down is planned. */}
+        {nextDueAt ? (
+          <StatusChip role="info" label={t('health.vaccines.boosterDue')} />
+        ) : (
+          <StatusChip role="positive" label={t('health.vaccines.done')} />
+        )}
+        {nextDueAt ? (
+          <Text variant="hint">
+            {t('common.labelled', {
+              label: t('health.vaccines.nextBooster'),
+              value: formatDay(nextDueAt),
+            })}
+          </Text>
+        ) : null}
+        {notes ? <Written variant="hint">{notes}</Written> : null}
+      </View>
     </EntryCard>
   );
 }

@@ -1,12 +1,15 @@
 import { dishesBesideCourses } from '@ecole-saas/shared';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { Text } from '@klasso/ui-mobile';
 import type { CanteenMenu } from '@/lib/api/canteen';
 import { listOf } from '@/lib/i18n/punctuation';
 
 const COURSES = ['starter', 'main', 'dessert', 'vegetarian'] as const;
+
+/** Room for the longest name of a course; a longer one, or a larger text, goes to the line. */
+const LABEL_WIDTH = 104;
 
 /**
  * What a menu serves and contains. Allergens nobody wrote are said to be missing:
@@ -34,11 +37,13 @@ export function MenuContents({ menu }: { menu: CanteenMenu }) {
 
 function Line({ label, value }: { label: string; value: string }) {
   return (
-    <View style={{ flexDirection: 'row' }}>
-      <Text style={{ fontSize: 12, fontWeight: '600', color: colors.ink[500], width: 88 }}>
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      <Text variant="hint" tone="muted" style={{ width: LABEL_WIDTH }}>
         {label}
       </Text>
-      <Text style={{ fontSize: 13, color: colors.ink[700], flex: 1 }}>{value}</Text>
+      <Text variant="hint" style={{ flex: 1 }}>
+        {value}
+      </Text>
     </View>
   );
 }

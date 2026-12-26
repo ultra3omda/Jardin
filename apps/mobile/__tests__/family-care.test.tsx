@@ -11,6 +11,7 @@ import ParentAttendanceScreen from '@/app/(app)/parent/attendance';
 import ParentDisciplineScreen from '@/app/(app)/parent/discipline';
 import ParentHealthScreen from '@/app/(app)/parent/health';
 import { endSession, openSession } from '@/lib/auth/session';
+import { visit } from '@/lib/test-utils/expo-router-mock';
 import { installFakeApi, json, type FakeApi } from '@/lib/test-utils/fake-api';
 import { WithQueries } from '@/lib/test-utils/queries';
 import { render, type Screen } from '@/lib/test-utils/render';
@@ -39,6 +40,9 @@ async function open(screen: ReactElement, routes: Parameters<typeof installFakeA
 }
 
 const askedFor = () => api.calls.map(({ method, path }) => `${method} ${path}`);
+
+// The part of a screen that is shown is in its address: each test opens the screen afresh.
+beforeEach(() => visit('/parent/health'));
 
 afterEach(async () => {
   await endSession(null);
@@ -188,6 +192,9 @@ describe('the health of the children', () => {
         'Bras gauche',
       ]),
     );
+    // A booster the school wrote down is planned: a word says so, not a colour alone.
+    expect(screen.texts()).toContain('Rappel à prévoir');
+    expect(screen.texts()).not.toContain('Fait');
   });
 
   it('shows all that the school keeps, and changes nothing', async () => {
