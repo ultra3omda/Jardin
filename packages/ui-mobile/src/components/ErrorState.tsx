@@ -1,9 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Text, View } from 'react-native';
-import { colors } from '../tokens/colors';
-import { fonts } from '../tokens/fonts';
+import { View } from 'react-native';
+import { statusColors } from '../tokens/colors';
 import { useUiTexts } from '../texts';
 import { Button } from './Button';
+import { Icon } from './Icon';
+import { Text } from './Text';
 
 interface ErrorStateProps {
   message?: string;
@@ -11,6 +11,8 @@ interface ErrorStateProps {
   /** When provided, renders a retry button. */
   onRetry?: () => void;
 }
+
+const MEDALLION = 72;
 
 /**
  * Error state with an optional retry action — the mobile counterpart of the web
@@ -21,34 +23,25 @@ export function ErrorState({ message, retryLabel, onRetry }: ErrorStateProps) {
   return (
     <View
       accessibilityRole="alert"
-      style={{ alignItems: 'center', paddingVertical: 48, paddingHorizontal: 24 }}
+      style={{ alignItems: 'center', gap: 12, paddingVertical: 24, paddingHorizontal: 16 }}
     >
       <View
         style={{
-          width: 72,
-          height: 72,
-          borderRadius: 36,
-          // Soft danger tint (danger500 @ 12%) — no danger-100 token exists.
-          backgroundColor: 'rgba(239,68,68,0.12)',
+          width: MEDALLION,
+          height: MEDALLION,
+          borderRadius: MEDALLION / 2,
+          backgroundColor: statusColors.negative.bg,
           alignItems: 'center',
           justifyContent: 'center',
-          marginBottom: 16,
         }}
       >
-        <Ionicons name="alert-circle-outline" size={32} color={colors.danger} />
+        <Icon name="alert" size={32} tone="negative" />
       </View>
-      <Text
-        style={{
-          color: colors.ink[900],
-          fontSize: 16,
-          fontFamily: fonts.display,
-          textAlign: 'center',
-        }}
-      >
+      <Text variant="cardTitle" style={{ textAlign: 'center' }}>
         {message ?? texts.somethingWentWrong}
       </Text>
       {onRetry ? (
-        <View style={{ marginTop: 16, alignSelf: 'stretch' }}>
+        <View style={{ marginTop: 4, alignSelf: 'stretch' }}>
           <Button label={retryLabel ?? texts.retry} variant="secondary" onPress={onRetry} />
         </View>
       ) : null}

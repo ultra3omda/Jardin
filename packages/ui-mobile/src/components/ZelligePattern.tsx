@@ -1,4 +1,5 @@
 import { View } from 'react-native';
+import { semantic } from '../tokens/colors';
 
 interface ZelligePatternProps {
   /** Stroke color of the lattice (use a light color over dark heroes). */
@@ -19,7 +20,7 @@ interface ZelligePatternProps {
  * hero block for warm cultural texture.
  */
 export function ZelligePattern({
-  color = '#ffffff',
+  color = semantic.card,
   opacity = 0.07,
   size = 30,
   rows = 7,

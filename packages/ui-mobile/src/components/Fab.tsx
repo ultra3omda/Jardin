@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, Text, View } from 'react-native';
-import { colors } from '../tokens/colors';
+import { semantic } from '../tokens/colors';
 import { fonts } from '../tokens/fonts';
 import { useTheme } from '../theme';
 
@@ -42,7 +42,7 @@ export function Fab({ onPress, label, icon = 'add', extended }: FabProps) {
         alignItems: 'center',
         justifyContent: 'center',
         gap: extended ? 8 : 0,
-        shadowColor: '#0f1419',
+        shadowColor: semantic.text,
         shadowOpacity: 0.25,
         shadowRadius: 10,
         shadowOffset: { width: 0, height: 4 },
