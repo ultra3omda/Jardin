@@ -24,6 +24,12 @@ const WINDOW: ViewStyle = {
   padding: 20,
 };
 
+/** The two answers, side by side; one under the other where a word would be cut in two. */
+const ANSWERS: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', gap: 12 };
+
+/** As wide as what it says, then half of the row. */
+const ANSWER: ViewStyle = { flexGrow: 1, minWidth: 116 };
+
 interface ConfirmDialogProps {
   visible: boolean;
   title: string;
@@ -85,8 +91,8 @@ function Question({
         <Text tone="muted" style={{ marginTop: 8, marginBottom: 20 }}>
           {message}
         </Text>
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={{ flex: 1 }}>
+        <View style={ANSWERS}>
+          <View style={ANSWER}>
             <Button
               label={cancelLabel ?? texts.cancel}
               variant="secondary"
@@ -94,7 +100,7 @@ function Question({
               disabled={loading}
             />
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={ANSWER}>
             <Button
               label={confirmLabel ?? texts.confirm}
               variant={destructive ? 'danger' : 'primary'}

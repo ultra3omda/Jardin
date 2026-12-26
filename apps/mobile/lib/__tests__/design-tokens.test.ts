@@ -42,8 +42,8 @@ describe('The colours of the mobile app follow the shared contract', () => {
     expect(statusColors).toEqual(STATUS_COLORS);
   });
 
-  it('leaves one colour to the classes of Tailwind, that of the school', () => {
-    expect(Object.keys(tailwind.theme?.extend?.colors ?? {})).toEqual(['brand']);
+  it('leaves no colour to the classes of Tailwind', () => {
+    expect(tailwind).not.toHaveProperty('theme');
   });
 
   describe('the fonts', () => {

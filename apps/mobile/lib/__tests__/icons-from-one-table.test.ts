@@ -1,7 +1,6 @@
 /**
  * Guard test — an icon comes from one table. The shared components (@klasso/ui-mobile) no longer
- * know the icon font, the screens that still do are counted and only fewer, nothing draws by hand
- * with react-native-svg, and Lucide enters by one file, a drawing at a time: taken whole, its
+ * know the icon font, nor does any screen, nothing draws by hand with react-native-svg, and Lucide enters by one file, a drawing at a time: taken whole, its
  * 1 700 icons would all be sent to every phone.
  */
 import { readFileSync, readdirSync } from 'node:fs';
@@ -15,9 +14,6 @@ const APP_FOLDERS = ['app', 'components', 'lib'];
 
 /** The table of the drawings, by its path among the shared components. */
 const TABLE = 'components/icon-drawings.ts';
-
-/** The screens that wait for their wave of the redesign: none any more, and none is ever added. */
-const STILL_ON_THE_FONT: string[] = [];
 
 /** Every way a file asks for a library or for a part of it, at its top or in its middle. */
 const asksFor = (library: string) =>
@@ -137,7 +133,7 @@ describe('the icon font', () => {
       ICON_FONT.test(readFileSync(join(APP, file), 'utf8')),
     );
 
-    expect(onTheFont.filter((file) => !STILL_ON_THE_FONT.includes(file))).toEqual([]);
+    expect(onTheFont).toEqual([]);
   });
 });
 

@@ -24,7 +24,6 @@ interface TenantPickerModalProps {
   loading?: boolean;
 }
 
-/** What dims the sign-in under the sheet, as under every sheet of the app. */
 /** As high as the button that takes its place once the names are read. */
 const NAME_HEIGHT = 48;
 

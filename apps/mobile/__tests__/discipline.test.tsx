@@ -12,6 +12,7 @@ import ManageDisciplineScreen from '@/app/(app)/manage/discipline';
 import { endSession, openSession } from '@/lib/auth/session';
 import type { AuthUser } from '@/lib/auth/types';
 import { installFakeApi, json, type FakeApi } from '@/lib/test-utils/fake-api';
+import { pulses } from '@/lib/test-utils/pulses';
 import { WithQueries } from '@/lib/test-utils/queries';
 import { render, useFakeClock, type Screen } from '@/lib/test-utils/render';
 import { TEACHER, sessionOf } from '@/lib/test-utils/sessions';
@@ -90,6 +91,7 @@ beforeEach(() => useFakeClock(Date.parse('2026-10-14T08:00:00.000Z')));
 afterEach(async () => {
   await endSession(null);
   jest.useRealTimers();
+  jest.restoreAllMocks();
 });
 
 describe('reporting an incident', () => {
@@ -116,9 +118,11 @@ describe('reporting an incident', () => {
     const screen = await open(TEACHER);
     expect(screen.shows('Aucun incident')).toBe(true);
     await fill(screen);
+    const felt = pulses();
 
     await screen.press('Signaler');
 
+    expect(felt).toEqual(['success']);
     expect(api.callsTo(REPORT).map(({ body }) => body)).toEqual([
       {
         studentId: 's2',
@@ -187,8 +191,10 @@ describe('the incidents of the school', () => {
       [REMOVE]: () => (isDown ? json(503, UNAVAILABLE) : new Response(null, { status: 204 })),
     });
     const screen = await open();
+    const felt = pulses();
 
     await screen.press('Supprimer : Lina Ben Ali, 14/10/2026');
+    expect(felt).toEqual(['warning']);
     await screen.press('Supprimer');
     expect(screen.shows("L'incident n'est pas supprimé. Klasso est très sollicité")).toBe(true);
 

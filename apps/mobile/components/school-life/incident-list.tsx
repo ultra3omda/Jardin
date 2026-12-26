@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { Card, StatusChip, Text } from '@klasso/ui-mobile';
+import { Card, StatusChip, Text, haptic } from '@klasso/ui-mobile';
 import { CARD_ACTIONS_ROW, CardAction } from '@/components/ui/card-actions';
 import { Written } from '@/components/ui/written';
 import {
@@ -28,6 +28,12 @@ export function IncidentList({ canChange }: { canChange: boolean }) {
   const list = useIncidents();
   const [asked, setAsked] = useState<Asked | null>(null);
 
+  function ask(question: Asked) {
+    // The hand is warned before the question that removes.
+    if (question.action === 'delete') haptic('warning');
+    setAsked(question);
+  }
+
   return (
     <View>
       <PagedCards
@@ -44,7 +50,7 @@ export function IncidentList({ canChange }: { canChange: boolean }) {
         {(incident) => (
           <IncidentCard
             incident={incident}
-            onAsk={canChange ? (action) => setAsked({ action, incident }) : undefined}
+            onAsk={canChange ? (action) => ask({ action, incident }) : undefined}
           />
         )}
       </PagedCards>

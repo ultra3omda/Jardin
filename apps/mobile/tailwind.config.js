@@ -7,17 +7,6 @@ module.exports = {
     '../../packages/ui-mobile/src/**/*.{ts,tsx}',
   ],
   presets: [require('nativewind/preset')],
-  theme: {
-    extend: {
-      colors: {
-        // The colours of the school, known once somebody has signed in. Every other colour is written
-        // with the tokens of @klasso/ui-mobile, in a style.
-        brand: {
-          primary: 'rgb(var(--brand-primary) / <alpha-value>)',
-          secondary: 'rgb(var(--brand-secondary) / <alpha-value>)',
-        },
-      },
-    },
-  },
+  // No colour here: they are written with the tokens of @klasso/ui-mobile, in a style.
   plugins: [],
 };

@@ -37,7 +37,8 @@ export function TickBox({ name, isTicked, onToggle, style, children }: TickBoxPr
           height: BOX,
           borderRadius: RADIUS_PX.mark,
           borderWidth: 2,
-          borderColor: isTicked ? theme.primary : semantic.control,
+          // Seen on white even when the colour of the school is a pale one.
+          borderColor: isTicked ? theme.primaryText : semantic.control,
           backgroundColor: isTicked ? theme.primary : semantic.card,
           alignItems: 'center',
           justifyContent: 'center',

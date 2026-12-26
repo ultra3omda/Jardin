@@ -98,7 +98,10 @@ export function Button({ label, variant = 'primary', loading, disabled, ...rest 
       {({ pressed }) => (
         <>
           {/* The label stays where it is, unseen, so that the button keeps its width. */}
-          <Text variant="button" style={{ color: loading ? NONE : lookOf(pressed).text }}>
+          <Text
+            variant="button"
+            style={{ color: loading ? NONE : lookOf(pressed).text, textAlign: 'center' }}
+          >
             {label}
           </Text>
           {loading ? (

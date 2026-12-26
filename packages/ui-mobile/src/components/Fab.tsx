@@ -25,7 +25,7 @@ export function Fab({ onPress, label, icon = 'add', extended }: FabProps) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: false }}
+      android_ripple={{ color: theme.primaryDark, borderless: false }}
       // Static style (no style-as-function) so the background/shadow always
       // render — a Pressable style callback was not painting on this build.
       style={{

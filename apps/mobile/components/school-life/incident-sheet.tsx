@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { Button, FormField, FormSheet, Picker, Text } from '@klasso/ui-mobile';
+import { Button, FormField, FormSheet, Picker, Text, haptic } from '@klasso/ui-mobile';
 import { StudentPicker } from '@/components/students/student-picker';
 import {
   DISCIPLINE_KEY,
@@ -50,6 +50,7 @@ export function IncidentSheet({ onClose }: { onClose: () => void }) {
     mutationFn: createIncident,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: DISCIPLINE_KEY });
+      haptic('success');
       onClose();
     },
   });
