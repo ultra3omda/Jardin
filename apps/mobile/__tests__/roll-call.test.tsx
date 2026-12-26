@@ -4,13 +4,14 @@ jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-
 jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
-import { AccessibilityInfo, Platform, Vibration } from 'react-native';
+import { AccessibilityInfo, Platform } from 'react-native';
 
 import { ToastProvider } from '@klasso/ui-mobile';
 import AttendanceScreen from '@/app/(app)/classes/attendance/[id]';
 import { endSession, openSession } from '@/lib/auth/session';
 import { visit } from '@/lib/test-utils/expo-router-mock';
 import { installFakeApi, json, type ApiCall, type FakeApi } from '@/lib/test-utils/fake-api';
+import { pulses } from '@/lib/test-utils/pulses';
 import { WithQueries } from '@/lib/test-utils/queries';
 import { render, useFakeClock, type Screen } from '@/lib/test-utils/render';
 import { TEACHER, sessionOf } from '@/lib/test-utils/sessions';
@@ -407,14 +408,13 @@ describe('The gesture of the roll call', () => {
   });
 
   it('does not tick for a roll call that had nothing to save', async () => {
-    jest.replaceProperty(Platform, 'OS', 'android');
-    const pulse = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
+    const felt = pulses();
     openClass([{ ...AMINE, status: 'PRESENT' }]);
     const screen = await openScreen();
 
     await screen.press("Enregistrer l'appel");
 
-    expect(pulse).not.toHaveBeenCalled();
+    expect(felt).toEqual([]);
   });
 
   it('says nothing of the kind when the roll call is refused', async () => {
@@ -428,19 +428,18 @@ describe('The gesture of the roll call', () => {
   });
 
   it('ticks under the finger when a status changes, and once more when it is saved', async () => {
-    jest.replaceProperty(Platform, 'OS', 'android');
-    const pulse = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
+    const felt = pulses();
     openClass([AMINE, BAYA]);
     const screen = await openScreen();
-    expect(pulse).not.toHaveBeenCalled();
+    expect(felt).toEqual([]);
 
     await screen.press('Amine Ayari : Présent');
     await mark(screen, 'Baya Bouzid', 'Absent');
     await mark(screen, 'Baya Bouzid', 'Absent');
     await screen.press("Enregistrer l'appel");
 
-    // A selection, twice; choosing the status a pupil already has changes nothing; then a success.
-    expect(pulse.mock.calls).toEqual([[10], [10], [20]]);
+    // Choosing the status a pupil already has changes nothing: it is not felt.
+    expect(felt).toEqual(['selection', 'selection', 'success']);
   });
 });
 

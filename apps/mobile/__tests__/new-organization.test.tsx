@@ -6,12 +6,13 @@ jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 import { semantic } from '@klasso/ui-mobile';
 import { contrastRatio } from '@klasso/ui-mobile/src/tokens/contrast';
-import { Platform, Switch, Vibration, type SwitchProps } from 'react-native';
+import { Switch, type SwitchProps } from 'react-native';
 
 import NewOrganizationScreen from '@/app/(app)/commercial/new';
 import { router, visit } from '@/lib/test-utils/expo-router-mock';
 import { json, type ApiCall } from '@/lib/test-utils/fake-api';
 import { pressTwice } from '@/lib/test-utils/press-twice';
+import { pulses } from '@/lib/test-utils/pulses';
 import type { Screen } from '@/lib/test-utils/render';
 import { anOrganization, SALES_AGENT } from './support/an-organization';
 import { backToFrench, openFor } from './support/in-language';
@@ -58,12 +59,6 @@ afterEach(async () => {
   jest.restoreAllMocks();
   await backToFrench();
 });
-
-/** What the hand is told, on the phones that have a motor for it. */
-function pulses() {
-  jest.replaceProperty(Platform, 'OS', 'android');
-  return jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
-}
 
 const turnOff = (screen: Screen) => {
   const { onChange } = switchOf(screen).props as { onChange: (event: object) => void };
@@ -236,24 +231,23 @@ describe('Once the school is created', () => {
 
   it('is told to the hand once, and the choice of the switch before it', async () => {
     const { screen } = await openForm();
-    const pulse = pulses();
+    const felt = pulses();
     await fillIn(screen);
-    expect(pulse).not.toHaveBeenCalled();
+    expect(felt).toEqual([]);
 
     await turnOff(screen);
     await screen.press(CREATE);
 
-    // A selection, then a success.
-    expect(pulse.mock.calls).toEqual([[10], [20]]);
+    expect(felt).toEqual(['selection', 'success']);
   });
 
   it('is not told to the hand when the school was refused', async () => {
     const { screen } = await openForm(() => json(503, {}));
-    const pulse = pulses();
+    const felt = pulses();
     await fillIn(screen);
 
     await screen.press(CREATE);
 
-    expect(pulse).not.toHaveBeenCalled();
+    expect(felt).toEqual([]);
   });
 });

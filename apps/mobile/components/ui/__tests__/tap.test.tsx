@@ -1,14 +1,9 @@
 /** The one thing that is pressed: it answers under the finger, on an iPhone as on Android. */
-import {
-  AccessibilityInfo,
-  Platform,
-  StyleSheet,
-  Text,
-  Vibration,
-  type ViewStyle,
-} from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { AccessibilityInfo, Platform, StyleSheet, Text, type ViewStyle } from 'react-native';
 
 import { Card, Tap, ThemeProvider, buildTheme, haptic, semantic } from '@klasso/ui-mobile';
+import { pulses } from '@/lib/test-utils/pulses';
 import { render, type Screen } from '@/lib/test-utils/render';
 
 const onPress = jest.fn();
@@ -17,13 +12,6 @@ const open = <Text>Ouvrir</Text>;
 /** The element that is pressed, before the phone draws it: its style still waits for a finger. */
 const pressable = (screen: Screen) =>
   screen.root.findAll((node) => typeof node.props.style === 'function').slice(-1)[0];
-
-/** The motor of the phone, which has not run yet. */
-function vibrating() {
-  const vibrate = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
-  vibrate.mockClear();
-  return vibrate;
-}
 
 /** What the element looks like at rest, then with a finger on it. */
 function looks(screen: Screen): Record<'atRest' | 'pressed', ViewStyle> {
@@ -141,9 +129,11 @@ describe('on Android', () => {
       color: semantic.sunken,
     });
   });
+});
 
-  it('ticks under the finger when the press changes a state', async () => {
-    const vibrate = vibrating();
+describe.each(['ios', 'android'] as const)('under the finger, on %s', (phone) => {
+  it('ticks when the press changes a state', async () => {
+    const felt = pulses(phone);
     const screen = await render(
       <Tap feedback="selection" onPress={onPress}>
         {open}
@@ -152,17 +142,16 @@ describe('on Android', () => {
 
     await screen.press('Ouvrir');
 
-    expect(vibrate).toHaveBeenCalledTimes(1);
-    expect(vibrate.mock.calls[0][0]).toBeLessThanOrEqual(20);
+    expect(felt).toEqual(['selection']);
   });
 
   it('does not tick when nothing asks for it: opening a screen is silent', async () => {
-    const vibrate = vibrating();
+    const felt = pulses(phone);
     const screen = await render(<Tap onPress={onPress}>{open}</Tap>);
 
     await screen.press('Ouvrir');
 
-    expect(vibrate).not.toHaveBeenCalled();
+    expect(felt).toEqual([]);
   });
 });
 
@@ -183,33 +172,89 @@ describe('when it cannot be pressed', () => {
 });
 
 describe('the pulse under the finger', () => {
-  it.each(['selection', 'success', 'warning'] as const)('« %s » is short on Android', (kind) => {
-    jest.replaceProperty(Platform, 'OS', 'android');
-    const vibrate = vibrating();
+  /** What the phone was asked, by the two doors of expo-haptics. */
+  function asked(phone: 'ios' | 'android' | 'web') {
+    jest.replaceProperty(Platform, 'OS', phone);
+    return {
+      selection: jest.spyOn(Haptics, 'selectionAsync').mockResolvedValue(),
+      notification: jest.spyOn(Haptics, 'notificationAsync').mockResolvedValue(),
+    };
+  }
 
-    haptic(kind);
+  /** Lets a promise nobody waits for be refused, and says whether somebody caught it. */
+  async function leftUncaught(act: () => void): Promise<unknown[]> {
+    const uncaught: unknown[] = [];
+    const note = (reason: unknown) => uncaught.push(reason);
+    process.on('unhandledRejection', note);
+    try {
+      act();
+      await new Promise((resolve) => setImmediate(resolve));
+    } finally {
+      process.off('unhandledRejection', note);
+    }
+    return uncaught;
+  }
 
-    expect(vibrate).toHaveBeenCalledTimes(1);
-    expect(vibrate.mock.calls[0][0]).toBeLessThanOrEqual(40);
-  });
+  describe.each(['ios', 'android'] as const)('on %s', (phone) => {
+    it('is the tick of a selection when a state changes', () => {
+      const { selection, notification } = asked(phone);
 
-  it.each(['ios', 'web'] as const)('does nothing on %s, whose only pulse is a long one', (os) => {
-    jest.replaceProperty(Platform, 'OS', os);
-    const vibrate = vibrating();
+      haptic('selection');
 
-    haptic('selection');
-
-    expect(vibrate).not.toHaveBeenCalled();
-  });
-
-  it('never breaks what was pressed, on a phone that refuses', () => {
-    jest.replaceProperty(Platform, 'OS', 'android');
-    jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {
-      throw new Error('no motor');
+      expect(selection).toHaveBeenCalledTimes(1);
+      expect(notification).not.toHaveBeenCalled();
     });
 
-    expect(() => haptic('warning')).not.toThrow();
+    it.each([
+      ['success', Haptics.NotificationFeedbackType.Success],
+      ['warning', Haptics.NotificationFeedbackType.Warning],
+    ] as const)('« %s » is the notification of that name', (kind, type) => {
+      const { selection, notification } = asked(phone);
+
+      haptic(kind);
+
+      expect(notification.mock.calls).toEqual([[type]]);
+      expect(selection).not.toHaveBeenCalled();
+    });
+
+    it('does not make the screen wait for the motor', () => {
+      asked(phone);
+
+      expect(haptic('success')).toBeUndefined();
+    });
+
+    it.each(['selection', 'warning'] as const)(
+      'never breaks what was pressed when the phone refuses « %s »',
+      async (kind) => {
+        const { selection, notification } = asked(phone);
+        selection.mockRejectedValue(new Error('no motor'));
+        notification.mockRejectedValue(new Error('no motor'));
+
+        expect(await leftUncaught(() => haptic(kind))).toEqual([]);
+      },
+    );
+
+    it('never breaks what was pressed on a phone that throws at once', async () => {
+      const { notification } = asked(phone);
+      notification.mockImplementation(() => {
+        throw new Error('no motor');
+      });
+
+      expect(await leftUncaught(() => haptic('warning'))).toEqual([]);
+    });
   });
+
+  it.each(['selection', 'success', 'warning'] as const)(
+    '« %s » does nothing in a browser, which would buzz for it',
+    (kind) => {
+      const { selection, notification } = asked('web');
+
+      haptic(kind);
+
+      expect(selection).not.toHaveBeenCalled();
+      expect(notification).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('a card', () => {
