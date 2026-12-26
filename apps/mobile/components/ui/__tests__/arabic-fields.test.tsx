@@ -56,7 +56,11 @@ describe('the helper', () => {
   it('gives the Arabic face of the role to a text in Arabic letters', async () => {
     await render(withArabicFaces(<Probe text="رسالة جديدة" />));
 
-    expect(face).toEqual({ fontFamily: 'IBMPlexSansArabic-SemiBold', fontSize: 18, lineHeight: 33 });
+    expect(face).toEqual({
+      fontFamily: 'IBMPlexSansArabic-SemiBold',
+      fontSize: 18,
+      lineHeight: 33,
+    });
   });
 
   it('leaves a text without an Arabic letter to the Latin face, as `Text` does', async () => {
@@ -192,19 +196,52 @@ describe('the bar of a page', () => {
 
 describe('the lines of the screens that are not converted', () => {
   it.each([
-    ['where a notice leads', <NoticeLink key="link" href="/" text="سجّل الدخول" />, 'سجّل الدخول', 'IBMPlexSansArabic-SemiBold'],
-    ['a refusal of the school', <Refusal key="refusal" error={new Error('القسم ممتلئ')} />, 'القسم ممتلئ', 'IBMPlexSansArabic-Regular'],
-    ['a screen for somebody else', <Reserved key="reserved" text="هذه الصفحة للإدارة" />, 'هذه الصفحة للإدارة', 'IBMPlexSansArabic-Regular'],
-  ] as const)('%s is in the Arabic face once it is there', async (_what, line, text, fontFamily) => {
-    const screen = await render(withArabicFaces(line));
+    [
+      'where a notice leads',
+      <NoticeLink key="link" href="/" text="سجّل الدخول" />,
+      'سجّل الدخول',
+      'IBMPlexSansArabic-SemiBold',
+    ],
+    [
+      'a refusal of the school',
+      <Refusal key="refusal" error={new Error('القسم ممتلئ')} />,
+      'القسم ممتلئ',
+      'IBMPlexSansArabic-Regular',
+    ],
+    [
+      'a screen for somebody else',
+      <Reserved key="reserved" text="هذه الصفحة للإدارة" />,
+      'هذه الصفحة للإدارة',
+      'IBMPlexSansArabic-Regular',
+    ],
+  ] as const)(
+    '%s is in the Arabic face once it is there',
+    async (_what, line, text, fontFamily) => {
+      const screen = await render(withArabicFaces(line));
 
-    expect(lineStyle(screen, text).fontFamily).toBe(fontFamily);
-  });
+      expect(lineStyle(screen, text).fontFamily).toBe(fontFamily);
+    },
+  );
 
   it.each([
-    ['where a notice leads', <NoticeLink key="link" href="/" text="سجّل الدخول" />, 'سجّل الدخول', 'PublicSans-SemiBold'],
-    ['a refusal of the school', <Refusal key="refusal" error={new Error('القسم ممتلئ')} />, 'القسم ممتلئ', 'PublicSans-Regular'],
-    ['a screen for somebody else', <Reserved key="reserved" text="هذه الصفحة للإدارة" />, 'هذه الصفحة للإدارة', 'PublicSans-Regular'],
+    [
+      'where a notice leads',
+      <NoticeLink key="link" href="/" text="سجّل الدخول" />,
+      'سجّل الدخول',
+      'PublicSans-SemiBold',
+    ],
+    [
+      'a refusal of the school',
+      <Refusal key="refusal" error={new Error('القسم ممتلئ')} />,
+      'القسم ممتلئ',
+      'PublicSans-Regular',
+    ],
+    [
+      'a screen for somebody else',
+      <Reserved key="reserved" text="هذه الصفحة للإدارة" />,
+      'هذه الصفحة للإدارة',
+      'PublicSans-Regular',
+    ],
   ] as const)('%s keeps its face until then', async (_what, line, text, fontFamily) => {
     const screen = await render(line);
 
@@ -220,7 +257,11 @@ describe('a family set by hand', () => {
     'apps/mobile/components/grades/mark-line.tsx': 'a mark is made of figures only',
   };
   const ROOT = path.join(__dirname, '../../../../..');
-  const FOLDERS = ['apps/mobile/app', 'apps/mobile/components', 'packages/ui-mobile/src/components'];
+  const FOLDERS = [
+    'apps/mobile/app',
+    'apps/mobile/components',
+    'packages/ui-mobile/src/components',
+  ];
 
   const sources = FOLDERS.flatMap((folder) =>
     readdirSync(path.join(ROOT, folder), { recursive: true })

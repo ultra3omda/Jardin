@@ -187,7 +187,9 @@ describe('the files', () => {
 
   it('are each taken from the folder of their weight: the index of a package brings every weight', () => {
     const source = readFileSync(join(__dirname, '../../../lib/arabic-fonts.ts'), 'utf8');
-    const taken = [...source.matchAll(/from '(@expo-google-fonts\/[^']+)'/g)].map(([, from]) => from);
+    const taken = [...source.matchAll(/from '(@expo-google-fonts\/[^']+)'/g)].map(
+      ([, from]) => from,
+    );
 
     expect(taken.sort()).toEqual([
       '@expo-google-fonts/ibm-plex-sans-arabic/400Regular',

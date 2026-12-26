@@ -35,7 +35,9 @@ export interface Face {
  */
 export function faceFor(variant: TextVariant, hasArabicFaces: boolean, text?: string): Face {
   const isArabic = hasArabicFaces && (text === undefined || hasArabic(text));
-  const { fontFamily, fontSize, lineHeight } = (isArabic ? arabicTextVariants : textVariants)[variant];
+  const { fontFamily, fontSize, lineHeight } = (isArabic ? arabicTextVariants : textVariants)[
+    variant
+  ];
   return { fontFamily, fontSize, lineHeight };
 }
 

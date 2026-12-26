@@ -15,9 +15,7 @@ export function Reserved({ text }: { text: string }) {
         backgroundColor: colors.paper[50],
       }}
     >
-      <Text style={{ fontFamily, color: colors.ink[500], textAlign: 'center' }}>
-        {text}
-      </Text>
+      <Text style={{ fontFamily, color: colors.ink[500], textAlign: 'center' }}>{text}</Text>
     </View>
   );
 }

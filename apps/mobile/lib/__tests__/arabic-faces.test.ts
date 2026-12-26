@@ -35,13 +35,16 @@ describe('the Arabic face of a role', () => {
     );
   });
 
-  it.each(REST)('is IBM Plex Sans Arabic for a %s, at the weight and the size of the Latin one', (variant) => {
-    const latin = textVariants[variant];
-    const arabic = arabicTextVariants[variant];
+  it.each(REST)(
+    'is IBM Plex Sans Arabic for a %s, at the weight and the size of the Latin one',
+    (variant) => {
+      const latin = textVariants[variant];
+      const arabic = arabicTextVariants[variant];
 
-    expect(arabic.fontFamily).toBe(`IBMPlexSansArabic-${WEIGHT_NAMES[latin.fontWeight]}`);
-    expect(arabic.fontSize).toBe(latin.fontSize);
-  });
+      expect(arabic.fontFamily).toBe(`IBMPlexSansArabic-${WEIGHT_NAMES[latin.fontWeight]}`);
+      expect(arabic.fontSize).toBe(latin.fontSize);
+    },
+  );
 
   it.each(REST)('gives a %s the taller lines Arabic already has in the app', (variant) => {
     expect(arabicTextVariants[variant].lineHeight).toBe(
