@@ -1,9 +1,9 @@
 import { isoDateIn } from '@ecole-saas/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { FormField, colors } from '@klasso/ui-mobile';
+import { FormField, Text } from '@klasso/ui-mobile';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
 import i18n from '@/lib/i18n';
@@ -79,7 +79,7 @@ export function NewPayslip({ onMade, onCancel }: NewPayslipProps) {
         onChange={setChosen}
         error={isChecked && !userId ? t('hr.problems.employee') : undefined}
       />
-      <Text style={{ fontSize: 13, lineHeight: 19, color: colors.ink[700], marginBottom: 14 }}>
+      <Text variant="hint" tone="muted" style={{ marginBottom: 16 }}>
         {t('hr.payslips.fromContract')}
       </Text>
       <SheetFooter

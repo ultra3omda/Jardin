@@ -6,19 +6,20 @@ import { useState } from 'react';
 import { FilterSelect } from '@/components/crud/filter-select';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { Button } from '@/components/ui/button';
+import { Td, Tr } from '@/components/ui/data-table';
 import { HR_KEY, listLeaves, type LeaveRequest, type LeaveStatus } from '@/lib/api/hr';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useFormats } from '@/lib/i18n/use-formats';
 
 import { EmployeeName } from './employee-name';
-import { LEAVE_STATUSES, LEAVE_TONES, LEAVE_TYPES, nameOf, namesOf } from './labels';
+import { LEAVE_STATUSES, LEAVE_TYPES, nameOf, namesOf } from './labels';
 import { LeaveQuestions, type LeaveQuestion } from './leave-questions';
 import { useLeaveDates } from './leave-text';
 import { Remark } from './remark';
 import { RequestLeaveForStaff } from './request-leave';
-import { StaffTable } from './staff-table';
-import { StatusPill } from './status-pill';
+import { StaffTable, TALL_ROW, type StaffColumn } from './staff-table';
+import { LeaveChip } from './status-chips';
 
 /** The leave of all the staff, answered by the direction. */
 export function LeavesSection() {
@@ -71,7 +72,7 @@ export function LeavesSection() {
   );
 }
 
-function useColumns(): string[] {
+function useColumns(): StaffColumn[] {
   const t = useTranslations('hr');
   const tFields = useTranslations('fields');
   const tCommon = useTranslations('common');
@@ -79,9 +80,9 @@ function useColumns(): string[] {
     t('employee'),
     tFields('type'),
     t('leave.dates'),
-    t('leave.days'),
+    { name: t('leave.days'), isNumber: true },
     tFields('status'),
-    tCommon('actions'),
+    { name: tCommon('actions'), isActions: true },
   ];
 }
 
@@ -114,26 +115,27 @@ function LeaveRow({ leave, onAsk }: RowProps) {
   const leaveDates = useLeaveDates();
   const { type, status, days, reason, reviewNote } = leave;
   return (
-    <tr className="border-b align-top last:border-0 hover:bg-slate-50">
-      <td className="px-4 py-3 font-medium">
+    <Tr className={TALL_ROW}>
+      <Td className="whitespace-nowrap font-medium text-foreground">
         <EmployeeName of={leave} />
-      </td>
-      <td className="px-4 py-3">
+      </Td>
+      <Td>
         {nameOf(LEAVE_TYPES, type, t)}
         <Remark text={reason} />
-      </td>
-      <td className="px-4 py-3 text-muted-foreground first-letter:uppercase">
+      </Td>
+      <Td className="tabular-nums text-muted-foreground first-letter:capitalize">
         {leaveDates(leave)}
-      </td>
-      <td className="px-4 py-3">{number(days)}</td>
-      <td className="px-4 py-3">
-        <StatusPill label={nameOf(LEAVE_STATUSES, status, t)} tone={LEAVE_TONES[status]} />
+      </Td>
+      <Td isNumber>{number(days)}</Td>
+      <Td>
+        <LeaveChip status={status} />
         <Remark text={reviewNote} />
-      </td>
-      <td className="px-4 py-3">
+      </Td>
+      {/* Room for two buttons side by side: the third goes under them, not the dates. */}
+      <Td className="min-w-[13.5rem]">
         <LeaveActions leave={leave} onAsk={onAsk} />
-      </td>
-    </tr>
+      </Td>
+    </Tr>
   );
 }
 
@@ -156,7 +158,7 @@ function LeaveActions({ leave, onAsk }: RowProps) {
   const possible = POSSIBLE[leave.status]?.filter((kind) => !isMine || kind === 'cancel') ?? [];
   return (
     <>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         {possible.map((kind) => (
           <Button
             key={kind}
@@ -174,7 +176,7 @@ function LeaveActions({ leave, onAsk }: RowProps) {
         ))}
       </div>
       {isMine && leave.status === 'PENDING' && (
-        <p className="mt-1 max-w-48 text-xs text-muted-foreground">{t('leave.someoneElse')}</p>
+        <p className="mt-1 max-w-48 text-sm text-muted-foreground">{t('leave.someoneElse')}</p>
       )}
     </>
   );

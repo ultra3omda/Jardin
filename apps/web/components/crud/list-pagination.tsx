@@ -26,7 +26,7 @@ export function ListPagination({ page, pageSize, total, counted, onPage }: ListP
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-      <p className="text-muted-foreground">{counted}</p>
+      <p className="tabular-nums text-muted-foreground">{counted}</p>
       {pageCount > 1 && (
         <nav aria-label={t('pages')} className="flex items-center gap-3">
           <Button
@@ -38,7 +38,9 @@ export function ListPagination({ page, pageSize, total, counted, onPage }: ListP
           >
             {t('previous')}
           </Button>
-          <span className="text-muted-foreground">{t('pageOf', { page, pages: pageCount })}</span>
+          <span className="tabular-nums text-muted-foreground">
+            {t('pageOf', { page, pages: pageCount })}
+          </span>
           <Button
             type="button"
             variant="outline"

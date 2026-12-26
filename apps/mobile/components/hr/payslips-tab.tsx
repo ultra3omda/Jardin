@@ -7,7 +7,7 @@ import { SearchableList } from '@/components/ui/searchable-list';
 import { usePayslips, type Payslip } from '@/lib/api/hr';
 import { asTitle, listOf } from '@/lib/i18n/punctuation';
 import { EntryCard } from './entry-card';
-import { PAYSLIP_COLORS, PAYSLIP_STATUSES, lookOf } from './labels';
+import { PAYSLIP_STATUSES, lookOf } from './labels';
 import { PayslipWindow } from './payslip-window';
 import { labelledAmount, monthText, whoseEntry } from './texts';
 
@@ -46,14 +46,14 @@ function PayslipCard({ payslip, onOpen }: { payslip: Payslip; onOpen: () => void
   return (
     <EntryCard
       title={whoseEntry(payslip)}
-      status={lookOf(PAYSLIP_STATUSES, PAYSLIP_COLORS, status)}
+      status={lookOf(PAYSLIP_STATUSES, 'payslip', status)}
       lines={[
         asTitle(month),
         labelledAmount(t('hr.payslips.gross'), grossSalary, currency),
         labelledAmount(t('hr.payslips.net'), netSalary, currency),
       ]}
       name={listOf([employeeName, month])}
-      actions={[{ label: t('hr.payslips.open'), onPress: onOpen }]}
+      open={{ label: t('hr.payslips.open'), onPress: onOpen }}
     />
   );
 }

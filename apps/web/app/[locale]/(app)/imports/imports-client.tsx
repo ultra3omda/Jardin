@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { FileX } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -8,13 +9,15 @@ import { FormField } from '@/components/crud/form-page';
 import { FileSection } from '@/components/imports/file-section';
 import { useFileImport } from '@/components/imports/use-file-import';
 import { ErrorRetry } from '@/components/ui/error-retry';
-import { SELECT_CLASS } from '@/components/ui/field-styles';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { type ImportEntity, listImportEntities, runImport } from '@/lib/api/imports';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useFormats } from '@/lib/i18n/use-formats';
+import { useDelayedFlag } from '@/lib/ui/use-delayed-flag';
 
 import { ImportReport } from './import-report';
 import { NewAccounts } from './new-accounts';
@@ -35,10 +38,23 @@ export function ImportsClient() {
   if (!data && error) {
     return <ErrorRetry message={errorText(error)} onRetry={() => void refetch()} />;
   }
-  if (!data) return <Skeleton className="h-52 w-full rounded-lg" />;
+  if (!data) return <ListsSkeleton />;
   const [first] = data;
-  if (!first) return <p className="text-sm text-muted-foreground">{t('none')}</p>;
+  if (!first) {
+    return <EmptyState icon={<FileX className="h-8 w-8" aria-hidden="true" />} title={t('none')} />;
+  }
   return <ImportForm lists={data} first={first} />;
+}
+
+/** To the shape of the card where a file is chosen, once the wait is long enough to be seen. */
+function ListsSkeleton() {
+  const tCommon = useTranslations('common');
+  const isShown = useDelayedFlag(true);
+  return (
+    <div role="status" aria-busy="true" aria-label={tCommon('loadingData')}>
+      {isShown && <Skeleton className="h-52 w-full rounded-lg" />}
+    </div>
+  );
 }
 
 function ImportForm({ lists, first }: { lists: ImportEntity[]; first: ImportEntity }) {
@@ -58,8 +74,7 @@ function ImportForm({ lists, first }: { lists: ImportEntity[]; first: ImportEnti
     <div className="space-y-6">
       <FileSection list={{ id: listId, name: label }} state={state}>
         <FormField label={t('list')}>
-          <select
-            className={SELECT_CLASS}
+          <Select
             value={listId}
             disabled={isImporting}
             onChange={(event) => {
@@ -73,7 +88,7 @@ function ImportForm({ lists, first }: { lists: ImportEntity[]; first: ImportEnti
                 {list.label}
               </option>
             ))}
-          </select>
+          </Select>
         </FormField>
         <p className="text-sm text-muted-foreground">{t('how', { max: number(maxRows) })}</p>
       </FileSection>

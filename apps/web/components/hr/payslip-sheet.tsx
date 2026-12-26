@@ -9,8 +9,7 @@ import type { CancelledPayslip, Payslip, PayslipLine, PayslipLineKind } from '@/
 import { useFormats } from '@/lib/i18n/use-formats';
 import { cn } from '@/lib/utils';
 
-import { nameOf, PAYSLIP_STATUSES, PAYSLIP_TONES } from './labels';
-import { StatusPill } from './status-pill';
+import { PayslipChip } from './status-chips';
 
 interface Props {
   payslip: Payslip;
@@ -31,7 +30,7 @@ export function PayslipSheet({ payslip, lineAction }: Props) {
   return (
     <div className="space-y-4">
       <PayslipState payslip={payslip} />
-      <WideTable label={t('payslips.detail')} boxClassName="rounded-lg shadow-none">
+      <WideTable label={t('payslips.detail')}>
         <tbody>
           <Row label={t('contracts.baseSalary')} amount={amount(baseSalary)} />
           {components.map((line) => (
@@ -47,11 +46,11 @@ export function PayslipSheet({ payslip, lineAction }: Props) {
           <Row
             label={t('payslips.net')}
             amount={amount(netSalary)}
-            tone={Number(netSalary) < 0 ? 'font-bold text-destructive' : 'font-bold text-navy-900'}
+            tone={cn(NET, Number(netSalary) < 0 ? 'text-negative' : 'text-foreground')}
           />
         </tbody>
       </WideTable>
-      <p className="text-xs text-ink-500">{t('payslips.legal')}</p>
+      <p className="text-sm text-muted-foreground">{t('payslips.legal')}</p>
     </div>
   );
 }
@@ -61,7 +60,10 @@ const LINES = {
   DEDUCTION: 'payslips.deductionLine',
 } as const satisfies Record<PayslipLineKind, string>;
 
-const light = (words: ReactNode) => <span className="text-xs text-muted-foreground">{words}</span>;
+/** What is left to pay stands out from the lines it is made of. */
+const NET = 'bg-sunken font-semibold';
+
+const light = (words: ReactNode) => <span className="text-muted-foreground">{words}</span>;
 
 /** « Prime (gain) »: what a line is for, and what it does to the pay. */
 function LineName({ line: { label, kind } }: { line: PayslipLine }) {
@@ -85,12 +87,12 @@ interface RowProps {
 
 function Row({ label, amount, tone, action }: RowProps) {
   return (
-    <tr className={cn('border-b last:border-0', tone)}>
-      <th scope="row" className="break-words px-3 py-2 text-start font-[inherit]">
+    <tr className={cn('border-b border-hairline last:border-0', tone)}>
+      <th scope="row" className="break-words px-4 py-2.5 text-start font-[inherit]">
         {label}
       </th>
-      <td className="whitespace-nowrap px-3 py-2 text-end">{amount}</td>
-      {action !== undefined && <td className="w-px px-3 py-2 text-end">{action}</td>}
+      <td className="whitespace-nowrap px-4 py-2.5 text-end tabular-nums">{amount}</td>
+      {action !== undefined && <td className="w-px px-2 py-1 text-end">{action}</td>}
     </tr>
   );
 }
@@ -107,7 +109,7 @@ function PayslipState({ payslip }: { payslip: Payslip }) {
   return (
     <div className="space-y-1 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <StatusPill label={nameOf(PAYSLIP_STATUSES, status, t)} tone={PAYSLIP_TONES[status]} />
+        <PayslipChip status={status} />
         {status === 'ISSUED' && issuedAt && (
           <p>{t('payslips.issuedOn', { day: dayOf(issuedAt) })}</p>
         )}
@@ -130,7 +132,7 @@ function Replaced({ version, currency }: { version: CancelledPayslip; currency: 
   const { issuedAt, cancelledAt, reason, netSalary } = version;
   const replaced = { day: dayOf(cancelledAt), net: money(netSalary, currency), reason };
   return (
-    <WrittenText className="text-ink-500">
+    <WrittenText className="text-muted-foreground">
       {issuedAt
         ? t('replacesIssued', { ...replaced, issued: dayOf(issuedAt) })
         : t('replaces', replaced)}

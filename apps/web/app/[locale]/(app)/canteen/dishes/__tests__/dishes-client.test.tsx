@@ -41,9 +41,38 @@ afterEach(() => {
 });
 
 describe('Plats de la cantine', () => {
+  it('shows one button on an empty catalogue: the one that fills it', async () => {
+    openCatalogue([]);
+
+    // The empty state takes the place of the skeleton: it is waited for until it shows.
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: "Aucun plat pour l'instant." })).toBeVisible(),
+    );
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Créer le premier plat',
+    ]);
+  });
+
+  it('writes what a dish contains in full, and its state with a shape and a word', async () => {
+    openCatalogue([
+      COUSCOUS,
+      { ...COUSCOUS, id: 'd2', name: 'Yaourt', allergens: [], active: false },
+    ]);
+
+    const couscous = await screen.findByRole('row', { name: /Couscous royal/ });
+    expect(couscous).toHaveTextContent('semoule, agneau');
+    expect(couscous).toHaveTextContent('gluten, amandes');
+    const served = within(couscous).getByText('Actif');
+    expect(served).toHaveAttribute('data-status', 'positive');
+    expect(served.querySelector('svg')).not.toBeNull();
+    const aside = within(screen.getByRole('row', { name: /Yaourt/ })).getByText('Inactif');
+    expect(aside).toHaveAttribute('data-status', 'neutral');
+    expect(screen.getByRole('button', { name: 'Nouveau plat' })).toBeVisible();
+  });
+
   it('adds a dish with its ingredients and allergens', async () => {
     const { user, writes } = openCatalogue([]);
-    await user.click(await screen.findByRole('button', { name: 'Nouveau plat' }));
+    await user.click(await screen.findByRole('button', { name: 'Créer le premier plat' }));
 
     await user.type(inDialog().getByLabelText('Nom du plat'), 'Brik au thon');
     await user.type(inDialog().getByLabelText('Ingrédients'), 'feuille de brik, thon,, thon ');
@@ -66,7 +95,7 @@ describe('Plats de la cantine', () => {
 
   it('reads the commas of an Arabic keyboard: two allergens are not one', async () => {
     const { user, writes } = openCatalogue([]);
-    await user.click(await screen.findByRole('button', { name: 'Nouveau plat' }));
+    await user.click(await screen.findByRole('button', { name: 'Créer le premier plat' }));
 
     await user.type(inDialog().getByLabelText('Nom du plat'), 'كسكسي');
     await user.type(inDialog().getByLabelText('Ingrédients'), 'سميد، جزر');
@@ -118,7 +147,7 @@ describe('Plats de la cantine', () => {
 
   it('says in the window why a dish is refused, and keeps what was typed', async () => {
     const { user } = openCatalogue([], () => refuse(503));
-    await user.click(await screen.findByRole('button', { name: 'Nouveau plat' }));
+    await user.click(await screen.findByRole('button', { name: 'Créer le premier plat' }));
 
     await user.type(inDialog().getByLabelText('Nom du plat'), 'Brik au thon');
     await user.click(inDialog().getByRole('button', { name: 'Créer le plat' }));

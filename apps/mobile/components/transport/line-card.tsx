@@ -1,10 +1,11 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors, radius } from '@klasso/ui-mobile';
-import { CardAction } from '@/components/ui/card-actions';
+import { Card, StatusChip, Text } from '@klasso/ui-mobile';
+import { CARD_ACTIONS_ROW, CardAction } from '@/components/ui/card-actions';
 import { PhoneLink } from '@/components/ui/phone-link';
-import type { BusRoute } from '@/lib/api/transport';
+import type { BusRoute, BusStop } from '@/lib/api/transport';
+import { Station, Thread } from './thread';
 
 interface LineCardProps {
   line: BusRoute;
@@ -12,14 +13,14 @@ interface LineCardProps {
   onRemove: () => void;
 }
 
-/** A bus line: when it runs, who drives, and how many pupils ride on it. */
+/** A bus line: when it runs, who drives, where it stops and how many pupils ride on it. */
 export function LineCard({ line, onAssign, onRemove }: LineCardProps) {
   const { t } = useTranslation();
   const { name, departureTime, returnTime, driverName, driverPhone, assignmentCount, stops } = line;
   const actions = [
-    { label: t('transport.assign'), color: colors.teal[700], onPress: onAssign },
-    { label: t('common.delete'), color: colors.danger, onPress: onRemove },
-  ];
+    { label: t('transport.assign'), tone: 'action', onPress: onAssign },
+    { label: t('common.delete'), tone: 'negative', onPress: onRemove },
+  ] as const;
   const schedule = [
     t('transport.leavesAt', { time: departureTime }),
     returnTime && t('transport.comesBackAt', { time: returnTime }),
@@ -30,23 +31,24 @@ export function LineCard({ line, onAssign, onRemove }: LineCardProps) {
     t('transport.stopCount', { count: stops.length }),
   ];
   return (
-    <View
-      style={{
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.line,
-        padding: 14,
-        marginBottom: 10,
-      }}
-    >
-      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>{name}</Text>
-      <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 4 }}>
+    <Card style={{ marginBottom: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+        <Text variant="cardTitle" style={{ flex: 1 }}>
+          {name}
+        </Text>
+        {line.status === 'INACTIVE' ? (
+          <StatusChip domain="route" value={line.status} label={t('transport.family.inactive')} />
+        ) : null}
+      </View>
+      <Text variant="hint" tone="muted" style={{ marginTop: 4 }}>
         {schedule.filter(Boolean).join(' · ')}
       </Text>
-      <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 2 }}>{size.join(' · ')}</Text>
+      <Text variant="hint" tone="muted">
+        {size.join(' · ')}
+      </Text>
+      {stops.length > 0 ? <Stops stops={stops} /> : null}
       {driverPhone ? <PhoneLink number={driverPhone} /> : null}
-      <View style={{ flexDirection: 'row', gap: 16, marginTop: 10 }}>
+      <View style={CARD_ACTIONS_ROW}>
         {actions.map((action) => (
           <CardAction
             key={action.label}
@@ -55,6 +57,32 @@ export function LineCard({ line, onAssign, onRemove }: LineCardProps) {
           />
         ))}
       </View>
+    </Card>
+  );
+}
+
+/** The stops of the line in the order the bus makes them, each with the hour it passes. */
+function Stops({ stops }: { stops: BusStop[] }) {
+  const inOrder = [...stops].sort((a, b) => a.order - b.order);
+  return (
+    <View style={{ marginTop: 12, marginBottom: 4 }}>
+      <Thread>
+        {inOrder.map(({ id, name, pickupTime }) => (
+          <Station key={id}>
+            <View accessible style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+              <Text variant="hint" style={{ flex: 1 }}>
+                {name}
+              </Text>
+              {pickupTime ? (
+                // Written from left to right in Arabic too, as an hour is.
+                <Text variant="hint" tone="muted" style={{ writingDirection: 'ltr' }}>
+                  {pickupTime}
+                </Text>
+              ) : null}
+            </View>
+          </Station>
+        ))}
+      </Thread>
     </View>
   );
 }

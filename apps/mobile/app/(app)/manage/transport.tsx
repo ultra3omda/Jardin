@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
-import { EmptyState, ErrorState, Fab, Skeleton, colors, radius } from '@klasso/ui-mobile';
+import { EmptyState, ErrorState, Fab, Skeleton, semantic } from '@klasso/ui-mobile';
 import { AssignStudentsSheet } from '@/components/transport/assign-students-sheet';
 import { LineCard } from '@/components/transport/line-card';
 import { LineSheet } from '@/components/transport/line-sheet';
@@ -15,6 +15,7 @@ import {
   type BusRoute,
 } from '@/lib/api/transport';
 import { SPOTS } from '@/lib/illustrations';
+import { useRefreshControl } from '@/lib/use-refresh-control';
 
 /** Keeps the last line above the floating button. */
 const ROOM_FOR_BUTTON = 96;
@@ -25,11 +26,16 @@ export default function ManageTransportScreen() {
   const [isAdding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<BusRoute | null>(null);
   const [filling, setFilling] = useState<BusRoute | null>(null);
+  const lines = useBusRoutes();
+  const refreshControl = useRefreshControl(lines.refetch);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: ROOM_FOR_BUTTON }}>
-        <Lines onAssign={setFilling} onRemove={setRemoving} />
+    <View style={{ flex: 1, backgroundColor: semantic.page }}>
+      <ScrollView
+        contentContainerStyle={{ padding: 16, paddingBottom: ROOM_FOR_BUTTON }}
+        refreshControl={refreshControl}
+      >
+        <Lines lines={lines} onAssign={setFilling} onRemove={setRemoving} />
       </ScrollView>
       <Fab label={t('transport.new')} extended onPress={() => setAdding(true)} />
       {isAdding ? <LineSheet onClose={() => setAdding(false)} /> : null}
@@ -52,18 +58,18 @@ export default function ManageTransportScreen() {
 }
 
 interface LinesProps {
+  lines: ReturnType<typeof useBusRoutes>;
   onAssign: (line: BusRoute) => void;
   onRemove: (line: BusRoute) => void;
 }
 
-function Lines({ onAssign, onRemove }: LinesProps) {
+function Lines({ lines: { data, isPending, refetch }, onAssign, onRemove }: LinesProps) {
   const { t } = useTranslation();
-  const { data, isPending, refetch } = useBusRoutes();
   if (isPending) {
     return (
-      <View style={{ gap: 10 }} accessibilityRole="progressbar">
+      <View style={{ gap: 12 }} accessibilityRole="progressbar">
         {[0, 1, 2].map((i) => (
-          <Skeleton key={i} height={72} radius={radius.lg} />
+          <Skeleton key={i} height={128} shape="block" />
         ))}
       </View>
     );

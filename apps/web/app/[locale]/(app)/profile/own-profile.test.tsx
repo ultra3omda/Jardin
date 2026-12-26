@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browserTab, closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { fakeSchoolRoutes, refuseWith } from '@/lib/api/__tests__/fake-school-routes';
 import type { SentRequest } from '@/lib/api/__tests__/fake-school-routes';
-import type { UserRole } from '@/lib/auth/types';
+import type { AuthTenant, UserRole } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { MESSAGES } from '@/lib/test-utils/in-locale';
 import { NOTHING_UNSAVED, useUnsavedWork } from '@/lib/ui/unsaved-work';
@@ -181,7 +181,10 @@ describe('what is typed in the profile', () => {
     await userEvent.type(screen.getByLabelText('Nom'), ' Trabelsi');
     answer();
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled());
+    // The button keeps its name and turns while it saves: it is no longer busy once answered.
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Enregistrer' })).not.toHaveAttribute('aria-busy'),
+    );
     const { lastName } = useAuthStore.getState().user!;
     expect(screen.getByLabelText('Nom')).toHaveValue(`${lastName} Trabelsi`);
     expect(unsaved()).toEqual(['typed']);
@@ -291,3 +294,72 @@ const textOf = (blob: Blob): Promise<string> =>
     reader.onload = () => resolve(String(reader.result));
     reader.readAsText(blob);
   });
+
+describe('the page of one’s own account', () => {
+  const inSchool = (name: string) =>
+    act(() => useAuthStore.setState({ tenant: { name, type: 'PRIMARY_SCHOOL' } as AuthTenant }));
+
+  it('says who it is about: their name, their role in words and their school', () => {
+    openProfile({}, { role: 'TEACHER' });
+    inSchool('École Les Jasmins');
+
+    expect(screen.getByText('Test TEACHER')).toBeInTheDocument();
+    const role = screen.getByText('Enseignant');
+    expect(role).toBeInTheDocument();
+    // In words and in quiet ink: a role is not a status.
+    expect(role.closest('[data-status]')).toBeNull();
+    expect(screen.getByText('École Les Jasmins')).toBeInTheDocument();
+  });
+
+  it('has one title, then its sections in the order of the mobile app', () => {
+    openProfile();
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mon profil');
+    expect(screen.getAllByRole('heading', { level: 2 }).map((title) => title.textContent)).toEqual([
+      'Informations personnelles',
+      'Notifications',
+      'Sécurité',
+      'Mes données',
+      'Zone sensible',
+    ]);
+  });
+
+  it('ends with the deletion of the account, which says what it does and who can undo it', () => {
+    openProfile();
+
+    expect(screen.getAllByRole('button').at(-1)).toHaveTextContent('Supprimer mon compte');
+    const closing = screen.getByRole('region', { name: 'Suppression du compte' });
+    // The account is closed, not erased: the direction of the school can open it again.
+    expect(closing).toHaveTextContent(
+      'Votre compte est fermé aussitôt. Vous ne pourrez pas le rouvrir vous-même : seule la direction de votre établissement le peut.',
+    );
+    expect(closing).not.toHaveTextContent(/définitive/);
+  });
+
+  it('turns a way of being told on and off with a switch, and sends that choice alone', async () => {
+    const PREFERENCES = '/api/users/me/notification-preferences';
+    const known = { pushEnabled: true, emailNotificationsEnabled: true, pushRegistered: false };
+    const written = openProfile({
+      [`GET ${PREFERENCES}`]: () => known,
+      [`PATCH ${PREFERENCES}`]: ({ body }) => ({ ...known, ...(body as object) }),
+    });
+    const byEmail = await screen.findByRole('switch', { name: 'Notifications par e-mail' });
+    expect(byEmail).toBeChecked();
+    expect(byEmail).toHaveAccessibleDescription("Envoyées à l'adresse de votre compte.");
+
+    await userEvent.click(byEmail);
+
+    await waitFor(() => expect(byEmail).not.toBeChecked());
+    expect(written()[0]?.body).toEqual({ emailNotificationsEnabled: false });
+  });
+
+  it('shows no wheel while the devices and the choices are on their way', async () => {
+    openProfile({ 'GET /api/users/me/sessions': () => new Promise(() => {}) });
+
+    expect(screen.getByRole('status', { name: 'Chargement des appareils…' })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
+    expect(document.querySelector('.animate-spin')).toBeNull();
+  });
+});

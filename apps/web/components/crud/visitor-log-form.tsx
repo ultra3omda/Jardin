@@ -121,8 +121,8 @@ export function VisitorLogForm({
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={pending}>
-            {pending ? tCommon('saving') : submitLabel}
+          <Button type="submit" loading={pending}>
+            {submitLabel}
           </Button>
         </ModalActions>
       </form>

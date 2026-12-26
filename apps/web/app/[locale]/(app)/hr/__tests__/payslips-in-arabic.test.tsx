@@ -57,9 +57,12 @@ const list = {
   },
 } as const;
 
+/** The only payslip of the list: its row, under the one of the headings. */
+const onlyRow = async () => within(await screen.findByRole('table')).getAllByRole('row')[1];
+
 /** Opens the payslip of the only row. */
 async function openOne(user: UserEvent) {
-  await user.click(within(await screen.findByRole('table')).getByRole('button'));
+  await user.click(await onlyRow());
   const dialog = within(await screen.findByRole('dialog'));
   await dialog.findByRole('table');
   return dialog;
@@ -152,7 +155,7 @@ readsInArabic('A payslip that cannot be read', {
   ...list,
   routes: { ...withOne(draft), [`${PATH}/payslip-1`]: () => refuse(503) },
   open: async (user) => {
-    await user.click(within(await screen.findByRole('table')).getByRole('button'));
+    await user.click(await onlyRow());
     await within(await screen.findByRole('dialog')).findByRole('alert');
   },
 });

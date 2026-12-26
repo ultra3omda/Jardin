@@ -37,18 +37,21 @@ export function DishPicker({ served, value, onChange, error }: DishPickerProps) 
   return (
     <fieldset aria-describedby={error ? `${id}-hint ${id}-error` : `${id}-hint`}>
       <legend className="text-sm font-medium leading-none">{t('courses.dishes')}</legend>
-      <div className="mt-2 max-h-56 space-y-1 overflow-y-auto rounded-md border border-input p-2">
+      <div className="mt-2 max-h-56 space-y-1 overflow-y-auto rounded-md border border-control bg-card p-2">
         {dishes.map((dish) => (
-          <label key={dish.id} className="flex items-start gap-2 rounded px-1 py-1 hover:bg-muted">
+          <label
+            key={dish.id}
+            className="flex min-h-11 cursor-pointer items-start gap-3 rounded-sm px-2 py-1.5 hover:bg-sunken"
+          >
             <input
               type="checkbox"
               checked={value.includes(dish.id)}
               onChange={() => toggle(dish.id)}
-              className="mt-0.5 h-4 w-4 shrink-0 rounded border-input"
+              className="mt-0.5 h-5 w-5 shrink-0 rounded-sm accent-primary"
             />
             <span className="text-sm">
               {dish.name}
-              <span className="block text-xs text-muted-foreground">
+              <span className="block text-sm text-muted-foreground">
                 {list(dish.allergens) || t('noAllergens')}
               </span>
             </span>
@@ -59,7 +62,10 @@ export function DishPicker({ served, value, onChange, error }: DishPickerProps) 
         {catalogue && dishes.length === 0 && (
           <p className="p-1 text-sm text-muted-foreground">
             {t('emptyCatalogue')}{' '}
-            <Link href="/canteen/dishes" className="font-medium underline underline-offset-4">
+            <Link
+              href="/canteen/dishes"
+              className="rounded-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               {t('addDishes')}
             </Link>
           </p>
@@ -69,7 +75,7 @@ export function DishPicker({ served, value, onChange, error }: DishPickerProps) 
         {t('allergensCompared')}
       </p>
       {error && (
-        <p id={`${id}-error`} role="alert" className="mt-2 text-sm font-medium text-destructive">
+        <p id={`${id}-error`} role="alert" className="mt-2 text-sm font-medium text-negative">
           {error}
         </p>
       )}

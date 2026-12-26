@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { changedFields, isoDateIn, onlyChanged } from '@ecole-saas/shared';
-import { FormField, FormSheet } from '@klasso/ui-mobile';
+import { FormField, FormSheet, haptic } from '@klasso/ui-mobile';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import {
   MEALS_KEY,
@@ -51,6 +51,7 @@ function useMenuForm(menu: CanteenMenu | null, onSaved: () => void) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: MENUS_KEY });
       void queryClient.invalidateQueries({ queryKey: MEALS_KEY });
+      haptic('success');
       onSaved();
     },
   });

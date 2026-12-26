@@ -133,8 +133,8 @@ describe('the payslips of an employee', () => {
     const user = await open('payslips');
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mes fiches de paie');
-    expect(screen.getByRole('row', { name: /Novembre 2026/ })).toHaveTextContent(/1\s250,500 TND/);
-    await user.click(screen.getByRole('button', { name: /^Ouvrir/ }));
+    expect(screen.getByRole('row', { name: /novembre 2026/i })).toHaveTextContent(/1\s250,500 TND/);
+    await user.click(screen.getByRole('row', { name: /novembre 2026/i }));
 
     expect(await inWindow().findByText('Émise le 30/11/2026')).toBeInTheDocument();
     expect(inWindow().getByText(/ne remplace pas la déclaration légale/)).toBeInTheDocument();
@@ -142,6 +142,22 @@ describe('the payslips of an employee', () => {
       .getAllByRole('button')
       .map((button) => button.textContent || button.getAttribute('aria-label'));
     expect(buttons.sort()).toEqual(['Fermer la fenêtre', 'Télécharger le PDF']);
+  });
+
+  it('open by Enter on their row, and say where they stand with a shape and a word', async () => {
+    school();
+    const user = await open('payslips');
+
+    // A screen reader hears what the row opens.
+    const row = screen.getByRole('row', { name: /^Ouvrir\s:\snovembre 2026$/ });
+    const chip = within(row).getByText('Émise');
+    expect(chip).toHaveAttribute('data-status', 'positive');
+    expect(chip.querySelector('svg')).toBeInTheDocument();
+    expect(within(row).queryByRole('button')).not.toBeInTheDocument();
+    row.focus();
+    await user.keyboard('{Enter}');
+
+    expect(await inWindow().findByText('Émise le 30/11/2026')).toBeInTheDocument();
   });
 
   it('say why one was cancelled', async () => {
@@ -165,8 +181,8 @@ describe('the payslips of an employee', () => {
     });
     const user = await open('payslips');
 
-    expect(screen.getByRole('row', { name: /Novembre 2026/ })).toHaveTextContent('Annulée');
-    await user.click(screen.getByRole('button', { name: /^Ouvrir/ }));
+    expect(screen.getByRole('row', { name: /novembre 2026/i })).toHaveTextContent('Annulée');
+    await user.click(screen.getByRole('row', { name: /novembre 2026/i }));
 
     expect(
       await inWindow().findByText(/Annulée le 02\/12\/2026. Motif : Prime oubliée/),

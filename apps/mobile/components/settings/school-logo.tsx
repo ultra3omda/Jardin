@@ -1,14 +1,13 @@
+import { RADIUS_PX } from '@ecole-saas/shared';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Image, Platform, Text, View } from 'react-native';
+import { Image, Platform, View } from 'react-native';
 
-import { Button, colors, radius } from '@klasso/ui-mobile';
+import { Button, Text, semantic } from '@klasso/ui-mobile';
 import { NotDone } from '@/components/ui/not-done';
 import { pickAndUploadLogo } from '@/lib/api/branding';
 
 const LOGO_SIDE = 72;
-
-const NOTE = { fontSize: 13, lineHeight: 19, color: colors.ink[700] };
 
 interface SchoolLogoProps {
   url: string | null;
@@ -37,12 +36,12 @@ export function SchoolLogo({ url, isWaiting, onChange }: SchoolLogoProps) {
           style={{
             width: LOGO_SIDE,
             height: LOGO_SIDE,
-            borderRadius: radius.md,
-            backgroundColor: colors.paper[100],
+            borderRadius: RADIUS_PX.control,
+            backgroundColor: semantic.sunken,
           }}
         />
       ) : (
-        <Text style={NOTE}>{t('settings.noLogo')}</Text>
+        <Text variant="hint">{t('settings.noLogo')}</Text>
       )}
       {Platform.OS === 'web' ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
@@ -62,11 +61,13 @@ export function SchoolLogo({ url, isWaiting, onChange }: SchoolLogoProps) {
           ) : null}
         </View>
       ) : (
-        <Text style={NOTE}>{t('settings.onSite')}</Text>
+        <Text variant="hint" tone="muted">
+          {t('settings.onSite')}
+        </Text>
       )}
       <NotDone what={t('settings.logoNotSent')} error={sending.error} />
       {isWaiting ? (
-        <Text accessibilityLiveRegion="polite" style={NOTE}>
+        <Text variant="hint" accessibilityLiveRegion="polite">
           {t(url ? 'settings.logoSent' : 'settings.logoLeaving')}
         </Text>
       ) : null}

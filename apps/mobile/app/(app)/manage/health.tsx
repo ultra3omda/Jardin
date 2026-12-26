@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { whose } from '@ecole-saas/shared';
-import { Fab, colors } from '@klasso/ui-mobile';
+import { Fab, Text, semantic } from '@klasso/ui-mobile';
 import { HealthRecordCard } from '@/components/health/health-record-card';
 import { HealthRecordSheet } from '@/components/health/health-record-sheet';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
@@ -24,7 +24,7 @@ export default function ManageHealthScreen() {
   const [removing, setRemoving] = useState<HealthRecord | null>(null);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
+    <View style={{ flex: 1, backgroundColor: semantic.page }}>
       <SearchableList
         list={list}
         counted={(count) => t('health.recordCount', { count })}
@@ -42,7 +42,9 @@ export default function ManageHealthScreen() {
           />
         )}
       >
-        <Text style={{ fontSize: 12, color: colors.ink[500] }}>{t('health.sensitive')}</Text>
+        <Text variant="hint" tone="muted">
+          {t('health.sensitive')}
+        </Text>
       </SearchableList>
 
       <Fab label={t('health.new')} extended onPress={() => setAdding(true)} />

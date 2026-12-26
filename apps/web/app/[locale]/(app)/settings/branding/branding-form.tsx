@@ -13,14 +13,16 @@ import { useState, type FormEvent } from 'react';
 import { FormField } from '@/components/crud/form-page';
 import { NotSaved } from '@/components/crud/not-saved';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ColorInput } from '@/components/ui/color-input';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useChangeBranding } from '@/lib/api/branding';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useUnsavedChanges } from '@/lib/ui/use-unsaved-changes';
 
+import { SettingsSection } from '../_components/settings-section';
+
 import { LARGEST_KB, LogoUploader } from './logo-uploader';
+import { LookPreview } from './look-preview';
 
 /** `primaryHover` is not offered: nothing is painted with it. */
 const COLOURS = [
@@ -60,14 +62,10 @@ export function BrandingForm({ stored }: { stored: TenantBrand }) {
     change.mutate(null, { onSuccess: show, onSettled: () => setIsAsking(false) });
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle as="h2">{t('colours')}</CardTitle>
-          <CardDescription>{t('coloursIntro')}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+    <form onSubmit={submit} noValidate className="space-y-8">
+      <SettingsSection title={t('colours')} intro={t('coloursIntro')}>
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="space-y-4">
             {COLOURS.map(([field, colour]) => (
               <FormField
                 key={field}
@@ -83,40 +81,42 @@ export function BrandingForm({ stored }: { stored: TenantBrand }) {
               </FormField>
             ))}
           </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle as="h2">{t('pictures')}</CardTitle>
-          <CardDescription>{t('picturesIntro', { max: LARGEST_KB })}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <LogoUploader kind="logo" url={brand.logoUrl} onChange={(logoUrl) => set({ logoUrl })} />
-          <LogoUploader
-            kind="favicon"
-            url={brand.faviconUrl}
-            onChange={(faviconUrl) => set({ faviconUrl })}
+          <LookPreview
+            before={opened}
+            primaryColor={brand.primaryColor}
+            secondaryColor={brand.secondaryColor}
           />
-        </CardContent>
-      </Card>
+        </div>
+      </SettingsSection>
 
-      <NotSaved what={t('notSaved')} error={change.error} />
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={change.isPending}>
-          {tCommon(change.isPending ? 'saving' : 'save')}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={change.isPending}
-          onClick={() => setIsAsking(true)}
-        >
-          {t('back')}
-        </Button>
-        <p role="status" className="text-sm text-ink-500">
-          {change.isSuccess && changed.length === 0 && t('saved')}
-        </p>
+      <SettingsSection title={t('pictures')} intro={t('picturesIntro', { max: LARGEST_KB })}>
+        <LogoUploader kind="logo" url={brand.logoUrl} onChange={(logoUrl) => set({ logoUrl })} />
+        <LogoUploader
+          kind="favicon"
+          url={brand.faviconUrl}
+          onChange={(faviconUrl) => set({ faviconUrl })}
+        />
+      </SettingsSection>
+
+      <div className="space-y-4 border-t border-hairline pt-8">
+        <NotSaved what={t('notSaved')} error={change.error} />
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Nothing to save until a colour or a picture changes. */}
+          <Button type="submit" disabled={changed.length === 0} loading={change.isPending}>
+            {tCommon('save')}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={change.isPending}
+            onClick={() => setIsAsking(true)}
+          >
+            {t('back')}
+          </Button>
+          <p role="status" className="text-sm text-muted-foreground">
+            {change.isSuccess && changed.length === 0 && t('saved')}
+          </p>
+        </div>
       </div>
       <ConfirmDialog
         open={isAsking}

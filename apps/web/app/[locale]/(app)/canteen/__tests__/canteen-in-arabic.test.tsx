@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+
 import { currentSchoolYear, DEFAULT_TIME_ZONE } from '@ecole-saas/shared';
 import { screen } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
@@ -15,6 +17,9 @@ import CanteenDishesPage from '../dishes/page';
 import CanteenPage from '../page';
 import CanteenReservationsPage from '../reservations/page';
 import CanteenStatsPage from '../stats/page';
+
+// The tab that is shown is in the address.
+vi.mock('next/navigation', () => import('@/lib/api/__tests__/fake-address'));
 
 const COUSCOUS: Dish = {
   id: 'd1',

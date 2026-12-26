@@ -13,6 +13,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { ModalActions } from '@/components/ui/modal';
+import { Select } from '@/components/ui/select';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import {
   busRouteSchema,
@@ -20,9 +21,6 @@ import {
   type BusRouteValues,
 } from '@/lib/validation/transport.schemas';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
-
-const SELECT_CLASS =
-  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 export interface BusRouteFormProps {
   defaultValues?: Partial<BusRouteValues>;
@@ -151,13 +149,13 @@ export function BusRouteForm({
             <FormItem>
               <FormLabel>{tField('status')}</FormLabel>
               <FormControl>
-                <select className={SELECT_CLASS} {...field} value={field.value ?? 'ACTIVE'}>
+                <Select {...field} value={field.value ?? 'ACTIVE'}>
                   {ROUTE_STATUSES.map((status) => (
                     <option key={status} value={status}>
                       {t(`status.${status}`)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -191,8 +189,8 @@ export function BusRouteForm({
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={pending}>
-            {pending ? tCommon('saving') : submitLabel}
+          <Button type="submit" loading={pending}>
+            {submitLabel}
           </Button>
         </ModalActions>
       </form>

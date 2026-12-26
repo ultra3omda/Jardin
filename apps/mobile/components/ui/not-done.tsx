@@ -1,6 +1,4 @@
-import { Text } from 'react-native';
-
-import { PROBLEM_TEXT } from '@/lib/grades/grade-tone';
+import { Text } from '@klasso/ui-mobile';
 
 interface NotDoneProps {
   /** "La ligne n'est pas retirée." */
@@ -12,7 +10,7 @@ interface NotDoneProps {
 export function NotDone({ what, error }: NotDoneProps) {
   if (!error) return null;
   return (
-    <Text accessibilityRole="alert" style={{ fontSize: 13, lineHeight: 19, color: PROBLEM_TEXT }}>
+    <Text variant="hint" tone="negative" accessibilityRole="alert">
       {`${what} ${error.message}`}
     </Text>
   );

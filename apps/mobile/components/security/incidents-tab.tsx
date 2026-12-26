@@ -3,13 +3,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { ConfirmDialog, Fab } from '@klasso/ui-mobile';
-import { StatusChip } from '@/components/school-life/status-chip';
+import { ConfirmDialog, Fab, StatusChip, haptic } from '@klasso/ui-mobile';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { SearchableList } from '@/components/ui/searchable-list';
 import {
   SECURITY_INCIDENTS_KEY,
-  SEVERITY_COLOR,
   deleteSecurityIncident,
   resolveSecurityIncident,
   useSecurityIncidents,
@@ -69,6 +67,7 @@ function ResolveQuestion({ incident, onClose }: QuestionProps) {
     mutationFn: () => resolveSecurityIncident(incident.id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: SECURITY_INCIDENTS_KEY });
+      haptic('selection');
       onClose();
     },
   });
@@ -119,10 +118,20 @@ function IncidentCard({ incident, onResolve, onRemove }: IncidentCardProps) {
   return (
     <RegisterCard
       title={type}
-      chip={
-        <StatusChip label={t(`security.severities.${severity}`)} color={SEVERITY_COLOR[severity]} />
+      chips={
+        <>
+          <StatusChip
+            domain="security"
+            value={severity}
+            label={t('common.labelled', {
+              label: t('security.severity'),
+              value: t(`security.severities.${severity}`),
+            })}
+          />
+          <StatusChip domain="incident" value={status} label={t(`security.status.${status}`)} />
+        </>
       }
-      details={[moment, location, t(`security.status.${status}`)].filter(Boolean).join(' · ')}
+      details={[moment, location].filter(Boolean).join(' · ')}
       text={incident.description}
       about={listOf([type, moment])}
       onResolve={status === 'OPEN' ? onResolve : undefined}

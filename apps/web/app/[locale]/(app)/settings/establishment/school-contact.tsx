@@ -2,7 +2,6 @@
 
 import { changedFields, onceSaved, onlyChanged } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ReceiptText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -23,9 +22,12 @@ import {
 } from '@/lib/api/school-contact';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useDelayedFlag } from '@/lib/ui/use-delayed-flag';
 import { useToast } from '@/lib/ui/use-toast';
 import { useUnsavedChanges } from '@/lib/ui/use-unsaved-changes';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
+
+import { SettingsSection } from '../_components/settings-section';
 
 /** As long as the API accepts. */
 const LONGEST = { address: 200, phone: 40, contactEmail: 254, taxId: 40 } as const;
@@ -50,28 +52,39 @@ export function SchoolContact() {
   const t = useTranslations('schoolContact');
   const { data: contact, isLoading, refetch } = useSchoolContact();
   return (
-    <section className="overflow-hidden rounded-xl border bg-white shadow-sm">
-      <div className="flex items-center gap-3 border-b px-6 py-4">
-        <ReceiptText className="h-5 w-5 text-ambre-500" aria-hidden="true" />
-        <h2 className="text-base font-semibold text-navy-900">{t('title')}</h2>
-      </div>
-      <div className="space-y-4 p-6">
-        <p className="text-sm text-muted-foreground">{t('text')}</p>
-        {contact ? (
-          <ContactForm contact={contact} />
-        ) : isLoading ? (
-          <Skeleton className="h-40 w-full" />
-        ) : (
-          <ErrorRetry message={t('notLoaded')} onRetry={refetch} />
-        )}
-      </div>
-    </section>
+    <SettingsSection title={t('title')} intro={t('text')}>
+      {contact ? (
+        <ContactForm contact={contact} />
+      ) : isLoading ? (
+        <ContactSkeleton />
+      ) : (
+        <ErrorRetry message={t('notLoaded')} onRetry={refetch} />
+      )}
+    </SettingsSection>
+  );
+}
+
+/** The four fields that are coming, once the wait is long enough to be seen. */
+function ContactSkeleton() {
+  const tCommon = useTranslations('common');
+  const isShown = useDelayedFlag(true);
+  return (
+    <div role="status" aria-busy="true" aria-label={tCommon('loadingData')} className="space-y-4">
+      {isShown && (
+        <>
+          <Skeleton className="h-11 w-full" />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Skeleton className="h-11 w-full" />
+            <Skeleton className="h-11 w-full" />
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
 function ContactForm({ contact }: { contact: SchoolContactDetails }) {
   const t = useTranslations('schoolContact');
-  const tCommon = useTranslations('common');
   const toast = useToast();
   const token = useAuthStore((s) => s.accessToken);
   const client = useQueryClient();
@@ -122,8 +135,9 @@ function ContactForm({ contact }: { contact: SchoolContactDetails }) {
           <TextField name="taxId" label={t('taxId')} maxLength={LONGEST.taxId} />
         </div>
         <NotSaved what={t('notSaved')} error={change.error} />
-        <Button type="submit" disabled={change.isPending}>
-          {change.isPending ? tCommon('pleaseWait') : t('save')}
+        {/* Nothing to save until something is typed. */}
+        <Button type="submit" disabled={!form.formState.isDirty} loading={change.isPending}>
+          {t('save')}
         </Button>
       </form>
     </Form>

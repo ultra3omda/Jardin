@@ -29,6 +29,8 @@
   "signOutQuestion": "Do you really want to sign out?",
   "version": "Klasso, version {{version}}",
   "security": "Security",
+  "sensitive": "Sensitive area",
+  "sensitiveHelp": "Your account is closed at once and you cannot reopen it yourself: only the management of your school can.",
   "mailsIn": "Your emails and notifications arrive in {{language}}.",
   "receiveSo": "Receive them in this language",
   "password": {

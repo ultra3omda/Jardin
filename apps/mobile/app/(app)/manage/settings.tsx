@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
+import { ErrorState, Skeleton, Text } from '@klasso/ui-mobile';
 import { SchoolLookForm } from '@/components/settings/school-look-form';
 import { FormScreen } from '@/components/ui/form-screen';
 import { useBranding } from '@/lib/api/branding';
@@ -16,13 +16,11 @@ export default function ManageSettingsScreen() {
   const tenant = useAuthStore((state) => state.tenant);
   const { data: look, isError, refetch } = useBranding();
   return (
-    <FormScreen contentContainerStyle={{ padding: 16, gap: 16 }}>
+    <FormScreen contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 24 }}>
       {tenant ? (
-        <View style={{ gap: 2 }}>
-          <Text style={{ fontSize: 18, fontWeight: '700', color: colors.ink[900] }}>
-            {tenant.name}
-          </Text>
-          <Text style={{ fontSize: 13, color: colors.ink[500] }}>
+        <View style={{ gap: 4 }}>
+          <Text variant="section">{tenant.name}</Text>
+          <Text variant="hint" tone="muted">
             {t('profile.schoolCode', { code: tenant.slug })}
           </Text>
         </View>
@@ -34,7 +32,7 @@ export default function ManageSettingsScreen() {
         <ErrorState message={t('settings.notLoaded')} onRetry={() => void refetch()} />
       ) : (
         <View accessibilityRole="progressbar" accessibilityLabel={t('settings.loading')}>
-          <Skeleton height={LOADING_HEIGHT} radius={radius.lg} />
+          <Skeleton height={LOADING_HEIGHT} shape="block" />
         </View>
       )}
     </FormScreen>

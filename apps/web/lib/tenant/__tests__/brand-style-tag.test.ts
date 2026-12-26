@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import { DEFAULT_BRAND } from '@ecole-saas/shared';
+import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
 import { describe, expect, it } from 'vitest';
 
 import { contrastRatio, hslTripletToHex, paintOver } from '@/components/ui/__tests__/css-colours';
@@ -106,6 +106,19 @@ describe('brandVariables', () => {
 
   it('gives nothing for the colours of Klasso: the style sheet has them', () => {
     expect(brandVariables(DEFAULT_BRAND)).toEqual({});
+  });
+
+  it('writes nothing, and does not break, for a school that chose no colour at all', () => {
+    // `Tenant.brand` holds only what the school chose: its page of colours opens with it.
+    expect(brandVariables({} as TenantBrand)).toEqual({});
+    expect(brandVariables({ logoUrl: null } as TenantBrand)).toEqual({});
+  });
+
+  it('keeps the one colour a school chose, and leaves out one that is not a colour', () => {
+    const one = brandVariables({ primaryColor: '#123456' } as TenantBrand);
+    expect(Object.keys(one)).toContain('--primary');
+    expect(Object.keys(one)).not.toContain('--secondary');
+    expect(brandVariables({ primaryColor: 'teal' } as unknown as TenantBrand)).toEqual({});
     expect(isDarkened(brandVariables(DEFAULT_BRAND))).toBe(false);
   });
 

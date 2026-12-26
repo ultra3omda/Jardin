@@ -1,8 +1,8 @@
 'use client';
 
-import { TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { StatusIcon } from '@/components/ui/status-icon';
 import type {
   AllergySource,
   AllergyWarning,
@@ -10,6 +10,7 @@ import type {
   Meal,
 } from '@/lib/api/canteen-reservation';
 import { useFormats } from '@/lib/i18n/use-formats';
+import { cn } from '@/lib/utils';
 
 /** What was written there is an allergy, or something the child does not eat. */
 const kindOf = (source: AllergySource): 'restriction' | 'allergy' =>
@@ -58,16 +59,26 @@ export function PupilDiet({ meal }: { meal: Meal }) {
         {meal.dietNotes && <span className="text-muted-foreground"> {meal.dietNotes}</span>}
       </p>
       {gather(meal.allergies).map(({ kind, text, sources }) => (
-        <p key={kind + text}>
-          <strong className="font-semibold">{tCommon('label', { label: t(kind) })}</strong> {text}{' '}
-          <span className="text-xs text-muted-foreground">
-            ({list(sources.map((source) => t(`places.${source}`)))})
+        // An allergy asks for an action: a shape and its word, in that colour. What a child does
+        // not eat is written in ink.
+        <p key={kind + text} className={cn(kind === 'allergy' && 'flex items-start gap-1.5')}>
+          {kind === 'allergy' && (
+            <StatusIcon role="negative" className="mt-0.5 h-4 w-4 shrink-0 text-negative" />
+          )}
+          <span>
+            <strong className={cn('font-semibold', kind === 'allergy' && 'text-negative')}>
+              {tCommon('label', { label: t(kind) })}
+            </strong>{' '}
+            {text}{' '}
+            <span className="text-muted-foreground">
+              ({list(sources.map((source) => t(`places.${source}`)))})
+            </span>
           </span>
         </p>
       ))}
       {isServed && meal.warnings.length > 0 && (
-        <p className="flex items-start gap-1.5 font-medium text-destructive">
-          <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <p className="flex items-start gap-1.5 font-semibold text-negative">
+          <StatusIcon role="negative" className="mt-0.5 h-4 w-4 shrink-0" />
           {t('toCheck', { dishes: list(dishesToCheck(meal.warnings)) })}
         </p>
       )}

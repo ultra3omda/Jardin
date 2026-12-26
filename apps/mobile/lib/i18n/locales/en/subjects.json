@@ -1,6 +1,7 @@
 {
   "new": "New subject",
   "edit": "Edit subject",
+  "saved": "Subject saved.",
   "addFirst": "Add one with “New subject”.",
   "coefficient": "Coefficient",
   "range": "From {{min}} to {{max}}",

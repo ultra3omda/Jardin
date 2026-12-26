@@ -11,6 +11,8 @@ import ParentAttendanceScreen from '@/app/(app)/parent/attendance';
 import ParentDisciplineScreen from '@/app/(app)/parent/discipline';
 import ParentHealthScreen from '@/app/(app)/parent/health';
 import { endSession, openSession } from '@/lib/auth/session';
+import { knownScreen } from '@/lib/notifications/routes';
+import { router, visit } from '@/lib/test-utils/expo-router-mock';
 import { installFakeApi, json, type FakeApi } from '@/lib/test-utils/fake-api';
 import { WithQueries } from '@/lib/test-utils/queries';
 import { render, type Screen } from '@/lib/test-utils/render';
@@ -39,6 +41,9 @@ async function open(screen: ReactElement, routes: Parameters<typeof installFakeA
 }
 
 const askedFor = () => api.calls.map(({ method, path }) => `${method} ${path}`);
+
+// The part of a screen that is shown is in its address: each test opens the screen afresh.
+beforeEach(() => visit('/parent/health'));
 
 afterEach(async () => {
   await endSession(null);
@@ -188,6 +193,38 @@ describe('the health of the children', () => {
         'Bras gauche',
       ]),
     );
+  });
+
+  it('marks the booster the school wrote down with its date, and nothing else', async () => {
+    const withoutBooster = { ...VACCINE, id: 'x2', vaccineName: 'BCG', nextDueAt: null };
+    const screen = await openHealth({
+      ...ROUTES,
+      'GET /api/vaccinations': listOf(VACCINE, withoutBooster),
+    });
+
+    await screen.press('Vaccinations', 'tab');
+
+    // The chips of the screen: one, whose word is the date. A vaccine without a next date says
+    // nothing of what is left to do, which the school never wrote.
+    const chips = screen.allByRole('text').map(({ props }) => props.accessibilityLabel);
+    expect(chips).toEqual(['Prochain rappel : 15/10/2031']);
+    expect(screen.texts().filter((text) => text.startsWith('Prochain rappel'))).toHaveLength(1);
+    expect(screen.texts()).toEqual(expect.arrayContaining(['DTP', 'BCG']));
+  });
+
+  it('opens on the infirmary when a notification names it, whatever part was open', async () => {
+    const route = knownScreen('/(app)/parent/health');
+    const [address, query] = String(route).split('?');
+    visit('/parent/health', { tab: 'record' });
+    const screen = await openHealth();
+    expect(askedFor()).toEqual(['GET /api/health-records']);
+
+    // As the navigator does with the address of the notification.
+    await screen.run(() => router.setParams(Object.fromEntries(new URLSearchParams(query))));
+
+    expect(address).toBe('/(app)/parent/health');
+    expect(screen.shows('Maux de tête')).toBe(true);
+    expect(askedFor()).toEqual(['GET /api/health-records', 'GET /api/infirmary-visits']);
   });
 
   it('shows all that the school keeps, and changes nothing', async () => {

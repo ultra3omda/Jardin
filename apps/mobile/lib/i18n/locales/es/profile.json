@@ -29,6 +29,8 @@
   "signOutQuestion": "¿Seguro que quieres cerrar sesión?",
   "version": "Klasso, versión {{version}}",
   "security": "Seguridad",
+  "sensitive": "Zona sensible",
+  "sensitiveHelp": "Tu cuenta se cierra de inmediato y no puedes reabrirla por tu cuenta: solo la dirección de tu centro puede hacerlo.",
   "mailsIn": "Tus correos y notificaciones llegan en {{language}}.",
   "receiveSo": "Recibirlos en este idioma",
   "password": {

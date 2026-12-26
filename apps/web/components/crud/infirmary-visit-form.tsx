@@ -15,6 +15,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { ModalActions } from '@/components/ui/modal';
+import { Select } from '@/components/ui/select';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import {
@@ -23,9 +24,6 @@ import {
   type InfirmaryVisitValues,
 } from '@/lib/validation/health.schemas';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
-
-const SELECT_CLASS =
-  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 /** Shown in the empty field, to say that a decimal is welcome. */
 const USUAL_TEMPERATURE = 37.5;
@@ -134,17 +132,13 @@ export function InfirmaryVisitForm({
             <FormItem>
               <FormLabel>{t('outcome')}</FormLabel>
               <FormControl>
-                <select
-                  className={SELECT_CLASS}
-                  {...field}
-                  value={field.value ?? 'RETURNED_TO_CLASS'}
-                >
+                <Select {...field} value={field.value ?? 'RETURNED_TO_CLASS'}>
                   {OUTCOMES.map((outcome) => (
                     <option key={outcome} value={outcome}>
                       {t(`outcomes.${outcome}`)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -154,8 +148,8 @@ export function InfirmaryVisitForm({
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={pending}>
-            {pending ? tCommon('saving') : submitLabel}
+          <Button type="submit" loading={pending}>
+            {submitLabel}
           </Button>
         </ModalActions>
       </form>
