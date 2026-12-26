@@ -123,7 +123,7 @@ function Outcome({
   const [done, notDone] = variables.booked
     ? (['canteen.cancelled', 'canteen.notCancelledOn'] as const)
     : (['canteen.booked', 'canteen.notBookedOn'] as const);
-  const tint = error ? colors.ambre : colors.teal;
+  const tint = error ? colors.red : colors.teal;
   return (
     <View
       accessibilityRole={error ? 'alert' : undefined}

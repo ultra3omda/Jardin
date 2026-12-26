@@ -76,7 +76,10 @@ function BookingButton({
   onPress: () => void;
 }) {
   const { t } = useTranslation();
-  const tint = isBooked ? colors.teal : colors.ambre;
+  // A booked day is the chosen one; a day to book is plain.
+  const tint = isBooked
+    ? colors.teal
+    : { 50: colors.surface, 100: colors.outline, 700: colors.ink[700] };
   return (
     <Pressable
       onPress={onPress}

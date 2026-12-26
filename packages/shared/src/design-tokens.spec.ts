@@ -4,7 +4,13 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { PALETTE, SEMANTIC_COLORS, STATUS_COLORS, STATUS_ROLES } from './design-tokens';
+import {
+  CATEGORY_TINTS,
+  PALETTE,
+  SEMANTIC_COLORS,
+  STATUS_COLORS,
+  STATUS_ROLES,
+} from './design-tokens';
 import { DEFAULT_BRAND } from './tenant-brand';
 
 const TEXT = 4.5;
@@ -77,6 +83,12 @@ describe('The colours of Klasso', () => {
     const { borderControl, surfaceCard, surfacePage } = SEMANTIC_COLORS;
     expect(contrast(borderControl, surfaceCard)).toBeGreaterThanOrEqual(SHAPE);
     expect(contrast(borderControl, surfacePage)).toBeGreaterThanOrEqual(SHAPE);
+  });
+
+  it('tell eight categories apart, each with a text that can be read', () => {
+    expect(new Set(CATEGORY_TINTS.map(({ bg }) => bg)).size).toBe(CATEGORY_TINTS.length);
+    for (const { bg, ink } of CATEGORY_TINTS)
+      expect(contrast(ink, bg)).toBeGreaterThanOrEqual(TEXT);
   });
 
   describe.each(STATUS_ROLES)('for a status that is %s', (role) => {

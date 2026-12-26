@@ -9,11 +9,11 @@ import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 export const CATEGORY_LOOKS: Record<ActivityCategory, { color: string; emoji: string }> = {
-  ART: { color: 'bg-pink-100 text-pink-800', emoji: '🎨' },
-  MUSIC: { color: 'bg-purple-100 text-purple-800', emoji: '🎵' },
-  SPORT: { color: 'bg-red-100 text-red-800', emoji: '⚽' },
-  OUTING: { color: 'bg-green-100 text-green-800', emoji: '🚌' },
-  OTHER: { color: 'bg-slate-100 text-slate-700', emoji: '📌' },
+  ART: { color: 'bg-category-4 text-category-4-ink', emoji: '🎨' },
+  MUSIC: { color: 'bg-category-3 text-category-3-ink', emoji: '🎵' },
+  SPORT: { color: 'bg-category-7 text-category-7-ink', emoji: '⚽' },
+  OUTING: { color: 'bg-category-6 text-category-6-ink', emoji: '🚌' },
+  OTHER: { color: 'bg-category-8 text-category-8-ink', emoji: '📌' },
 };
 
 const DAY: Intl.DateTimeFormatOptions = {

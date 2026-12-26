@@ -22,7 +22,7 @@ export function DirectionOnly({ refusal, children }: Props) {
   if (!isHydrated) return <TableSkeleton rows={4} cols={2} />;
   if (role !== 'SCHOOL_ADMIN') {
     return (
-      <p className="rounded-md border border-ambre-300 bg-accent px-4 py-3 text-sm text-accent-foreground">
+      <p className="rounded-md border border-caution-dot/40 bg-caution-soft px-4 py-3 text-sm text-accent-foreground">
         {refusal}
       </p>
     );

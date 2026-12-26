@@ -1,6 +1,6 @@
 import type { Config } from 'tailwindcss';
 
-import { PALETTE_ALIASES } from './lib/ui/palette-aliases';
+import { CATEGORY_COLOURS, PALETTE_ALIASES } from './lib/ui/palette-aliases';
 
 /** `bg-olive`, `bg-olive/15`: a colour whose variable holds the three numbers of `oklch()`. */
 const oklchVar = (name: string) => `oklch(var(--${name}) / <alpha-value>)`;
@@ -61,6 +61,8 @@ const config: Config = {
         info: statusVars('info'),
         rest: statusVars('rest'),
         neutral: { ...PALETTE_ALIASES.neutral, ...statusVars('neutral') },
+        // What is a category and not a status: `bg-category-3 text-category-3-ink border-category-3-edge`.
+        category: CATEGORY_COLOURS,
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',

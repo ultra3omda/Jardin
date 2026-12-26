@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
+  CATEGORY_TINTS,
   RADIUS_PX,
   SEMANTIC_COLORS,
   STATUS_COLORS,
@@ -19,7 +20,8 @@ import {
 } from '@ecole-saas/shared';
 
 import { hslTripletToHex } from '../../../components/ui/__tests__/css-colours';
-import { PALETTE_ALIASES, STATUS_RAMPS } from '../palette-aliases';
+import tailwindConfig from '../../../tailwind.config';
+import { CATEGORY_COLOURS, PALETTE_ALIASES, STATUS_RAMPS } from '../palette-aliases';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const css = readFileSync(resolve(here, '../../../app/globals.css'), 'utf8');
@@ -72,6 +74,30 @@ describe('The CSS variables of the site follow the shared contract', () => {
     ['destructive', STATUS_COLORS.negative.fg],
   ])('the name of shadcn --%s paints the same colour', (name, value) => {
     expect(hslTripletToHex(vars[name])).toBe(value);
+  });
+});
+
+describe('What Tailwind is told to paint', () => {
+  it('names only variables that the style sheet declares', () => {
+    // A colour may be a function that Tailwind calls with the opacity of the class.
+    const written = JSON.stringify(tailwindConfig.theme, (_, value: unknown) =>
+      typeof value === 'function' ? (value as (o: object) => string)({}) : value,
+    );
+    const named = [
+      ...new Set(Array.from(written.matchAll(/var\(--([\w-]+)\)/g), ([, name]) => name)),
+    ];
+    expect(named.length).toBeGreaterThan(40);
+    expect(
+      named.filter(
+        (name) => !(name in vars) && !name.startsWith('font-') && !name.startsWith('radix-'),
+      ),
+    ).toEqual([]);
+  });
+
+  it('gives the eight categories the tints of the contract', () => {
+    expect(Object.values(CATEGORY_COLOURS)).toEqual(
+      CATEGORY_TINTS.map(({ bg, edge, ink }) => ({ DEFAULT: bg, edge, ink })),
+    );
   });
 });
 

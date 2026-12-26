@@ -28,13 +28,13 @@ export function AllergyWatch({ meals }: { meals: Meal[] }) {
         padding: 14,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.ambre[100],
-        backgroundColor: colors.ambre[50],
+        borderColor: colors.red[100],
+        backgroundColor: colors.red[50],
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Ionicons name="warning" size={20} color={colors.ambre[700]} />
-        <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.ambre[700] }}>
+        <Ionicons name="warning" size={20} color={colors.red[700]} />
+        <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.red[700] }}>
           {t('canteen.checkFirst')}
         </Text>
       </View>

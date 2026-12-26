@@ -154,6 +154,21 @@ export const STATUS_COLORS: Record<StatusRole, StatusColors> = {
   },
 };
 
+/**
+ * Eight pale tints for what is a category and not a status: the subjects of a timetable, the
+ * kinds of activity. They tell things apart and mean nothing; each carries a dark text of its hue.
+ */
+export const CATEGORY_TINTS = [
+  { bg: '#e3f1f0', edge: '#bfe0dd', ink: '#074b4d' },
+  { bg: '#e4eef9', edge: '#bfd6ed', ink: '#1a4d85' },
+  { bg: '#ece9f8', edge: '#d3cdee', ink: '#4c3e89' },
+  { bg: '#fbe9ef', edge: '#f3c9d6', ink: '#8a2c4d' },
+  { bg: '#fcefd2', edge: '#eed5a6', ink: '#704500' },
+  { bg: '#e4f3e9', edge: '#bce0ca', ink: '#175a35' },
+  { bg: '#fdede6', edge: '#fbd9cc', ink: '#8f3516' },
+  { bg: '#ecefef', edge: '#d4dadb', ink: '#2f424a' },
+] as const;
+
 // ============================================================================
 // The names of V7, kept as aliases until the last wave of the redesign
 // ============================================================================

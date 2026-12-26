@@ -9,13 +9,13 @@ import type { Observation, ObservationCategory } from '@/lib/api/observations';
 import { useFormats } from '@/lib/i18n/use-formats';
 
 const CATEGORY_BADGE: Record<ObservationCategory, string> = {
-  LANGAGE: 'bg-sky-100 text-sky-800',
-  MOTRICITE: 'bg-emerald-100 text-emerald-800',
-  SOCIAL: 'bg-violet-100 text-violet-800',
-  AUTONOMIE: 'bg-amber-100 text-amber-800',
-  COGNITIF: 'bg-indigo-100 text-indigo-800',
-  ARTISTIQUE: 'bg-rose-100 text-rose-800',
-  AUTRE: 'bg-slate-100 text-slate-800',
+  LANGAGE: 'bg-category-2 text-category-2-ink',
+  MOTRICITE: 'bg-category-6 text-category-6-ink',
+  SOCIAL: 'bg-category-3 text-category-3-ink',
+  AUTONOMIE: 'bg-category-5 text-category-5-ink',
+  COGNITIF: 'bg-category-1 text-category-1-ink',
+  ARTISTIQUE: 'bg-category-4 text-category-4-ink',
+  AUTRE: 'bg-category-8 text-category-8-ink',
 };
 
 /** One observation, as the parents read it. The staff gets what it can do in `children`. */

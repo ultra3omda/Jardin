@@ -164,7 +164,7 @@ function ArchivedNotice({ student, archivedAt, canRestore }: ArchivedNoticeProps
     },
   });
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-ambre-300 bg-accent px-4 py-3 text-sm text-accent-foreground">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-caution-dot/40 bg-caution-soft px-4 py-3 text-sm text-accent-foreground">
       <p>{t('archivedNotice', { day: dayOf(archivedAt) })}</p>
       {canRestore && (
         <Button
