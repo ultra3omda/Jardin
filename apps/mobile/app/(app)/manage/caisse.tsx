@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator } from 'react-native';
 
-import { EmptyState, ErrorState, colors } from '@klasso/ui-mobile';
+import { EmptyState, ErrorState, Skeleton } from '@klasso/ui-mobile';
 import { AddMovementForm } from '@/components/caisse/add-movement-form';
 import { CloseCaisseForm } from '@/components/caisse/close-caisse-form';
 import { ClosedBanner } from '@/components/caisse/closed-banner';
 import { OpenCaisseForm } from '@/components/caisse/open-caisse-form';
 import { SessionSummary } from '@/components/caisse/session-summary';
 import { UnsavedTill } from '@/components/caisse/unsaved-till';
+import { Coming } from '@/components/ui/coming';
 import { FormScreen } from '@/components/ui/form-screen';
 import { Reserved } from '@/components/ui/reserved';
 import { canAccessCashRegister, useCurrentSession, type Closure } from '@/lib/api/cash-register';
@@ -37,7 +37,7 @@ export default function ManageCaisseScreen() {
         {closure && (isClosed || !session) ? <ClosedBanner result={closure} /> : null}
 
         {isLoading ? (
-          <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />
+          <TillComing />
         ) : session === undefined ? (
           <ErrorState message={t('caisse.notLoaded')} onRetry={() => void refetch()} />
         ) : session === null ? (
@@ -53,5 +53,18 @@ export default function ManageCaisseScreen() {
         )}
       </FormScreen>
     </UnsavedTill>
+  );
+}
+
+/** The cash desk on its way: its state, its statement, its movements. */
+function TillComing() {
+  const { t } = useTranslation();
+  return (
+    <Coming label={t('common.loading')} gap={16}>
+      <Skeleton width="40%" height={24} shape="pill" />
+      <Skeleton height={176} shape="block" />
+      <Skeleton width="50%" height={20} />
+      <Skeleton height={112} shape="block" />
+    </Coming>
   );
 }

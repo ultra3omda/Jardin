@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { Button, Fab, colors } from '@klasso/ui-mobile';
+import { Button, Fab, semantic } from '@klasso/ui-mobile';
 import { InvoiceCard } from '@/components/billing/invoice-card';
 import { InvoiceTotals } from '@/components/billing/invoice-totals';
 import { NewInvoiceSheet } from '@/components/billing/new-invoice-sheet';
@@ -40,7 +40,7 @@ export default function ManageFinanceScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
+    <View style={{ flex: 1, backgroundColor: semantic.page }}>
       <SearchableList
         list={list}
         counted={(count) => t('finance.count', { count })}

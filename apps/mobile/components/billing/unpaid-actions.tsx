@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { Button, colors } from '@klasso/ui-mobile';
+import { Button, semantic } from '@klasso/ui-mobile';
 import { ConfirmedAction } from '@/components/school-life/confirmed-action';
 import { invoiceInstalments, remindParents, type UnpaidInstalment } from '@/lib/api/fees';
 import { newsOfInvoices, newsOfReminders, type News } from '@/lib/billing/unpaid-news';
@@ -43,7 +43,8 @@ export function UnpaidActions({ chosen, onInvoiced, onReminded }: UnpaidActionsP
         paddingTop: 12,
         paddingBottom: 24,
         borderTopWidth: 1,
-        borderColor: colors.line,
+        borderColor: semantic.hairline,
+        backgroundColor: semantic.page,
       }}
     >
       {toInvoice.length > 0 ? (

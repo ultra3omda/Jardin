@@ -16,12 +16,8 @@ const APP_FOLDERS = ['app', 'components', 'lib'];
 /** The table of the drawings, by its path among the shared components. */
 const TABLE = 'components/icon-drawings.ts';
 
-/** The screens of money that wait for their wave of the redesign. No name is ever added here. */
-const STILL_ON_THE_FONT = [
-  'components/billing/unpaid-row.tsx',
-  'components/caisse/count-verdict.tsx',
-  'components/caisse/session-summary.tsx',
-];
+/** The screens that wait for their wave of the redesign: none any more, and none is ever added. */
+const STILL_ON_THE_FONT: string[] = [];
 
 /** Every way a file asks for a library or for a part of it, at its top or in its middle. */
 const asksFor = (library: string) =>

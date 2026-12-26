@@ -1,14 +1,26 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 
-import { isoDateIn } from '@ecole-saas/shared';
-import { colors, radius, tintOf } from '@klasso/ui-mobile';
-import { StatusChip } from '@/components/school-life/status-chip';
+import { RADIUS_PX, isoDateIn } from '@ecole-saas/shared';
+import { Card, Icon, StatusChip, Text, semantic } from '@klasso/ui-mobile';
 import type { CashMovement, CashSession } from '@/lib/api/cash-register';
 import { clockTimeIn, formatDay, formatMoment, useSchoolTimeZone } from '@/lib/api/school-day';
 import { listOf } from '@/lib/i18n/punctuation';
 import { formatAmount, signedAmount } from '@/lib/school/money';
+
+/** Side of the mark that says whether money came in or went out. */
+const KIND_MARK = 36;
+/** The height of a row of the team (MASTER.md § 3). */
+const ROW_HEIGHT = 56;
+
+const LINE: ViewStyle = {
+  flexDirection: 'row',
+  alignItems: 'baseline',
+  justifyContent: 'space-between',
+  gap: 12,
+};
+
+const ABOVE: ViewStyle = { borderTopWidth: 1, borderTopColor: semantic.hairline };
 
 /** What the open cash desk should hold, and why. */
 export function SessionSummary({ session }: { session: CashSession }) {
@@ -17,45 +29,39 @@ export function SessionSummary({ session }: { session: CashSession }) {
   const { openedAt, openedByName, openingFloat, movements, liveExpected } = session;
   const moment = formatMoment(openedAt, zone);
   return (
-    <View>
-      <View style={{ gap: 6, marginBottom: 12 }}>
-        <StatusChip label={t('caisse.isOpen')} color={colors.success} />
-        <Text style={{ fontSize: 13, color: colors.ink[700] }}>
+    <View style={{ gap: 16 }}>
+      <View style={{ gap: 8 }}>
+        <StatusChip domain="cashSession" value="OPEN" label={t('caisse.isOpen')} />
+        <Text variant="hint" tone="muted">
           {openedByName
             ? t('caisse.openedBy', { moment, name: openedByName })
             : t('caisse.openedOn', { moment })}
         </Text>
       </View>
-      <Total label={t('caisse.float')} amount={openingFloat} />
-      <Total
-        label={t('caisse.totals.INCOME')}
-        amount={session.totalIncome}
-        color={colors.success}
-      />
-      <Total
-        label={t('caisse.totals.EXPENSE')}
-        amount={session.totalExpense}
-        color={colors.warning}
-      />
-      <Total label={t('caisse.expected')} amount={liveExpected} isMain />
+      {/* One statement, as on paper: what was there, what came in, what went out, what is left. */}
+      <Card style={{ gap: 12 }}>
+        <Total label={t('caisse.float')} amount={openingFloat} />
+        <Total label={t('caisse.totals.INCOME')} amount={session.totalIncome} />
+        <Total label={t('caisse.totals.EXPENSE')} amount={session.totalExpense} />
+        <Total label={t('caisse.expected')} amount={liveExpected} isMain />
+      </Card>
 
-      <Text
-        accessibilityRole="header"
-        style={{
-          fontSize: 13,
-          fontWeight: '700',
-          color: colors.ink[700],
-          marginTop: 20,
-          marginBottom: 10,
-        }}
-      >
-        {t('caisse.movements', { number: movements.length })}
-      </Text>
-      {movements.length === 0 ? (
-        <Text style={{ fontSize: 13, color: colors.ink[500] }}>{t('caisse.noMovement')}</Text>
-      ) : (
-        movements.map((movement) => <MovementRow key={movement.id} movement={movement} />)
-      )}
+      <View style={{ gap: 12, marginTop: 8 }}>
+        <Text variant="section" accessibilityRole="header">
+          {t('caisse.movements', { number: movements.length })}
+        </Text>
+        {movements.length === 0 ? (
+          <Text variant="hint" tone="muted">
+            {t('caisse.noMovement')}
+          </Text>
+        ) : (
+          <Card style={{ paddingVertical: 0 }}>
+            {movements.map((movement, index) => (
+              <MovementRow key={movement.id} movement={movement} isFirst={index === 0} />
+            ))}
+          </Card>
+        )}
+      </View>
     </View>
   );
 }
@@ -63,44 +69,31 @@ export function SessionSummary({ session }: { session: CashSession }) {
 interface TotalProps {
   label: string;
   amount: number;
-  color?: string;
   /** The amount people come for. */
   isMain?: boolean;
 }
 
-function Total({ label, amount, color = colors.ink[900], isMain = false }: TotalProps) {
+/** A line of the statement. An amount is a figure in ink: no colour says what it is. */
+function Total({ label, amount, isMain = false }: TotalProps) {
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 12,
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: isMain ? colors.action : colors.line,
-        paddingVertical: 13,
-        paddingHorizontal: 14,
-        marginBottom: 10,
-      }}
-    >
-      <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: colors.ink[700] }}>
+    <View style={isMain ? [LINE, ABOVE, { paddingTop: 12 }] : LINE}>
+      <Text
+        variant={isMain ? 'cardTitle' : 'body'}
+        tone={isMain ? 'default' : 'muted'}
+        style={{ flex: 1 }}
+      >
         {label}
       </Text>
-      <Text style={{ fontSize: isMain ? 16 : 15, fontWeight: '700', color }}>
-        {formatAmount(amount)}
-      </Text>
+      <Text variant={isMain ? 'section' : 'body'}>{formatAmount(amount)}</Text>
     </View>
   );
 }
 
-function MovementRow({ movement }: { movement: CashMovement }) {
+function MovementRow({ movement, isFirst }: { movement: CashMovement; isFirst: boolean }) {
   const { t } = useTranslation();
   const zone = useSchoolTimeZone();
   const { kind, label, amount, createdAt, createdByName } = movement;
   const isIncome = kind === 'INCOME';
-  const color = isIncome ? colors.success : colors.warning;
   const at = new Date(createdAt);
   const moment = t('common.momentAt', {
     day: formatDay(isoDateIn(zone, at)),
@@ -116,41 +109,34 @@ function MovementRow({ movement }: { movement: CashMovement }) {
         formatAmount(amount),
         recorded,
       ])}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.line,
-        padding: 14,
-        marginBottom: 10,
-      }}
+      style={[
+        { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+        { minHeight: ROW_HEIGHT, paddingVertical: 12 },
+        isFirst ? null : ABOVE,
+      ]}
     >
       <View
         style={{
-          width: 36,
-          height: 36,
-          borderRadius: 10,
-          backgroundColor: tintOf(color),
+          width: KIND_MARK,
+          height: KIND_MARK,
+          borderRadius: RADIUS_PX.control,
+          backgroundColor: semantic.sunken,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Ionicons
-          name={isIncome ? 'arrow-down-outline' : 'arrow-up-outline'}
-          size={18}
-          color={color}
-        />
+        <Icon name={isIncome ? 'arrow-down' : 'arrow-up'} tone="muted" />
       </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontSize: 14, fontWeight: '600', color: colors.ink[900] }}>{label}</Text>
-        <Text style={{ fontSize: 12, color: colors.ink[500] }}>{recorded}</Text>
+      {/* The amounts stand in a column at the end; who and when have the whole width under them. */}
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <View style={LINE}>
+          <Text style={{ flex: 1 }}>{label}</Text>
+          <Text variant="cardTitle">{signedAmount(amount, isIncome)}</Text>
+        </View>
+        <Text variant="hint" tone="muted">
+          {recorded}
+        </Text>
       </View>
-      <Text style={{ fontSize: 14, fontWeight: '700', color }}>
-        {signedAmount(amount, isIncome)}
-      </Text>
     </View>
   );
 }
