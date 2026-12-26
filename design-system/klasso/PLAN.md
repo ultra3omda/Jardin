@@ -43,8 +43,8 @@ jusqu'à la dernière vague, pour qu'une vue se convertisse sans casser ses vois
 | Vague | État |
 |---|---|
 | 0 à 7 | En préprod (`fatma`), chacune relue par un second regard avant sa fusion |
-| 8 | Pas commencée : elle attend un accord à part |
-| 9 | Console et site public faits ; le retrait des alias attend la vague 8, dont les pages emploient encore les anciens noms |
+| 8 | Faite le 26 décembre, relue par un second regard ; l'affichage seul a changé |
+| 9 | Console et site public faits ; le retrait des alias suit la vague 8, dont les pages les employaient encore |
 
 Écarts assumés, notés dans chaque demande de fusion : ce qui aurait demandé un nouvel appel à l'API
 (assistant de premiers pas en quatre étapes, accueil du personnel par métier, « marquer servi » à la
