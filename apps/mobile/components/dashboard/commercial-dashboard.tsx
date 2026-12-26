@@ -35,7 +35,7 @@ export function CommercialDashboard() {
       )}
       {/* The ways to the schools do not depend on the figures. */}
       <WayIn
-        icon="business-outline"
+        icon="building"
         title={t('sales.title')}
         detail={t('sales.intro')}
         route="/(app)/commercial"
@@ -57,30 +57,10 @@ function Pipeline({ organizations }: { organizations: OrganizationSummary[] }) {
   const counted = (count: number) => count.toLocaleString(currentIntlLocale());
   return (
     <View style={FIGURE_GRID}>
-      <PlainFigure
-        label={t('sales.title')}
-        value={counted(total)}
-        variant="blue"
-        icon="business-outline"
-      />
-      <PlainFigure
-        label={t('home.sales.notOpenYet')}
-        value={counted(pending)}
-        variant="amber"
-        icon="hourglass-outline"
-      />
-      <PlainFigure
-        label={t('home.sales.open')}
-        value={counted(active)}
-        variant="green"
-        icon="checkmark-circle-outline"
-      />
-      <PlainFigure
-        label={t('sales.contracts')}
-        value={counted(contracts)}
-        variant="purple"
-        icon="document-text-outline"
-      />
+      <PlainFigure label={t('sales.title')} value={counted(total)} />
+      <PlainFigure label={t('home.sales.notOpenYet')} value={counted(pending)} />
+      <PlainFigure label={t('home.sales.open')} value={counted(active)} />
+      <PlainFigure label={t('sales.contracts')} value={counted(contracts)} />
     </View>
   );
 }

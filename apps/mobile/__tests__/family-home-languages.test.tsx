@@ -88,10 +88,13 @@ describe('the first screen of the parent of a pupil, in Arabic', () => {
       '3 فواتير في انتظار الدفع',
       'فاتورة واحدة متأخرة',
       'المعدل: 13,46/20',
-      'بلا قسم',
       'يوم جميل.',
       'زيارة المتحف',
     );
+
+    // One child at a time: the other is a press away, on the same screen.
+    await screen.press('سامي', 'tab');
+    expectArabic(screen, 'سامي الحداد', 'بلا قسم');
   });
 
   it('is a button to each screen, not a link that a keyboard cannot open', async () => {
@@ -131,14 +134,14 @@ describe('the first screen of the parent of a nursery, in Arabic', () => {
   it('tells the day of each child', async () => {
     const screen = await openHome('ar', 'KINDERGARTEN', familyOf(FULL_DAY));
 
+    expectArabic(screen, '1 من 2 أطفال حاضرون', 'أكل كل شيء', 'سعيد', 'يوم جميل.');
+
+    await screen.press('سامي', 'tab');
     expectArabic(
       screen,
-      'اليوم',
-      '1 من 2',
-      'أطفال حاضرون',
-      'يوميات اليوم',
-      'أكل كل شيء',
-      'لم تُعبَّأ بعد.',
+      'سامي الحداد',
+      'لم تُكتب يوميات اليوم بعد.',
+      'يعبّئها الفريق في نهاية اليوم.',
     );
   });
 
@@ -155,7 +158,7 @@ describe('the first screen of the parent of a nursery, in Arabic', () => {
       'GET /api/journal': () => json(400, {}),
     });
 
-    expectArabic(screen, 'سامي الحداد', 'تعذّر تحميل اليوميات.');
+    expectArabic(screen, 'لينا الحداد', 'تعذّر تحميل اليوميات.');
   });
 
   it.each([
@@ -176,14 +179,21 @@ it.each<[string, TenantType, shown: string[], cards: string[]]>([
   [
     'en',
     'PRIMARY_SCHOOL',
-    ['To handle', 'TND 350.500', '3 invoices to pay', '1 overdue invoice', 'Average: 13.46/20'],
+    ['To do', 'TND 350.500', '3 invoices to pay', '1 overdue invoice', 'Average: 13.46/20'],
     ['Marks', 'Homework', 'Timetable', 'Attendance', 'My invoices', 'Calendar'],
   ],
   [
     'es',
     'KINDERGARTEN',
-    ['Hoy', '1 de 2', '3 facturas por pagar', '1 factura vencida', 'Diario del día'],
-    ['Actividades del día: 2', 'Diario', 'Comedor', 'Asistencia', 'Citas'],
+    [
+      '1 de 2 niños presentes',
+      'Se lo ha comido todo',
+      'Actividades del día: 2',
+      'Por hacer',
+      '3 facturas por pagar',
+      '1 factura vencida',
+    ],
+    ['Diario', 'Comedor', 'Asistencia', 'Citas'],
   ],
 ])('is read in %s by the parent of a %s', async (language, type, shown, cards) => {
   const screen = await openHome(language, type, familyOf(FULL_DAY));

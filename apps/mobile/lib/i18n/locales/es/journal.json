@@ -66,5 +66,19 @@
   "fillEmpty": "Rellenar las casillas vacías",
   "fillEmptyHint": "Lo que ya está relleno no cambia, y los ausentes se dejan aparte.",
   "nothingWritten": "Nada anotado",
-  "absentChild": "{{name}} (ausente)"
+  "absentChild": "{{name}} (ausente)",
+  "told": {
+    "ateAll": "Se lo ha comido todo",
+    "ateHalf": "Ha comido la mitad",
+    "ateLittle": "Ha comido un poco",
+    "ateNothing": "No ha comido",
+    "noNap": "No ha dormido",
+    "halfHour": "Ha dormido 30 min",
+    "oneHour": "Ha dormido 1 h",
+    "oneHourHalf": "Ha dormido 1 h 30",
+    "twoHours": "Ha dormido 2 h",
+    "longer": "Ha dormido más de 2 h"
+  },
+  "presence": "Asistencia",
+  "absentToday": "Ausente hoy"
 }

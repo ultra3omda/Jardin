@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, colors } from '@klasso/ui-mobile';
+import { Button, Text } from '@klasso/ui-mobile';
 
 interface ChoicesNotLoadedProps {
   message: string;
@@ -12,8 +12,8 @@ interface ChoicesNotLoadedProps {
 export function ChoicesNotLoaded({ message, onRetry }: ChoicesNotLoadedProps) {
   const { t } = useTranslation();
   return (
-    <View style={{ marginBottom: 14, gap: 8 }}>
-      <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.danger }}>
+    <View style={{ marginBottom: 16, gap: 8 }}>
+      <Text variant="hint" tone="negative" accessibilityRole="alert">
         {message}
       </Text>
       <Button label={t('common.retry')} variant="secondary" onPress={onRetry} />

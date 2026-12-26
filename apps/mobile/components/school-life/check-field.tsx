@@ -1,7 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Text, View } from 'react-native';
+import { RADIUS_PX, TOUCH_TARGET_PX } from '@ecole-saas/shared';
+import { View } from 'react-native';
 
-import { Choice, colors } from '@klasso/ui-mobile';
+import { Choice, Icon, Text, haptic, semantic, useTheme } from '@klasso/ui-mobile';
 
 interface CheckFieldProps {
   label: string;
@@ -11,41 +11,49 @@ interface CheckFieldProps {
   onChange: (isChecked: boolean) => void;
 }
 
-const BOX_SIZE = 22;
+const BOX_SIZE = 24;
+const TICK_SIZE = 16;
 
 /** A box to tick in a form. */
 export function CheckField({ label, hint, isChecked, onChange }: CheckFieldProps) {
+  const theme = useTheme();
+  function tick() {
+    haptic('selection');
+    onChange(!isChecked);
+  }
   return (
     <Choice
       role="checkbox"
       isChosen={isChecked}
-      onPress={() => onChange(!isChecked)}
+      onPress={tick}
       accessibilityLabel={label}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 10,
-        minHeight: 44,
-        marginBottom: 14,
+        gap: 12,
+        minHeight: TOUCH_TARGET_PX.mobile,
+        marginBottom: 16,
       }}
     >
       <View
         style={{
           width: BOX_SIZE,
           height: BOX_SIZE,
-          borderRadius: 6,
+          borderRadius: RADIUS_PX.mark,
           borderWidth: 2,
-          borderColor: isChecked ? colors.action : colors.outline,
-          backgroundColor: isChecked ? colors.action : colors.surface,
+          borderColor: isChecked ? theme.primary : semantic.control,
+          backgroundColor: isChecked ? theme.primary : semantic.card,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        {isChecked ? <Ionicons name="checkmark" size={16} color={colors.white} /> : null}
+        {isChecked ? <Icon name="check" size={TICK_SIZE} color={theme.onPrimary} /> : null}
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 15, color: colors.ink[900] }}>{label}</Text>
-        <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 2 }}>{hint}</Text>
+        <Text>{label}</Text>
+        <Text variant="hint" tone="muted">
+          {hint}
+        </Text>
       </View>
     </Choice>
   );

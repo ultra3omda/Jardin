@@ -69,7 +69,9 @@
   "journal": {
     "title": "Today's journal",
     "view": "View the journal",
-    "notYet": "Not filled in yet. The staff complete the journal during the day."
+    "notYet": "Not filled in yet. The staff complete the journal during the day.",
+    "notWritten": "Today's journal is not written yet.",
+    "writtenLater": "The staff fill it in at the end of the day."
   },
   "shortcuts": {
     "title": "Shortcuts",
@@ -272,5 +274,28 @@
     "bus_stop_deleted": "Bus stop deleted",
     "transport_assignment_updated": "Seat on the bus changed",
     "transport_assignment_deleted": "Seat on the bus removed"
-  }
+  },
+  "handle": {
+    "title": "To handle today",
+    "nothing": "Nothing to handle for now.",
+    "see": "View"
+  },
+  "groups": {
+    "title": "My classes today",
+    "toCall": "Roll call to take",
+    "called": "Roll call taken",
+    "allDone": "All done",
+    "fillJournal": "Fill in the journal",
+    "notLoaded": "Your classes could not be loaded.",
+    "askDirection": "Ask the school office to give you one."
+  },
+  "toDo": {
+    "title": "To do",
+    "enterMarks": "Enter the marks"
+  },
+  "day": {
+    "tellSchool": "Tell the school",
+    "choose": "Choose a child"
+  },
+  "figuresTitle": "In figures"
 }

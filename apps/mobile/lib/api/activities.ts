@@ -1,3 +1,5 @@
+import type { IconName } from '@klasso/ui-mobile';
+
 import i18n from '@/lib/i18n';
 import { fetchApi } from './client';
 import { openDocument } from './documents';
@@ -38,12 +40,13 @@ export interface ActivityReport {
 /** Everything about the activities is stored in the cache under this key. */
 export const ACTIVITIES_KEY = ['activities'] as const;
 
-const CATEGORY_COLORS: Record<ActivityCategory, string> = {
-  ART: '#ff4318',
-  MUSIC: '#671bf0',
-  SPORT: '#02a896',
-  OUTING: '#f08d00',
-  OTHER: '#475569',
+/** A category is an icon and a word, never a colour (MASTER.md § 4.3). */
+const CATEGORY_ICONS: Record<ActivityCategory, IconName> = {
+  ART: 'palette',
+  MUSIC: 'music',
+  SPORT: 'ball',
+  OUTING: 'bus',
+  OTHER: 'sparkles',
 };
 
 /** A category this version does not know is shown as it is. */
@@ -51,13 +54,14 @@ export function activityCategoryLabel(category: ActivityCategory): string {
   return i18n.t(`activities.categories.${category}`, { defaultValue: category });
 }
 
-export function activityCategoryColor(category: ActivityCategory): string {
-  return CATEGORY_COLORS[category] ?? CATEGORY_COLORS.OTHER;
+/** A category this version does not know is drawn as « other ». */
+export function activityCategoryIcon(category: ActivityCategory): IconName {
+  return CATEGORY_ICONS[category] ?? CATEGORY_ICONS.OTHER;
 }
 
 /** The categories as choices of a `Picker`. */
 export function activityCategories(): { value: string; label: string }[] {
-  const categories = Object.keys(CATEGORY_COLORS) as ActivityCategory[];
+  const categories = Object.keys(CATEGORY_ICONS) as ActivityCategory[];
   return categories.map((value) => ({ value, label: activityCategoryLabel(value) }));
 }
 

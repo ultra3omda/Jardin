@@ -4,8 +4,10 @@ jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-
 jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
+import { Ionicons } from '@expo/vector-icons';
+import { semantic } from '@klasso/ui-mobile';
 import type { ReactElement } from 'react';
-import { Linking } from 'react-native';
+import { Linking, StyleSheet, type TextStyle } from 'react-native';
 
 import ManageObservationsScreen from '@/app/(app)/manage/observations';
 import ParentObservationsScreen from '@/app/(app)/parent/observations';
@@ -96,7 +98,45 @@ afterEach(async () => {
   jest.restoreAllMocks();
 });
 
+/** Each domain of the school, the word a reader of French sees and the drawing next to it. */
+const DOMAINS = [
+  ['LANGAGE', 'Langage', 'chatbubble-outline'],
+  ['MOTRICITE', 'Motricité', 'walk-outline'],
+  ['SOCIAL', 'Social', 'people-outline'],
+  ['AUTONOMIE', 'Autonomie', 'hand-left-outline'],
+  ['COGNITIF', 'Cognitif', 'bulb-outline'],
+  ['ARTISTIQUE', 'Artistique', 'color-palette-outline'],
+  ['AUTRE', 'Autre', 'eye-outline'],
+] as const;
+
+const drawings = (screen: Screen) =>
+  screen.root.findAll(({ type }) => type === Ionicons).map(({ props }) => props.name as string);
+
+/** The colour a word is written in. */
+function inkOf(screen: Screen, word: string): string | undefined {
+  const [text] = screen.root.findAll(
+    (node) => (node.type as unknown) === 'Text' && node.props.children === word,
+  );
+  return StyleSheet.flatten<TextStyle>(text?.props.style as TextStyle).color as string | undefined;
+}
+
 describe('the observations a parent reads', () => {
+  it('name each domain in words, with a drawing, and give none a colour of its own', async () => {
+    openSchool(
+      DOMAINS.map(([category], index) =>
+        observation(`d${index}`, `Progrès ${index}`, { category }),
+      ),
+    );
+
+    const screen = await open(<ParentObservationsScreen />, PARENT);
+
+    expect(screen.texts()).toEqual(expect.arrayContaining(DOMAINS.map(([, word]) => word)));
+    expect(drawings(screen)).toEqual(DOMAINS.map(([, , drawing]) => drawing));
+    expect(DOMAINS.map(([, word]) => inkOf(screen, word))).toEqual(
+      DOMAINS.map(() => semantic.textMuted),
+    );
+  });
+
   it('tell which child, the whole text, when it was at the school, and who wrote it', async () => {
     const content = Array.from({ length: 12 }, (_, i) => `Ligne ${i}`).join('\n');
     const api = openSchool([{ ...COLOURS, content }]);
@@ -268,6 +308,18 @@ describe('writing an observation', () => {
 
 describe('the observations the staff reads', () => {
   const MINE = { ...COLOURS, canChange: true };
+
+  it('say in a status, a shape and a word, whether the parents can read them', async () => {
+    openSchool([COLOURS, observation('o2', 'Compte les perles', { visibleToParent: false })]);
+
+    const screen = await open(<ManageObservationsScreen />, TEACHER);
+
+    expect(screen.allByRole('text', 'Visible par les parents')).toHaveLength(1);
+    expect(screen.allByRole('text', "Réservée à l'équipe")).toHaveLength(1);
+    expect(drawings(screen)).toEqual(
+      expect.arrayContaining(['checkmark-outline', 'remove-outline']),
+    );
+  });
 
   it('are changed by their author only', async () => {
     openSchool([COLOURS]);

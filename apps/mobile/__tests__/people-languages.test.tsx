@@ -171,6 +171,7 @@ describe('the pupils', () => {
   it('are the children of a parent', async () => {
     const screen = await openIn('ar', <StudentsListScreen />, {}, PARENT);
 
+    // « Prénom Nom », as everywhere a parent reads the name of their child.
     expectArabic(screen, 'لينا الطرابلسي');
   });
 

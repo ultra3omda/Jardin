@@ -32,10 +32,10 @@ export function DayField({ day, onDay, latest, disabled }: DayFieldProps) {
   }
 
   return (
-    <View style={{ flexDirection: 'row', gap: 8 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
       <Step
         label={t('common.previousDay')}
-        towards="previous"
+        towards="back"
         disabled={disabled}
         onPress={() => type(dayAfter(day, -1))}
       />
@@ -55,7 +55,7 @@ export function DayField({ day, onDay, latest, disabled }: DayFieldProps) {
       </View>
       <Step
         label={t('common.nextDay')}
-        towards="next"
+        towards="forward"
         disabled={disabled || isToCome(dayAfter(day))}
         onPress={() => type(dayAfter(day))}
       />
@@ -63,43 +63,37 @@ export function DayField({ day, onDay, latest, disabled }: DayFieldProps) {
   );
 }
 
-/** Height of the label above the field and of the space under it, so that the arrows stand beside its box. */
-const LABEL_HEIGHT = 28;
+/** The line of the label above the field and its margin: the arrows stand beside the box. */
+const ABOVE_THE_BOX = 28;
 
-function Step({
-  label,
-  towards,
-  disabled,
-  onPress,
-}: {
+interface StepProps {
   label: string;
-  towards: 'next' | 'previous';
+  /** The arrow follows the way people read: the day before is on the right in Arabic. */
+  towards: 'back' | 'forward';
   disabled?: boolean;
   onPress: () => void;
-}) {
+}
+
+function Step({ label, towards, disabled, onPress }: StepProps) {
   return (
     <Tap
       onPress={onPress}
       disabled={disabled}
-      accessibilityLabel={label}
       tint="sunken"
+      accessibilityLabel={label}
       style={{
         width: TOUCH_TARGET_PX.mobile,
-        height: TOUCH_TARGET_PX.mobile + 2,
-        marginTop: LABEL_HEIGHT,
+        height: TOUCH_TARGET_PX.mobile,
+        marginTop: ABOVE_THE_BOX,
         alignItems: 'center',
         justifyContent: 'center',
         borderRadius: RADIUS_PX.control,
         borderWidth: 1,
-        // What cannot be pressed says so by its colour, never by fading.
         borderColor: disabled ? semantic.hairline : semantic.control,
         backgroundColor: disabled ? semantic.sunken : semantic.card,
       }}
     >
-      <Icon
-        name={towards === 'next' ? 'forward' : 'back'}
-        tone={disabled ? 'disabled' : 'default'}
-      />
+      <Icon name={towards} tone={disabled ? 'disabled' : 'default'} />
     </Tap>
   );
 }

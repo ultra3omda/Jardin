@@ -1,20 +1,9 @@
-import { Text } from 'react-native';
+import { Text } from '@klasso/ui-mobile';
 
-import { colors } from '@klasso/ui-mobile';
-
-/** Names a part of the first screen of a parent. */
+/** Names a part of the first screen: laid on the paper, a whole section away from what precedes. */
 export function SectionTitle({ children }: { children: string }) {
   return (
-    <Text
-      accessibilityRole="header"
-      style={{
-        fontSize: 14,
-        fontWeight: '700',
-        color: colors.ink[900],
-        marginTop: 16,
-        marginBottom: 10,
-      }}
-    >
+    <Text variant="section" accessibilityRole="header" style={{ marginTop: 32, marginBottom: 12 }}>
       {children}
     </Text>
   );

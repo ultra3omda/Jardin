@@ -24,5 +24,6 @@
   "components/students/student-form.tsx",
   "components/students/student-parents.tsx",
   "components/students/student-row.tsx",
-  "lib/api/attendance.ts"
+  "lib/api/attendance.ts",
+  "app/(app)/students/index.tsx"
 ]

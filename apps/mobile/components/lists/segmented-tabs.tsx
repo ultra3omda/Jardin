@@ -1,4 +1,4 @@
-import { RADIUS_PX } from '@ecole-saas/shared';
+import { RADIUS_PX, TOUCH_TARGET_PX } from '@ecole-saas/shared';
 import { View } from 'react-native';
 
 import { Choice, Text, semantic } from '@klasso/ui-mobile';
@@ -9,13 +9,9 @@ interface SegmentedTabsProps<T extends string> {
   onChange: (value: T) => void;
 }
 
-/** Around the tabs, inside their track. */
-const INSIDE = 4;
-/** With the track around it and what a finger overflows, a tab has the room it needs. */
-const TAB_HEIGHT = 40;
-const FINGER = { top: INSIDE, bottom: INSIDE };
+const TRACK_PADDING = 4;
 
-/** Switches between the parts of a list. */
+/** Switches between the parts of a list: the chosen part is a card on the sunken track. */
 export function SegmentedTabs<T extends string>({ tabs, value, onChange }: SegmentedTabsProps<T>) {
   return (
     <View
@@ -24,7 +20,7 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange }: Segme
         flexDirection: 'row',
         backgroundColor: semantic.sunken,
         borderRadius: RADIUS_PX.control,
-        padding: INSIDE,
+        padding: TRACK_PADDING,
       }}
     >
       {tabs.map((tab) => {
@@ -35,10 +31,9 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange }: Segme
             role="tab"
             isChosen={isActive}
             onPress={() => onChange(tab.value)}
-            hitSlop={FINGER}
             style={{
               flex: 1,
-              minHeight: TAB_HEIGHT,
+              minHeight: TOUCH_TARGET_PX.mobile - 2 * TRACK_PADDING,
               paddingVertical: 8,
               paddingHorizontal: 8,
               borderRadius: RADIUS_PX.mark,
@@ -48,7 +43,7 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange }: Segme
             }}
           >
             <Text
-              variant="hintStrong"
+              variant={isActive ? 'hintStrong' : 'hint'}
               tone={isActive ? 'default' : 'muted'}
               style={{ textAlign: 'center' }}
             >

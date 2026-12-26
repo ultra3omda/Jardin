@@ -66,5 +66,19 @@
   "fillEmpty": "Fill in the empty boxes",
   "fillEmptyHint": "What is already filled in does not change, and absent children are left out.",
   "nothingWritten": "Nothing written",
-  "absentChild": "{{name}} (absent)"
+  "absentChild": "{{name}} (absent)",
+  "told": {
+    "ateAll": "Ate everything",
+    "ateHalf": "Ate half",
+    "ateLittle": "Ate a little",
+    "ateNothing": "Did not eat",
+    "noNap": "Did not sleep",
+    "halfHour": "Slept 30 min",
+    "oneHour": "Slept 1 h",
+    "oneHourHalf": "Slept 1 h 30",
+    "twoHours": "Slept 2 h",
+    "longer": "Slept more than 2 h"
+  },
+  "presence": "Attendance",
+  "absentToday": "Absent today"
 }

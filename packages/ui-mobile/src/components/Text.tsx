@@ -1,4 +1,4 @@
-import { Children, isValidElement, type ReactNode } from 'react';
+import { Children, isValidElement, type ReactNode, type Ref } from 'react';
 import {
   Text as NativeText,
   type TextProps as NativeTextProps,
@@ -20,6 +20,8 @@ export interface TextProps extends NativeTextProps {
   variant?: TextVariant;
   /** What its colour says. `action` and `onAction` follow the colour of the school. */
   tone?: TextTone;
+  /** The text as the phone draws it, for a screen that has to bring it into view. */
+  ref?: Ref<NativeText>;
 }
 
 /** A figure keeps its width, so that a column of amounts stays aligned. */

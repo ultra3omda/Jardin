@@ -35,6 +35,11 @@
       "class_teacher_removed": "Educator removed from a group",
       "lesson_updated": "Timetable activity changed",
       "lesson_deleted": "Timetable activity deleted"
+    },
+    "groups": {
+      "title": "My groups today",
+      "notLoaded": "Your groups could not be loaded.",
+      "askDirection": "Ask the school office to give you one."
     }
   },
   "manage": {
