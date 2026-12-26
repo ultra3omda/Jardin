@@ -5,13 +5,16 @@ import { CalendarDays } from 'lucide-react';
 import { useState } from 'react';
 
 import { LessonTeacher } from '@/components/classes/lesson-teacher';
-import { TimetableGrid } from '@/components/classes/timetable-grid';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
+import { Select } from '@/components/ui/select';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { getClass, type SchoolClass } from '@/lib/api/classes';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+
+import { Week } from './week';
 
 /** The week of one class, among those of a school year. */
 export function ClassWeek({ classes }: { classes: readonly SchoolClass[] }) {
@@ -32,25 +35,27 @@ export function ClassWeek({ classes }: { classes: readonly SchoolClass[] }) {
   }
   return (
     <div className="space-y-4">
-      <select
+      <Select
         aria-label={tField('class')}
         value={shown.id}
         onChange={(event) => setChosenId(event.target.value)}
-        className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+        boxClassName="sm:w-64"
       >
         {classes.map(({ id, name }) => (
           <option key={id} value={id}>
             {name}
           </option>
         ))}
-      </select>
-      <Week classId={shown.id} />
+      </Select>
+      <ClassLessons classId={shown.id} />
     </div>
   );
 }
 
-function Week({ classId }: { classId: string }) {
+function ClassLessons({ classId }: { classId: string }) {
   const t = useSchoolTexts('schedule');
+  // The direction fills the week on the page of the class.
+  const isDirection = useAuthStore((s) => s.user?.role) === 'SCHOOL_ADMIN';
   const { data, isError, refetch } = useResource(['classes', 'detail', classId], (token) =>
     getClass(token, classId),
   );
@@ -64,11 +69,12 @@ function Week({ classId }: { classId: string }) {
         illustration="semaine-vide"
         title={t('noLesson')}
         description={t('notFilled', whose(data.name))}
+        action={isDirection ? { label: t('newLesson'), href: `/classes/${classId}` } : undefined}
       />
     );
   }
   return (
-    <TimetableGrid
+    <Week
       lessons={lessons}
       detailOf={(lesson) => lesson.teacher && <LessonTeacher lesson={lesson} />}
     />

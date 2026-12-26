@@ -22,8 +22,8 @@
     "REQUESTED": "Demandé",
     "CONFIRMED": "Confirmé",
     "CANCELLED": "Annulé",
-    "COMPLETED": "Terminé",
-    "NO_SHOW": "Absent"
+    "COMPLETED": "Passé",
+    "NO_SHOW": "Absent au rendez-vous"
   },
   "done": {
     "CONFIRMED": "Rendez-vous confirmé.",
@@ -79,5 +79,12 @@
   "childrenNotLoaded": "La liste de vos enfants n'a pas pu être chargée : nommez l'enfant dans votre message.",
   "message": "Message",
   "messageHint": "Lu par {name} et par la direction.",
-  "booked": "Rendez-vous réservé. Vous serez prévenu de sa confirmation."
+  "booked": "Rendez-vous réservé. Vous serez prévenu de sa confirmation.",
+  "answers": {
+    "COMPLETED": "Terminé",
+    "NO_SHOW": "Absent"
+  },
+  "nonePlanned": "Aucun rendez-vous prévu",
+  "nonePlannedText": "Vos demandes et les réponses de l'établissement apparaîtront ici.",
+  "ask": "Demander un rendez-vous"
 }

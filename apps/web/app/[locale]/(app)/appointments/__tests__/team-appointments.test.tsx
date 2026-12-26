@@ -181,6 +181,43 @@ describe('Appointments, for the team', () => {
       expect(sentBy(sent, 'PATCH')[0]!.body).toEqual({ status: 'NO_SHOW' });
     });
 
+    it('says where each one stands with a word and a shape, never a colour alone', async () => {
+      const standing = ['REQUESTED', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'] as const;
+      schoolWith({
+        upcoming: standing.map((status) =>
+          appointment({ id: status, status, parentName: `Parent ${status}` }),
+        ),
+      });
+      openPage();
+
+      const chipOf = async (status: string, word: string) =>
+        (await rowOf(`Parent ${status}`)).getByText(word).closest('[data-status]')!;
+      const chips = [
+        await chipOf('REQUESTED', 'Demandé'),
+        await chipOf('CONFIRMED', 'Confirmé'),
+        await chipOf('COMPLETED', 'Passé'),
+        await chipOf('CANCELLED', 'Annulé'),
+        await chipOf('NO_SHOW', 'Absent au rendez-vous'),
+      ];
+      expect(chips.map((chip) => chip.getAttribute('data-status'))).toEqual([
+        'info',
+        'positive',
+        'neutral',
+        'neutral',
+        'caution',
+      ]);
+      for (const chip of chips) expect(chip.querySelector('svg')).toBeInTheDocument();
+    });
+
+    it('keeps one filled button on the page: an answer is outlined', async () => {
+      schoolWith({ upcoming: [appointment()] });
+      openPage();
+
+      const row = await rowOf('Nadia Ben Ali');
+      expect(row.getByRole('button', { name: /^Confirmer/ })).toHaveClass('border-control');
+      expect(screen.getByRole('button', { name: /Nouveau créneau/ })).toHaveClass('bg-primary');
+    });
+
     it('offers nothing more for an appointment that is over or cancelled', async () => {
       schoolWith({ upcoming: [appointment({ status: 'CANCELLED' })] });
       openPage();
