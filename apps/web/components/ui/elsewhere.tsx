@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { Notice } from '@/components/ui/notice';
 import { PageHeader } from '@/components/ui/page-header';
 import { Link } from '@/i18n/routing';
 
@@ -24,9 +25,8 @@ export function Elsewhere({ title, text }: Props) {
   return (
     <div className="space-y-6">
       <PageHeader title={title} />
-      <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-        {text}
-      </p>
+      {/* It was there with the page: nothing to read out. */}
+      <Notice announce={false}>{text}</Notice>
     </div>
   );
 }
