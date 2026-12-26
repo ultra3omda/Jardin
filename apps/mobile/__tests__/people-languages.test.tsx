@@ -171,7 +171,7 @@ describe('the pupils', () => {
   it('are the children of a parent', async () => {
     const screen = await openIn('ar', <StudentsListScreen />, {}, PARENT);
 
-    expectArabic(screen, 'الطرابلسي لينا');
+    expectArabic(screen, 'لينا الطرابلسي');
   });
 
   it('say that a parent has no child linked yet', async () => {

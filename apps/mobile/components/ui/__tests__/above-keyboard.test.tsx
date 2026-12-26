@@ -109,9 +109,9 @@ describe('The pages with fields', () => {
   const FOLDERS = ['apps/mobile/app', 'apps/mobile/components', 'packages/ui-mobile/src'];
   /** Their only field is the one that searches, at the top; or they are inside a sheet. */
   const NOTHING_TO_HIDE = [
-    'apps/mobile/app/(app)/students/index.tsx',
     'apps/mobile/components/canteen/meal-plans-section.tsx',
     'apps/mobile/components/canteen/meals-section.tsx',
+    'apps/mobile/components/students/staff-students.tsx',
     'apps/mobile/components/students/student-multi-select.tsx',
     'apps/mobile/components/ui/searchable-list.tsx',
   ];
