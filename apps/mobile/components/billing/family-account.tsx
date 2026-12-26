@@ -104,7 +104,7 @@ function PaidOnes({ invoices }: { invoices: Invoice[] }) {
         style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}
       >
         <Text variant="cardTitle" style={{ flex: 1 }}>
-          {t('payments.paidOnes', { number: invoices.length })}
+          {t('payments.paidOnes', { count: invoices.length })}
         </Text>
         <Icon name={isOpen ? 'chevron-up' : 'chevron-down'} tone="muted" />
       </Tap>
