@@ -196,6 +196,19 @@ describe('DataTable', () => {
     opened.mockRestore();
   });
 
+  it('leaves its own link to the browser: one tab opens for one click, not two', () => {
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    render(<Invoices />);
+    const [link] = screen.getAllByRole('link');
+
+    fireEvent.click(link!, { ctrlKey: true });
+    fireEvent(link!, new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+
+    expect(opened).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
+    opened.mockRestore();
+  });
+
   it('keeps a held key away from a row that opens a panel, and from the buttons of a row', () => {
     const opened = vi.spyOn(window, 'open').mockReturnValue(null);
     render(<Invoices />);

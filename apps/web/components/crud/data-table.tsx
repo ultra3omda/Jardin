@@ -51,7 +51,8 @@ export function DataTable({ label, columns, children }: DataTableProps) {
 }
 
 interface DataRowProps {
-  /** The page of what the row shows: a click anywhere on the row, or Enter, leads there. */
+  /** The page of what the row shows: a click anywhere on the row leads there. The cell that names the
+   * row holds a `RowLink`: it is the way in for the keyboard. */
   href?: string;
   children: ReactNode;
 }

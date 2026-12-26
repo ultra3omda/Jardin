@@ -52,6 +52,16 @@ describe('the invoices of a school', () => {
     expect(within(late!).getByText(/^250,500\sTND$/)).toBeInTheDocument();
   });
 
+  it('without a number say so in the name of their link too, with what they are for', async () => {
+    open({ '/api/billing/invoices': () => pageOf([invoice({ number: null })]) });
+
+    const [row] = await rows();
+    const link = within(row!).getByRole('link', {
+      name: 'Voir : Sans numéro, Scolarité d’octobre',
+    });
+    expect(link).toHaveTextContent('Sans numéro');
+  });
+
   it('show both that one is late and that a part of it is paid', async () => {
     open();
 
@@ -244,7 +254,11 @@ describe('the totals above the invoices', () => {
     await userEvent.type(screen.getByRole('searchbox'), 'ben');
     await waitFor(() => expect(lastSearch(requested)).toMatchObject({ search: 'ben' }));
 
-    await userEvent.click(within(figures).getByRole('button', { name: '2 factures en retard, les afficher dans la liste' }));
+    await userEvent.click(
+      within(figures).getByRole('button', {
+        name: '2 factures en retard, les afficher dans la liste',
+      }),
+    );
 
     // The list adds up to the figure: nothing else narrows it any more.
     await waitFor(() =>
