@@ -49,14 +49,14 @@ it.each<[Locale, UserRole, TenantType, string, string[]]>([
     'en',
     'SCHOOL_ADMIN',
     'PRIMARY_SCHOOL',
-    'Dashboard',
+    'Hello, Test.',
     ['Students: 14, 2 classes', 'Attendance today: 92%, Roll call taken in 1 class out of 2'],
   ],
   [
     'es',
     'SCHOOL_ADMIN',
     'KINDERGARTEN',
-    'Panel de control',
+    'Hola, Test.',
     ['Niños: 14, 2 grupos', 'Niños presentes: 11, de 14 niños'],
   ],
   [

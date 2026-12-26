@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 
-import { Link } from '@/i18n/routing';
 import type { UserRole } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -16,38 +15,16 @@ function useRoleName(): (role: UserRole) => string {
     role === 'SUPER_ADMIN' || role === 'COMMERCIAL' ? ofKlasso(role) : ofSchool(role);
 }
 
-interface Props {
-  variant: 'sidebar' | 'topbar';
-}
-
-/** Who is signed in. In the top bar, it leads to their profile. */
-export function UserPill({ variant }: Props) {
-  const t = useTranslations('shell');
-  if (variant === 'sidebar') {
-    return (
-      <div className="flex items-center gap-3 px-3 py-1">
-        <Identity
-          initialsClassName="bg-night-active text-on-night"
-          nameClassName="text-on-night"
-          roleClassName="text-on-night-muted"
-        />
-      </div>
-    );
-  }
+/** Who is signed in, at the bottom of the menu of a phone. */
+export function UserPill() {
   return (
-    <Link
-      href="/profile"
-      className="flex shrink-0 items-center gap-2 rounded-full p-1 ring-offset-page hover:bg-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:pe-4"
-    >
-      <span className="sr-only">{t('myProfile')} </span>
+    <div className="flex items-center gap-3 px-3 py-1">
       <Identity
-        className="sr-only max-w-[180px] sm:not-sr-only"
-        // The tint and the letters follow the colour of the school.
-        initialsClassName="bg-primary/10 text-primary"
-        nameClassName="text-foreground"
-        roleClassName="text-muted-foreground"
+        initialsClassName="bg-night-active text-on-night"
+        nameClassName="text-on-night"
+        roleClassName="text-on-night-muted"
       />
-    </Link>
+    </div>
   );
 }
 
@@ -58,7 +35,13 @@ interface IdentityProps {
   roleClassName: string;
 }
 
-function Identity({ className, initialsClassName, nameClassName, roleClassName }: IdentityProps) {
+/** The initials of the person, their name, and what they are at the school. */
+export function Identity({
+  className,
+  initialsClassName,
+  nameClassName,
+  roleClassName,
+}: IdentityProps) {
   const user = useAuthStore((s) => s.user);
   const roleName = useRoleName();
   if (!user) return null;

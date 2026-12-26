@@ -23,8 +23,8 @@ const titleFor = (
 afterEach(closeSchool);
 
 describe('The title of the first screen', () => {
-  it('names the page for the direction, and greets the others', () => {
-    expect(titleFor('SCHOOL_ADMIN', 'PRIMARY_SCHOOL')).toBe('Tableau de bord');
+  it('greets the person by their first name', () => {
+    expect(titleFor('SCHOOL_ADMIN', 'PRIMARY_SCHOOL')).toBe('Bonjour, Salma.');
     expect(titleFor('TEACHER', 'PRIMARY_SCHOOL')).toBe('Bonjour, Salma.');
     expect(titleFor('STAFF', 'KINDERGARTEN')).toBe('Bonjour, Salma.');
     expect(titleFor('PARENT', 'PRIMARY_SCHOOL', ['Aziz'])).toBe('Bonjour, Salma.');

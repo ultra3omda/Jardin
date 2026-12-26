@@ -86,7 +86,6 @@
   "openMenu": "Open the menu",
   "closeMenu": "Close the menu",
   "signOut": "Sign out",
-  "myProfile": "My profile:",
   "language": "Language",
   "languageNotChanged": "The language was not changed. {reason}",
   "roles": {

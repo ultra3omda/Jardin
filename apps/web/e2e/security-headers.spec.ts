@@ -57,7 +57,7 @@ test.describe('Security headers', () => {
   }) => {
     for (const picture of [
       '/demo/logo-ecole.png',
-      '/landing/icons/seedling.svg',
+      '/captures/tableau-fr-800.webp',
       '/illustrations/aucun-message-320.webp',
     ]) {
       const answer = await request.get(picture);

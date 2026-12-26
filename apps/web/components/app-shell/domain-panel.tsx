@@ -5,6 +5,8 @@ import { cn } from '@/lib/utils';
 import { FOCUS_ON_NIGHT, HOVER_ON_NIGHT } from './on-night';
 
 interface Props {
+  /** What the button of the domain says that it opens. */
+  id?: string;
   section: NavSection | undefined;
   /** Address of the entry the page belongs to. */
   currentHref: string | undefined;
@@ -12,10 +14,10 @@ interface Props {
 }
 
 /** Second level of the menu: the pages of one domain. */
-export function DomainPanel({ section, currentHref, onNavigate }: Props) {
+export function DomainPanel({ id, section, currentHref, onNavigate }: Props) {
   if (!section) return null;
   return (
-    <nav aria-label={section.label} className="min-w-0 flex-1 overflow-y-auto px-2 py-3">
+    <nav id={id} aria-label={section.label} className="min-w-0 flex-1 overflow-y-auto px-2 py-3">
       <p className="px-3 pb-2 pt-1 text-sm font-semibold leading-5 text-on-night-muted">
         {section.label}
       </p>

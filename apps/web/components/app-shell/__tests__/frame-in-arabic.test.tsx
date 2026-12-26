@@ -23,7 +23,7 @@ function Frame() {
   return (
     <>
       <Sidebar onLogout={nothing} open onClose={nothing} />
-      <Topbar onMenuClick={nothing} isMenuOpen={false} />
+      <Topbar onMenuClick={nothing} isMenuOpen={false} onLogout={nothing} />
     </>
   );
 }

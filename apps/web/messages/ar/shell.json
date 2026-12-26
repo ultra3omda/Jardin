@@ -86,7 +86,6 @@
   "openMenu": "فتح القائمة",
   "closeMenu": "إغلاق القائمة",
   "signOut": "تسجيل الخروج",
-  "myProfile": "حسابي:",
   "language": "اللغة",
   "languageNotChanged": "لم تتغيّر اللغة. {reason}",
   "roles": {

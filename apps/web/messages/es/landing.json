@@ -10,35 +10,40 @@
     "demoShort": "Demo"
   },
   "hero": {
-    "chip": "Para jardines de infancia y escuelas primarias",
-    "title": "La escuela en la era digital",
-    "subtitle": "sin complejidad",
-    "subtitleAr": "المدرسة في عصر رقمي",
+    "title": "Todo el colegio en un solo cuaderno",
+    "tagline": "La escuela en la era digital",
+    "taglineElsewhere": "المدرسة في عصر رقمي",
     "description": "Klasso reúne a la dirección, los profesores y las familias: alumnos, asistencia, notas, mensajes y facturas en un solo lugar. Pensado para las escuelas de Túnez.",
     "ctaPrimary": "Solicitar una demo",
-    "ctaSecondary": "Iniciar sesión",
+    "ctaSecondary": "Ver un día de escuela",
     "installNote": "Nada que instalar: Klasso se usa en el navegador, en el ordenador, la tableta o el teléfono.",
     "scenePause": "Pausar la animación",
-    "scenePlay": "Reanudar la animación"
+    "scenePlay": "Reanudar la animación",
+    "capture": "El diario de un niño tal como lo lee su familia en el teléfono: actividades, comida, siesta y estado de ánimo."
   },
-  "stats": {
-    "items": {
-      "modules": {
-        "label": "módulos incluidos",
-        "sublabel": "en todos los planes"
+  "day": {
+    "title": "Un día de escuela con Klasso",
+    "subtitle": "Cada cual tiene su pantalla, y lo que se anota una vez sirve a todos.",
+    "note": "Son las pantallas reales de Klasso, con los datos de una escuela ficticia.",
+    "moments": {
+      "morning": {
+        "title": "Por la mañana, el profesor pasa lista",
+        "text": "Bastan unos gestos, en un teléfono o una tableta. Las ausencias y los retrasos aparecen después para la dirección y para las familias.",
+        "capture": "La lista de una clase en un teléfono: cada alumno figura como presente, ausente o justificado."
       },
-      "roles": {
-        "label": "perfiles de acceso",
-        "sublabel": "dirección, profesores, personal, familias"
+      "office": {
+        "title": "Durante el día, la dirección sabe qué atender",
+        "text": "La página de inicio empieza por lo que espera una decisión: las facturas vencidas, las ausencias del día. Las matrículas, el comedor, el transporte y el personal están en el mismo menú.",
+        "capture": "La página de inicio de la dirección: lo pendiente para hoy y después las cifras de la escuela."
       },
-      "imports": {
-        "label": "listas importables",
-        "sublabel": "desde Excel o CSV"
+      "evening": {
+        "title": "Por la tarde, las familias están al tanto",
+        "text": "Notas y ausencias, o el diario del día en infantil, facturas y avisos: todo se lee en el teléfono. ¿Una pregunta? Escriben a la escuela en el mismo lugar.",
+        "capture": "Una conversación entre la madre de una alumna y la dirección de la escuela, en un teléfono."
       }
     }
   },
   "schoolSegments": {
-    "eyebrow": "Para quién",
     "title": "Para cada tipo de centro",
     "subtitle": "Los menús y el vocabulario de Klasso cambian según el tipo de centro.",
     "items": {
@@ -59,87 +64,15 @@
       }
     }
   },
-  "schoolLife": {
-    "eyebrow": "En el día a día",
-    "title": "Del aula al despacho de dirección",
-    "subtitle": "Cada cual encuentra en Klasso lo que llena su jornada.",
-    "items": {
-      "classroom": {
-        "name": "En clase",
-        "text": "La asistencia de la mañana, el diario del día, las notas y los deberes se anotan en pocos gestos, desde un teléfono o una tableta.",
-        "alt": "Una maestra ante sus alumnos, que levantan la mano."
-      },
-      "office": {
-        "name": "En dirección",
-        "text": "Las inscripciones, las facturas, el comedor, el transporte y los mensajes a las familias se siguen desde una sola pantalla.",
-        "alt": "Una directora en su escritorio, con el patio del colegio detrás."
-      }
-    }
-  },
-  "benefits": {
-    "eyebrow": "Por qué Klasso",
-    "title": "Menos papel, menos datos que repetir",
-    "intro": "La asistencia, las notas y los pagos se introducen una sola vez. Después, cada persona los encuentra en su espacio, según sus permisos.",
-    "items": {
-      "time": {
-        "title": "Ahorro de tiempo",
-        "description": "Los boletines usan las notas ya introducidas: no hay que copiar ni recalcular medias."
-      },
-      "paperless": {
-        "title": "Menos papel",
-        "description": "Las fichas de los alumnos, los boletines y las facturas están en línea. Los boletines y las facturas se descargan en PDF."
-      },
-      "mobileParents": {
-        "title": "Familias al corriente",
-        "description": "Notas y ausencias, o el diario del día en infantil, además de mensajes, avisos y facturas: las familias los consultan en su teléfono."
-      },
-      "dataControl": {
-        "title": "Tus datos siguen siendo tuyos",
-        "description": "Cada usuario puede exportar sus datos y eliminar su cuenta desde su perfil. Los cambios en las fichas de los alumnos quedan registrados."
-      },
-      "support": {
-        "title": "Un equipo al que puedes escribir",
-        "description": "¿Una pregunta, un problema? Escribe a {email}."
-      },
-      "migration": {
-        "title": "Paso desde Excel",
-        "description": "Importa alumnos, familias, profesores y clases desde tus archivos. Klasso señala los errores antes de guardar nada."
-      }
-    }
-  },
-  "dashboardMockup": {
-    "title": "Todo tu centro, de un vistazo",
-    "subtitle": "Ejemplo con datos ficticios",
-    "school": "Escuela de demostración",
-    "heading": "Panel de control",
-    "kpis": {
-      "students": "Total de alumnos",
-      "attendance": "Tasa de asistencia",
-      "latePayments": "Pagos atrasados",
-      "average": "Media general"
-    },
-    "toDo": {
-      "title": "Pendiente para hoy",
-      "payments": "{count} pagos atrasados, {amount} TND por cobrar",
-      "absences": "{count} ausencias y retrasos de hoy"
-    },
-    "attendance": {
-      "title": "Ausencias del día",
-      "present": "Presentes",
-      "absent": "Ausentes",
-      "late": "Retrasos",
-      "excused": "Justificados"
-    },
-    "announcements": {
-      "title": "Avisos",
-      "meeting": "Reunión de familias de 3.º, jueves a las 17:00",
-      "trip": "Salida al museo: autorizaciones antes del viernes"
-    }
-  },
   "modules": {
-    "eyebrow": "Funciones",
     "title": "Lo que Klasso gestiona hoy",
     "subtitle": "{count} módulos, todos disponibles e incluidos en cada plan.",
+    "groups": {
+      "classroom": "En clase",
+      "day": "Durante todo el día",
+      "families": "Con las familias",
+      "office": "En la oficina"
+    },
     "items": {
       "students": {
         "name": "Alumnos y clases",
@@ -213,10 +146,17 @@
     }
   },
   "pricing": {
-    "eyebrow": "Precios",
     "title": "Un precio sencillo, por alumno",
     "subtitle": "Precios sin impuestos, en dinares tunecinos (TND). Pagas por mes o por año, sin renovación automática.",
-    "featuredLabel": "Escuelas medianas",
+    "calculator": {
+      "label": "¿Cuántos alumnos tienes?",
+      "count": "{count, plural, one {# alumno} other {# alumnos}}",
+      "plan": "Plan {name}",
+      "month": "{amount} TND al mes",
+      "year": "{amount} TND al año",
+      "saving": "Pagando por año, son {amount} TND menos que doce meses."
+    },
+    "plans": "Los tres planes",
     "tiers": {
       "starter": {
         "name": "Starter",
@@ -292,6 +232,23 @@
       "rateLimit": "Se han enviado demasiadas solicitudes desde esta conexión. Inténtalo dentro de una hora o escríbenos.",
       "network": "La solicitud no se ha enviado. Comprueba tu conexión a internet y vuelve a enviarla.",
       "unavailable": "No hemos podido registrar la solicitud. Inténtalo de nuevo en un momento o escríbenos."
+    },
+    "next": {
+      "title": "¿Y después?",
+      "steps": {
+        "call": {
+          "title": "Te contactamos",
+          "text": "Por correo electrónico o por teléfono, para acordar una cita."
+        },
+        "demo": {
+          "title": "Ves Klasso",
+          "text": "La demo es gratuita y no te compromete a nada."
+        },
+        "files": {
+          "title": "Pasas tus archivos",
+          "text": "Los alumnos, las familias, los profesores y las clases se importan desde Excel. Klasso señala los errores antes de guardar nada."
+        }
+      }
     }
   },
   "faq": {
@@ -331,12 +288,6 @@
         "a": "Te enseñamos Klasso durante la demo. Después, escribe a {email} siempre que tengas una pregunta."
       }
     }
-  },
-  "ctaFinal": {
-    "title": "Mira Klasso antes de decidir",
-    "subtitle": "La demo es gratuita y no te compromete a nada.",
-    "ctaPrimary": "Solicitar una demo",
-    "ctaSecondary": "Iniciar sesión"
   },
   "footer": {
     "tagline": "La escuela en la era digital",

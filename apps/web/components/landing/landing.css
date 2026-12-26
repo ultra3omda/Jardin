@@ -3,12 +3,13 @@
  * pages/site-public.md). The colours are those of the application: no value of its own.
  */
 
-/* The squares of an exercise book, barely seen, behind the top of the home page. */
-.hero-grid {
-  background-image:
-    linear-gradient(color-mix(in srgb, var(--text-on-nav) 4%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--text-on-nav) 4%, transparent) 1px, transparent 1px);
-  background-size: 60px 60px;
+/*
+ * The door of the top of the page: a horseshoe arch. A circle as wide as the door stands on two
+ * uprights set inside it. The shape is told in shares of the box, whose height is 5/4 of its width.
+ */
+.door {
+  aspect-ratio: 4 / 5;
+  clip-path: url('#landing-door');
 }
 
 /*
@@ -17,8 +18,12 @@
  * for less movement it does not move at all.
  */
 @keyframes landing-arrival {
-  from { transform: translateY(16px); }
-  to   { transform: translateY(0); }
+  from {
+    transform: translateY(16px);
+  }
+  to {
+    transform: translateY(0);
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .landing-arrival {

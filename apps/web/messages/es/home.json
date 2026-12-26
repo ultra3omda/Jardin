@@ -1,6 +1,5 @@
 {
   "heading": {
-    "dashboard": "Panel de control",
     "hello": "Hola, {name}.",
     "today": "Hoy",
     "childToday": "{name} hoy",

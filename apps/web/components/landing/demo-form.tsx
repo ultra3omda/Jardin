@@ -31,21 +31,52 @@ export function DemoForm() {
   const t = useTranslations('landing.demoForm');
   const [receipt, setReceipt] = useState<DemoRequestReceipt | null>(null);
   return (
-    <section id="demo-form" className="scroll-mt-16 bg-page py-20 sm:py-24">
-      <div className="container mx-auto max-w-2xl px-4 sm:px-6 lg:px-8">
-        {receipt ? (
+    <section id="demo-form" className="scroll-mt-16 bg-sunken py-16 sm:py-24">
+      {receipt ? (
+        <div className="container mx-auto max-w-2xl px-4 sm:px-6 lg:px-8">
           <DemoFormSuccess receipt={receipt} />
-        ) : (
-          <>
-            <div className="mx-auto max-w-xl text-center">
-              <h2 className={SECTION_TITLE}>{t('title')}</h2>
-              <p className="mt-4 text-muted-foreground">{t('subtitle')}</p>
-            </div>
-            <DemoRequestForm onSent={setReceipt} />
-          </>
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className="container mx-auto grid items-start gap-10 px-4 sm:px-6 lg:grid-cols-[2fr_3fr] lg:gap-16 lg:px-8">
+          <div>
+            <h2 className={SECTION_TITLE}>{t('title')}</h2>
+            <p className="mt-4 text-lg text-muted-foreground">{t('subtitle')}</p>
+            <NextSteps />
+          </div>
+          <DemoRequestForm onSent={setReceipt} />
+        </div>
+      )}
     </section>
+  );
+}
+
+const STEPS = ['call', 'demo', 'files'] as const;
+
+/** What follows the request, in order: nobody leaves an address without knowing why. */
+function NextSteps() {
+  const t = useTranslations('landing.demoForm.next');
+  return (
+    <div className="mt-10">
+      <h3 className="text-lg font-semibold text-foreground">{t('title')}</h3>
+      <ol className="mt-5 space-y-6">
+        {STEPS.map((step, place) => (
+          <li key={step} className="flex gap-4">
+            <span
+              aria-hidden
+              className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-primary/10 font-semibold text-primary"
+            >
+              {place + 1}
+            </span>
+            <div>
+              <p className="font-semibold text-foreground">{t(`steps.${step}.title`)}</p>
+              <p className="mt-1 leading-relaxed text-muted-foreground">
+                {t(`steps.${step}.text`)}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -81,7 +112,7 @@ function DemoRequestForm({ onSent }: { onSent: (receipt: DemoRequestReceipt) => 
   return (
     <form
       onSubmit={onSubmit}
-      className="mt-10 space-y-4 rounded-lg border border-hairline bg-card p-5 sm:p-8"
+      className="space-y-4 rounded-2xl border border-hairline bg-card p-5 sm:p-8"
       noValidate
     >
       <p className="text-sm text-muted-foreground">{t('requiredHint')}</p>
@@ -99,13 +130,7 @@ function DemoRequestForm({ onSent }: { onSent: (receipt: DemoRequestReceipt) => 
       )}
       {problem && <Notice role="negative">{t(`errors.${problem}`)}</Notice>}
       {/* The button keeps its name and its width while the request is on its way. */}
-      <Button
-        type="submit"
-        size="lg"
-        className="w-full"
-        disabled={!isReady}
-        loading={isSubmitting}
-      >
+      <Button type="submit" size="lg" className="w-full" disabled={!isReady} loading={isSubmitting}>
         {t('submit')}
       </Button>
       <DemoFormNotes />

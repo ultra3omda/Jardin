@@ -53,8 +53,12 @@ for (const [role, code] of MENUS) {
     for (const { name, items } of schoolMenu(code, 'PRIMARY_SCHOOL')) {
       const domain = fr.shell.domains[name];
       for (const [place, { name: entry, href }] of items.entries()) {
-        await domains.getByRole('button', { name: domain, exact: true }).click();
-        const link = page.getByRole('navigation', { name: domain }).getByRole('link').nth(place);
+        // A domain of one page is itself the way to that page.
+        const isAlone = items.length === 1;
+        if (!isAlone) await domains.getByRole('button', { name: domain, exact: true }).click();
+        const link = isAlone
+          ? domains.locator(`a[href$="${href}"]`)
+          : page.getByRole('navigation', { name: domain }).getByRole('link').nth(place);
         const [label = ''] = (await link.innerText()).split('\n');
         await link.click();
 

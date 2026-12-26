@@ -3,6 +3,7 @@
 import { brandOf } from '@ecole-saas/shared';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { DemoBanner } from '@/components/app-shell/demo-banner';
@@ -28,8 +29,12 @@ import { shouldRedirectForSlugMismatch } from '@/lib/tenant/subdomain-consistenc
 import { leaveOnceAgreed } from '@/lib/ui/unsaved-work';
 import { usePageTitle } from '@/lib/ui/use-page-title';
 import { useTabIcon } from '@/lib/ui/use-tab-icon';
+import { cn } from '@/lib/utils';
 
 const CONTENT_ID = 'contenu';
+const FIRST_SCREEN = '/dashboard';
+/** The way out, once the person agrees to lose what is not saved. */
+const signOut = () => leaveOnceAgreed(() => void endSession());
 /** The colours of the school, over those of the style sheet. */
 const PAINT_ID = 'tenant-brand-vars-client';
 
@@ -56,9 +61,16 @@ export function AppShellClient({ children }: { children: ReactNode }) {
  */
 function FrameLoader() {
   const t = useTranslations('common');
+  // The first screen has the narrow menu, nearly all the others the wide one.
+  const isFirstScreen = (usePathname() ?? '').endsWith(FIRST_SCREEN);
   return (
     <div role="status" className="flex min-h-screen bg-page">
-      <div className="hidden h-screen w-72 shrink-0 flex-col bg-night lg:flex">
+      <div
+        className={cn(
+          'hidden h-screen shrink-0 flex-col bg-night lg:flex',
+          isFirstScreen ? 'w-[6.75rem]' : 'w-72',
+        )}
+      >
         <MenuSkeleton />
       </div>
       {/* On a phone the menu is closed: the page itself shows that something is coming. */}
@@ -137,14 +149,14 @@ function AppShell({ children }: { children: ReactNode }) {
         {t('skipToContent')}
       </a>
       <div className="flex min-h-screen bg-page">
-        <Sidebar
-          onLogout={() => leaveOnceAgreed(() => void endSession())}
-          open={mobileNavOpen}
-          onClose={() => setMobileNavOpen(false)}
-        />
+        <Sidebar onLogout={signOut} open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
         {/* As tall as its content, or as the screen for a page that fills it (`data-fills-screen`). */}
         <div className="flex min-w-0 flex-1 flex-col has-[[data-fills-screen]]:h-dvh">
-          <Topbar onMenuClick={() => setMobileNavOpen(true)} isMenuOpen={mobileNavOpen} />
+          <Topbar
+            onMenuClick={() => setMobileNavOpen(true)}
+            isMenuOpen={mobileNavOpen}
+            onLogout={signOut}
+          />
           <DemoBanner />
           <OutOfDateNotice />
           <main
