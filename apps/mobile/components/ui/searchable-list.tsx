@@ -83,7 +83,7 @@ function NoEntry<T>({
   if (list.search === '') return <EmptyState {...empty} />;
   return (
     <EmptyState
-      icon="search-outline"
+      icon="search"
       title={t('common.noResultFor', { text: list.search })}
       description={t('common.checkSpelling')}
     />

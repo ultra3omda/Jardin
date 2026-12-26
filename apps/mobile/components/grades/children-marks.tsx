@@ -66,11 +66,7 @@ function Children({ marks }: { marks: ChildGrades[] }) {
   const { t } = useTranslation();
   if (marks.length === 0) {
     return (
-      <EmptyState
-        icon="school-outline"
-        title={t('children.none')}
-        description={t('children.noneText')}
-      />
+      <EmptyState icon="school" title={t('children.none')} description={t('children.noneText')} />
     );
   }
   return marks.map((child) => <ChildMarks key={child.studentId} child={child} />);

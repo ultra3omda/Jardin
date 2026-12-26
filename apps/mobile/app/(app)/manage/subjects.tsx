@@ -51,7 +51,7 @@ export default function ManageSubjectsScreen() {
           <ErrorState message={t('fields.subjectsNotLoaded')} onRetry={() => void refetch()} />
         ) : data.items.length === 0 ? (
           <EmptyState
-            icon="book-outline"
+            icon="book"
             title={t('fields.noSubject')}
             description={t('subjects.addFirst')}
           />

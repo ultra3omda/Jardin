@@ -58,7 +58,7 @@ export default function NewConversationScreen() {
         counted={(count) => t('conversations.people', { count })}
         searchLabel={t('conversations.searchPerson')}
         empty={{
-          icon: 'people-outline',
+          icon: 'users',
           title: t('conversations.nobodyYet'),
           description: t('conversations.nobodyYetText'),
         }}

@@ -41,7 +41,7 @@ export function ContractsTab() {
         counted={(count) => t('hr.contracts.count', { count })}
         searchLabel={t('hr.searchEmployee')}
         empty={{
-          icon: 'document-text-outline',
+          icon: 'document',
           title: t('hr.contracts.none'),
           description: t('hr.contracts.noneText'),
         }}

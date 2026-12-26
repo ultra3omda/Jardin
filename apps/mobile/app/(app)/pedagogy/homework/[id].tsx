@@ -50,7 +50,7 @@ export default function HomeworkDetailScreen() {
         {t('homework.handedIn')}
       </Text>
       {submissions.length === 0 ? (
-        <EmptyState icon="people-outline" title={t('students.noneInClass')} />
+        <EmptyState icon="users" title={t('students.noneInClass')} />
       ) : (
         submissions.map((submission) => (
           <SubmissionCard

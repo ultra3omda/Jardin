@@ -41,7 +41,7 @@ export default function DirectoryScreen() {
           <ErrorState message={t('accounts.notLoaded')} onRetry={() => void refetch()} />
         ) : accounts.length === 0 ? (
           <EmptyState
-            icon="people-outline"
+            icon="users"
             title={t('accounts.none')}
             description={t('accounts.addFirst')}
           />

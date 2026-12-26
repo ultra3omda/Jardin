@@ -37,7 +37,7 @@ export default function ManageClassesScreen() {
           <ErrorState message={t('fields.classesNotLoaded')} onRetry={() => void refetch()} />
         ) : classes.length === 0 ? (
           <EmptyState
-            icon="school-outline"
+            icon="school"
             title={t('fields.noClass')}
             description={t('classes.createFirst')}
           />

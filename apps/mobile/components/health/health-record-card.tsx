@@ -14,6 +14,9 @@ interface HealthRecordCardProps {
   actions?: { onEdit: () => void; onRemove: () => void };
 }
 
+/** Kept here, so that the icon is not drawn again with the card. */
+const BESIDE_THE_FIRST_LINE = { marginTop: 2 };
+
 /** What somebody has to act on at once: read first, with a shape and in the colour of an action. */
 const NEEDS_AN_ACTION = ['allergies', 'medications'] as const;
 const TO_KNOW = ['bloodType', 'dietaryRestrictions', 'chronicConditions'] as const;
@@ -32,7 +35,7 @@ export function HealthRecordCard({ record, actions }: HealthRecordCardProps) {
       <View style={{ gap: 4, marginTop: 8 }}>
         {NEEDS_AN_ACTION.filter((name) => record[name]).map((name) => (
           <View key={name} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-            <Icon name="alert" size={16} tone="negative" style={{ marginTop: 2 }} />
+            <Icon name="alert" size={16} tone="negative" style={BESIDE_THE_FIRST_LINE} />
             <Text variant="hint" style={{ flex: 1 }}>
               <Text variant="hintStrong" tone="negative">
                 {t('common.colon', { label: t(`health.fields.${name}`) })}

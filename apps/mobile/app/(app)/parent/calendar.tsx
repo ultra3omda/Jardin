@@ -63,7 +63,7 @@ export default function ParentCalendarScreen() {
       ) : null}
       {calendar.data?.length === 0 ? (
         <EmptyState
-          icon="calendar-outline"
+          icon="calendar"
           title={t('calendar.none')}
           description={t('calendar.noneForReaders')}
         />

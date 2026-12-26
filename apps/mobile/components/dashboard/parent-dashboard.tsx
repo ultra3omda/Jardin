@@ -94,11 +94,7 @@ function ChildToday({ pupil, overview, school }: ChildTodayProps) {
 function NoChild() {
   const { t } = useTranslation();
   return (
-    <EmptyState
-      icon="people-outline"
-      title={t('children.none')}
-      description={t('children.noneText')}
-    />
+    <EmptyState icon="users" title={t('children.none')} description={t('children.noneText')} />
   );
 }
 

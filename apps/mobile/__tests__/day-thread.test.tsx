@@ -1,13 +1,12 @@
 /** The day of a child, from top to bottom as it happened: what a parent reads of the journal. */
 import { USUAL_MEALS, USUAL_NAPS } from '@ecole-saas/shared';
-import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 
 import { statusColors } from '@klasso/ui-mobile';
-import { ICON_GLYPHS } from '@klasso/ui-mobile/src/components/icon-glyphs';
 import { DayThread, DayThreadSkeleton } from '@/components/school-life/day-thread';
 import type { ChildMood, DailyLogEntry } from '@/lib/api/journal';
 import i18n from '@/lib/i18n';
+import { iconsIn } from '@/lib/test-utils/drawings';
 import { render, type Screen } from '@/lib/test-utils/render';
 
 const EMPTY: DailyLogEntry = {
@@ -46,9 +45,8 @@ const said = (screen: Screen, station: string) =>
 const styleOf = <T,>(node: { props: { style?: unknown } }) =>
   StyleSheet.flatten<T>(node.props.style as T);
 
-/** The drawings of the thread, as the icon font is asked for them. */
-const icons = (screen: Screen) =>
-  screen.root.findAll((node) => (node.type as unknown) === Ionicons);
+/** The drawings of the thread: what each means, and the colour it is asked in. */
+const icons = (screen: Screen) => iconsIn(screen.root);
 
 const EMOJI = /\p{Extended_Pictographic}/u;
 
@@ -102,9 +100,7 @@ describe('a meal', () => {
       .map((text) => styleOf<TextStyle>(text).color);
     expect(colours).toContain(statusColors.caution.fg);
     expect(colours).not.toContain(statusColors.negative.fg);
-    expect(icons(screen).map((icon) => icon.props.color as string)).not.toContain(
-      statusColors.negative.fg,
-    );
+    expect(icons(screen).map(({ color }) => color)).not.toContain(statusColors.negative.fg);
   });
 });
 
@@ -145,7 +141,7 @@ describe('a mood', () => {
       const screen = await render(<DayThread entry={day({ mood: mood as ChildMood })} />);
 
       expect(screen.texts()).toEqual([word]);
-      expect(icons(screen).map((icon) => icon.props.name as string)).toEqual([ICON_GLYPHS[icon]]);
+      expect(icons(screen).map(({ name }) => name)).toEqual([icon]);
       expect(screen.texts().filter((text) => EMOJI.test(text))).toEqual([]);
     },
   );
@@ -157,10 +153,9 @@ describe('a mood', () => {
     const screen = await render(<DayThread entry={day({ mood })} />);
     const calm = await render(<DayThread entry={day({ mood: 'TIRED' })} />);
 
-    expect(screen.root.findByType(Ionicons).props.color).toBe(colour);
-    expect(Object.values(statusColors).map(({ fg }) => fg)).not.toContain(
-      calm.root.findByType(Ionicons).props.color,
-    );
+    expect(icons(screen).map(({ color }) => color)).toEqual([colour]);
+    expect(icons(calm)).toHaveLength(1);
+    expect(Object.values(statusColors).map(({ fg }) => fg)).not.toContain(icons(calm)[0]?.color);
   });
 });
 
@@ -168,7 +163,7 @@ it('shows a mood it does not know as it is stored, without the face of another',
   const screen = await render(<DayThread entry={day({ mood: 'EXCITED' as ChildMood })} />);
 
   expect(screen.texts()).toEqual(['EXCITED']);
-  expect(icons(screen).map((icon) => icon.props.name as string)).toEqual([ICON_GLYPHS.info]);
+  expect(icons(screen).map(({ name }) => name)).toEqual(['info']);
 });
 
 describe('the thread', () => {
@@ -228,14 +223,14 @@ describe('the thread', () => {
     const screen = await render(<DayThread entry={EMPTY} presence="ABSENT" />);
 
     expect(screen.texts()).toEqual(["Absent aujourd'hui"]);
-    expect(screen.root.findByType(Ionicons).props.color).toBe(statusColors.negative.fg);
+    expect(icons(screen).map(({ color }) => color)).toEqual([statusColors.negative.fg]);
   });
 
   it('opens on the excuse of a child who is away with one: no tick, and no alarm', async () => {
     const screen = await render(<DayThread entry={EMPTY} presence="EXCUSED" />);
 
     expect(screen.texts()).toEqual(['Excusé']);
-    expect(icons(screen).map((icon) => icon.props.name as string)).toEqual([ICON_GLYPHS.minus]);
+    expect(icons(screen).map(({ name }) => name)).toEqual(['minus']);
     expect(Object.values(statusColors).map(({ bg }) => bg)).not.toContain(
       styleOf<ViewStyle>(drawn(screen, 'station-presence')[0]!).backgroundColor,
     );

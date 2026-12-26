@@ -3,9 +3,10 @@ jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 import { statusRoleOf, type StatusDomain } from '@ecole-saas/shared';
-import { Platform, StyleSheet, Vibration, type TextStyle, type ViewStyle } from 'react-native';
+import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 
 import { statusColors, type StatusChipProps, type StatusRole } from '@klasso/ui-mobile';
+import { pulses } from '@/lib/test-utils/pulses';
 import { render, type Screen } from '@/lib/test-utils/render';
 import { EntryCard } from '../entry-card';
 import { LEAVE_STATUSES, PAYSLIP_STATUSES, lookOf, standingLook } from '../labels';
@@ -135,29 +136,21 @@ describe('what is done with an entry', () => {
 });
 
 describe('what the school has recorded', () => {
-  /** The motor of the phone, which has not run yet. */
-  function pulses() {
-    const vibrate = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
-    vibrate.mockClear();
-    return vibrate;
-  }
-
-  beforeEach(() => jest.replaceProperty(Platform, 'OS', 'android'));
   afterEach(() => jest.restoreAllMocks());
 
   it('is felt once the answer is there, and gives the answer', async () => {
-    const pulse = pulses();
+    const felt = pulses();
 
     await expect(recorded(Promise.resolve('done'))).resolves.toBe('done');
 
-    expect(pulse).toHaveBeenCalledTimes(1);
+    expect(felt).toEqual(['success']);
   });
 
   it('is not felt when the school refused', async () => {
-    const pulse = pulses();
+    const felt = pulses();
 
     await expect(recorded(Promise.reject(new Error('refused')))).rejects.toThrow('refused');
 
-    expect(pulse).not.toHaveBeenCalled();
+    expect(felt).toEqual([]);
   });
 });

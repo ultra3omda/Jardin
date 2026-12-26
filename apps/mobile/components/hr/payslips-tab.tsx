@@ -24,7 +24,7 @@ export function PayslipsTab() {
         counted={(count) => t('hr.payslips.count', { count })}
         searchLabel={t('hr.searchEmployee')}
         empty={{
-          icon: 'cash-outline',
+          icon: 'cash',
           title: t('hr.payslips.none'),
           description: t('hr.payslips.noneText'),
         }}

@@ -9,7 +9,7 @@ jest.mock(
 );
 
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { Platform, StyleSheet, Vibration, type TextStyle, type ViewStyle } from 'react-native';
+import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
 
 import { ThemeProvider, buildTheme } from '@klasso/ui-mobile';
@@ -19,6 +19,7 @@ import type { UserRole } from '@/lib/auth/types';
 import i18n from '@/lib/i18n';
 import { ALL_TAB_NAMES } from '@/lib/tabs';
 import { installFakeApi, json } from '@/lib/test-utils/fake-api';
+import { pulses } from '@/lib/test-utils/pulses';
 import { WithQueries } from '@/lib/test-utils/queries';
 import { render, type Screen } from '@/lib/test-utils/render';
 import { TEACHER, sessionOf } from '@/lib/test-utils/sessions';
@@ -145,25 +146,23 @@ describe('the chosen tab', () => {
 
 describe('a press on a tab', () => {
   it('opens it, with a pulse under the finger', async () => {
-    jest.replaceProperty(Platform, 'OS', 'android');
-    const pulse = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
+    const felt = pulses();
     const screen = await openBar('TEACHER');
 
     await screen.press('Journal', 'tab');
 
     expect(navigation.navigate).toHaveBeenCalledWith('life');
-    expect(pulse).toHaveBeenCalledTimes(1);
+    expect(felt).toEqual(['selection']);
   });
 
   it('does nothing on the one that is displayed', async () => {
-    jest.replaceProperty(Platform, 'OS', 'android');
-    const pulse = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
+    const felt = pulses();
     const screen = await openBar('TEACHER', 'life');
 
     await screen.press('Journal', 'tab');
 
     expect(navigation.navigate).not.toHaveBeenCalled();
-    expect(pulse).not.toHaveBeenCalled();
+    expect(felt).toEqual([]);
   });
 
   it('leads back to « Plus » from a page that was opened there', async () => {

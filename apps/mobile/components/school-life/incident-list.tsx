@@ -35,7 +35,7 @@ export function IncidentList({ canChange }: { canChange: boolean }) {
         keyOf={({ id }) => id}
         failure={t('discipline.notLoaded')}
         empty={{
-          icon: 'warning-outline',
+          icon: 'alert',
           title: t('discipline.none'),
           description: t('discipline.noneText'),
         }}

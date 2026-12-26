@@ -30,7 +30,7 @@ export default function ManageHealthScreen() {
         counted={(count) => t('health.recordCount', { count })}
         searchLabel={t('students.search')}
         empty={{
-          icon: 'medkit-outline',
+          icon: 'health',
           title: t('health.none'),
           description: t('health.addFirst'),
         }}

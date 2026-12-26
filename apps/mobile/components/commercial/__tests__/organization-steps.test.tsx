@@ -1,16 +1,15 @@
 /** The way of a school to its opening: each step is a shape, a word and a colour. */
 import { STATUS_SHAPE } from '@ecole-saas/shared';
-import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, type ViewStyle } from 'react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
 
 import { statusColors, type StatusRole } from '@klasso/ui-mobile';
-import { ICON_GLYPHS } from '@klasso/ui-mobile/src/components/icon-glyphs';
 import { anOrganization } from '@/__tests__/support/an-organization';
 import { DirectionChip } from '@/components/commercial/organization-state';
 import { OrganizationSteps } from '@/components/commercial/organization-steps';
 import type { OrganizationSummary } from '@/lib/api/commercial';
 import '@/lib/i18n';
+import { iconsIn } from '@/lib/test-utils/drawings';
 import { render, type Screen } from '@/lib/test-utils/render';
 
 const NOT_OPEN: Partial<OrganizationSummary> = {
@@ -31,7 +30,8 @@ const stepOf = (screen: Screen, name: string): ReactTestInstance => {
 
 /** The meaning a step is drawn with: the shape in its round mark, and the colour of both. */
 function meaningOf(step: ReactTestInstance): StatusRole | undefined {
-  const { name, color } = step.findByType(Ionicons).props as { name: string; color: string };
+  const [{ name, color }, ...others] = iconsIn(step);
+  expect(others).toEqual([]);
   const marks = step.findAll(
     ({ type, props }) =>
       typeof type === 'string' &&
@@ -42,7 +42,7 @@ function meaningOf(step: ReactTestInstance): StatusRole | undefined {
   );
   return (Object.keys(statusColors) as StatusRole[]).find(
     (role) =>
-      ICON_GLYPHS[STATUS_SHAPE[role]] === name &&
+      STATUS_SHAPE[role] === name &&
       statusColors[role].fg === color &&
       grounds.includes(statusColors[role].bg),
   );
@@ -126,9 +126,8 @@ describe('who directs a school, in the list of a salesperson', () => {
     expect(StyleSheet.flatten<ViewStyle>(chip.props.style as ViewStyle).backgroundColor).toBe(
       statusColors[role].bg,
     );
-    expect(screen.root.findByType(Ionicons).props).toMatchObject({
-      name: ICON_GLYPHS[STATUS_SHAPE[role]],
-      color: statusColors[role].fg,
-    });
+    expect(iconsIn(screen.root)).toEqual([
+      expect.objectContaining({ name: STATUS_SHAPE[role], color: statusColors[role].fg }),
+    ]);
   });
 });

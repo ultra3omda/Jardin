@@ -5,6 +5,9 @@ jest.mock('react-native-safe-area-context', () => ({
   SafeAreaInsetsContext: jest.requireActual<typeof import('react')>('react').createContext(null),
 }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+// The pulses too. Jest reads the files of a phone, and those of expo-modules-core look for the
+// native side of React Native, which its web version above does not have: nine warnings.
+jest.mock('expo-haptics', () => ({ NotificationFeedbackType: {} }));
 
 import type { ReactElement } from 'react';
 

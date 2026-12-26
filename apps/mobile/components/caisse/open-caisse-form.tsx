@@ -30,7 +30,7 @@ export function OpenCaisseForm() {
 
   return (
     <View>
-      <EmptyState icon="cash-outline" title={t('caisse.none')} description={t('caisse.noneText')} />
+      <EmptyState icon="cash" title={t('caisse.none')} description={t('caisse.noneText')} />
       <FormCard title={t('caisse.open')}>
         <AmountField
           label={t('caisse.inDinars', { label: t('caisse.float') })}

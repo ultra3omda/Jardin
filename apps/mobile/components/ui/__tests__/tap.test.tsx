@@ -1,40 +1,13 @@
 /** The one thing that is pressed: it answers under the finger, on an iPhone as on Android. */
-import {
-  AccessibilityInfo,
-  Platform,
-  StyleSheet,
-  Text,
-  Vibration,
-  type ViewStyle,
-} from 'react-native';
+import { AccessibilityInfo, Platform, Text } from 'react-native';
 
-import { Card, Tap, ThemeProvider, buildTheme, haptic, semantic } from '@klasso/ui-mobile';
-import { render, type Screen } from '@/lib/test-utils/render';
+import { Tap, ThemeProvider, buildTheme, semantic } from '@klasso/ui-mobile';
+import { looks, pressable } from '@/lib/test-utils/pressed-look';
+import { pulses } from '@/lib/test-utils/pulses';
+import { render } from '@/lib/test-utils/render';
 
 const onPress = jest.fn();
 const open = <Text>Ouvrir</Text>;
-
-/** The element that is pressed, before the phone draws it: its style still waits for a finger. */
-const pressable = (screen: Screen) =>
-  screen.root.findAll((node) => typeof node.props.style === 'function').slice(-1)[0];
-
-/** The motor of the phone, which has not run yet. */
-function vibrating() {
-  const vibrate = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
-  vibrate.mockClear();
-  return vibrate;
-}
-
-/** What the element looks like at rest, then with a finger on it. */
-function looks(screen: Screen): Record<'atRest' | 'pressed', ViewStyle> {
-  const { style } = pressable(screen).props as {
-    style: (state: { pressed: boolean }) => ViewStyle;
-  };
-  return {
-    atRest: StyleSheet.flatten(style({ pressed: false })),
-    pressed: StyleSheet.flatten(style({ pressed: true })),
-  };
-}
 
 const reducingAnimations = (isReduced: boolean) =>
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(isReduced);
@@ -141,9 +114,11 @@ describe('on Android', () => {
       color: semantic.sunken,
     });
   });
+});
 
-  it('ticks under the finger when the press changes a state', async () => {
-    const vibrate = vibrating();
+describe.each(['ios', 'android'] as const)('under the finger, on %s', (phone) => {
+  it('ticks when the press changes a state', async () => {
+    const felt = pulses(phone);
     const screen = await render(
       <Tap feedback="selection" onPress={onPress}>
         {open}
@@ -152,17 +127,16 @@ describe('on Android', () => {
 
     await screen.press('Ouvrir');
 
-    expect(vibrate).toHaveBeenCalledTimes(1);
-    expect(vibrate.mock.calls[0][0]).toBeLessThanOrEqual(20);
+    expect(felt).toEqual(['selection']);
   });
 
   it('does not tick when nothing asks for it: opening a screen is silent', async () => {
-    const vibrate = vibrating();
+    const felt = pulses(phone);
     const screen = await render(<Tap onPress={onPress}>{open}</Tap>);
 
     await screen.press('Ouvrir');
 
-    expect(vibrate).not.toHaveBeenCalled();
+    expect(felt).toEqual([]);
   });
 });
 
@@ -179,96 +153,5 @@ describe('when it cannot be pressed', () => {
     });
     await screen.press('Ouvrir');
     expect(onPress).not.toHaveBeenCalled();
-  });
-});
-
-describe('the pulse under the finger', () => {
-  it.each(['selection', 'success', 'warning'] as const)('« %s » is short on Android', (kind) => {
-    jest.replaceProperty(Platform, 'OS', 'android');
-    const vibrate = vibrating();
-
-    haptic(kind);
-
-    expect(vibrate).toHaveBeenCalledTimes(1);
-    expect(vibrate.mock.calls[0][0]).toBeLessThanOrEqual(40);
-  });
-
-  it.each(['ios', 'web'] as const)('does nothing on %s, whose only pulse is a long one', (os) => {
-    jest.replaceProperty(Platform, 'OS', os);
-    const vibrate = vibrating();
-
-    haptic('selection');
-
-    expect(vibrate).not.toHaveBeenCalled();
-  });
-
-  it('never breaks what was pressed, on a phone that refuses', () => {
-    jest.replaceProperty(Platform, 'OS', 'android');
-    jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {
-      throw new Error('no motor');
-    });
-
-    expect(() => haptic('warning')).not.toThrow();
-  });
-});
-
-describe('a card', () => {
-  const styleOf = (screen: Screen, text: string): ViewStyle => {
-    const [card] = screen.root.findAll(
-      (node) => (node.type as unknown) === 'View' && node.children.length > 0,
-    );
-    expect(screen.shows(text)).toBe(true);
-    return StyleSheet.flatten(card.props.style as ViewStyle);
-  };
-
-  it('is laid flat on the paper: a hairline, no shadow', async () => {
-    const screen = await render(
-      <Card>
-        <Text>Facture 12</Text>
-      </Card>,
-    );
-
-    const style = styleOf(screen, 'Facture 12');
-    expect(style).toMatchObject({
-      backgroundColor: semantic.card,
-      borderWidth: 1,
-      borderColor: semantic.hairline,
-      borderRadius: 14,
-      padding: 16,
-    });
-    expect(style.shadowOpacity).toBeUndefined();
-    expect(style.elevation).toBeUndefined();
-    expect(screen.allByRole('button')).toHaveLength(0);
-  });
-
-  it('keeps its accent and the style of its caller', async () => {
-    const screen = await render(
-      <Card accent={semantic.spark} style={{ marginBottom: 8 }}>
-        <Text>Facture 12</Text>
-      </Card>,
-    );
-
-    expect(styleOf(screen, 'Facture 12')).toMatchObject({
-      borderStartWidth: 4,
-      borderStartColor: semantic.spark,
-      marginBottom: 8,
-    });
-  });
-
-  it('is a row to press when it opens something', async () => {
-    const screen = await render(
-      <Card onPress={onPress} accessibilityLabel="Facture 12, à régler">
-        <Text>Facture 12</Text>
-      </Card>,
-    );
-
-    await screen.press('Facture 12, à régler');
-
-    expect(onPress).toHaveBeenCalledTimes(1);
-    expect(looks(screen).pressed.backgroundColor).toBe(semantic.actionSoft);
-    expect(looks(screen).atRest).toMatchObject({
-      borderRadius: 14,
-      backgroundColor: semantic.card,
-    });
   });
 });

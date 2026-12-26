@@ -1,5 +1,5 @@
 /** How a screen looks: the colour a text is written in, and what is painted behind it. */
-import { Platform, StyleSheet, Vibration, type TextStyle, type ViewStyle } from 'react-native';
+import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
 
 import type { Screen } from '@/lib/test-utils/render';
@@ -39,19 +39,4 @@ export const isUnfolded = (screen: Screen, name: string): unknown =>
 export const lookOfButton = (screen: Screen, name: string) =>
   flat<ViewStyle>(screen.byRole('button', name));
 
-/** The name of each pulse, by the milliseconds `haptic()` gives it today. */
-const KIND_OF: Record<number, string> = { 10: 'selection', 20: 'success', 40: 'warning' };
-
-/**
- * A phone whose motor has not run yet. Each pulse asked afterwards is added to the list given
- * back, in order, by the name the design system gives it: « selection », « success »,
- * « warning ». The tests read this list and nothing else of the motor.
- */
-export function pulses(): string[] {
-  jest.replaceProperty(Platform, 'OS', 'android');
-  const felt: string[] = [];
-  jest.spyOn(Vibration, 'vibrate').mockImplementation((lasting) => {
-    felt.push(KIND_OF[Number(lasting)] ?? String(lasting));
-  });
-  return felt;
-}
+export { pulses } from '@/lib/test-utils/pulses';

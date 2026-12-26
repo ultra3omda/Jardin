@@ -37,7 +37,7 @@ export function LeavesTab() {
         counted={(count) => t('hr.leave.count', { count })}
         searchLabel={t('hr.searchEmployee')}
         empty={{
-          icon: 'sunny-outline',
+          icon: 'sun',
           title: status
             ? t('hr.leave.noneWith', { status: nameOf(LEAVE_STATUSES, status) })
             : t('hr.leave.none'),

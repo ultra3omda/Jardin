@@ -24,7 +24,7 @@ export default function ParentAttendanceScreen() {
         keyOf={({ id }) => id}
         failure={t('rollCall.family.notLoaded')}
         empty={{
-          icon: 'checkbox-outline',
+          icon: 'checklist',
           title: t('rollCall.family.none'),
           description: t('rollCall.family.noneText'),
         }}

@@ -67,9 +67,7 @@ function ClassList<T extends { period: Term }>(props: ClassListProps<T>) {
   const { t } = useTranslation();
   const { data, isError, refetch } = props.classes;
   if (data?.length === 0) {
-    return (
-      <EmptyState icon="school-outline" title={t('fields.noClass')} description={props.whenEmpty} />
-    );
+    return <EmptyState icon="school" title={t('fields.noClass')} description={props.whenEmpty} />;
   }
   if (data) {
     return (
