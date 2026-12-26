@@ -5,8 +5,9 @@ import { useForm } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
 import { Button } from '@/components/ui/button';
-import { SELECT_CLASS, TEXTAREA_CLASS } from '@/components/ui/field-styles';
+import { TEXTAREA_CLASS } from '@/components/ui/field-styles';
 import { Modal, ModalActions } from '@/components/ui/modal';
+import { Select } from '@/components/ui/select';
 import {
   slotTime,
   useBookAppointment,
@@ -73,23 +74,23 @@ export function BookingModal(props: Props): JSX.Element {
     >
       <form noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
         <FormField label={tFields('reason')} error={errors.typeId?.message}>
-          <select required className={SELECT_CLASS} {...form.register('typeId')}>
+          <Select required {...form.register('typeId')}>
             {types.map(({ id, name: type, durationMin }) => (
               <option key={id} value={id}>
                 {t('typeAndDuration', { type, minutes: durationMin })}
               </option>
             ))}
-          </select>
+          </Select>
         </FormField>
         <FormField label={t('child')} hint={children.isError ? t('childrenNotLoaded') : undefined}>
-          <select className={SELECT_CLASS} {...form.register('studentId')}>
+          <Select {...form.register('studentId')}>
             <option value="">{t('noChild')}</option>
             {children.data?.map(({ id, firstName, lastName }) => (
               <option key={id} value={id}>
                 {firstName} {lastName}
               </option>
             ))}
-          </select>
+          </Select>
         </FormField>
         <FormField
           label={t('message')}
@@ -99,7 +100,7 @@ export function BookingModal(props: Props): JSX.Element {
           <textarea rows={3} dir="auto" className={TEXTAREA_CLASS} {...form.register('note')} />
         </FormField>
         {book.error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-negative">
             {errorText(book.error)}
           </p>
         )}
@@ -107,8 +108,8 @@ export function BookingModal(props: Props): JSX.Element {
           <Button type="button" variant="outline" onClick={onClose} disabled={book.isPending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={book.isPending}>
-            {t(book.isPending ? 'booking' : 'book')}
+          <Button type="submit" loading={book.isPending}>
+            {t('book')}
           </Button>
         </ModalActions>
       </form>

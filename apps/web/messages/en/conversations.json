@@ -34,5 +34,9 @@
   "send": "Send",
   "notSent": "Message not sent.",
   "nobodyReads": "{name} is no longer at the school: nobody would read your message.",
-  "writeToSomebodyElse": "Write to somebody else"
+  "writeToSomebodyElse": "Write to somebody else",
+  "seen": "Seen",
+  "sent": "Sent",
+  "chooseOne": "Choose a conversation",
+  "chooseOneText": "It opens here, beside the list."
 }

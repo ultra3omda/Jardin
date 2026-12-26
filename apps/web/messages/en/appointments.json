@@ -22,7 +22,7 @@
     "REQUESTED": "Requested",
     "CONFIRMED": "Confirmed",
     "CANCELLED": "Cancelled",
-    "COMPLETED": "Completed",
+    "COMPLETED": "Past",
     "NO_SHOW": "Did not come"
   },
   "done": {
@@ -79,5 +79,12 @@
   "childrenNotLoaded": "The list of your children could not be loaded: name the child in your message.",
   "message": "Message",
   "messageHint": "Read by {name} and by the school management.",
-  "booked": "Appointment booked. You will be told when it is confirmed."
+  "booked": "Appointment booked. You will be told when it is confirmed.",
+  "answers": {
+    "COMPLETED": "Completed",
+    "NO_SHOW": "Did not come"
+  },
+  "nonePlanned": "No appointments planned",
+  "nonePlannedText": "Your requests and the answers of the school will appear here.",
+  "ask": "Ask for an appointment"
 }

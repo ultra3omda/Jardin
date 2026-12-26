@@ -54,7 +54,7 @@ export function ScoreCell(props: ScoreCellProps): JSX.Element {
       <Input
         inputMode="decimal"
         autoComplete="off"
-        className="h-9 w-24 scroll-mb-28 text-end aria-[invalid=true]:border-destructive"
+        className="w-24 scroll-mb-28 text-end tabular-nums"
         aria-label={t('ofPupil', whose(`${pupil.firstName} ${pupil.lastName.toUpperCase()}`))}
         aria-invalid={cell.problem ? true : undefined}
         aria-describedby={statusId}
@@ -65,7 +65,7 @@ export function ScoreCell(props: ScoreCellProps): JSX.Element {
       <span
         id={statusId}
         role="status"
-        className={cell.problem ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}
+        className={cell.problem ? 'text-sm text-negative' : 'text-sm text-muted-foreground'}
       >
         {cell.problem ?? cell.progress}
       </span>

@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { router } from '@/lib/api/__tests__/fake-navigation';
 import { closeSchool, refuse, signIn } from '@/lib/api/__tests__/fake-school-api';
 import type { Evaluation } from '@/lib/api/evaluations';
 import {
@@ -14,9 +15,7 @@ import {
 } from '@/lib/grades/__tests__/fake-gradebook';
 import EvaluationsPage from '../page';
 
-vi.mock('@/i18n/routing', () => ({
-  Link: (props: React.ComponentProps<'a'>) => <a {...props} />,
-}));
+vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
 
 const CLASSES = [
   { id: 'c1', name: 'CP-A', level: 'CP', schoolYear: '2026-2027' },
@@ -60,6 +59,8 @@ function school(evaluations: Evaluation[], total = evaluations.length) {
   };
 }
 
+const MARKS_OF_DICTATION = '/classes/c1/grades?period=t2&evaluation=e1';
+
 async function openPage() {
   const user = userEvent.setup();
   render(<EvaluationsPage />, { wrapper: gradebookTab() });
@@ -77,6 +78,7 @@ const dialog = () => within(screen.getByRole('dialog'));
 beforeEach(() => {
   signIn('TEACHER');
   todayIs('2027-02-10');
+  router.push.mockClear();
 });
 afterEach(() => {
   closeSchool();
@@ -136,14 +138,45 @@ describe('the list of evaluations', () => {
     expect(screen.getByLabelText('Période')).toHaveValue('');
   });
 
-  it('leads to the marks of that very evaluation', async () => {
+  it('leads to the marks of that very evaluation, by a click anywhere on its row', async () => {
     fakeGradebook(school([dictation()]));
+    const user = await openPage();
+
+    await user.click(await screen.findByText('Dictée 4'));
+
+    expect(router.push).toHaveBeenCalledWith(MARKS_OF_DICTATION);
+    // The row is the way in: no link at its end repeats it.
+    expect(screen.queryByRole('link', { name: /Notes/ })).not.toBeInTheDocument();
+  });
+
+  it('leads there with Enter too, once the Tab key has reached the row', async () => {
+    fakeGradebook(school([dictation()]));
+    const user = await openPage();
+    const row = await screen.findByRole('row', { name: /Dictée 4/ });
+
+    row.focus();
+    await user.keyboard('{Enter}');
+
+    expect(router.push).toHaveBeenCalledWith(MARKS_OF_DICTATION);
+  });
+
+  it('keeps the buttons of a row to themselves: correcting does not open the marks', async () => {
+    fakeGradebook(school([dictation()]));
+    const user = await openPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Modifier : Dictée 4' }));
+
+    expect(dialog().getByLabelText(/Titre/)).toHaveValue('Dictée 4');
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('writes the scale and the number of marks as numbers, ending on one line', async () => {
+    fakeGradebook(school([dictation({ gradeCount: 24 })]));
     await openPage();
 
-    expect(await screen.findByRole('link', { name: 'Notes de Dictée 4' })).toHaveAttribute(
-      'href',
-      '/classes/c1/grades?period=t2&evaluation=e1',
-    );
+    const row = within(await screen.findByRole('row', { name: /Dictée 4/ }));
+    expect(row.getByRole('cell', { name: '10' })).toHaveClass('text-end', 'tabular-nums');
+    expect(row.getByRole('cell', { name: '24' })).toHaveClass('text-end', 'tabular-nums');
   });
 
   it('leaves an evaluation of a closed term as it is', async () => {
@@ -152,12 +185,34 @@ describe('the list of evaluations', () => {
         dictation({ gradePeriodId: 't1', gradePeriodName: 'Trimestre 1', isPeriodClosed: true }),
       ]),
     );
-    await openPage();
+    const user = await openPage();
 
     const row = within(await screen.findByRole('row', { name: /Dictée 4/ }));
-    expect(row.getByText('Clôturée')).toBeInTheDocument();
-    expect(row.getByRole('link', { name: /Notes/ })).toBeInTheDocument();
+    // A shape and a word, in the colour of what has no follow-up.
+    expect(row.getByText('Clôturée')).toHaveAttribute('data-status', 'neutral');
     expect(row.queryByRole('button')).not.toBeInTheDocument();
+
+    await user.click(row.getByText('Dictée 4'));
+    expect(router.push).toHaveBeenCalledWith('/classes/c1/grades?period=t1&evaluation=e1');
+  });
+
+  it('invites to create the first one when the year has none, with the button that does it', async () => {
+    fakeGradebook(school([]));
+    const user = await openPage();
+
+    const nothing = within(await screen.findByRole('status', { name: 'Aucune évaluation' }));
+    await user.click(nothing.getByRole('button', { name: 'Créer une évaluation' }));
+
+    expect(await dialog().findByLabelText(/Titre/)).toBeInTheDocument();
+  });
+
+  it('offers nothing to create when the choices made find nothing, or to who only reads', async () => {
+    fakeGradebook(school([]));
+    const user = await openPage();
+    await user.selectOptions(screen.getByLabelText('Classe'), 'c2');
+
+    expect(await screen.findByText('Aucune évaluation ne correspond à ces choix.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Créer une évaluation' })).not.toBeInTheDocument();
   });
 
   it('lets the office staff read only', async () => {
@@ -168,6 +223,7 @@ describe('the list of evaluations', () => {
     const row = within(await screen.findByRole('row', { name: /Dictée 4/ }));
     expect(row.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Nouvelle évaluation/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Créer une évaluation' })).not.toBeInTheDocument();
   });
 });
 

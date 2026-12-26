@@ -2,6 +2,7 @@
   "title": "Évaluations",
   "intro": "Celles de cette année. Pour revoir une année passée, choisissez une de ses classes ou de ses périodes.",
   "new": "Nouvelle évaluation",
+  "create": "Créer une évaluation",
   "newIn": "Nouvelle évaluation, {name}",
   "editTitle": "Modifier l'évaluation",
   "count": "{count, plural, one {{count} évaluation} other {{count} évaluations}}",

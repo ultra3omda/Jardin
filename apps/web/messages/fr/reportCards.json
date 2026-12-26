@@ -16,6 +16,12 @@
   "issuedOn": "Généré le {day}",
   "toIssue": "À générer",
   "noMark": "Aucune note",
+  "status": {
+    "NO_GRADES": "Sans note",
+    "READY": "Prêt",
+    "ISSUED": "Publié",
+    "OUTDATED": "À refaire"
+  },
   "outdated": "Notes modifiées depuis : ce bulletin indique {average}",
   "download": "Télécharger",
   "downloadOf": "Télécharger le bulletin {ofName}",

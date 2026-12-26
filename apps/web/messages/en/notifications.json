@@ -14,5 +14,8 @@
   "isUnread": "Unread.",
   "withUnread": "{count, plural, one {Notifications ({count} unread)} other {Notifications ({count} unread)}}",
   "close": "Close the notifications",
-  "seeAll": "See all notifications"
+  "seeAll": "See all notifications",
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "upToDate": "You are up to date"
 }

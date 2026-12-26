@@ -1,13 +1,15 @@
 'use client';
 
-import { Users } from 'lucide-react';
+import { CalendarClock, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { BackLink } from '@/components/ui/back-link';
+import { Surface } from '@/components/ui/card';
+import { Table, TableBody, TableHead, Th } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
+import { PageHeader } from '@/components/ui/page-header';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
-import { WideTable } from '@/components/ui/wide-table';
 import { WrittenText } from '@/components/ui/written-text';
 import { useHomeworkDetail, type Homework } from '@/lib/api/homework';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -28,7 +30,6 @@ export function HomeworkDetailClient({ id }: { id: string }) {
   const handedIn = submissions.filter(({ status }) => status !== 'PENDING').length;
   return (
     <div className="space-y-6">
-      <BackLink href="/homework" label={t('all')} />
       <Assignment homework={homework} />
       {submissions.length === 0 ? (
         <EmptyState
@@ -38,24 +39,16 @@ export function HomeworkDetailClient({ id }: { id: string }) {
         />
       ) : (
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold">
+          <h2 className="text-lg font-semibold tabular-nums text-foreground">
             {t('followTitle', { number: handedIn, total: submissions.length })}
           </h2>
-          <WideTable label={t('follow')} className="divide-y divide-border">
-            <thead className="bg-muted/50">
-              <tr>
-                {[tField('student'), tField('status'), tField('comment')].map((column) => (
-                  <th
-                    key={column}
-                    scope="col"
-                    className="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-                  >
-                    {column}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table label={t('follow')}>
+            <TableHead>
+              <Th>{tField('student')}</Th>
+              <Th>{tField('status')}</Th>
+              <Th>{tField('comment')}</Th>
+            </TableHead>
+            <TableBody>
               {submissions.map((submission) => (
                 <SubmissionRow
                   key={submission.studentId}
@@ -63,29 +56,36 @@ export function HomeworkDetailClient({ id }: { id: string }) {
                   submission={submission}
                 />
               ))}
-            </tbody>
-          </WideTable>
+            </TableBody>
+          </Table>
         </section>
       )}
     </div>
   );
 }
 
+/** The one head of the page, then what was asked: for when, the instructions and the file. */
 function Assignment({ homework }: { homework: Homework }) {
   const t = useTranslations('homework');
   const { list, longDay } = useFormats();
   const { title, className, subjectName, dueDate, instructions, attachmentUrl } = homework;
   return (
-    <header className="space-y-3 rounded-xl border bg-card p-5">
-      <div>
-        <h1 className="text-xl font-bold tracking-tight">{title}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {list([className, subjectName ?? ''].filter(Boolean))}
-        </p>
-        <p className="mt-1 text-sm font-medium">{t('due', { day: longDay(dueDate) })}</p>
+    <>
+      <div className="space-y-2">
+        <BackLink href="/homework" label={t('all')} />
+        <PageHeader
+          title={title}
+          description={list([className, subjectName ?? ''].filter(Boolean))}
+        />
       </div>
-      <WrittenText className="text-sm">{instructions}</WrittenText>
-      <AttachmentLink address={attachmentUrl} />
-    </header>
+      <Surface className="space-y-3">
+        <p className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <CalendarClock className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          {t('due', { day: longDay(dueDate) })}
+        </p>
+        <WrittenText className="text-sm text-foreground">{instructions}</WrittenText>
+        <AttachmentLink address={attachmentUrl} />
+      </Surface>
+    </>
   );
 }

@@ -1,0 +1,22 @@
+[
+  "app/[locale]/(app)/messages",
+  "app/[locale]/(app)/announcements",
+  "app/[locale]/(app)/notifications",
+  "components/notifications",
+  "components/messages",
+  "app/[locale]/(app)/notes",
+  "app/[locale]/(app)/evaluations",
+  "app/[locale]/(app)/classes/[id]/grades",
+  "app/[locale]/(app)/homework",
+  "app/[locale]/(app)/bulletins",
+  "app/[locale]/(app)/students/[id]/bulletin",
+  "components/grades",
+  "app/[locale]/(app)/schedule",
+  "app/[locale]/(app)/calendar",
+  "app/[locale]/(app)/appointments",
+  "components/classes/timetable-grid.tsx",
+  "components/classes/lesson-teacher.tsx",
+  "components/classes/subject-colours.ts",
+  "components/classes/week-by-day.tsx",
+  "components/classes/week-days.ts"
+]

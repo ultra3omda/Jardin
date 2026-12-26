@@ -1,6 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { closeSchool, fakeSchoolApi, refuse, signIn } from '@/lib/api/__tests__/fake-school-api';
@@ -8,11 +7,7 @@ import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import type { HomeworkSubmission, HomeworkWithSubmissions } from '@/lib/api/homework';
 import HomeworkDetailPage from '../page';
 
-vi.mock('@/i18n/routing', () => ({
-  Link: ({ href, children }: { href: string; children: ReactNode }) => (
-    <a href={href}>{children}</a>
-  ),
-}));
+vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
 
 const line = (
   studentId: string,
@@ -92,7 +87,12 @@ describe('Following what is handed in', () => {
   it('shows the homework, and where each pupil stands', async () => {
     openClassroom();
 
-    expect(await screen.findByRole('heading', { name: 'Lecture' })).toBeTruthy();
+    // The homework is the page: its title is the one title of the page.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lecture' })).toBeTruthy();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Tous les devoirs' }).getAttribute('href')).toBe(
+      '/homework',
+    );
     expect(screen.getByText(/jeudi 22 octobre 2026/)).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Suivi des rendus : 1 sur 2' })).toBeTruthy();
     expect(statusOf('Aya Ben Ali').value).toBe('PENDING');

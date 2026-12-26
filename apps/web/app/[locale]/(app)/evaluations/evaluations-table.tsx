@@ -1,11 +1,10 @@
 'use client';
 
-import { whose } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
-import { WideTable } from '@/components/ui/wide-table';
-import { Link } from '@/i18n/routing';
+import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import { StatusChip } from '@/components/ui/status-chip';
 import type { Evaluation } from '@/lib/api/evaluations';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -18,38 +17,33 @@ interface EvaluationsTableProps {
   onDelete: (evaluation: Evaluation) => void;
 }
 
+/** Where the marks of an evaluation are entered and read: the whole row leads there. */
+export const marksPageOf = ({ id, classId, gradePeriodId }: Evaluation): string =>
+  `/classes/${classId}/grades?period=${gradePeriodId}&evaluation=${id}`;
+
 export function EvaluationsTable({ evaluations, ...row }: EvaluationsTableProps): JSX.Element {
   const t = useTranslations('evaluations');
   const tCommon = useTranslations('common');
   const tField = useSchoolTexts('fields');
   const tMarks = useTranslations('marks');
-  const columns = [
-    tField('title'),
-    tField('class'),
-    tField('subject'),
-    tField('term'),
-    tField('date'),
-    t('scale'),
-    tMarks('title'),
-    tCommon('actions'),
-  ];
   return (
-    <WideTable label={t('title')}>
-      <thead>
-        <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
-          {columns.map((column) => (
-            <th key={column} scope="col" className="px-4 py-3 text-start">
-              {column}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
+    <Table label={t('title')}>
+      <TableHead>
+        <Th>{tField('title')}</Th>
+        <Th>{tField('class')}</Th>
+        <Th>{tField('subject')}</Th>
+        <Th>{tField('term')}</Th>
+        <Th>{tField('date')}</Th>
+        <Th isNumber>{t('scale')}</Th>
+        <Th isNumber>{tMarks('title')}</Th>
+        <Th isActions>{tCommon('actions')}</Th>
+      </TableHead>
+      <TableBody>
         {evaluations.map((evaluation) => (
           <EvaluationRow key={evaluation.id} evaluation={evaluation} {...row} />
         ))}
-      </tbody>
-    </WideTable>
+      </TableBody>
+    </Table>
   );
 }
 
@@ -61,66 +55,55 @@ function EvaluationRow(props: EvaluationRowProps): JSX.Element {
   const { evaluation } = props;
   const { subjectEmoji, subjectName, isPeriodClosed } = evaluation;
   return (
-    <tr className="border-b last:border-0 hover:bg-slate-50">
-      <td className="px-4 py-3 font-medium">{evaluation.title}</td>
-      <td className="px-4 py-3 text-muted-foreground">{evaluation.className}</td>
-      <td className="px-4 py-3 text-muted-foreground">
-        {subjectEmoji ? `${subjectEmoji} ${subjectName}` : subjectName}
-      </td>
-      <td className="px-4 py-3 text-muted-foreground">
-        <span className="whitespace-nowrap">{evaluation.gradePeriodName}</span>
-        {isPeriodClosed && (
-          <span className="mt-0.5 block w-fit rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700">
-            {tTerms('closed')}
-          </span>
-        )}
-      </td>
-      <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{day(evaluation.date)}</td>
-      <td className="px-4 py-3">{mark(evaluation.maxScore)}</td>
-      <td className="px-4 py-3">{evaluation.gradeCount}</td>
-      <td className="px-4 py-2">
+    <Tr href={marksPageOf(evaluation)}>
+      <Td className="min-w-40 font-medium text-foreground">{evaluation.title}</Td>
+      <Td className="text-muted-foreground">{evaluation.className}</Td>
+      <Td className="text-muted-foreground">
+        {/* The picture of a subject stays on the line of its name. */}
+        {subjectEmoji ? `${subjectEmoji}\u00a0${subjectName}` : subjectName}
+      </Td>
+      <Td className="py-2 text-muted-foreground">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="whitespace-nowrap">{evaluation.gradePeriodName}</span>
+          {isPeriodClosed && <StatusChip role="neutral">{tTerms('closed')}</StatusChip>}
+        </span>
+      </Td>
+      <Td className="whitespace-nowrap tabular-nums text-muted-foreground">
+        {day(evaluation.date)}
+      </Td>
+      <Td isNumber>{mark(evaluation.maxScore)}</Td>
+      <Td isNumber>{evaluation.gradeCount}</Td>
+      <Td className="py-1">
         <RowActions {...props} />
-      </td>
-    </tr>
+      </Td>
+    </Tr>
   );
 }
 
-function RowActions({ evaluation, canWrite, onEdit, onDelete }: EvaluationRowProps): JSX.Element {
+/** What can still be changed: nothing once the term is closed, or for those who only read. */
+function RowActions({ evaluation, canWrite, onEdit, onDelete }: EvaluationRowProps) {
   const tCommon = useTranslations('common');
-  const tMarks = useTranslations('marks');
-  const { id, title, classId, gradePeriodId, isPeriodClosed } = evaluation;
-  const nameOf = (label: string) => tCommon('labelled', { label, value: title });
+  if (!canWrite || evaluation.isPeriodClosed) return null;
+  const nameOf = (label: string) => tCommon('labelled', { label, value: evaluation.title });
   return (
-    <div className="flex gap-1">
-      <Button asChild variant="ghost" size="sm">
-        <Link
-          href={`/classes/${classId}/grades?period=${gradePeriodId}&evaluation=${id}` as never}
-          aria-label={tMarks('of', whose(title))}
-        >
-          {tMarks('title')}
-        </Link>
+    <div className="flex justify-end gap-1">
+      <Button
+        variant="ghost"
+        size="sm"
+        aria-label={nameOf(tCommon('edit'))}
+        onClick={() => onEdit(evaluation)}
+      >
+        {tCommon('edit')}
       </Button>
-      {canWrite && !isPeriodClosed && (
-        <>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={nameOf(tCommon('edit'))}
-            onClick={() => onEdit(evaluation)}
-          >
-            {tCommon('edit')}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-destructive"
-            aria-label={nameOf(tCommon('delete'))}
-            onClick={() => onDelete(evaluation)}
-          >
-            {tCommon('delete')}
-          </Button>
-        </>
-      )}
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-negative"
+        aria-label={nameOf(tCommon('delete'))}
+        onClick={() => onDelete(evaluation)}
+      >
+        {tCommon('delete')}
+      </Button>
     </div>
   );
 }

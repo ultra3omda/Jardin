@@ -29,6 +29,10 @@ async function openPage() {
   return user;
 }
 
+/** The week as a wide screen shows it; a phone has the same lessons, one day at a time. */
+const grid = () => within(screen.getByRole('table', { name: 'Emploi du temps' }));
+const dayList = () => within(screen.getByRole('group', { name: 'Jour affiché' }).parentElement!);
+
 const optionsOf = (label: string) =>
   within(screen.getByLabelText(label))
     .getAllByRole('option')
@@ -58,14 +62,33 @@ describe('My timetable', () => {
     });
     const user = await openPage();
 
-    expect(screen.getByText('Français 2026-2027')).toBeInTheDocument();
-    expect(screen.getByText('CP-B')).toBeInTheDocument();
+    expect(grid().getByText('Français 2026-2027')).toBeInTheDocument();
+    expect(grid().getByText('CP-B')).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Samedi' })).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText('Année scolaire'), '2025-2026');
 
-    expect(await screen.findByText('Français 2025-2026')).toBeInTheDocument();
+    expect(await grid().findByText('Français 2025-2026')).toBeInTheDocument();
     expect(screen.queryByText('Français 2026-2027')).not.toBeInTheDocument();
+  });
+
+  it('gives a phone the same week one day at a time, on the first day with a lesson', async () => {
+    signIn('TEACHER');
+    fakeSchoolRoutes({
+      'GET /api/classes': allClasses,
+      'GET /api/classes/my-schedule': myLessons,
+    });
+    const user = await openPage();
+
+    // The fifth of January 2027 is a Tuesday, and nothing is taught then.
+    expect(screen.getByRole('button', { name: 'Samedi' })).toHaveAttribute('aria-pressed', 'true');
+    expect(dayList().getByText('Français 2026-2027')).toBeInTheDocument();
+    expect(dayList().getByText('CP-B')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Mardi' }));
+
+    expect(dayList().queryByText('Français 2026-2027')).not.toBeInTheDocument();
+    expect(dayList().getByText('Aucun cours ce jour-là.')).toBeInTheDocument();
   });
 });
 
@@ -86,14 +109,14 @@ describe('Timetable of the classes', () => {
     const user = await openPage();
 
     expect(optionsOf('Classe')).toEqual(['CP-A', 'CP-B']);
-    expect(screen.getByText('Mathématiques')).toBeInTheDocument();
-    expect(screen.getByText('Rim Gharbi')).toBeInTheDocument();
+    expect(grid().getByText('Mathématiques')).toBeInTheDocument();
+    expect(grid().getByText('Rim Gharbi')).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText('Classe'), 'CP-B');
-    expect(await screen.findByText('Musique')).toBeInTheDocument();
+    expect(await grid().findByText('Musique')).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText('Année scolaire'), '2025-2026');
-    expect(await screen.findByText('Arabe')).toBeInTheDocument();
+    expect(await grid().findByText('Arabe')).toBeInTheDocument();
     expect(optionsOf('Classe')).toEqual(['CP-A']);
   });
 
@@ -118,6 +141,21 @@ describe('Timetable of the classes', () => {
     render(<SchedulePage />, { wrapper: frenchTab() });
 
     expect(await screen.findByText('Aucun cours')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ajouter un cours' })).not.toBeInTheDocument();
+  });
+
+  it('leads the direction from an empty week to the page where lessons are added', async () => {
+    signIn('SCHOOL_ADMIN');
+    fakeSchoolRoutes({
+      'GET /api/classes': () => ({ items: [CLASSES[1]], total: 1 }),
+      'GET /api/classes/c1': () => aClassPage(),
+    });
+    render(<SchedulePage />, { wrapper: frenchTab() });
+
+    expect(await screen.findByRole('link', { name: 'Ajouter un cours' })).toHaveAttribute(
+      'href',
+      '/classes/c1',
+    );
   });
 
   it('says when no class is attached to the account', async () => {
