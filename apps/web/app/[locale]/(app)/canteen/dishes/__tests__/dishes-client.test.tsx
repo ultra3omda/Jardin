@@ -44,7 +44,10 @@ describe('Plats de la cantine', () => {
   it('shows one button on an empty catalogue: the one that fills it', async () => {
     openCatalogue([]);
 
-    expect(await screen.findByRole('status', { name: "Aucun plat pour l'instant." })).toBeVisible();
+    // The empty state takes the place of the skeleton: it is waited for until it shows.
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: "Aucun plat pour l'instant." })).toBeVisible(),
+    );
     expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
       'Créer le premier plat',
     ]);
