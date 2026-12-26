@@ -85,7 +85,7 @@ function DayJournal({ groups, defaultClassId }: { groups: ClassGroup[]; defaultC
       ) : (
         <>
           {group.unsavedCount > 0 && (
-            <p role="status" className="text-sm text-destructive">
+            <p role="status" className="text-sm text-caution">
               {t('unsavedIn', { where: t('fill') })}
             </p>
           )}

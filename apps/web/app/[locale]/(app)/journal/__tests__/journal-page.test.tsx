@@ -135,7 +135,7 @@ describe('Journal of the day, for the staff', () => {
     const requested = openSchool({ entries: [entry('s1', { meals: 'Tout mangé' })] });
     renderScreen(<JournalPage />);
 
-    expect(await card('Aziz Ayari')).toHaveTextContent('Tout mangé');
+    expect(await card('Aziz Ayari')).toHaveTextContent('A tout mangé');
     expect(screen.getByRole('heading', { name: /jeudi 15 octobre 2026/ })).toBeInTheDocument();
     const [list] = requested.filter((url) => url.startsWith('/api/journal?'));
     const asked = new URL(String(list), 'http://school.test').searchParams;
@@ -180,7 +180,7 @@ describe('Journal of the day, for the staff', () => {
     expect(await screen.findByText(/Rien n'est noté pour le jeudi 15 octobre 2026/)).toBeVisible();
     await user.click(await screen.findByRole('button', { name: 'Voir le mardi 13 octobre 2026' }));
 
-    expect(await card('Aziz Ayari')).toHaveTextContent('La moitié');
+    expect(await card('Aziz Ayari')).toHaveTextContent('A mangé la moitié');
     expect(field('Date')).toHaveValue('2026-10-13');
   });
 

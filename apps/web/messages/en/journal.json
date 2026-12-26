@@ -65,5 +65,26 @@
   "ofWholeClass": "{schoolType, select, kindergarten {the whole group} other {the whole class}}",
   "eachChild": "Child by child",
   "fillEmpty": "Fill in the empty boxes",
-  "fillEmptyHint": "What is already filled in does not change, and absent children are left out."
+  "fillEmptyHint": "What is already filled in does not change, and absent children are left out.",
+  "thread": {
+    "title": "The day, step by step",
+    "presence": "Attendance",
+    "note": "A word from the staff",
+    "mealGauge": "Meal: {filled} out of {total}",
+    "napBar": "Length of the nap: {duration}",
+    "meals": {
+      "ateAll": "Ate everything",
+      "ateHalf": "Ate half",
+      "ateLittle": "Ate a little",
+      "ateNothing": "Did not eat"
+    },
+    "naps": {
+      "noNap": "Did not sleep",
+      "halfHour": "Slept 30 min",
+      "oneHour": "Slept 1 h",
+      "oneHourHalf": "Slept 1 h 30",
+      "twoHours": "Slept 2 h",
+      "longer": "Slept more than 2 h"
+    }
+  }
 }

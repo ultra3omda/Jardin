@@ -65,5 +65,26 @@
   "ofWholeClass": "{schoolType, select, kindergarten {المجموعة كلها} other {القسم كله}}",
   "eachChild": "طفلًا طفلًا",
   "fillEmpty": "تعبئة الخانات الفارغة",
-  "fillEmptyHint": "ما هو معبّأ لا يتغيّر، ويُستثنى الغائبون."
+  "fillEmptyHint": "ما هو معبّأ لا يتغيّر، ويُستثنى الغائبون.",
+  "thread": {
+    "title": "خيط اليوم",
+    "presence": "الحضور",
+    "note": "كلمة الفريق",
+    "mealGauge": "الأكل: {filled} من {total}",
+    "napBar": "مدة القيلولة: {duration}",
+    "meals": {
+      "ateAll": "أكل كل شيء",
+      "ateHalf": "أكل نصف الوجبة",
+      "ateLittle": "أكل القليل",
+      "ateNothing": "لم يأكل"
+    },
+    "naps": {
+      "noNap": "لم ينم",
+      "halfHour": "نام نصف ساعة",
+      "oneHour": "نام ساعة",
+      "oneHourHalf": "نام ساعة ونصفًا",
+      "twoHours": "نام ساعتين",
+      "longer": "نام أكثر من ساعتين"
+    }
+  }
 }
