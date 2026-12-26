@@ -22,6 +22,9 @@ export const SPOTS = {
   'aucune-facture': require('../assets/illustrations/aucune-facture.webp'),
   'aucun-import': require('../assets/illustrations/aucun-import.webp'),
   'premiere-ecole': require('../assets/illustrations/premiere-ecole.webp'),
+  'ecole-prete': require('../assets/illustrations/ecole-prete.webp'),
+  'tout-est-regle': require('../assets/illustrations/tout-est-regle.webp'),
+  'page-introuvable': require('../assets/illustrations/page-introuvable.webp'),
 } as const satisfies Record<string, ImageSourcePropType>;
 
 export type SpotName = keyof typeof SPOTS;
@@ -35,3 +38,27 @@ export const SCENES = {
 } as const satisfies Record<string, ImageSourcePropType>;
 
 export type SceneName = keyof typeof SCENES;
+
+/**
+ * A short silent film, with its first frame: the screen shows that picture until the film
+ * plays, and in its place for somebody who asked their phone for less movement.
+ */
+export const FILMS = {
+  'accueil-journee': {
+    film: require('../assets/films/accueil-journee.mp4'),
+    firstFrame: require('../assets/films/accueil-journee.webp'),
+    loops: true,
+  },
+  'accueil-messages': {
+    film: require('../assets/films/accueil-messages.mp4'),
+    firstFrame: require('../assets/films/accueil-messages.webp'),
+    loops: true,
+  },
+  'accueil-factures': {
+    film: require('../assets/films/accueil-factures.mp4'),
+    firstFrame: require('../assets/films/accueil-factures.webp'),
+    loops: false,
+  },
+} as const;
+
+export type FilmName = keyof typeof FILMS;

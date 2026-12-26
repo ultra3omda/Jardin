@@ -15,5 +15,8 @@
     "orange": "Naranja",
     "slate": "Pizarra"
   },
-  "submit": "Abrir mi aplicación"
+  "submit": "Abrir mi aplicación",
+  "readyTitle": "Tu centro está listo",
+  "readyText": "Todo está en su sitio. Ya puedes empezar.",
+  "open": "Abrir Klasso"
 }

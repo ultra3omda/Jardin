@@ -125,6 +125,8 @@ Nothing else illustrates the product.
   finds nothing keeps the icon.
 - **Elsewhere on the site**: `<Illustration name width />` (`components/ui/illustration.tsx`); a film
   is `<Film name pauseLabel playLabel />` (`components/ui/film.tsx`).
+- **In the app**, a film is `<Film name pauseLabel playLabel />` (`apps/mobile/components/ui/film.tsx`):
+  it fills the frame it is given, shows its first frame until it plays, and a press stops it.
 - **A small picture stands on a light background only.** On navy, use a full picture in a frame.
 - The lists are `apps/web/lib/illustrations/catalogue.ts` and `apps/mobile/lib/illustrations.ts`; a
   file that is not in them, or that is too heavy, fails a test.

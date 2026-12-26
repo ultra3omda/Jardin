@@ -44,7 +44,13 @@ cream), in a Tunisian school (white walls, blue doors, zellige, bougainvillea). 
 
 - The pictures are Klasso's, not the school's: they keep their colours under a school's own
   colours, on the pages of a school as elsewhere.
-- The app grows by the weight of its pictures (about 1.3 MB for the empty screens).
+- The app grows by the weight of its pictures (about 1.3 MB for the empty screens) and of its three
+  films (about 1.7 MB, each under 800 KB).
+- The app plays its films with `expo-video`, a native library: they reach the phones with a new
+  build for the stores, not with an over-the-air update. In the browser the same screen plays
+  them at once.
+- The first time the app is opened on a phone, three films say what Klasso does
+  (`app/(auth)/welcome.tsx`); the phone remembers it and goes to the login every other time.
 - A new empty page gets its picture only if one is drawn for it: the brief is the list, and
   nothing is generated outside it.
 - `components/landing/atoms/hero-mockup.tsx` is no longer shown.
@@ -56,4 +62,4 @@ cream), in a Tunisian school (white walls, blue doors, zellige, bougainvillea). 
 | Files | `apps/web/public/illustrations/` | `apps/mobile/assets/illustrations/` |
 | List | `apps/web/lib/illustrations/catalogue.ts` | `apps/mobile/lib/illustrations.ts` |
 | Picture | `components/ui/illustration.tsx` | `picture` of `EmptyState` (`@klasso/ui-mobile`) |
-| Film | `components/ui/film.tsx` | — |
+| Film | `components/ui/film.tsx` | `components/ui/film.tsx`, played by `expo-video` |
