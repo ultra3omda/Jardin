@@ -116,7 +116,9 @@ export async function press(name: string): Promise<void> {
   const candidates = buttons().filter((node) => nameOf(node).startsWith(name));
   const button = candidates.filter((node) => nameOf(node) === name).at(-1) ?? candidates.at(-1);
   if (!button) throw new Error(`No button "${name}" among: ${buttonNames().join(' | ')}`);
-  if (button.props.disabled) throw new Error(`The button "${name}" is disabled`);
+  // A shared `Button` that is saving is disabled on the pressable it is made of, not on itself.
+  const isDisabled = button.findAll(isPressed).some((part) => part.props.disabled);
+  if (button.props.disabled || isDisabled) throw new Error(`The button "${name}" is disabled`);
   const onPress = button.props.onPress as () => void;
   await act(async () => onPress());
   await settle();
