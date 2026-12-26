@@ -1,0 +1,27 @@
+/*
+ * What only the public pages draw (design-system/klasso/MASTER.md § 8.10,
+ * pages/site-public.md). The colours are those of the application: no value of its own.
+ */
+
+/* The squares of an exercise book, barely seen, behind the top of the home page. */
+.hero-grid {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--text-on-nav) 4%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--text-on-nav) 4%, transparent) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+
+/*
+ * The one movement of the page: when it opens, the film rises into its place. It is shown from
+ * the first instant, so nothing that is read waits for it; for somebody who asked their device
+ * for less movement it does not move at all.
+ */
+@keyframes landing-arrival {
+  from { transform: translateY(16px); }
+  to   { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing-arrival {
+    animation: landing-arrival 320ms cubic-bezier(0, 0, 0, 1) both;
+  }
+}

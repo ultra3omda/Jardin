@@ -15,40 +15,29 @@ const ITEMS = [
 ] as const;
 
 /**
- * Benefits — Médina/B signature dark navy band. Teal-tinted cards on a deep
- * navy background create the editorial contrast central to the B direction.
+ * Benefits — the dark band in the middle of the page, on the same night surface as the menu
+ * of the application. Each reason lies one step lighter on it.
  */
 export function Benefits() {
   const t = useTranslations('landing.benefits');
   return (
-    <section className="relative isolate overflow-hidden bg-navy-900 py-20 sm:py-28">
-      {/* Soft teal glow top-left for depth */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -start-40 -top-40 h-[420px] w-[420px] rounded-full blur-3xl"
-        style={{ background: 'radial-gradient(circle, oklch(0.60 0.105 192 / 0.18), transparent 70%)' }}
-      />
-      <div className="container relative z-10 mx-auto px-4">
+    <section className="relative isolate overflow-hidden bg-night py-20 text-on-night sm:py-28">
+      <div className="container relative z-10 mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl">
-          <Eyebrow className="mb-4 [&>span]:bg-terracotta/60">{t('eyebrow')}</Eyebrow>
-          <h2 className="font-display text-3xl font-medium tracking-tight text-white sm:text-4xl">
+          <Eyebrow className="mb-4 text-on-night-muted">{t('eyebrow')}</Eyebrow>
+          <h2 className="font-display text-3xl font-medium tracking-tight sm:text-4xl rtl:font-display-ar rtl:text-4xl rtl:font-semibold rtl:leading-snug sm:rtl:text-5xl sm:rtl:leading-snug">
             {t('title')}
           </h2>
-          <p className="mt-6 text-lg leading-relaxed text-white/60">{t('intro')}</p>
+          <p className="mt-6 text-lg leading-relaxed text-on-night-muted">{t('intro')}</p>
         </div>
-        <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {ITEMS.map(({ key, icon: Icon }) => (
-            <div
-              key={key}
-              className="rounded-2xl border border-white/10 bg-white/[0.04] p-7 backdrop-blur-sm transition hover:border-terracotta/50 hover:bg-white/[0.06]"
-            >
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-terracotta/15 text-terracotta">
-                <Icon className="h-6 w-6" strokeWidth={1.5} aria-hidden />
+            <div key={key} className="rounded-lg bg-night-active p-6 sm:p-7">
+              <div className="flex h-11 w-11 items-center justify-center rounded-md bg-night">
+                <Icon className="h-5 w-5" aria-hidden />
               </div>
-              <h3 className="mt-6 font-display text-xl font-semibold text-white">
-                {t(`items.${key}.title`)}
-              </h3>
-              <p className="mt-3 leading-relaxed text-white/60">
+              <h3 className="mt-5 text-lg font-semibold">{t(`items.${key}.title`)}</h3>
+              <p className="mt-2 leading-relaxed text-on-night-muted">
                 {t(`items.${key}.description`, { email: SUPPORT_EMAIL })}
               </p>
             </div>

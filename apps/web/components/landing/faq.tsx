@@ -1,8 +1,10 @@
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { SUPPORT_EMAIL } from '@/lib/config/contact';
 
 import { Section } from './atoms/section';
+import { SECTION_INTRO, SECTION_TITLE } from './section-heading';
 
 export const QUESTIONS = [
   'price',
@@ -22,24 +24,21 @@ export function Faq() {
     <Section id="faq">
       <div className="mx-auto max-w-3xl">
         <div className="text-center">
-          <h2 className="font-display text-3xl font-medium tracking-tight text-ink sm:text-4xl">
-            {t('title')}
-          </h2>
-          <p className="mt-4 text-lg text-ink-muted">{t('subtitle')}</p>
+          <h2 className={SECTION_TITLE}>{t('title')}</h2>
+          <p className={SECTION_INTRO}>{t('subtitle')}</p>
         </div>
-        <div className="mt-12 divide-y divide-paper-edge border-y border-paper-edge">
+        <div className="mt-12 divide-y divide-hairline border-y border-hairline">
           {QUESTIONS.map((key) => (
-            <details key={key} className="group py-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-lg font-medium text-ink">
+            <details key={key} className="group">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-5 text-lg font-semibold text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
                 <span>{t(`items.${key}.q`)}</span>
-                <span
+                {/* The cross turns into « close » when the answer is open. */}
+                <Plus
                   aria-hidden
-                  className="flex h-7 w-7 flex-none items-center justify-center rounded-full border border-paper-edge text-ink-muted transition group-open:rotate-45 group-open:border-terracotta group-open:text-terracotta"
-                >
-                  +
-                </span>
+                  className="h-5 w-5 flex-none text-muted-foreground duration-press ease-standard group-open:rotate-45 group-open:text-primary motion-safe:transition-transform"
+                />
               </summary>
-              <p className="mt-3 leading-relaxed text-ink-muted">
+              <p className="pb-5 leading-relaxed text-muted-foreground">
                 {t(`items.${key}.a`, { email: SUPPORT_EMAIL })}
               </p>
             </details>
