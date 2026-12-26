@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { Button, FormField } from '@klasso/ui-mobile';
+import { Button, FormField, haptic } from '@klasso/ui-mobile';
 import { MoneyRefusal } from '@/components/billing/money-refusal';
 import { SegmentedTabs } from '@/components/lists/segmented-tabs';
 import { AmountField } from '@/components/ui/amount-field';
@@ -24,10 +24,15 @@ export function AddMovementForm({ sessionId }: { sessionId: string }) {
   const { t } = useTranslation();
   const { kind, typed, label, errors, adding, onKind, onAmount, onLabel, submit } =
     useNewMovement(sessionId);
+  const isAdded = adding.isSuccess;
+  // The hand is told too, once for each movement that is recorded.
+  useEffect(() => {
+    if (isAdded) haptic('success');
+  }, [isAdded]);
 
   return (
     <FormCard title={t('caisse.newMovement')}>
-      <View style={{ marginBottom: 14 }}>
+      <View style={{ marginBottom: 16 }}>
         <SegmentedTabs
           tabs={KINDS.map((value) => ({ value, label: t(`caisse.kinds.${value}`) }))}
           value={kind}

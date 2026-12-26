@@ -31,6 +31,7 @@
   "notAdded": "The movement was not added.",
   "maybeAdded": "We do not know whether the movement was added. Before trying again, look at the list of movements.",
   "close": "Close the cash desk",
+  "closeWarning": "Once the cash desk is closed, no movement can be added to it and the amount counted can no longer be corrected.",
   "counted": "Amount counted",
   "countedHint": "Enter the total of the money really counted in the cash desk.",
   "note": "Note",
