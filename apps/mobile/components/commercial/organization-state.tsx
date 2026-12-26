@@ -1,19 +1,12 @@
 import { useTranslation } from 'react-i18next';
 
-import { colors } from '@klasso/ui-mobile';
-import { StatusChip } from '@/components/school-life/status-chip';
+import { StatusChip } from '@klasso/ui-mobile';
 import type { OrganizationSummary, TenantStatus } from '@/lib/api/commercial';
-
-const COLOURS: Record<TenantStatus, string> = {
-  PENDING_ONBOARDING: colors.warning,
-  ACTIVE: colors.success,
-  SUSPENDED: colors.danger,
-};
 
 /** Whether a school is open. */
 export function StateChip({ status }: { status: TenantStatus }) {
   const { t } = useTranslation();
-  return <StatusChip label={t(`sales.states.${status}`)} color={COLOURS[status]} />;
+  return <StatusChip domain="tenant" value={status} label={t(`sales.states.${status}`)} />;
 }
 
 /**
