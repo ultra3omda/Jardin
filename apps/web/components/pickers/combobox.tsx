@@ -105,12 +105,12 @@ export const Combobox = forwardRef<HTMLButtonElement, ComboboxProps>(function Co
           onOpenChange(true);
         }}
         className={cn(
-          'flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
-          value ? 'pe-10' : 'text-muted-foreground',
+          'flex h-11 w-full items-center justify-between gap-2 rounded-md border border-control bg-card px-3 text-base ring-offset-background hover:border-control-strong focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-hairline disabled:bg-sunken disabled:text-disabled aria-[invalid=true]:border-negative sm:text-sm',
+          value ? 'pe-11 text-foreground' : 'text-muted-foreground',
         )}
       >
         <span className="truncate">{value ? valueLabel : placeholder}</span>
-        {value ? null : <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" aria-hidden />}
+        {value ? null : <ChevronsUpDown className="h-4 w-4 shrink-0" aria-hidden />}
       </button>
       {value && !fieldProps.disabled ? (
         <ClearButton valueLabel={valueLabel} onClick={() => choose('')} />
@@ -129,7 +129,7 @@ function ClearButton({ valueLabel, onClick }: { valueLabel: string; onClick: () 
       type="button"
       aria-label={t('clear', { value: valueLabel })}
       onClick={onClick}
-      className="absolute end-1 top-1 flex h-8 w-8 items-center justify-center rounded-md opacity-60 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="absolute end-0 top-0 flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
       <X className="h-4 w-4" aria-hidden />
     </button>

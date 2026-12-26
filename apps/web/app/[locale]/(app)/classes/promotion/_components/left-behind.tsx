@@ -4,6 +4,7 @@ import type { Route } from 'next';
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 
+import { StatusIcon } from '@/components/ui/status-icon';
 import { Link } from '@/i18n/routing';
 import type { LeftBehindPupil, LeftBehindReason } from '@/lib/api/class-promotion';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -22,20 +23,24 @@ export function LeftBehind({ pupils, toYear }: Props) {
   if (pupils.length === 0) return null;
 
   return (
+    // The look of a `Notice` to watch, with a title of its own: it is a part of the page.
     <section
       aria-labelledby={id}
-      className="space-y-3 rounded-md border border-caution-dot/40 bg-caution-soft px-4 py-3 text-sm text-accent-foreground"
+      className="flex items-start gap-3 rounded-md bg-caution-soft px-4 py-3 text-sm text-caution"
     >
-      <h3 id={id} className="font-semibold">
-        {t('leftBehind', { count: pupils.length, year: toYear })}
-      </h3>
-      {REASONS.map((reason) => (
-        <Group
-          key={reason}
-          label={t(`reasons.${reason}`)}
-          pupils={pupils.filter((pupil) => pupil.reason === reason)}
-        />
-      ))}
+      <StatusIcon role="caution" className="h-5 w-5 shrink-0" />
+      <div className="min-w-0 flex-1 space-y-3">
+        <h3 id={id} className="font-semibold">
+          {t('leftBehind', { count: pupils.length, year: toYear })}
+        </h3>
+        {REASONS.map((reason) => (
+          <Group
+            key={reason}
+            label={t(`reasons.${reason}`)}
+            pupils={pupils.filter((pupil) => pupil.reason === reason)}
+          />
+        ))}
+      </div>
     </section>
   );
 }
@@ -45,7 +50,7 @@ function Group({ label, pupils }: { label: string; pupils: readonly LeftBehindPu
   if (pupils.length === 0) return null;
   return (
     <div>
-      <p className="font-medium">
+      <p className="font-medium tabular-nums">
         {label} ({pupils.length})
       </p>
       <ul className="mt-1 flex max-h-40 flex-wrap gap-x-4 gap-y-1 overflow-y-auto">

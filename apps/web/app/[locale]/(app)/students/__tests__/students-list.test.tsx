@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
+import { router } from '@/lib/api/__tests__/fake-navigation';
 import {
   fakeSchoolRoutes,
   frenchTab,
@@ -78,7 +79,7 @@ const sentTo = (sent: SentRequest[], method: string) => sent.filter((r) => r.met
 async function openList() {
   const user = userEvent.setup();
   render(<StudentsList />, { wrapper: frenchTab() });
-  await screen.findByRole('row', { name: /Ben Ali Lina/ });
+  await screen.findByRole('row', { name: /Lina Ben Ali/ });
   return user;
 }
 
@@ -165,7 +166,7 @@ describe('The list of pupils', () => {
     await user.click(screen.getByRole('button', { name: 'Archiver' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Archiver' }));
 
-    expect(await screen.findByRole('row', { name: /Ben Ali Lina/ })).toBeInTheDocument();
+    expect(await screen.findByRole('row', { name: /Lina Ben Ali/ })).toBeInTheDocument();
     expect(screen.queryByText('Aucun élève')).not.toBeInTheDocument();
   });
 
@@ -275,6 +276,96 @@ describe('The list of pupils', () => {
     });
     await openList();
 
-    expect(screen.getByRole('row', { name: /Ben Ali Lina/ })).toHaveTextContent('Sans classe');
+    expect(screen.getByRole('row', { name: /Lina Ben Ali/ })).toHaveTextContent('Sans classe');
+  });
+});
+
+describe('A line of the list', () => {
+  beforeEach(() => router.push.mockClear());
+
+  it('opens the file of its pupil by a click or by Enter, without a link at its end', async () => {
+    school();
+    const user = await openList();
+    const line = screen.getByRole('row', { name: /Lina Ben Ali/ });
+
+    await user.click(within(line).getByText('Lina Ben Ali'));
+    expect(router.push).toHaveBeenLastCalledWith('/students/s1');
+
+    screen.getByRole('row', { name: /Élyes Zouari/ }).focus();
+    await user.keyboard('{Enter}');
+    expect(router.push).toHaveBeenLastCalledWith('/students/s2');
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('stays closed when its box is ticked', async () => {
+    school();
+    const user = await openList();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Sélectionner Lina Ben Ali' }));
+
+    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent('1 sélectionné');
+    // The ticked line is told from the others, and the bar holds at the bottom of the screen.
+    expect(screen.getByRole('row', { name: /Lina Ben Ali/ })).toHaveClass('bg-accent');
+    expect(screen.getByRole('row', { name: /Élyes Zouari/ })).not.toHaveClass('bg-accent');
+    expect(screen.getByRole('status')).toHaveClass('sticky', 'bottom-4');
+  });
+
+  it('writes the first name first, and says of a pupil who left that they did', async () => {
+    school({
+      'GET /api/students': () => page([LINA, row('s4', 'Sami', 'Trabelsi', { status: 'ALUMNI' })]),
+    });
+    await openList();
+
+    expect(screen.getByRole('row', { name: /Lina Ben Ali/ })).not.toHaveTextContent('Ancien élève');
+    const chip = within(screen.getByRole('row', { name: /Sami Trabelsi/ })).getByText(
+      'Ancien élève',
+    );
+    // Without follow-up: a dash and a word, never the colour alone.
+    expect(chip).toHaveAttribute('data-status', 'neutral');
+    expect(chip.querySelector('svg')).toBeInTheDocument();
+  });
+});
+
+describe('What narrows the list', () => {
+  it('is read as chips, and a click on one takes it away', async () => {
+    const sent = school();
+    const user = await openList();
+
+    await user.selectOptions(screen.getByLabelText('Afficher'), 'ARCHIVED');
+    const chips = within(await screen.findByRole('list', { name: 'Filtres appliqués' }));
+    await user.click(chips.getByRole('button', { name: 'Retirer le filtre Élèves archivés' }));
+
+    await waitFor(() => expect(sent.at(-1)?.query.get('status')).toBeNull());
+    expect(screen.getByLabelText('Afficher')).toHaveValue('ACTIVE');
+    expect(screen.queryByRole('list', { name: 'Filtres appliqués' })).not.toBeInTheDocument();
+  });
+
+  it('offers to clear a search that finds nobody, without the picture of an empty school', async () => {
+    school({ 'GET /api/students': ({ query }) => page(query.get('search') ? [] : [LINA]) });
+    const user = await openList();
+
+    await user.type(screen.getByLabelText('Rechercher un élève'), 'zzz');
+    expect(await screen.findByText('Aucun élève pour « zzz ».')).toBeInTheDocument();
+    expect(document.querySelector('img[src*="aucun-eleve"]')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Effacer la recherche' }));
+
+    expect(await screen.findByRole('row', { name: /Lina Ben Ali/ })).toBeInTheDocument();
+    expect(screen.getByLabelText('Rechercher un élève')).toHaveValue('');
+  });
+
+  it('shows an empty school its picture and the two ways to fill it', async () => {
+    school({ 'GET /api/students': () => page([]) });
+    render(<StudentsList />, { wrapper: frenchTab() });
+
+    expect(await screen.findByRole('link', { name: 'Nouvel élève' })).toHaveAttribute(
+      'href',
+      '/students/new',
+    );
+    expect(screen.getByRole('link', { name: 'Importer un fichier' })).toHaveAttribute(
+      'href',
+      '/students/bulk-import',
+    );
+    expect(document.querySelector('img[src*="aucun-eleve"]')).not.toBeNull();
   });
 });

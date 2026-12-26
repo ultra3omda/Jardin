@@ -54,4 +54,25 @@ describe('An empty list', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Créer une facture' }));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+
+  it('offers a second, quieter way to fill it beside the first', () => {
+    const onClear = vi.fn();
+    renderInLocale(
+      <EmptyState
+        illustration="aucun-eleve"
+        title="Aucun élève"
+        action={{ label: 'Nouvel élève', href: '/students/new' }}
+        secondaryAction={{ label: 'Importer un fichier', onClick: onClear }}
+      />,
+      'fr',
+    );
+
+    // One filled button: the other way in is an outline.
+    expect(screen.getByRole('link', { name: 'Nouvel élève' })).toHaveClass('bg-primary');
+    const other = screen.getByRole('button', { name: 'Importer un fichier' });
+    expect(other).toHaveClass('border-control');
+    expect(other).not.toHaveClass('bg-primary');
+    fireEvent.click(other);
+    expect(onClear).toHaveBeenCalledTimes(1);
+  });
 });

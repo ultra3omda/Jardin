@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { AttendanceStatusBadge } from '@/components/attendance/attendance-status-badge';
 import { ListPagination } from '@/components/crud/list-pagination';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
-import { WideTable } from '@/components/ui/wide-table';
+import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
 import { WrittenText } from '@/components/ui/written-text';
 import { getMyChildrenAttendance, HISTORY_PAGE_SIZE } from '@/lib/api/attendance';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -41,35 +41,27 @@ export function ParentAttendance() {
       emptyDescription={t('family.emptyHint')}
       skeletonCols={3}
     >
-      <WideTable label={t('title')}>
-        <thead>
-          <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
-            <th scope="col" className="px-4 py-3">
-              {tField('child')}
-            </th>
-            <th scope="col" className="px-4 py-3">
-              {tField('date')}
-            </th>
-            <th scope="col" className="px-4 py-3">
-              {tField('status')}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table label={t('title')}>
+        <TableHead>
+          <Th>{tField('child')}</Th>
+          <Th>{tField('date')}</Th>
+          <Th>{tField('status')}</Th>
+        </TableHead>
+        <TableBody>
           {days.map(({ studentId, studentName, date, status, notes }) => (
-            <tr key={`${studentId}-${date}`} className="border-b last:border-0 hover:bg-slate-50">
-              <td className="px-4 py-3 font-medium">{studentName}</td>
-              <td className="px-4 py-3 text-muted-foreground">{day(date)}</td>
-              <td className="px-4 py-3">
+            <Tr key={`${studentId}-${date}`}>
+              <Td className="font-medium">{studentName}</Td>
+              <Td className="whitespace-nowrap tabular-nums text-muted-foreground">{day(date)}</Td>
+              <Td className="py-2">
                 <AttendanceStatusBadge status={status} />
                 {notes && (
-                  <WrittenText className="mt-1 text-xs text-muted-foreground">{notes}</WrittenText>
+                  <WrittenText className="mt-1 text-sm text-muted-foreground">{notes}</WrittenText>
                 )}
-              </td>
-            </tr>
+              </Td>
+            </Tr>
           ))}
-        </tbody>
-      </WideTable>
+        </TableBody>
+      </Table>
       <ListPagination
         page={page}
         pageSize={HISTORY_PAGE_SIZE}

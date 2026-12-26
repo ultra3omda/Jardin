@@ -37,5 +37,11 @@
     "save": "Télécharger ces mots de passe",
     "file": "Comptes - {list}"
   },
-  "none": "Votre compte ne peut importer aucune liste."
+  "none": "Votre compte ne peut importer aucune liste.",
+  "steps": {
+    "label": "Étapes de l'import",
+    "choose": "Choisir le fichier",
+    "check": "Vérifier",
+    "confirm": "Confirmer"
+  }
 }

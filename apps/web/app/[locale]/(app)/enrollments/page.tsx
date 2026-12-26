@@ -1,16 +1,17 @@
 'use client';
 
 import { Users } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 import { ListPagination } from '@/components/crud/list-pagination';
-import { ClassFilter, StudentSearch } from '@/components/students/student-filters';
-import { useStudentPages } from '@/components/students/use-student-pages';
+import { StudentAvatar } from '@/components/students/student-avatar';
+import { ActiveFilters, ClassFilter, StudentSearch } from '@/components/students/student-filters';
+import { useStudentPages, type StudentPages } from '@/components/students/use-student-pages';
+import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { PageHeader } from '@/components/ui/page-header';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
-import { WideTable } from '@/components/ui/wide-table';
-import { Link } from '@/i18n/routing';
 import { listStudents, type StudentSummary } from '@/lib/api/students';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -20,7 +21,6 @@ export default function EnrollmentsPage() {
   const t = useSchoolTexts('students');
   const pages = useStudentPages();
   const enrolled = useEnrolledCount();
-  const isFiltered = Boolean(pages.filter.search || pages.filter.classId);
 
   return (
     <div className="space-y-6">
@@ -31,9 +31,12 @@ export default function EnrollmentsPage() {
         }
       />
 
-      <div className="flex flex-wrap gap-3">
-        <StudentSearch {...pages} />
-        <ClassFilter {...pages} />
+      <div className="space-y-4">
+        <div className="flex flex-wrap gap-3">
+          <StudentSearch {...pages} />
+          <ClassFilter {...pages} />
+        </div>
+        <ActiveFilters {...pages} />
       </div>
 
       {pages.isLoading ? (
@@ -41,10 +44,7 @@ export default function EnrollmentsPage() {
       ) : pages.isError ? (
         <ErrorRetry message={t('enrolments.notLoaded')} onRetry={pages.refetch} />
       ) : pages.total === 0 ? (
-        <EmptyState
-          icon={<Users className="h-8 w-8" />}
-          title={isFiltered ? t('noneHere') : t('none')}
-        />
+        <NoEnrolment pages={pages} />
       ) : (
         <>
           <EnrollmentsTable students={pages.students} />
@@ -67,34 +67,53 @@ function useEnrolledCount(): number | undefined {
   return data?.total;
 }
 
+/** Nobody found by a search offers to clear it; nobody at all leads to the first enrolment. */
+function NoEnrolment({ pages: { filter, setTyped } }: { pages: StudentPages }) {
+  const t = useSchoolTexts('students');
+  const tFields = useSchoolTexts('fields');
+  const tCommon = useTranslations('common');
+  const icon = <Users className="h-8 w-8" aria-hidden="true" />;
+  if (filter.search) {
+    return (
+      <EmptyState
+        icon={icon}
+        title={tFields('noStudentNamed', { text: filter.search })}
+        description={tCommon('checkSpelling')}
+        secondaryAction={{ label: tCommon('clearSearch'), onClick: () => setTyped('') }}
+      />
+    );
+  }
+  return <EmptyState icon={icon} title={filter.classId ? t('noneHere') : t('none')} />;
+}
+
+/** A line opens the file of its pupil, by a click or by Enter. */
 function EnrollmentsTable({ students }: { students: StudentSummary[] }) {
   const t = useSchoolTexts('students');
   const tFields = useSchoolTexts('fields');
   const { day } = useFormats();
   return (
-    <WideTable label={t('enrolments.list')}>
-      <thead className="bg-muted/50">
-        <tr className="border-b text-xs font-semibold text-muted-foreground">
-          {[tFields('student'), tFields('class'), t('enrolmentDate')].map((column) => (
-            <th key={column} scope="col" className="px-4 py-3 text-start">
-              {column}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
+    <Table label={t('enrolments.list')}>
+      <TableHead>
+        <Th>{tFields('student')}</Th>
+        <Th>{tFields('class')}</Th>
+        <Th>{t('enrolmentDate')}</Th>
+      </TableHead>
+      <TableBody>
         {students.map((s) => (
-          <tr key={s.id} className="border-b last:border-0 hover:bg-muted/30">
-            <td className="px-4 py-3 font-medium">
-              <Link href={`/students/${s.id}`} className="hover:underline">
-                {s.lastName} {s.firstName}
-              </Link>
-            </td>
-            <td className="px-4 py-3 text-muted-foreground">{s.classroom || t('withoutClass')}</td>
-            <td className="px-4 py-3 text-muted-foreground">{day(s.enrollmentDate)}</td>
-          </tr>
+          <Tr key={s.id} href={`/students/${s.id}`}>
+            <Td>
+              <span className="flex items-center gap-3 font-medium text-foreground">
+                <StudentAvatar student={s} />
+                {s.firstName} {s.lastName}
+              </span>
+            </Td>
+            <Td className="text-muted-foreground">{s.classroom || t('withoutClass')}</Td>
+            <Td className="whitespace-nowrap tabular-nums text-muted-foreground">
+              {day(s.enrollmentDate)}
+            </Td>
+          </Tr>
         ))}
-      </tbody>
-    </WideTable>
+      </TableBody>
+    </Table>
   );
 }

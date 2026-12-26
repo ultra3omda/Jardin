@@ -105,19 +105,19 @@ describe('Roll call', () => {
     const user = userEvent.setup();
     renderScreen(<AbsencesPage />);
 
-    await screen.findByText('Ayari Amine');
-    await user.click(choice('Ayari Amine', 'Absent'));
+    await screen.findByText('Amine Ayari');
+    await user.click(choice('Amine Ayari', 'Absent'));
     await user.click(saveButton());
 
     expect(await screen.findByRole('alert')).toHaveTextContent("L'appel n'est pas enregistré");
     expect(screen.queryByText(/Dernier enregistrement/)).not.toBeInTheDocument();
-    expect(choice('Ayari Amine', 'Absent')).toBeChecked();
+    expect(choice('Amine Ayari', 'Absent')).toBeChecked();
 
     isDown = false;
     await user.click(saveButton());
     expect(await screen.findByText(/Dernier enregistrement/)).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(choice('Ayari Amine', 'Absent')).toBeChecked();
+    expect(choice('Amine Ayari', 'Absent')).toBeChecked();
   });
 
   it('cannot be filled in when the sheet cannot be loaded, and offers to try again', async () => {
@@ -132,7 +132,7 @@ describe('Roll call', () => {
 
     isDown = false;
     await user.click(screen.getByRole('button', { name: 'Réessayer' }));
-    expect(await screen.findByText('Ayari Amine')).toBeInTheDocument();
+    expect(await screen.findByText('Amine Ayari')).toBeInTheDocument();
   });
 
   it('does not show the late answer of the class just left', async () => {
@@ -151,18 +151,18 @@ describe('Roll call', () => {
     renderScreen(<AbsencesPage />);
 
     await user.selectOptions(await screen.findByLabelText('Classe'), 'c2');
-    await screen.findByText('Bouzid Baya');
+    await screen.findByText('Baya Bouzid');
     await act(async () => answerForA(sheetOf('c1', [AMINE])));
 
-    expect(screen.getByText('Bouzid Baya')).toBeInTheDocument();
-    expect(screen.queryByText('Ayari Amine')).not.toBeInTheDocument();
+    expect(screen.getByText('Baya Bouzid')).toBeInTheDocument();
+    expect(screen.queryByText('Amine Ayari')).not.toBeInTheDocument();
   });
 
   it("opens on today's sheet of this year's class, today being the day at school", async () => {
     const requested = openSchool({ classes: [schoolClass('next', 'CP-A', '2027-2028'), CP_A] });
     renderScreen(<AbsencesPage />);
 
-    await screen.findByText('Ayari Amine');
+    await screen.findByText('Amine Ayari');
     expect(screen.getByLabelText('Date')).toHaveValue('2026-10-15');
     expect(requested).toContain('/api/attendance/sheet?classId=c1&date=2026-10-15');
     expect(requested.join()).not.toContain('classId=next');
@@ -172,7 +172,7 @@ describe('Roll call', () => {
     const requested = openSchool({ mine: [CP_B] });
     renderScreen(<AbsencesPage />);
 
-    await screen.findByText('Ayari Amine');
+    await screen.findByText('Amine Ayari');
     expect(screen.getByLabelText('Classe')).toHaveValue('c2');
     expect(requested.join()).not.toContain('classId=c1');
   });
@@ -188,9 +188,9 @@ describe('Roll call', () => {
     const user = userEvent.setup();
     renderScreen(<AbsencesPage />);
 
-    await screen.findByText('Ayari Amine');
+    await screen.findByText('Amine Ayari');
     expect(screen.getByText('certificat médical')).toBeInTheDocument();
-    await user.click(choice('Bouzid Baya', 'Retard'));
+    await user.click(choice('Baya Bouzid', 'Retard'));
     await user.click(saveButton());
 
     await waitFor(() =>
@@ -220,16 +220,16 @@ describe('Roll call', () => {
     });
     const user = userEvent.setup();
     renderScreen(<AbsencesPage />);
-    await screen.findByText('Ayari Amine');
+    await screen.findByText('Amine Ayari');
 
     lines = [{ ...AMINE, status: 'EXCUSED' }, BAYA];
-    await user.click(choice('Bouzid Baya', 'Absent'));
+    await user.click(choice('Baya Bouzid', 'Absent'));
     await user.click(saveButton());
 
     await waitFor(() =>
       expect(savedSheets()[0]?.entries).toEqual([{ studentId: 's2', status: 'ABSENT' }]),
     );
-    expect(choice('Ayari Amine', 'Excusé')).toBeChecked();
+    expect(choice('Amine Ayari', 'Excusé')).toBeChecked();
   });
 
   it('shows a pupil already recorded in another class, without letting it be changed', async () => {
@@ -245,7 +245,7 @@ describe('Roll call', () => {
     });
     renderScreen(<AbsencesPage />);
 
-    const row = (await screen.findByText('Ayari Amine')).closest('tr') as HTMLElement;
+    const row = (await screen.findByText('Amine Ayari')).closest('li') as HTMLElement;
     expect(row).toHaveTextContent('Absent');
     expect(row).toHaveTextContent('Pointé en CP-B');
     expect(within(row).queryByRole('radio')).not.toBeInTheDocument();
@@ -255,26 +255,26 @@ describe('Roll call', () => {
     openSchool({});
     const user = userEvent.setup();
     renderScreen(<AbsencesPage />);
-    await screen.findByText('Ayari Amine');
-    await user.click(choice('Ayari Amine', 'Absent'));
+    await screen.findByText('Amine Ayari');
+    await user.click(choice('Amine Ayari', 'Absent'));
 
     await user.selectOptions(screen.getByLabelText('Classe'), 'CP-B');
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Rester' }));
     expect(screen.getByLabelText('Classe')).toHaveValue('c1');
-    expect(choice('Ayari Amine', 'Absent')).toBeChecked();
+    expect(choice('Amine Ayari', 'Absent')).toBeChecked();
 
     await user.selectOptions(screen.getByLabelText('Classe'), 'CP-B');
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Changer sans enregistrer' }),
     );
     expect(screen.getByLabelText('Classe')).toHaveValue('c2');
-    await waitFor(() => expect(choice('Ayari Amine', 'Présent')).toBeChecked());
+    await waitFor(() => expect(choice('Amine Ayari', 'Présent')).toBeChecked());
   });
 
   it('has no day to come: nobody can be there before the day itself', async () => {
     const requested = openSchool({});
     renderScreen(<AbsencesPage />);
-    await screen.findByText('Ayari Amine');
+    await screen.findByText('Amine Ayari');
     const date = screen.getByLabelText('Date');
     expect(date).toHaveAttribute('max', '2026-10-15');
 
@@ -292,12 +292,12 @@ describe('Roll call', () => {
     openSchool({});
     const user = userEvent.setup();
     renderScreen(<AbsencesPage />);
-    await screen.findByText('Ayari Amine');
-    await user.click(choice('Ayari Amine', 'Absent'));
+    await screen.findByText('Amine Ayari');
+    await user.click(choice('Amine Ayari', 'Absent'));
 
     await user.clear(screen.getByLabelText('Date'));
 
-    expect(choice('Ayari Amine', 'Absent')).toBeChecked();
+    expect(choice('Amine Ayari', 'Absent')).toBeChecked();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -305,15 +305,15 @@ describe('Roll call', () => {
     openSchool({});
     const user = userEvent.setup();
     renderScreen(<AbsencesPage />);
-    await screen.findByText('Ayari Amine');
+    await screen.findByText('Amine Ayari');
     await user.selectOptions(screen.getByLabelText('Classe'), 'CP-B');
-    await screen.findByText('Ayari Amine');
-    await user.click(choice('Ayari Amine', 'Absent'));
+    await screen.findByText('Amine Ayari');
+    await user.click(choice('Amine Ayari', 'Absent'));
 
     act(() => useAuthStore.setState({ accessToken: 'renewed' }));
 
     expect(screen.getByLabelText('Classe')).toHaveValue('c2');
-    expect(choice('Ayari Amine', 'Absent')).toBeChecked();
+    expect(choice('Amine Ayari', 'Absent')).toBeChecked();
   });
 
   it('can be read but not saved by a member of the staff', async () => {
@@ -321,7 +321,7 @@ describe('Roll call', () => {
     openSchool({ lines: [{ ...AMINE, status: 'LATE' }, BAYA] });
     renderScreen(<AbsencesPage />);
 
-    const row = (await screen.findByText('Ayari Amine')).closest('tr') as HTMLElement;
+    const row = (await screen.findByText('Amine Ayari')).closest('li') as HTMLElement;
     expect(row).toHaveTextContent('Retard');
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: "Enregistrer l'appel" })).not.toBeInTheDocument();
@@ -333,6 +333,84 @@ describe('Roll call', () => {
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+  });
+});
+
+describe('The look of a roll call', () => {
+  it('goes from pupil to pupil with the arrows, and marks with a letter or a figure', async () => {
+    openSchool({});
+    const user = userEvent.setup();
+    renderScreen(<AbsencesPage />);
+    await screen.findByText('Amine Ayari');
+
+    choice('Amine Ayari', 'Présent').focus();
+    await user.keyboard('a');
+    expect(choice('Amine Ayari', 'Absent')).toBeChecked();
+    // The focus follows the mark: a screen reader says what was chosen.
+    expect(choice('Amine Ayari', 'Absent')).toHaveFocus();
+
+    await user.keyboard('{ArrowDown}');
+    expect(choice('Baya Bouzid', 'Présent')).toHaveFocus();
+    expect(choice('Amine Ayari', 'Absent')).toBeChecked();
+    await user.keyboard('3');
+    expect(choice('Baya Bouzid', 'Retard')).toBeChecked();
+
+    await user.keyboard('{ArrowUp}');
+    expect(choice('Amine Ayari', 'Absent')).toHaveFocus();
+    await user.keyboard('{ArrowUp}');
+    expect(choice('Amine Ayari', 'Absent')).toHaveFocus();
+  });
+
+  it('says each state with its word and its shape, in the list and in the count', async () => {
+    signIn('STAFF');
+    openSchool({
+      lines: [
+        { ...AMINE, status: 'LATE' },
+        { ...BAYA, status: 'ABSENT' },
+      ],
+    });
+    renderScreen(<AbsencesPage />);
+
+    const stored = within((await screen.findByText('Amine Ayari')).closest('li') as HTMLElement);
+    expect(stored.getByText('Retard')).toHaveAttribute('data-status', 'caution');
+    expect(stored.getByText('Retard').querySelector('svg')).toBeInTheDocument();
+
+    const count = within(screen.getByRole('list', { name: "Compte de l'appel" }));
+    expect(count.getAllByRole('listitem').map((chip) => chip.textContent)).toEqual([
+      'Présent : 0',
+      'Absent : 1',
+      'Retard : 1',
+      'Excusé : 0',
+    ]);
+    expect(count.getByText('Absent : 1')).toHaveAttribute('data-status', 'negative');
+  });
+
+  it('shows the word of the chosen state only, and the shape of the others', async () => {
+    openSchool({});
+    const user = userEvent.setup();
+    renderScreen(<AbsencesPage />);
+    const line = within((await screen.findByText('Amine Ayari')).closest('li') as HTMLElement);
+
+    expect(line.getByText('Présent')).toBeInTheDocument();
+    expect(line.queryByText('Absent')).not.toBeInTheDocument();
+    await user.click(choice('Amine Ayari', 'Absent'));
+
+    expect(line.getByText('Absent')).toBeInTheDocument();
+    expect(line.queryByText('Présent')).not.toBeInTheDocument();
+    expect(line.getAllByRole('radio')).toHaveLength(4);
+  });
+
+  it('says above the list who saved it, and then offers to update it', async () => {
+    openSchool({});
+    const user = userEvent.setup();
+    renderScreen(<AbsencesPage />);
+    await screen.findByText('Amine Ayari');
+    expect(screen.queryByRole('button', { name: "Mettre à jour l'appel" })).not.toBeInTheDocument();
+
+    await user.click(saveButton());
+
+    expect(await screen.findByText(/Dernier enregistrement.*par Test TEACHER/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: "Mettre à jour l'appel" })).toBeInTheDocument();
   });
 });
 

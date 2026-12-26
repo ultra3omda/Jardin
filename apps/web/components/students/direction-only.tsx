@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 
+import { Notice } from '@/components/ui/notice';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 
@@ -21,11 +22,8 @@ export function DirectionOnly({ refusal, children }: Props) {
 
   if (!isHydrated) return <TableSkeleton rows={4} cols={2} />;
   if (role !== 'SCHOOL_ADMIN') {
-    return (
-      <p className="rounded-md border border-caution-dot/40 bg-caution-soft px-4 py-3 text-sm text-accent-foreground">
-        {refusal}
-      </p>
-    );
+    // It was there with the page: nothing to interrupt a screen reader for.
+    return <Notice announce={false}>{refusal}</Notice>;
   }
   return <>{children}</>;
 }

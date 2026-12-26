@@ -26,5 +26,14 @@
     "notLoaded": "No se ha podido cargar la asistencia.",
     "empty": "No hay registros de asistencia",
     "emptyHint": "La asistencia de tus hijos aparecerá aquí."
-  }
+  },
+  "update": "Actualizar la lista",
+  "keysHint": "{schoolType, select, kindergarten {Con el teclado: las flechas arriba y abajo cambian de niño; P, A, R, J o del 1 al 4 eligen el estado.} other {Con el teclado: las flechas arriba y abajo cambian de alumno; P, A, R, J o del 1 al 4 eligen el estado.}}",
+  "key": {
+    "PRESENT": "P",
+    "ABSENT": "A",
+    "LATE": "R",
+    "EXCUSED": "J"
+  },
+  "counts": "Recuento de la lista"
 }

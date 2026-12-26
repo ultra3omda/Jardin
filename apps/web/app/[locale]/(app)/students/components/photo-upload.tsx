@@ -59,12 +59,12 @@ export function PhotoUpload({ current, initials, value, onChange, error }: Props
           alt=""
           width={SIDE}
           height={SIDE}
-          className="h-20 w-20 rounded-full object-cover"
+          className="h-20 w-20 shrink-0 rounded-full object-cover"
         />
       ) : (
         <div
           aria-hidden="true"
-          className="flex h-20 w-20 items-center justify-center rounded-full bg-muted text-lg font-semibold"
+          className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-primary/10 text-lg font-semibold text-primary"
         >
           {initials || '?'}
         </div>
@@ -83,7 +83,6 @@ export function PhotoUpload({ current, initials, value, onChange, error }: Props
             <Button
               type="button"
               variant="ghost"
-              size="sm"
               // A photo just chosen is forgotten first, and the one of the file shown again.
               onClick={() => onChange(value || !current ? undefined : null)}
             >
@@ -91,9 +90,9 @@ export function PhotoUpload({ current, initials, value, onChange, error }: Props
             </Button>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">{t('photoFormats')}</p>
+        <p className="text-sm text-muted-foreground">{t('photoFormats')}</p>
         {problem && (
-          <p id={errorId} className="text-sm text-destructive" role="alert">
+          <p id={errorId} className="text-sm text-negative" role="alert">
             {problem}
           </p>
         )}

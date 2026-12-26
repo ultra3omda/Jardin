@@ -1,7 +1,10 @@
 import { countryName, languageName } from '@ecole-saas/shared';
+import { HeartPulse } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { DetailSection } from '@/components/crud/detail-page';
+import { Notice } from '@/components/ui/notice';
 import { WrittenText } from '@/components/ui/written-text';
 import type { StudentFile } from '@/lib/api/students';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -12,20 +15,19 @@ function Field({ label, value }: { label: string; value: ReactNode }) {
   if (value === undefined) return null;
   return (
     <div>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 whitespace-pre-wrap text-sm">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 whitespace-pre-wrap break-words text-base text-foreground">
         {value === null || value === '' ? <span className="text-muted-foreground">—</span> : value}
       </dd>
     </div>
   );
 }
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
+function Subject({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-lg border bg-card p-6">
-      <h2 className="mb-4 text-lg font-semibold">{title}</h2>
-      <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">{children}</dl>
-    </section>
+    <DetailSection title={title}>
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">{children}</dl>
+    </DetailSection>
   );
 }
 
@@ -36,8 +38,8 @@ export function StudentFilePanels({ student }: { student: StudentFile }) {
   const locale = useLocale();
   const { day } = useFormats();
   return (
-    <div className="space-y-6">
-      <Card title={t('sections.identity')}>
+    <>
+      <Subject title={t('sections.identity')}>
         <Field label={t('birthDate')} value={day(student.dateOfBirth)} />
         <Field label={t('sex')} value={t(`sexes.${student.sex}`)} />
         <Field
@@ -48,13 +50,13 @@ export function StudentFilePanels({ student }: { student: StudentFile }) {
           label={t('motherTongue')}
           value={student.motherTongue && languageName(student.motherTongue, locale)}
         />
-      </Card>
-      <Card title={t('sections.schooling')}>
+      </Subject>
+      <Subject title={t('sections.schooling')}>
         <Field label={tFields('class')} value={student.classroom} />
         <Field label={t('enrolmentDate')} value={day(student.enrollmentDate)} />
         <Field label={t('previousSchooling')} value={student.previousSchooling} />
-      </Card>
-      <Card title={t('sections.family')}>
+      </Subject>
+      <Subject title={t('sections.family')}>
         <Field label={t('contactEmail')} value={student.parentEmail} />
         <Field label={t('siblings')} value={student.siblingsCount} />
         <Field label={t('address')} value={student.addressLine} />
@@ -64,13 +66,19 @@ export function StudentFilePanels({ student }: { student: StudentFile }) {
           label={t('country')}
           value={student.country && countryName(student.country, locale)}
         />
-      </Card>
+      </Subject>
       {student.medicalNotes && (
-        <section className="rounded-lg border-2 border-caution-dot/40 bg-caution-soft p-6 text-accent-foreground">
-          <h2 className="mb-2 text-lg font-semibold">{t('medicalNotes')}</h2>
-          <WrittenText className="text-sm">{student.medicalNotes}</WrittenText>
-        </section>
+        <DetailSection title={t('medicalNotes')}>
+          {/* It was there with the page: nothing to interrupt a screen reader for. */}
+          <Notice
+            role="caution"
+            announce={false}
+            icon={<HeartPulse className="h-5 w-5 shrink-0" aria-hidden="true" />}
+          >
+            <WrittenText>{student.medicalNotes}</WrittenText>
+          </Notice>
+        </DetailSection>
       )}
-    </div>
+    </>
   );
 }

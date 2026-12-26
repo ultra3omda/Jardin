@@ -71,7 +71,7 @@ export function EditParentDialog({ parent, onClose }: Props) {
           <Input type="tel" dir="ltr" placeholder="+216 22 345 678" {...register('phone')} />
         </FormField>
         {save.error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-negative">
             {errorText(save.error)}
           </p>
         )}
@@ -79,8 +79,8 @@ export function EditParentDialog({ parent, onClose }: Props) {
           <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={save.isPending}>
-            {save.isPending ? tCommon('saving') : tCommon('save')}
+          <Button type="submit" loading={save.isPending}>
+            {tCommon('save')}
           </Button>
         </ModalActions>
       </form>

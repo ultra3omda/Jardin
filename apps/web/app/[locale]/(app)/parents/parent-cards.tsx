@@ -54,21 +54,25 @@ export const ParentCards = memo(function ParentCards({
 
   if (found.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="text-base text-muted-foreground">
         {t('noneNamed', { text: searched })} {tCommon('checkSpelling')}
       </p>
     );
   }
   return (
     <div className="space-y-4">
-      <ul ref={list} aria-label={t('title')} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul
+        ref={list}
+        aria-label={t('title')}
+        className="divide-y divide-hairline overflow-hidden rounded-lg border border-hairline bg-card"
+      >
         {found.slice(0, count).map((parent) => (
           <ParentCard key={parent.id} parent={parent} canManage={canManage} onAsk={onAsk} />
         ))}
       </ul>
       {found.length > count && (
         <div className="flex flex-col items-center gap-2 text-sm">
-          <p className="text-muted-foreground">
+          <p className="tabular-nums text-muted-foreground">
             {tCommon('shownOf', { shown: count, total: found.length })}
           </p>
           <Button type="button" variant="outline" onClick={showNext}>

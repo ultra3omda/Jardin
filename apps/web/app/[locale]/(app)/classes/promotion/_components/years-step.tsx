@@ -3,10 +3,10 @@
 import { useTranslations } from 'next-intl';
 
 import { FormField } from '@/components/crud/form-page';
+import { Select } from '@/components/ui/select';
 import type { PromotionInput } from '@/lib/api/class-promotion';
 
 import { StepCard } from './step-card';
-import { SELECT } from './targets';
 
 interface Props {
   choice: PromotionInput;
@@ -32,24 +32,22 @@ export function YearsStep({ choice, years, takesFocus, onChange, onNext }: Props
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label={t('fromYear')}>
-          <select
-            className={SELECT}
+          <Select
             value={fromYear}
             onChange={({ target: { value } }) =>
               onChange({ fromYear: value, toYear: later(value)[0]! })
             }
           >
             <YearOptions years={departures} />
-          </select>
+          </Select>
         </FormField>
         <FormField label={t('toYear')}>
-          <select
-            className={SELECT}
+          <Select
             value={toYear}
             onChange={(event) => onChange({ fromYear, toYear: event.target.value })}
           >
             <YearOptions years={later(fromYear)} />
-          </select>
+          </Select>
         </FormField>
       </div>
     </StepCard>

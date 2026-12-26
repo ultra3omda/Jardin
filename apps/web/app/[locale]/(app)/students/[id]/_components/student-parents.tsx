@@ -2,6 +2,7 @@
 
 import { whose } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Star } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -50,7 +51,7 @@ export function StudentParents({ student, links, canWrite }: Props) {
       {canWrite && !hasPrincipal && (
         <p className="text-sm text-muted-foreground">{t('noMainContact')}</p>
       )}
-      <ul className="divide-y">
+      <ul className="divide-y divide-hairline">
         {links.map((link) => (
           <li key={link.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <LinkedParent link={link} />
@@ -75,7 +76,7 @@ export function StudentParents({ student, links, canWrite }: Props) {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="text-destructive"
+                  className="text-negative hover:bg-negative-soft"
                   aria-label={tCommon('labelled', { label: t('unlink'), value: nameOf(link) })}
                   onClick={() => setLeaving(link)}
                 >
@@ -105,30 +106,26 @@ function LinkedParent({ link }: { link: ParentRelation }) {
   const emailText = useEmailText();
   const { email: address, phone } = link.parent ?? {};
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex min-w-0 items-center gap-3">
       <span
         aria-hidden="true"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
       >
         {nameOf(link).charAt(0).toUpperCase()}
       </span>
-      <div>
-        <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+      <div className="min-w-0 text-sm">
+        <p className="flex flex-wrap items-center gap-2 font-medium text-foreground">
           <span>{nameOf(link)}</span>
           {!isOpen(link) ? (
             <ClosedAccountBadge />
           ) : (
-            link.isPrimaryContact && <Badge>{t('mainContact')}</Badge>
+            link.isPrimaryContact && <MainContact>{t('mainContact')}</MainContact>
           )}
         </p>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          {t(`relations.${link.relationType}`)}
-        </p>
-        {address && (
-          <p className="mt-0.5 break-all text-xs text-muted-foreground">{emailText(address)}</p>
-        )}
+        <p className="mt-0.5 text-muted-foreground">{t(`relations.${link.relationType}`)}</p>
+        {address && <p className="mt-0.5 break-all text-muted-foreground">{emailText(address)}</p>}
         {phone && (
-          <p className="mt-0.5 text-xs">
+          <p className="mt-0.5">
             <PhoneLink number={phone} />
           </p>
         )}
@@ -137,9 +134,11 @@ function LinkedParent({ link }: { link: ParentRelation }) {
   );
 }
 
-function Badge({ children }: { children: string }) {
+/** Whom the school calls first. A role, not a status: an icon and a word on a sunken background. */
+function MainContact({ children }: { children: string }) {
   return (
-    <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+    <span className="inline-flex min-h-6 items-center gap-1.5 rounded-full bg-sunken pe-2.5 ps-2 text-xs font-semibold text-muted-foreground">
+      <Star className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       {children}
     </span>
   );

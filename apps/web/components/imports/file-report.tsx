@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Surface } from '@/components/ui/card';
 import { useFormats } from '@/lib/i18n/use-formats';
 
 import { type FileLine, LinesTable } from './lines-table';
@@ -24,23 +25,25 @@ export function FileReport({ title, advice, ignoredColumns, confirm, lines, chil
   const t = useTranslations('imports');
   const { list } = useFormats();
   return (
-    <section className="space-y-4 rounded-lg border bg-card p-6">
-      <div role="status" className="space-y-1">
-        <h2 className="text-lg font-semibold">{title}</h2>
-        {advice && <p className="text-sm text-muted-foreground">{advice}</p>}
-      </div>
-      {ignoredColumns.length > 0 && (
-        <p className="text-sm text-muted-foreground">
-          {t('ignored', { columns: list(ignoredColumns) })}
-        </p>
-      )}
-      {children}
-      {confirm && (
-        <Button type="button" disabled={confirm.isRunning} onClick={confirm.onConfirm}>
-          {confirm.isRunning ? t('running') : confirm.label}
-        </Button>
-      )}
-      <LinesTable lines={lines} />
-    </section>
+    <Surface asChild className="space-y-4">
+      <section>
+        <div role="status" className="space-y-1">
+          <h2 className="text-lg font-semibold leading-[1.625rem] text-foreground">{title}</h2>
+          {advice && <p className="text-sm text-muted-foreground">{advice}</p>}
+        </div>
+        {ignoredColumns.length > 0 && (
+          <p className="text-sm text-muted-foreground">
+            {t('ignored', { columns: list(ignoredColumns) })}
+          </p>
+        )}
+        {children}
+        {confirm && (
+          <Button type="button" disabled={confirm.isRunning} onClick={confirm.onConfirm}>
+            {confirm.isRunning ? t('running') : confirm.label}
+          </Button>
+        )}
+        <LinesTable lines={lines} />
+      </section>
+    </Surface>
   );
 }

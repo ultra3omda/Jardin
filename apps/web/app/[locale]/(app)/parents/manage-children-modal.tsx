@@ -12,6 +12,7 @@ import { RelationOptions } from '@/components/students/relation-options';
 import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { Modal, ModalActions } from '@/components/ui/modal';
+import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   createParentRelation,
@@ -75,16 +76,19 @@ function Children({ parent }: Pick<Props, 'parent'>) {
   if (isError) return <ErrorRetry message={t('childrenNotLoaded')} onRetry={refetch} />;
   if (!data) return <Skeleton className="h-16 w-full" />;
   if (data.items.length === 0) {
-    return <p className="text-sm text-muted-foreground">{t('noChild')}</p>;
+    return <p className="text-base text-muted-foreground">{t('noChild')}</p>;
   }
   return (
     <>
-      <ul className="divide-y rounded-md border">
+      <ul className="divide-y divide-hairline rounded-lg border border-hairline">
         {data.items.map((link) => (
-          <li key={link.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+          <li
+            key={link.id}
+            className="flex min-h-11 items-center justify-between gap-3 py-1 pe-1 ps-4 text-sm"
+          >
             <span>
-              <span className="font-medium text-navy-900">{nameOf(link)}</span>{' '}
-              <span className="text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">{nameOf(link)}</span>{' '}
+              <span className="text-muted-foreground">
                 {list(
                   [
                     link.student?.classroom ?? '',
@@ -97,7 +101,7 @@ function Children({ parent }: Pick<Props, 'parent'>) {
               type="button"
               variant="ghost"
               size="sm"
-              className="text-destructive hover:text-destructive"
+              className="text-negative hover:bg-negative-soft"
               aria-label={tCommon('labelled', {
                 label: tStudents('unlink'),
                 value: nameOf(link),
@@ -147,26 +151,25 @@ function LinkChild({ parentUserId, link }: LinkChildProps) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3 border-t pt-4">
+    <form onSubmit={submit} className="space-y-4 border-t border-hairline pt-4">
       <FormField label={t('childToLink')}>
         <StudentPicker value={studentId} onChange={setStudentId} />
       </FormField>
       <FormField label={t('relationToChild')}>
-        <select
+        <Select
           value={relationType}
           onChange={(event) => setRelationType(event.target.value as RelationType)}
-          className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
         >
           <RelationOptions />
-        </select>
+        </Select>
       </FormField>
       {link.error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-negative">
           {errorText(link.error)}
         </p>
       )}
-      <Button type="submit" disabled={!studentId || link.isPending}>
-        {link.isPending ? tCommon('saving') : t('linkChild')}
+      <Button type="submit" variant="outline" disabled={!studentId} loading={link.isPending}>
+        {t('linkChild')}
       </Button>
     </form>
   );

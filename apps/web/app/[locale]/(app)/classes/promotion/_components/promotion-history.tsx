@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ConfirmAction } from '@/components/crud/confirm-action';
 import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
+import { StatusChip } from '@/components/ui/status-chip';
 import {
   listPromotions,
   undoPromotion,
@@ -27,8 +28,11 @@ export function PromotionHistory({ onUndone }: { onUndone: () => void }) {
   if (!data?.length) return null;
   return (
     <section className="space-y-3">
-      <h2 className="text-lg font-semibold">{t('past')}</h2>
-      <ul aria-label={t('past')} className="divide-y rounded-lg border bg-card">
+      <h2 className="text-lg font-semibold leading-[1.625rem] text-foreground">{t('past')}</h2>
+      <ul
+        aria-label={t('past')}
+        className="divide-y divide-hairline rounded-lg border border-hairline bg-card"
+      >
         {data.map((promotion) => (
           <Past key={promotion.id} promotion={promotion} onUndo={() => setUndoing(promotion)} />
         ))}
@@ -69,10 +73,10 @@ function Past({ promotion, onUndo }: { promotion: PastPromotion; onUndo: () => v
   const done = { students: tStudents('count', { count }), day: dayOf(executedAt) };
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+    <li className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-4 py-2 text-sm">
       <div>
-        <p className="font-medium">{years}</p>
-        <p className="text-muted-foreground">
+        <p className="text-base font-medium text-foreground">{years}</p>
+        <p className="tabular-nums text-muted-foreground">
           {executedBy
             ? t('doneOnBy', { ...done, name: `${executedBy.firstName} ${executedBy.lastName}` })
             : t('doneOn', done)}
@@ -89,9 +93,9 @@ function Past({ promotion, onUndo }: { promotion: PastPromotion; onUndo: () => v
           {t('undo')}
         </Button>
       ) : (
-        <p className="text-muted-foreground">
+        <StatusChip role="neutral" className="tabular-nums">
           {undoneAt ? t('undoneOn', { day: dayOf(undoneAt) }) : t('tooOld')}
-        </p>
+        </StatusChip>
       )}
     </li>
   );

@@ -5,14 +5,13 @@ import { useController } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
 import { ClassOptions } from '@/components/students/class-options';
+import { Select } from '@/components/ui/select';
 import { Link } from '@/i18n/routing';
 import { useClasses } from '@/lib/api/classes';
 import type { TextsOf } from '@/lib/i18n/texts-of';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { classesToJoin } from '@/lib/school/class-years';
 import { useCurrentSchoolYear } from '@/lib/school/use-current-school-year';
-
-import { SELECT } from './student-fields';
 
 interface PresentClass {
   id: string;
@@ -48,15 +47,15 @@ export function ClassField({ present, hasLeft = false }: Props) {
         error={fieldState.error?.message}
         hint={hasLeft ? t('noClassAnyMore') : moveHint(t, present, next)}
       >
-        <select required={isEnrolment} disabled={hasLeft} className={SELECT} {...field}>
+        <Select required={isEnrolment} disabled={hasLeft} {...field}>
           <option value="">{isEnrolment ? tCommon('choose') : t('withoutClass')}</option>
           {present && !isPresentListed && <option value={present.id}>{present.name}</option>}
           <ClassOptions classes={offered} />
-        </select>
+        </Select>
       </FormField>
       {classes?.length === 0 && (
-        <p className="mt-1 text-xs text-muted-foreground">
-          <Link href="/classes" className="text-primary underline">
+        <p className="mt-1 text-sm text-muted-foreground">
+          <Link href="/classes" className="font-semibold text-primary underline underline-offset-2">
             {t('firstClass')}
           </Link>
         </p>

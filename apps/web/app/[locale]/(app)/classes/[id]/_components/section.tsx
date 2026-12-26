@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { DetailSection } from '@/components/crud/detail-page';
 import { Button } from '@/components/ui/button';
 
 /** Opens the form of a section, and closes it. */
@@ -20,25 +21,26 @@ interface Props {
   children: ReactNode;
 }
 
+/** One subject of the page of a class, with the button that opens its form. */
 export function Section({ title, form, children }: Props) {
   const t = useTranslations('common');
   return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-lg font-medium">{title}</h2>
-        {form && (
+    <DetailSection
+      title={title}
+      action={
+        form && (
           <Button
             type="button"
             variant="outline"
-            size="sm"
             aria-expanded={form.isOpen}
             onClick={form.onToggle}
           >
             {form.isOpen ? t('close') : form.label}
           </Button>
-        )}
-      </div>
+        )
+      }
+    >
       {children}
-    </section>
+    </DetailSection>
   );
 }

@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { hasLostTeacher, LessonTeacher } from '@/components/classes/lesson-teacher';
 import { TimetableGrid } from '@/components/classes/timetable-grid';
 import { ConfirmAction } from '@/components/crud/confirm-action';
+import { Notice } from '@/components/ui/notice';
 import { deleteTimeSlot, type SchoolClass, type TimeSlot } from '@/lib/api/classes';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -35,12 +36,13 @@ export function ClassTimetable({ schoolClass, canManage }: Props) {
     <Section title={t('title')} form={canManage ? form : undefined}>
       {isAdding && <LessonForm schoolClass={schoolClass} onDone={() => setIsAdding(false)} />}
       {orphans > 0 && (
-        <p className="rounded-md border border-caution-dot/40 bg-caution-soft px-3 py-2 text-sm text-accent-foreground">
+        // It was there with the page: nothing to interrupt a screen reader for.
+        <Notice role="caution" announce={false}>
           {t('reassignCount', { count: orphans })}
-        </p>
+        </Notice>
       )}
       {lessons.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('noLessonYet')}</p>
+        <p className="text-base text-muted-foreground">{t('noLessonYet')}</p>
       ) : (
         <TimetableGrid
           lessons={lessons}

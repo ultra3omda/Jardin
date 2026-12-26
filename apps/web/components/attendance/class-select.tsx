@@ -1,28 +1,31 @@
 import { forwardRef } from 'react';
 
+import { Select, type SelectProps } from '@/components/ui/select';
 import type { ClassGroup } from '@/lib/api/classroom';
 import { cn } from '@/lib/utils';
 
-export interface ClassSelectProps extends Omit<
-  React.SelectHTMLAttributes<HTMLSelectElement>,
-  'onChange' | 'children'
-> {
+export interface ClassSelectProps extends Omit<SelectProps, 'onChange' | 'children'> {
   groups: ClassGroup[];
   onChange: (classId: string) => void;
   /** Label of the choice that stands for no class in particular. */
   noClass?: string;
 }
 
-/** Choice of a class, with the school year it belongs to. */
+/**
+ * Choice of a class, with the school year it belongs to. As wide as its longest name in a line of
+ * filters, and as wide as its field in a form.
+ */
 export const ClassSelect = forwardRef<HTMLSelectElement, ClassSelectProps>(function ClassSelect(
-  { groups, onChange, noClass, className, ...props },
+  { groups, onChange, noClass, className, boxClassName = 'w-auto', ...props },
   ref,
 ) {
   return (
-    <select
+    <Select
       {...props}
       ref={ref}
-      className={cn('h-10 rounded-md border bg-white px-3 text-sm', className)}
+      boxClassName={boxClassName}
+      // Last, so that no look given by a page takes the room of the chevron.
+      className={cn(className, 'pe-10')}
       onChange={(event) => onChange(event.target.value)}
     >
       {noClass && <option value="">{noClass}</option>}
@@ -35,6 +38,6 @@ export const ClassSelect = forwardRef<HTMLSelectElement, ClassSelectProps>(funct
           ))}
         </optgroup>
       ))}
-    </select>
+    </Select>
   );
 });
