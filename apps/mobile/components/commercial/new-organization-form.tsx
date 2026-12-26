@@ -1,10 +1,19 @@
+import { TOUCH_TARGET_PX } from '@ecole-saas/shared';
 import { useTranslation } from 'react-i18next';
-import { Platform, Switch, Text, View } from 'react-native';
+import { Platform, Switch, View } from 'react-native';
 
-import { Button, FormField, Picker, colors, fonts } from '@klasso/ui-mobile';
+import {
+  Button,
+  FormField,
+  Notice,
+  Picker,
+  Text,
+  haptic,
+  semantic,
+  useTheme,
+} from '@klasso/ui-mobile';
 import { FormScreen } from '@/components/ui/form-screen';
 import { LeaveQuestion } from '@/components/ui/leave-question';
-import { Notice } from '@/components/ui/notice';
 import { SectionTitle } from '@/components/ui/section-title';
 import type { TenantType } from '@/lib/api/commercial';
 import { useNewOrganization, type Creation, type NewOrganization } from './use-new-organization';
@@ -19,32 +28,28 @@ const AS_TYPED = { autoCapitalize: 'none', autoCorrect: false } as const;
  * it is given a colour; Android and a browser, which has its own name for it, would draw it green.
  */
 const WHITE_KNOB =
-  Platform.OS === 'ios' ? {} : { thumbColor: colors.surface, activeThumbColor: colors.surface };
+  Platform.OS === 'ios' ? {} : { thumbColor: semantic.card, activeThumbColor: semantic.card };
 
 /** Registers a school that signed, and invites the person who will direct it. */
 export function NewOrganizationForm({ creation }: { creation: Creation }) {
   const { t } = useTranslation();
   const form = useNewOrganization(creation);
   return (
-    <FormScreen contentContainerStyle={{ padding: 24 }}>
-      <Text
-        style={{
-          fontSize: 14,
-          lineHeight: 20,
-          fontFamily: fonts.body,
-          color: colors.ink[500],
-          marginBottom: 16,
-        }}
-      >
+    <FormScreen contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+      <Text variant="hint" tone="muted" style={{ marginBottom: 16 }}>
         {t('sales.create.intro')}
       </Text>
       <SchoolFields form={form} />
       <DirectorFields form={form} />
       <View style={{ gap: 12, marginTop: 8 }}>
-        <Text style={{ fontSize: 13, fontFamily: fonts.body, color: colors.muted }}>
+        <Text variant="hint" tone="muted">
           {t('sales.create.contractOnWebsite')}
         </Text>
-        {form.refusal ? <Notice tone="error" text={form.refusal} /> : null}
+        {form.refusal ? (
+          <Notice role="negative" accessibilityRole="alert">
+            {form.refusal}
+          </Notice>
+        ) : null}
         <Button label={t('sales.create.submit')} onPress={form.submit} loading={form.isSending} />
       </View>
       <LeaveQuestion isUnsaved={form.isUnsaved} isSaving={form.isSending} />
@@ -77,9 +82,8 @@ function SchoolFields({ form }: { form: NewOrganization }) {
 
 function DirectorFields({ form }: { form: NewOrganization }) {
   const { t } = useTranslation();
-  const byEmail = t('sales.create.byEmail');
   return (
-    <View style={{ marginTop: 8 }}>
+    <View style={{ marginTop: 16 }}>
       <SectionTitle>{t('sales.create.director')}</SectionTitle>
       <FormField
         label={t('fields.email')}
@@ -90,18 +94,39 @@ function DirectorFields({ form }: { form: NewOrganization }) {
       />
       <FormField label={t('fields.firstName')} required {...form.field('firstName')} />
       <FormField label={t('fields.lastName')} required {...form.field('lastName')} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}>
-        <Text style={{ flex: 1, fontSize: 14, fontFamily: fonts.body, color: colors.ink[700] }}>
-          {byEmail}
-        </Text>
-        <Switch
-          value={form.isEmailed}
-          onValueChange={form.setIsEmailed}
-          trackColor={{ true: colors.action, false: colors.outline }}
-          {...WHITE_KNOB}
-          accessibilityLabel={byEmail}
-        />
-      </View>
+      <ByEmail isChosen={form.isEmailed} onChange={form.setIsEmailed} />
+    </View>
+  );
+}
+
+/** Whether Klasso writes to the director, or the agent passes the link on. */
+function ByEmail({ isChosen, onChange }: { isChosen: boolean; onChange: (is: boolean) => void }) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const label = t('sales.create.byEmail');
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        minHeight: TOUCH_TARGET_PX.mobile,
+        paddingVertical: 8,
+      }}
+    >
+      <Text variant="label" style={{ flex: 1 }}>
+        {label}
+      </Text>
+      <Switch
+        value={isChosen}
+        onValueChange={(isOn) => {
+          haptic('selection');
+          onChange(isOn);
+        }}
+        trackColor={{ true: theme.primary, false: semantic.control }}
+        {...WHITE_KNOB}
+        accessibilityLabel={label}
+      />
     </View>
   );
 }
