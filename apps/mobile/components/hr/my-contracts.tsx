@@ -1,14 +1,13 @@
 import { isoDateIn } from '@ecole-saas/shared';
 import { useTranslation } from 'react-i18next';
-import { Text } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { Text } from '@klasso/ui-mobile';
 import { SearchableList } from '@/components/ui/searchable-list';
 import { useContracts } from '@/lib/api/hr';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
 import { asTitle } from '@/lib/i18n/punctuation';
 import { EntryCard } from './entry-card';
-import { CONTRACT_COLORS, CONTRACT_STANDINGS, CONTRACT_TYPES, lookOf, nameOf } from './labels';
+import { CONTRACT_TYPES, nameOf, standingLook } from './labels';
 import { contractDays, labelledAmount, standingOf } from './texts';
 
 /** An employee reads their contract, and those before it. */
@@ -29,7 +28,7 @@ export function MyContracts() {
       renderItem={(contract) => (
         <EntryCard
           title={nameOf(CONTRACT_TYPES, contract.type)}
-          status={lookOf(CONTRACT_STANDINGS, CONTRACT_COLORS, standingOf(contract, today))}
+          status={standingLook(standingOf(contract, today))}
           lines={[
             asTitle(contractDays(contract)),
             labelledAmount(t('hr.contracts.baseSalary'), contract.baseSalary, contract.currency),
@@ -41,7 +40,7 @@ export function MyContracts() {
         />
       )}
     >
-      <Text style={{ fontSize: 13, lineHeight: 19, color: colors.ink[700] }}>
+      <Text variant="hint" tone="muted">
         {t('hr.own.contract.intro')}
       </Text>
     </SearchableList>

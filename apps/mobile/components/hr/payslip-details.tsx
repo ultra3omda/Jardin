@@ -1,18 +1,16 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 
-import { isoDateIn } from '@ecole-saas/shared';
-import { colors, radius } from '@klasso/ui-mobile';
-import { StatusChip } from '@/components/school-life/status-chip';
-import { WrittenText } from '@/components/ui/written-text';
+import { RADIUS_PX, isoDateIn } from '@ecole-saas/shared';
+import { Card, StatusChip, Tap, Text, semantic } from '@klasso/ui-mobile';
+import { Written } from '@/components/ui/written';
 import type { CancelledPayslip, Payslip, PayslipLine, PayslipLineKind } from '@/lib/api/hr';
 import { formatDay, useSchoolTimeZone } from '@/lib/api/school-day';
-import { PROBLEM_TEXT } from '@/lib/grades/grade-tone';
 import i18n from '@/lib/i18n';
 import { asTitle } from '@/lib/i18n/punctuation';
 import { formatAmount, signedAmount } from '@/lib/school/money';
-import { PAYSLIP_COLORS, PAYSLIP_STATUSES, lookOf } from './labels';
+import { PAYSLIP_STATUSES, lookOf } from './labels';
 import { monthText, whoseEntry } from './texts';
 
 interface PayslipDetailsProps {
@@ -31,15 +29,7 @@ export function PayslipDetails({ payslip, onRemove, isChanging }: PayslipDetails
     <View style={{ gap: 12 }}>
       <PayslipHeading payslip={payslip} />
       <PayslipHistory payslip={payslip} />
-      <View
-        style={{
-          backgroundColor: colors.surface,
-          borderRadius: radius.lg,
-          borderWidth: 1,
-          borderColor: colors.paper[100],
-          paddingHorizontal: 12,
-        }}
-      >
+      <Card style={{ paddingVertical: 0 }}>
         <Row label={t('hr.contracts.baseSalary')} amount={amount(baseSalary)} />
         {components.map((line) => (
           <Row
@@ -57,10 +47,10 @@ export function PayslipDetails({ payslip, onRemove, isChanging }: PayslipDetails
         <Row
           label={t('hr.payslips.net')}
           amount={amount(netSalary)}
-          total={Number(netSalary) < 0 ? PROBLEM_TEXT : colors.ink[900]}
+          total={Number(netSalary) < 0 ? 'negative' : 'default'}
         />
-      </View>
-      <Text style={{ fontSize: 12, lineHeight: 18, color: colors.ink[500] }}>
+      </Card>
+      <Text variant="hint" tone="muted">
         {t('hr.payslips.legal')}
       </Text>
     </View>
@@ -80,16 +70,14 @@ function lineText({ label, kind }: PayslipLine): string {
 
 function PayslipHeading({ payslip }: { payslip: Payslip }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 16, fontWeight: '700', color: colors.ink[900] }}>
-          {whoseEntry(payslip)}
-        </Text>
-        <Text style={{ fontSize: 14, color: colors.ink[700] }}>
+        <Text variant="cardTitle">{whoseEntry(payslip)}</Text>
+        <Text variant="hint" tone="muted">
           {asTitle(monthText(payslip.period))}
         </Text>
       </View>
-      <StatusChip {...lookOf(PAYSLIP_STATUSES, PAYSLIP_COLORS, payslip.status)} />
+      <StatusChip {...lookOf(PAYSLIP_STATUSES, 'payslip', payslip.status)} />
     </View>
   );
 }
@@ -97,34 +85,42 @@ function PayslipHeading({ payslip }: { payslip: Payslip }) {
 interface RowProps {
   label: string;
   amount: string;
-  /** The colour of the last row, the one that is paid. */
-  total?: string;
+  /** The last row, the one that is paid: in ink, or as what needs an action when it is negative. */
+  total?: 'default' | 'negative';
   children?: ReactNode;
 }
 
 function Row({ label, amount, total, children }: RowProps) {
-  const style = {
-    fontSize: 14,
-    lineHeight: 20,
-    color: total ?? colors.ink[700],
-    fontWeight: total ? ('700' as const) : ('400' as const),
-  };
+  const variant = total ? 'cardTitle' : 'body';
   return (
     <View
       style={{
         borderBottomWidth: total ? 0 : 1,
-        borderBottomColor: colors.paper[100],
-        paddingVertical: 10,
+        borderBottomColor: semantic.hairline,
+        paddingVertical: 12,
       }}
     >
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Text style={{ ...style, flex: 1 }}>{label}</Text>
-        <Text style={style}>{amount}</Text>
+        <Text variant={variant} tone={total} style={{ flex: 1 }}>
+          {label}
+        </Text>
+        <Text variant={variant} tone={total}>
+          {amount}
+        </Text>
       </View>
       {children}
     </View>
   );
 }
+
+/** At the end of its row, under the amount it takes off; its words end where the amount does. */
+const REMOVE_PLACE: ViewStyle = {
+  alignSelf: 'flex-end',
+  justifyContent: 'center',
+  paddingHorizontal: 8,
+  marginEnd: -8,
+  borderRadius: RADIUS_PX.control,
+};
 
 interface RemoveLineProps {
   line: PayslipLine;
@@ -136,20 +132,19 @@ function RemoveLine({ line, disabled, onPress }: RemoveLineProps) {
   const { t } = useTranslation();
   const label = t('common.remove');
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       disabled={disabled}
-      accessibilityRole="button"
       accessibilityLabel={t('common.labelled', { label, value: line.label })}
-      hitSlop={8}
-      style={{ alignSelf: 'flex-end', marginTop: 4, opacity: disabled ? 0.6 : 1 }}
+      tint="sunken"
+      style={REMOVE_PLACE}
     >
-      <Text style={{ fontSize: 13, fontWeight: '600', color: PROBLEM_TEXT }}>{label}</Text>
-    </Pressable>
+      <Text variant="hintStrong" tone={disabled ? 'disabled' : 'negative'}>
+        {label}
+      </Text>
+    </Tap>
   );
 }
-
-const HISTORY = { fontSize: 13, lineHeight: 19, color: colors.ink[700] };
 
 /** Where the payslip stands, with what was issued before it for the same month. */
 function PayslipHistory({ payslip }: { payslip: Payslip }) {
@@ -163,17 +158,17 @@ function PayslipHistory({ payslip }: { payslip: Payslip }) {
   return (
     <>
       {status === 'ISSUED' && issuedAt ? (
-        <Text style={HISTORY}>{t('hr.payslips.issuedOn', { day: day(issuedAt) })}</Text>
+        <Text variant="hint">{t('hr.payslips.issuedOn', { day: day(issuedAt) })}</Text>
       ) : null}
       {isCancelled && last ? (
-        <WrittenText style={HISTORY}>
+        <Written variant="hint">
           {t('hr.payslips.cancelledOn', { day: day(last.cancelledAt), reason: last.reason })}
-        </WrittenText>
+        </Written>
       ) : null}
       {before.map((version) => (
-        <WrittenText key={version.cancelledAt} style={HISTORY}>
+        <Written key={version.cancelledAt} variant="hint">
           {replacedText(version, day, currency)}
-        </WrittenText>
+        </Written>
       ))}
     </>
   );

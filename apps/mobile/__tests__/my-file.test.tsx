@@ -25,6 +25,12 @@ import { itIs } from './support/today';
 
 jest.setTimeout(RENDER_TIMEOUT_MS);
 
+/**
+ * What can be pressed, each once: a button of the design system is found at each of its layers
+ * (`Tap`, then the `Pressable` it draws), under the same name.
+ */
+const offeredOnce = () => [...new Set(buttonNames())];
+
 type Routes = Parameters<typeof fakeSchoolApi>[0];
 
 const ME = { userId: 'user-TEACHER', employeeName: 'Test TEACHER' };
@@ -151,7 +157,7 @@ describe('my leave', () => {
         pageOf(leaveOf(ME), leaveOf({ ...ME, id: 'leave-2', status: 'APPROVED' })),
       'DELETE /api/hr/leaves/leave-1': () => null,
     });
-    const offered = buttonNames().filter((name) => name.startsWith('Annuler la demande :'));
+    const offered = offeredOnce().filter((name) => name.startsWith('Annuler la demande :'));
     expect(offered).toHaveLength(1);
 
     await press('Annuler la demande');
