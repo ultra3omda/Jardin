@@ -1,0 +1,131 @@
+/**
+ * Guard test — an icon comes from one table. The shared components (@klasso/ui-mobile) no longer
+ * know the icon font, the screens that still do are counted and only fewer, and Lucide enters by
+ * one file, a drawing at a time: taken whole, its 1 700 icons would all be sent to every phone.
+ */
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+const APP = join(__dirname, '..', '..');
+const SHARED = join(APP, '..', '..', 'packages', 'ui-mobile', 'src');
+const APP_FOLDERS = ['app', 'components', 'lib'];
+
+/** The table of the drawings, by its path among the shared components. */
+const TABLE = 'components/icon-drawings.ts';
+
+/** The screens of money that wait for their wave of the redesign. No name is ever added here. */
+const STILL_ON_THE_FONT = [
+  'components/billing/unpaid-row.tsx',
+  'components/caisse/count-verdict.tsx',
+  'components/caisse/session-summary.tsx',
+];
+
+const ICON_FONT = /from\s+['"]@expo\/vector-icons(?:\/[^'"]*)?['"]/;
+/** Every way a file takes something from Lucide, with what it takes and from where. */
+const FROM_LUCIDE =
+  /(?:import|export)\s+(type\s+)?([^;'"]*?)\s*from\s+['"](lucide-react-native[^'"]*)['"]|(?:require|import)\(\s*['"](lucide-react-native[^'"]*)['"]/g;
+const ONE_DRAWING = /^lucide-react-native\/icons\/[a-z0-9-]+$/;
+const ONE_NAME = /^[A-Z]\w*$/;
+
+const isSource = (file: string) =>
+  /\.tsx?$/.test(file) && !/__tests__|test-utils|\.d\.ts$/.test(file);
+
+/** The source files of a folder, by their path in it, written with `/`. */
+function sourcesOf(folder: string): string[] {
+  return readdirSync(folder, { recursive: true, encoding: 'utf8' })
+    .map((file) => file.split('\\').join('/'))
+    .filter(isSource);
+}
+
+/** What a source takes from Lucide in a way that brings more than one drawing, or hides which. */
+function takenWholeFromLucide(source: string): string[] {
+  return [...source.matchAll(FROM_LUCIDE)].flatMap(([whole, isType, names, from, asked]) => {
+    if (isType) return [];
+    const isOneDrawing = !asked && ONE_DRAWING.test(from ?? '') && ONE_NAME.test(names ?? '');
+    return isOneDrawing ? [] : [whole];
+  });
+}
+
+const takesFromLucide = (source: string) => [...source.matchAll(FROM_LUCIDE)].length > 0;
+
+const SHARED_FILES = sourcesOf(SHARED);
+const APP_FILES = APP_FOLDERS.flatMap((folder) =>
+  sourcesOf(join(APP, folder)).map((file) => `${folder}/${file}`),
+);
+
+describe('what the guard catches', () => {
+  it.each([
+    ["import { Check } from 'lucide-react-native';"],
+    ["import * as Lucide from 'lucide-react-native';"],
+    ["import { icons } from 'lucide-react-native/icons';"],
+    ["import * as drawings from 'lucide-react-native/icons';"],
+    ["export { Check } from 'lucide-react-native';"],
+    ["const { Check } = require('lucide-react-native');"],
+    ["const drawing = await import('lucide-react-native/icons/check');"],
+    ["import {\n  Bell,\n  Check,\n} from 'lucide-react-native';"],
+  ])('%s', (source) => {
+    expect(takenWholeFromLucide(source)).toHaveLength(1);
+  });
+
+  it.each([
+    "import Check from 'lucide-react-native/icons/check';",
+    "import Building2 from 'lucide-react-native/icons/building-2';",
+    "import type { LucideIcon } from 'lucide-react-native';",
+    "import { Icon } from '@klasso/ui-mobile';",
+  ])('leaves alone: %s', (source) => {
+    expect(takenWholeFromLucide(source)).toEqual([]);
+  });
+
+  it.each([
+    "import { Ionicons } from '@expo/vector-icons';",
+    "import Ionicons from '@expo/vector-icons/Ionicons';",
+    "import type { Ionicons } from '@expo/vector-icons';",
+  ])('the icon font: %s', (source) => {
+    expect(ICON_FONT.test(source)).toBe(true);
+  });
+});
+
+describe('the icon font', () => {
+  it('is looked for in every shared component and every screen', () => {
+    expect(SHARED_FILES.length).toBeGreaterThanOrEqual(30);
+    expect(SHARED_FILES).toEqual(expect.arrayContaining([TABLE, 'components/Icon.tsx']));
+    expect(APP_FILES.length).toBeGreaterThanOrEqual(300);
+  });
+
+  it('is known to no shared component any more', () => {
+    const onTheFont = SHARED_FILES.filter((file) =>
+      ICON_FONT.test(readFileSync(join(SHARED, file), 'utf8')),
+    );
+
+    expect(onTheFont).toEqual([]);
+  });
+
+  it('is left to the screens that wait for their wave, and to no other', () => {
+    const onTheFont = APP_FILES.filter((file) =>
+      ICON_FONT.test(readFileSync(join(APP, file), 'utf8')),
+    );
+
+    expect(onTheFont.filter((file) => !STILL_ON_THE_FONT.includes(file))).toEqual([]);
+  });
+});
+
+describe('Lucide', () => {
+  it('enters by the table of the drawings, and nowhere else', () => {
+    const fromShared = SHARED_FILES.filter((file) =>
+      takesFromLucide(readFileSync(join(SHARED, file), 'utf8')),
+    );
+    const fromTheApp = APP_FILES.filter((file) =>
+      takesFromLucide(readFileSync(join(APP, file), 'utf8')),
+    );
+
+    expect(fromShared).toEqual([TABLE]);
+    expect(fromTheApp).toEqual([]);
+  });
+
+  it('gives the table one drawing at a time, each by its name', () => {
+    const table = readFileSync(join(SHARED, TABLE), 'utf8');
+
+    expect(takenWholeFromLucide(table)).toEqual([]);
+    expect([...table.matchAll(FROM_LUCIDE)].length).toBeGreaterThan(50);
+  });
+});
