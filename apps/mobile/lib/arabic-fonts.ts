@@ -9,6 +9,7 @@ import { IBMPlexSansArabic_600SemiBold } from '@expo-google-fonts/ibm-plex-sans-
 import { MarkaziText_600SemiBold } from '@expo-google-fonts/markazi-text/600SemiBold';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Platform } from 'react-native';
 
 import { arabicFonts } from '@klasso/ui-mobile';
 
@@ -26,6 +27,9 @@ export const ARABIC_FONT_FILES = {
 /** The language these faces are for. */
 const ARABIC = 'ar';
 
+/** The longest a phone keeps the picture of the launch for files that take milliseconds to load. */
+export const FONT_WAIT_LIMIT_MS = 1000;
+
 /** Says whether the files came. A file that does not come is no reason to stop the app. */
 async function fetchArabicFonts(): Promise<boolean> {
   try {
@@ -37,23 +41,46 @@ async function fetchArabicFonts(): Promise<boolean> {
   }
 }
 
+/** Where the Arabic faces are, for the frame of the app. */
+export interface ArabicFonts {
+  /** Arabic letters can be written with them: the app is in Arabic and the files have arrived. */
+  areThere: boolean;
+  /** The first page has to wait for them. Once this is false, it stays so. */
+  areAwaited: boolean;
+}
+
 /**
- * Whether Arabic letters can be written with their faces: the app is in Arabic and the files have
- * arrived. They are asked for once, when the app starts in Arabic or when somebody chooses it; a
- * file that did not come is not asked for again before the app is opened again. Nothing waits for
- * them: until they are there, the phone writes Arabic with its own font.
+ * Fetches the Arabic faces when the app starts in Arabic, along with the Latin ones, or when
+ * somebody chooses it. They are asked for once; a file that did not come is not asked for again
+ * before the app is opened again.
+ *
+ * A phone has the files inside the app: when it starts in Arabic, its first page waits for them,
+ * so that nobody sees the texts change face and size at each launch. It opens without them when
+ * they fail, or when nothing has answered after a moment. A browser fetches them from the network:
+ * its page never waits, and leaves Arabic to the font of the phone until they are there.
  */
-export function useArabicFonts(): boolean {
+export function useArabicFonts(): ArabicFonts {
   const { i18n } = useTranslation();
   const isArabic = i18n.language === ARABIC;
   const wereAsked = useRef(false);
   const [areThere, setThere] = useState(false);
+  // The language is known before the first drawing: `lib/i18n` reads it while the app loads.
+  const [areAwaited, setAwaited] = useState(isArabic && Platform.OS !== 'web');
 
   useEffect(() => {
     if (!isArabic || wereAsked.current) return;
     wereAsked.current = true;
-    void fetchArabicFonts().then(setThere);
+    void fetchArabicFonts().then((haveCome) => {
+      setThere(haveCome);
+      setAwaited(false);
+    });
   }, [isArabic]);
 
-  return isArabic && areThere;
+  useEffect(() => {
+    if (!areAwaited) return;
+    const limit = setTimeout(() => setAwaited(false), FONT_WAIT_LIMIT_MS);
+    return () => clearTimeout(limit);
+  }, [areAwaited]);
+
+  return { areThere: isArabic && areThere, areAwaited };
 }

@@ -7,9 +7,8 @@ import { join } from 'node:path';
 import { loadAsync } from 'expo-font';
 import { StyleSheet, type TextStyle } from 'react-native';
 
-import { Text, arabicFonts } from '@klasso/ui-mobile';
-import { ArabicFaces } from '@/components/ui/arabic-faces';
-import { ARABIC_FONT_FILES } from '@/lib/arabic-fonts';
+import { ArabicFacesProvider, Text, arabicFonts } from '@klasso/ui-mobile';
+import { ARABIC_FONT_FILES, useArabicFonts } from '@/lib/arabic-fonts';
 import { setAppLanguage } from '@/lib/i18n';
 import { render, type Screen } from '@/lib/test-utils/render';
 
@@ -40,13 +39,17 @@ afterEach(async () => {
 
 const ARABIC_WORD = 'دفتر';
 
-const openPage = () =>
-  render(
-    <ArabicFaces>
+/** The frame of the app, without what its first page waits for (`launch-fonts.test.tsx`). */
+function Page() {
+  return (
+    <ArabicFacesProvider value={useArabicFonts().areThere}>
       <Text>{ARABIC_WORD}</Text>
       <Text>Cahier</Text>
-    </ArabicFaces>,
+    </ArabicFacesProvider>
   );
+}
+
+const openPage = () => render(<Page />);
 
 const styleOf = (screen: Screen, text: string): TextStyle => {
   const [line] = screen.root.findAll(
@@ -199,10 +202,9 @@ describe('the files', () => {
     ]);
   });
 
-  it('are asked for by nothing else: the first screen of the other languages does not wait for them', () => {
+  it('are not among those every language waits for', () => {
     const layout = readFileSync(join(__dirname, '../../../app/_layout.tsx'), 'utf8');
 
     expect(layout).not.toMatch(/expo-google-fonts|IBMPlex|Markazi/);
-    expect(layout).toContain('<ArabicFaces>');
   });
 });
