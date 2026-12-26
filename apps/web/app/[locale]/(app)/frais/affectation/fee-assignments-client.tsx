@@ -16,7 +16,6 @@ import { FEE_ASSIGNMENTS_KEY, listFeeAssignments, type FeeAssignment } from '@/l
 import { usePagedList, type PagedList } from '@/lib/hooks/use-paged-list';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
-import { cn } from '@/lib/utils';
 
 import { EVERY_FEE, FeeFilters, type FeeFilter } from '../_components/fee-filters';
 import { FeePage } from '../_components/fee-page';
@@ -168,7 +167,8 @@ function Shown({ list, onAct, onShowAll }: ShownProps) {
   }
   return (
     <div className="space-y-4">
-      <div aria-busy={list.isStale} className={cn(list.isStale && 'opacity-60')}>
+      {/* The rows of before stay readable while the new ones are on their way. */}
+      <div aria-busy={list.isStale}>
         <FeeAssignmentRows assignments={list.items} onAct={onAct} />
       </div>
       <ListPagination {...list} counted={t('owed.count', { count: list.total })} />

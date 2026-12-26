@@ -159,6 +159,21 @@ describe('adding a movement', () => {
 });
 
 describe('closing the till', () => {
+  it('says before the last button what closing settles for good, and sends nothing by itself', async () => {
+    const sent = open(openTill());
+    await press('Clôturer la caisse');
+
+    expect(
+      inWindow().getByText(
+        'Une caisse clôturée ne se rouvre pas : ses mouvements et le montant compté ne changent plus.',
+      ),
+    ).toBeInTheDocument();
+    // Opening the window is not closing the till: only its own button does, once the money is counted.
+    expect(sent).toEqual([]);
+    await confirm('Annuler');
+    expect(sent).toEqual([]);
+  });
+
   it('says that the count is right once the till is closed', async () => {
     const sent = open(openTill(), () => closure(), null);
     await press('Clôturer la caisse');

@@ -4,8 +4,8 @@ import { Controller } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
 import { AmountInput } from '@/components/ui/amount-input';
-import { SELECT_CLASS } from '@/components/ui/field-styles';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import type { FeeRecurrence, FeeType } from '@/lib/api/fees';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -46,13 +46,13 @@ export function AmountFields({ form, fee, problemOf }: Props) {
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label={t(COUNTED[recurrence])} error={problemOf('installments')}>
-          <select className={SELECT_CLASS} {...form.register('installments')}>
+          <Select {...form.register('installments')}>
             {counts.map((count) => (
               <option key={count} value={count}>
                 {count}
               </option>
             ))}
-          </select>
+          </Select>
         </FormField>
         <FormField
           label={t('give.firstDue')}
