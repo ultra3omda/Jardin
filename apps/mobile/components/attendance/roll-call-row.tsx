@@ -52,6 +52,19 @@ export function statusAfter(status: AttendanceStatus | null): AttendanceStatus {
 export const pupilName = ({ firstName, lastName }: Pick<SheetLine, 'firstName' | 'lastName'>) =>
   `${firstName} ${lastName}`;
 
+/** What ends a sentence, in the languages of the app. */
+const ENDS_A_SENTENCE = /[.!?؟…]$/;
+
+/**
+ * What a screen reader adds after the name of a pupil: the note written under it, which the
+ * short name of the button would hide, then what a touch does. Nothing the row does not show.
+ */
+function hintOf(notes: string | null, action: string): string {
+  const note = notes?.trim();
+  if (!note) return action;
+  return `${ENDS_A_SENTENCE.test(note) ? note : `${note}.`} ${action}`;
+}
+
 /**
  * A pupil in the roll call of their class. Their status is a chip, and the chip is a button: a
  * touch moves it to the next status. A touch on the name, or a long press, opens the four.
@@ -77,7 +90,7 @@ export function RollCallRow({ line, status, onMark, onChoices, isSaving }: RollC
           onPress={onChoices}
           disabled={isSaving}
           accessibilityLabel={name}
-          accessibilityHint={t('rollCall.chooseStatus')}
+          accessibilityHint={hintOf(line.notes, t('rollCall.chooseStatus'))}
           style={NAME}
         >
           {who}

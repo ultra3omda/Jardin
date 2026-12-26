@@ -139,9 +139,12 @@ export function useRollCall(classId: string, date: string) {
       const current = await fetchAttendanceSheet(classId, date);
       const entries = entriesToSave(sheet?.lines ?? [], current.lines, marks);
       const stored = entries.length > 0 ? await saveAttendanceBulk(classId, date, entries) : [];
-      return withStored(current, stored, authorName);
+      return { saved: withStored(current, stored, authorName), sentCount: entries.length };
     },
-    onSuccess: (saved) => {
+    onSuccess: ({ saved }) => {
+      // A reading of the sheet still on its way (the list pulled down, the app back in front) was
+      // written before the save: answered after it, it would bring back the sheet of before.
+      void queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, saved);
       setDraft({ sheetId, marks: NO_MARKS });
     },
@@ -161,8 +164,12 @@ export function useRollCall(classId: string, date: string) {
       marks[line.studentId] ?? line.status ?? UNMARKED,
     mark,
     unsavedCount: Object.keys(marks).length,
-    /** `onSaved` is called once the sheet is stored, and not when it is refused. */
-    save: (onSaved?: () => void) => saving.mutate(sheetId, { onSuccess: () => onSaved?.() }),
+    /**
+     * `onSaved` is told how many lines were sent, once the sheet is stored: none when there was
+     * nothing to save. It is not called when the school refuses.
+     */
+    save: (onSaved?: (sentCount: number) => void) =>
+      saving.mutate(sheetId, { onSuccess: ({ sentCount }) => onSaved?.(sentCount) }),
     isSaving: saving.isPending,
     saveError: saving.isError && saving.variables === sheetId ? saving.error : null,
   };
