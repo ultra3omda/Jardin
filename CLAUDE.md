@@ -2,7 +2,7 @@
 
 > **Ce fichier est lu automatiquement par Claude Code au démarrage de chaque session dans ce repo.**
 > Il contient le contexte projet, les standards de qualité et la méthode de travail. Ne pas le supprimer.
-> **Dernière mise à jour : 2026-12-25** (tout est servi par le VPS — voir « Hébergement & déploiement » ; programme d'amélioration en production depuis le 2026-12-25 — voir `docs/roadmap.md`).
+> **Dernière mise à jour : 2026-12-26** (tout est servi par le VPS — voir « Hébergement & déploiement » ; programme d'amélioration en production depuis le 2026-12-25 ; illustrations et films en préprod depuis le 2026-12-26 — voir `docs/roadmap.md`).
 
 ---
 
@@ -72,10 +72,12 @@ Le projet est en **phase GTM/consolidation** — bien au-delà de la roadmap ini
 ### Travaux les plus récents (décembre 2026)
 - **Migration sur le VPS** (PR #228-237) : voir « Hébergement & déploiement »
 - **Programme « Amélioration générale »** (PR #238-254), en production depuis le 2026-12-25 : comptes et sessions, tous les modules de l'école, quatre langues, application mobile — voir `docs/roadmap.md`
-- Sur le serveur, activés le même jour : redémarrage automatique, surveillance toutes les cinq minutes, restauration d'essai chaque mois, remise à neuf des démonstrations et ménage des sessions chaque nuit
+- **Illustrations et films kawaii** (PR #257-259, ADR 0019), en préprod depuis le 2026-12-26 : pages vides du site et de l'application, page d'accueil publique, connexion, premiers pas de l'application en trois films. Sources et journal : `design-system/klasso/assets/` sur la branche `design/illustrations`
+- Sur le serveur, activés le 2026-12-25 : redémarrage automatique, surveillance toutes les cinq minutes, restauration d'essai chaque mois, remise à neuf des démonstrations et ménage des sessions chaque nuit
 
 ### Prochaines étapes probables (à confirmer avec l'utilisateur)
 - **En préprod depuis le 2026-12-25, à mettre en production sur accord explicite** : finances (PR #248, avec migration) et contrôles GitHub (PR #242 ; `uptime.yml`, `dependabot.yml` et le formulaire `backfill-student-links.yml` ne servent qu'une fois sur `main`)
+- **En préprod depuis le 2026-12-26, à mettre en production sur accord explicite** : illustrations et films (PR #257-259). Les films de l'application (`expo-video`, bibliothèque native) n'arrivent sur les téléphones qu'avec une nouvelle version pour les stores ; rien n'a encore été vérifié sur un vrai téléphone. `apps/web/components/landing/atoms/hero-mockup.tsx` n'est plus affiché : à supprimer sur accord
 - Bibliothèques à mettre à jour, puis Next.js 15 à part
 - Soumission stores réelle (EAS Submit — credentials Apple/Google à fournir)
 - Activation subdomain wildcard `*.klasso.tn` (V1.7-B, voir D25) · protection par ligne de PostgreSQL (RLS), chantier à part
@@ -83,7 +85,7 @@ Le projet est en **phase GTM/consolidation** — bien au-delà de la roadmap ini
 ### Sources de vérité
 - **`docs/roadmap.md`** — roadmap master + décisions lockées D1-D27. ⚠️ Historique tenu à jour jusqu'au 2026-05-27 seulement ; pour l'état réel après cette date, faire foi à `gh pr list --state merged` (PR #79 → #138 : tracks T2a-T2d, GTM, parent app, SDK 54).
 - **`docs/languages.md`** — où s'écrit chaque texte, ton et vocabulaire des quatre langues (fr/en/es/ar)
-- **`docs/adr/`** — 17 ADRs (auth, white-label, mobile, messaging, EDT, bulletins, design system, admin SaaS, onboarding commercial, liens vers les documents…)
+- **`docs/adr/`** — 19 ADRs (auth, white-label, mobile, messaging, EDT, bulletins, design system, admin SaaS, onboarding commercial, liens vers les documents, illustrations…)
 - **`docs/architecture.md`**, **`docs/GUIDE_UTILISATION.md`**, **`docs/deploy/`**, **`docs/operations/`**, **`docs/payments/clictopay-recette.md`**, **`docs/notifications/orange-sms.md`**
 
 ---
@@ -195,6 +197,7 @@ gh workflow run seed-demo.yml               # (re)seed des données démo, exéc
 - **Build mobile web** : `flatten-vercel-assets.mjs` « de-dotte » les assets de l'export Expo (héritage Vercel, inoffensif hors Vercel ; cf. commits `0a8b197`, `033f861`).
 - **Mobile = Hermes + New Architecture obligatoires** (reanimated 4/worklets ont besoin de SharedArrayBuffer). `react-native-reanimated` et `react-native-worklets` doivent rester en deps directes (autolinking iOS).
 - **pnpm + Metro** : `node-linker` + `public-hoist-pattern` réglés dans `.npmrc` pour que Metro résolve en monorepo. Ne pas toucher sans tester `expo export`.
+- **Images et films** : le site ne redimensionne rien (`images.unoptimized`) ; une image entre à ses tailles finales dans `apps/web/lib/illustrations/catalogue.ts` (site) ou `apps/mobile/lib/illustrations.ts` (application), et un test refuse un fichier hors liste ou trop lourd. Rien ne se dessine hors du cahier `design-system/klasso/assets/ASSETS.md` (ADR 0019). Un film ne démarre jamais seul pour qui a demandé moins de mouvement, et garde son bouton d'arrêt.
 - **Textes** : aucun texte en dur dans une page déjà traduite, des tests le refusent (`still-in-french.json` liste celles qui restent). Un refus de l'API porte un `code`, et sa phrase s'écrit dans les quatre fichiers de `packages/shared/src/refusals/` (vérifié par `every-refusal.spec.ts`).
 - **Corrections partielles** : un formulaire de correction n'envoie que ce qui a changé (`onlyChanged` de `@ecole-saas/shared`) ; envoyer toute la fiche efface ce qu'un collègue vient d'écrire.
 - **Saisie non enregistrée** : une page avec saisie appelle `useUnsavedChanges` (web) ou `<LeaveQuestion />` (mobile), et un formulaire mobile s'écrit dans `FormScreen` ou `FormSheet` (sinon le clavier d'Android cache les champs).
