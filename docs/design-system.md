@@ -102,7 +102,11 @@ Fraunces writes the title of a page and nothing else (on the public site, the ti
 section too). Figures are tabular. Nothing a parent reads
 is under 14 px; 12 px is for chips and tab labels. No label in capitals. Arabic: Markazi Text for
 the title, IBM Plex Sans Arabic for the rest, no letter spacing. In the app every text goes through
-`Text` of `@klasso/ui-mobile`, which sets the font.
+`Text` of `@klasso/ui-mobile`, which sets the font; the Arabic faces are fetched only when the app is
+in Arabic, along with the Latin ones when it starts so. The first page of a phone, which has the files
+in the app, waits for them for a second at most; a browser does not wait. Until they are there, Arabic
+is written with the font of the phone. What sets a family without `Text` (a field, the bar of a page)
+asks `useFace`.
 
 ### Spacing, radii, shadows
 

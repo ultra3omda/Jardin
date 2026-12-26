@@ -171,7 +171,14 @@ et l'encre ne changent jamais. Sur le mobile, 73 emplois directs du corail (`col
 - **Sur le mobile, tout texte passe par un composant `Text` du système**, qui pose la police : aujourd'hui
   la plupart tombent sur la police du téléphone.
 - **Arabe** : Markazi Text pour le titre de page, IBM Plex Sans Arabic pour le reste, un cran de taille
-  au-dessus, interligne 1,8, aucun espacement de lettres. Les deux polices sont à embarquer dans le mobile.
+  au-dessus, interligne 1,8, aucun espacement de lettres. Sur le mobile : titre en Markazi Text 600 à
+  32 / 46 (un cran au-dessus de 28 / 34, comme le site), le reste en IBM Plex Sans Arabic à la taille
+  et à la graisse du texte latin, lignes un quart plus hautes (16 / 30). Un texte sans lettre arabe
+  (un nom, un montant) garde Fraunces et Public Sans. Les quatre fichiers ne sont chargés que si
+  l'application est en arabe, en même temps que les polices latines quand elle s'ouvre en arabe. Un
+  téléphone les a dans l'application : sa première page les attend, une seconde au plus. Un navigateur
+  n'attend pas. Jusqu'à leur arrivée, ou s'ils n'arrivent pas, l'arabe s'écrit avec la police du
+  téléphone (`arabicTextVariants`, `apps/mobile/lib/arabic-fonts.ts`).
 - Un `h1` par page, puis `h2`, `h3` dans l'ordre.
 
 ## 6. Espace, formes, relief

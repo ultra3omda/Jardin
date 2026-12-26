@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { ToolGate } from '@/components/manage/tool-gate';
-import { SECTION_PAGES, pageHeader, useTabOrPageHeader } from '@/components/ui/page-header';
+import { SECTION_PAGES, usePageHeader, useTabOrPageHeader } from '@/components/ui/page-header';
 import { useAuthStore } from '@/lib/auth/store';
 import { MANAGE_PAGES } from '@/lib/manage-hub';
 
@@ -16,6 +16,7 @@ export const unstable_settings = { initialRouteName: 'index' };
  */
 export default function ManageLayout() {
   const { t } = useTranslation();
+  const pageHeader = usePageHeader();
   const isDirection = useAuthStore((s) => s.user?.role) === 'SCHOOL_ADMIN';
   // « Plus » for the direction and the teachers, whose tab it is; a page over the first screen
   // for the rest of the team.

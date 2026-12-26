@@ -2,7 +2,7 @@ import { RADIUS_PX, TOUCH_TARGET_PX } from '@ecole-saas/shared';
 import { useState } from 'react';
 import { Platform, TextInput, type TextStyle } from 'react-native';
 
-import { semantic, textVariants, useTheme } from '@klasso/ui-mobile';
+import { semantic, useFace, useTheme } from '@klasso/ui-mobile';
 
 /** The longest text the API searches for. */
 const LONGEST_SEARCH = 100;
@@ -14,8 +14,6 @@ interface SearchFieldProps {
   onChange: (text: string) => void;
 }
 
-const { fontFamily, fontSize } = textVariants.body;
-
 /** The ring of the field that has the focus, as around every field (`FormField`). */
 const RING: TextStyle = { outlineStyle: 'solid', outlineWidth: 2, outlineOffset: 2 };
 
@@ -25,6 +23,7 @@ const NO_RING = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object as T
 /** The search box above a list: a field like the others, whose outline shows where to type. */
 export function SearchField({ label, value, onChange }: SearchFieldProps) {
   const theme = useTheme();
+  const { fontFamily, fontSize } = useFace('body');
   const [hasFocus, setFocus] = useState(false);
   return (
     <TextInput

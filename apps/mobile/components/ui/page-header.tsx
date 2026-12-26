@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Platform } from 'react-native';
 
-import { ICON_SIZE, Icon, Tap, semantic, textVariants } from '@klasso/ui-mobile';
+import { ICON_SIZE, Icon, Tap, faceFor, semantic, useArabicFaces } from '@klasso/ui-mobile';
 import { useAuthStore } from '@/lib/auth/store';
 import { beyondTheBar, getTabsForRole, hasTabFor } from '@/lib/tabs';
 
@@ -12,13 +12,15 @@ export const SECTION_PAGES = {
   contentStyle: { backgroundColor: semantic.page },
 };
 
-const { fontFamily, fontSize } = textVariants.section;
-
 /**
  * The bar at the top of a page that came over another: its name, and the way back. It lies on the
  * paper, without a shadow. The screen of a tab has none: it writes its title itself (`ScreenHeader`).
+ * `hasArabicFaces` says whether an Arabic name can be written with its face: a layout does not
+ * know it, and takes this bar from `usePageHeader`, which does.
  */
-export function pageHeader(title: string) {
+export function pageHeader(title: string, hasArabicFaces: boolean) {
+  // No line of its own: the bar centres its title.
+  const { fontFamily, fontSize } = faceFor('section', hasArabicFaces, title);
   return {
     title,
     headerShown: true,
@@ -31,6 +33,12 @@ export function pageHeader(title: string) {
     headerLeft: ({ canGoBack }: { canGoBack?: boolean }) =>
       canGoBack && Platform.OS !== 'web' ? null : <WayBack />,
   };
+}
+
+/** `pageHeader` for the layout of a section, which follows the arrival of the Arabic faces. */
+export function usePageHeader(): (title: string) => ReturnType<typeof pageHeader> {
+  const hasArabicFaces = useArabicFaces();
+  return (title) => pageHeader(title, hasArabicFaces);
 }
 
 /** Nothing is behind a page opened by its address: it leads to the first screen. */
@@ -71,5 +79,6 @@ export function useSectionTitle(section: string): string {
  */
 export function useTabOrPageHeader(section: string, title: string) {
   const role = useAuthStore((s) => s.user?.role);
+  const pageHeader = usePageHeader();
   return !role || hasTabFor(role, section) ? { title, headerShown: false } : pageHeader(title);
 }

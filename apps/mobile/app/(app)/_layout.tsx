@@ -13,7 +13,7 @@ import { SessionGate } from '@/components/auth/session-gate';
 import { MobileTabBar } from '@/components/tab-bar';
 import { BelowTheBar } from '@/components/ui/below-the-bar';
 import { OutOfDateNotice } from '@/components/ui/out-of-date-notice';
-import { pageHeader, useTabOrPageHeader } from '@/components/ui/page-header';
+import { usePageHeader, useTabOrPageHeader } from '@/components/ui/page-header';
 import { ScreenBoundary } from '@/components/ui/screen-boundary';
 
 /** Tabs stay mounted: reload what is out of date each time one is displayed. */
@@ -44,6 +44,7 @@ export default function AppLayout() {
 /** Mounted only for a logged-in user, so that no screen loads data without a session. */
 function AppTabs() {
   const { t } = useTranslation();
+  const pageHeader = usePageHeader();
   // Under « reduce animations » a fade falls to nothing.
   const isStill = useReducedMotion();
   // Register the device push token and handle incoming/ tapped notifications

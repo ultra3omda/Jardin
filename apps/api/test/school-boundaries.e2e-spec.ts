@@ -54,6 +54,9 @@ describe('Boundaries between schools (e2e)', async () => {
     ['other', ...plans.keys()].map((name) => `${harness.scope}-${name}`),
     await bcrypt.hash(FIXTURE_PASSWORD, FAST_BCRYPT_ROUNDS),
   )) as [School, ...School[]];
+  // A file before this one emptied the tables. Counted then, they are still thought empty, and a query
+  // that joins three of them reads each one whole for every row of the others: ninety seconds.
+  await db.$executeRawUnsafe('ANALYZE');
   const visits = plans.map((plan, position) => ({ ...plan, school: own[position]! }));
   const routes = [...new Set(plans.map(({ route }) => route))];
 

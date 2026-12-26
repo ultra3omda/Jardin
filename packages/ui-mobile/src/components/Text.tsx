@@ -4,14 +4,10 @@ import {
   type TextProps as NativeTextProps,
   type TextStyle,
 } from 'react-native';
+import { useArabicFaces } from '../lib/arabic-faces';
 import { toneColor, type Tone } from '../lib/tones';
 import { useTheme } from '../theme';
-import {
-  ARABIC_LINE_HEIGHT,
-  hasArabic,
-  textVariants,
-  type TextVariant,
-} from '../tokens/typography';
+import { faceOf, writingOf, type TextVariant } from '../tokens/typography';
 
 export type TextTone = Tone;
 
@@ -38,25 +34,15 @@ function lettersOf(children: ReactNode): string {
     .join('');
 }
 
-function faceOf(variant: TextVariant, isArabic: boolean): TextStyle {
-  const { fontFamily, fontWeight, fontSize, lineHeight, ...rest } = textVariants[variant];
-  if (!isArabic) return { fontFamily, fontSize, lineHeight, ...rest };
-  // The Arabic faces (Markazi Text, IBM Plex Sans Arabic) are not embedded yet: the phone writes with its own.
-  return {
-    fontWeight,
-    fontSize,
-    lineHeight: Math.round(lineHeight * ARABIC_LINE_HEIGHT),
-    letterSpacing: 0,
-  };
-}
-
 /**
  * Every text of the app: it sets the face that goes with the weight, which a bare `Text` leaves to
- * the font of the phone. The text grows with the size the person chose on their phone.
+ * the font of the phone. Arabic letters have faces of their own, which arrive after the app has
+ * started: until then the phone writes them. The text grows with the size the person chose on
+ * their phone.
  */
 export function Text({ variant = 'body', tone = 'default', style, children, ...rest }: TextProps) {
   const theme = useTheme();
-  const face = faceOf(variant, hasArabic(lettersOf(children)));
+  const face = faceOf(variant, writingOf(lettersOf(children), useArabicFaces()));
   return (
     <NativeText {...rest} style={[face, FIGURES, { color: toneColor(tone, theme) }, style]}>
       {children}
