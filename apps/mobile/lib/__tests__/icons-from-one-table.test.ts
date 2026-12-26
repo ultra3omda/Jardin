@@ -1,7 +1,8 @@
 /**
  * Guard test — an icon comes from one table. The shared components (@klasso/ui-mobile) no longer
- * know the icon font, the screens that still do are counted and only fewer, and Lucide enters by
- * one file, a drawing at a time: taken whole, its 1 700 icons would all be sent to every phone.
+ * know the icon font, the screens that still do are counted and only fewer, nothing draws by hand
+ * with react-native-svg, and Lucide enters by one file, a drawing at a time: taken whole, its
+ * 1 700 icons would all be sent to every phone.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,10 +21,16 @@ const STILL_ON_THE_FONT = [
   'components/caisse/session-summary.tsx',
 ];
 
-const ICON_FONT = /from\s+['"]@expo\/vector-icons(?:\/[^'"]*)?['"]/;
+/** Every way a file asks for a library or for a part of it, at its top or in its middle. */
+const asksFor = (library: string) =>
+  new RegExp(
+    `(?:\\bfrom|\\bimport|\\b(?:require|import)\\s*\\()\\s*['"\`]${library}(?:/[^'"\`]*)?['"\`]`,
+  );
+const ICON_FONT = asksFor('@expo/vector-icons');
+const DRAWN_BY_HAND = asksFor('react-native-svg');
 /** Every way a file takes something from Lucide, with what it takes and from where. */
 const FROM_LUCIDE =
-  /(?:import|export)\s+(type\s+)?([^;'"]*?)\s*from\s+['"](lucide-react-native[^'"]*)['"]|(?:require|import)\(\s*['"](lucide-react-native[^'"]*)['"]/g;
+  /(?:import|export)\s+(type\s+)?([^;'"]*?)\s*from\s+['"](lucide-react-native[^'"]*)['"]|(?:\b(?:require|import)\s*\(|\bimport)\s*['"`]lucide-react-native[^'"`]*['"`]/g;
 const ONE_DRAWING = /^lucide-react-native\/icons\/[a-z0-9-]+$/;
 const ONE_NAME = /^[A-Z]\w*$/;
 
@@ -39,9 +46,9 @@ function sourcesOf(folder: string): string[] {
 
 /** What a source takes from Lucide in a way that brings more than one drawing, or hides which. */
 function takenWholeFromLucide(source: string): string[] {
-  return [...source.matchAll(FROM_LUCIDE)].flatMap(([whole, isType, names, from, asked]) => {
+  return [...source.matchAll(FROM_LUCIDE)].flatMap(([whole, isType, names, from]) => {
     if (isType) return [];
-    const isOneDrawing = !asked && ONE_DRAWING.test(from ?? '') && ONE_NAME.test(names ?? '');
+    const isOneDrawing = ONE_DRAWING.test(from ?? '') && ONE_NAME.test(names ?? '');
     return isOneDrawing ? [] : [whole];
   });
 }
@@ -63,6 +70,8 @@ describe('what the guard catches', () => {
     ["const { Check } = require('lucide-react-native');"],
     ["const drawing = await import('lucide-react-native/icons/check');"],
     ["import {\n  Bell,\n  Check,\n} from 'lucide-react-native';"],
+    ["import 'lucide-react-native';"],
+    ['const drawings = await import(`lucide-react-native`);'],
   ])('%s', (source) => {
     expect(takenWholeFromLucide(source)).toHaveLength(1);
   });
@@ -80,8 +89,33 @@ describe('what the guard catches', () => {
     "import { Ionicons } from '@expo/vector-icons';",
     "import Ionicons from '@expo/vector-icons/Ionicons';",
     "import type { Ionicons } from '@expo/vector-icons';",
+    "export { Ionicons } from '@expo/vector-icons';",
+    "import '@expo/vector-icons';",
+    "const { Ionicons } = require('@expo/vector-icons');",
+    'const Ionicons = require( "@expo/vector-icons/Ionicons" );',
+    "const { Ionicons } = await import('@expo/vector-icons');",
+    'const { Ionicons } = await import(`@expo/vector-icons`);',
   ])('the icon font: %s', (source) => {
     expect(ICON_FONT.test(source)).toBe(true);
+  });
+
+  it.each([
+    "import Svg, { Path } from 'react-native-svg';",
+    "import * as Svg from 'react-native-svg';",
+    "import { SvgCss } from 'react-native-svg/css';",
+    "const { Svg } = require('react-native-svg');",
+    "const { Svg } = await import('react-native-svg');",
+  ])('a drawing made by hand: %s', (source) => {
+    expect(DRAWN_BY_HAND.test(source)).toBe(true);
+  });
+
+  it.each([
+    "import { Icon } from '@klasso/ui-mobile';",
+    "import { LineChart } from 'react-native-svg-charts';",
+    "// The screens no longer know '@expo/vector-icons' nor 'react-native-svg'.",
+  ])('neither of them: %s', (source) => {
+    expect(ICON_FONT.test(source)).toBe(false);
+    expect(DRAWN_BY_HAND.test(source)).toBe(false);
   });
 });
 
@@ -106,6 +140,16 @@ describe('the icon font', () => {
     );
 
     expect(onTheFont.filter((file) => !STILL_ON_THE_FONT.includes(file))).toEqual([]);
+  });
+});
+
+describe('a drawing made by hand', () => {
+  it('is in no shared component and on no screen: `Icon` alone draws', () => {
+    const isByHandIn = (folder: string) => (file: string) =>
+      DRAWN_BY_HAND.test(readFileSync(join(folder, file), 'utf8'));
+
+    expect(SHARED_FILES.filter(isByHandIn(SHARED))).toEqual([]);
+    expect(APP_FILES.filter(isByHandIn(APP))).toEqual([]);
   });
 });
 
