@@ -2,7 +2,9 @@
 // bundled without tree-shaking, and that one line would send its 1 700 icons to every phone
 // (`icons-from-one-table.test.ts`).
 import type { LucideIcon } from 'lucide-react-native';
+import ArrowDown from 'lucide-react-native/icons/arrow-down';
 import ArrowLeft from 'lucide-react-native/icons/arrow-left';
+import ArrowUp from 'lucide-react-native/icons/arrow-up';
 import Award from 'lucide-react-native/icons/award';
 import Banknote from 'lucide-react-native/icons/banknote';
 import Bed from 'lucide-react-native/icons/bed';
@@ -173,6 +175,9 @@ export const ICON_DRAWINGS = {
   offline: CloudOff,
   lock: Lock,
   alarm: Siren,
+  // What comes in and what goes out: the money of a cash desk.
+  'arrow-down': ArrowDown,
+  'arrow-up': ArrowUp,
 } as const satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICON_DRAWINGS;
