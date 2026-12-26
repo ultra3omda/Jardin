@@ -25,7 +25,7 @@ export function useDownloadPayslip(payslip: Payslip) {
     button: (
       <>
         {isInOtherLanguage && (
-          <p id={noteId} className="me-auto self-center text-sm text-ink-500">
+          <p id={noteId} className="me-auto self-center text-sm text-muted-foreground">
             {t('pdfInFrench')}
           </p>
         )}

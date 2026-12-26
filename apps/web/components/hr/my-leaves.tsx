@@ -6,17 +6,18 @@ import { useState } from 'react';
 import { ConfirmAction } from '@/components/crud/confirm-action';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { Button } from '@/components/ui/button';
+import { Td, Tr } from '@/components/ui/data-table';
 import { cancelLeave, HR_KEY, listLeaves, type LeaveRequest } from '@/lib/api/hr';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useFormats } from '@/lib/i18n/use-formats';
 
-import { LEAVE_STATUSES, LEAVE_TONES, LEAVE_TYPES, nameOf } from './labels';
+import { LEAVE_TYPES, nameOf } from './labels';
 import { useLeaveBalance } from './leave-balance';
 import { useBalanceText, useDaysOff, useLeaveDates } from './leave-text';
 import { Remark } from './remark';
 import { RequestLeave } from './request-leave';
-import { StaffTable } from './staff-table';
-import { StatusPill } from './status-pill';
+import { StaffTable, TALL_ROW, type StaffColumn } from './staff-table';
+import { LeaveChip } from './status-chips';
 
 /** An employee follows their leave: the API only answers them about themselves. */
 export function MyLeaves() {
@@ -30,12 +31,12 @@ export function MyLeaves() {
   const [isRequesting, setRequesting] = useState(false);
   const [takenBack, setTakenBack] = useState<LeaveRequest | null>(null);
   const request = { label: t('leave.ask'), onClick: () => setRequesting(true) };
-  const columns = [
+  const columns: StaffColumn[] = [
     tFields('type'),
     t('leave.dates'),
-    t('leave.days'),
+    { name: t('leave.days'), isNumber: true },
     tFields('status'),
-    tCommon('actions'),
+    { name: tCommon('actions'), isActions: true },
   ];
 
   return (
@@ -52,7 +53,7 @@ export function MyLeaves() {
         emptyAction={request}
         skeletonCols={columns.length}
       >
-        <p className="mb-3 text-sm text-ink-500">{daysLeft}</p>
+        <p className="mb-3 text-sm tabular-nums text-muted-foreground">{daysLeft}</p>
         <StaffTable label={t('own.leave.title')} columns={columns}>
           {list.items.map((leave) => (
             <MyLeaveRow key={leave.id} leave={leave} onTakeBack={setTakenBack} />
@@ -98,20 +99,20 @@ function MyLeaveRow({ leave, onTakeBack }: RowProps) {
   const { type, status, days, reason, reviewNote } = leave;
   const cancel = t('leave.cancelRequest');
   return (
-    <tr className="border-b align-top last:border-0 hover:bg-slate-50">
-      <td className="px-4 py-3 font-medium">
+    <Tr className={TALL_ROW}>
+      <Td className="whitespace-nowrap font-medium text-foreground">
         {nameOf(LEAVE_TYPES, type, t)}
         <Remark text={reason} />
-      </td>
-      <td className="px-4 py-3 text-muted-foreground first-letter:uppercase">
+      </Td>
+      <Td className="tabular-nums text-muted-foreground first-letter:capitalize">
         {leaveDates(leave)}
-      </td>
-      <td className="px-4 py-3">{number(days)}</td>
-      <td className="px-4 py-3">
-        <StatusPill label={nameOf(LEAVE_STATUSES, status, t)} tone={LEAVE_TONES[status]} />
+      </Td>
+      <Td isNumber>{number(days)}</Td>
+      <Td>
+        <LeaveChip status={status} />
         <Remark text={reviewNote} />
-      </td>
-      <td className="px-4 py-3">
+      </Td>
+      <Td>
         {status === 'PENDING' && (
           <Button
             type="button"
@@ -123,7 +124,7 @@ function MyLeaveRow({ leave, onTakeBack }: RowProps) {
             {cancel}
           </Button>
         )}
-      </td>
-    </tr>
+      </Td>
+    </Tr>
   );
 }

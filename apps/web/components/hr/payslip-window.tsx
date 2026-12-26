@@ -9,6 +9,7 @@ import { PayslipComponentForm } from '@/components/crud/payslip-component-form';
 import { useSendOnce } from '@/components/crud/use-send-once';
 import { Button } from '@/components/ui/button';
 import { ModalActions } from '@/components/ui/modal';
+import { Notice } from '@/components/ui/notice';
 import { addPayslipLine, HR_KEY, removePayslipLine, type Payslip } from '@/lib/api/hr';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -109,13 +110,12 @@ function Draft({ payslip, onAsk }: ContentProps) {
         )}
       />
       <NotSaved what={t('lineNotRemoved')} error={removing.error} />
-      {isNegative && (
-        <p role="alert" className="text-sm text-destructive">
-          {t('negative')}
-        </p>
-      )}
-      <section aria-label={t('addLine')} className="space-y-3 rounded-lg border p-4">
-        <h3 className="text-sm font-semibold text-navy-900">{t('addEither')}</h3>
+      {isNegative && <Notice role="negative">{t('negative')}</Notice>}
+      <section
+        aria-label={t('addLine')}
+        className="space-y-3 rounded-lg border border-hairline p-4"
+      >
+        <h3 className="text-base font-semibold text-foreground">{t('addEither')}</h3>
         <PayslipComponentForm
           lines={payslip.components}
           pending={adding.isPending}

@@ -33,7 +33,7 @@ export function LeaveBalanceLine({ userId, startDate }: { userId: string; startD
   const balance = useLeaveBalance({ userId: userId || undefined, year });
   const balanceText = useBalanceText();
   return (
-    <p role="status" className="min-h-5 text-sm text-ink-500">
+    <p role="status" className="min-h-5 text-sm tabular-nums text-muted-foreground">
       {balance && balanceText(balance)}
     </p>
   );

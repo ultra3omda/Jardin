@@ -33,7 +33,12 @@ export interface StaffCreateFormProps {
   onCancel: () => void;
 }
 
-export function StaffCreateForm({ submitLabel, pending, onSubmit, onCancel }: StaffCreateFormProps) {
+export function StaffCreateForm({
+  submitLabel,
+  pending,
+  onSubmit,
+  onCancel,
+}: StaffCreateFormProps) {
   const tFields = useTranslations('fields');
   const tCommon = useTranslations('common');
   const form = useForm<CreateStaffValues>({
@@ -87,8 +92,8 @@ export function StaffCreateForm({ submitLabel, pending, onSubmit, onCancel }: St
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={pending}>
-            {pending ? tCommon('saving') : submitLabel}
+          <Button type="submit" loading={pending}>
+            {submitLabel}
           </Button>
         </ModalActions>
       </form>
@@ -181,8 +186,8 @@ export function StaffEditForm({
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={pending}>
-            {tCommon(pending ? 'saving' : 'save')}
+          <Button type="submit" loading={pending}>
+            {tCommon('save')}
           </Button>
         </ModalActions>
       </form>
