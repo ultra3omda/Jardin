@@ -1,6 +1,5 @@
 'use client';
 
-import { CalendarDays } from 'lucide-react';
 
 import { TimetableGrid } from '@/components/classes/timetable-grid';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -21,7 +20,7 @@ export function MyWeek({ schoolYear }: { schoolYear: string }) {
   if (data.items.length === 0) {
     return (
       <EmptyState
-        icon={<CalendarDays className="h-8 w-8" aria-hidden="true" />}
+        illustration="semaine-vide"
         title={t('noLesson')}
         description={t('noneMineIn', { year: schoolYear })}
       />

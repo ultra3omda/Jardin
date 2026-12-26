@@ -99,6 +99,7 @@ export function MenusSection({ canManage }: { canManage: boolean }) {
         list={list}
         counted={(count) => t('menuCount', { count })}
         errorMessage={t('menusNotLoaded')}
+        emptyIllustration="menu-a-venir"
         emptyTitle={t('noMenu')}
         emptyDescription={t('menusToCome')}
         emptyAction={

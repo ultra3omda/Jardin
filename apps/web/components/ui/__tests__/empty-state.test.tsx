@@ -21,4 +21,18 @@ describe('An empty list', () => {
       '/ar/students/new',
     );
   });
+
+  it('shows the picture drawn for the page in place of the icon', () => {
+    const { container } = renderInLocale(
+      <EmptyState illustration="aucun-message" title="Aucun message" />,
+      'fr',
+    );
+
+    expect(container.querySelector('img')?.getAttribute('src')).toBe(
+      '/illustrations/aucun-message-320.webp',
+    );
+    // The title already says it: the picture adds nothing for a screen reader.
+    expect(screen.getByRole('status', { name: 'Aucun message' })).toBeInTheDocument();
+    expect(screen.queryByRole('img')).toBeNull();
+  });
 });

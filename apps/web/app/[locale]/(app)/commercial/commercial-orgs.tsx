@@ -2,7 +2,6 @@
 
 import { whose } from '@ecole-saas/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -59,7 +58,7 @@ export function CommercialOrgsList() {
         errorMessage={t('notLoaded')}
         emptyTitle={t('none')}
         emptyDescription={t('noneText')}
-        emptyIcon={<Building2 className="h-8 w-8" aria-hidden="true" />}
+        emptyIllustration="premiere-ecole"
         skeletonCols={5}
       >
         <OrganizationsTable organizations={rows} onTask={setTask} />

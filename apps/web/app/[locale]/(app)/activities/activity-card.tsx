@@ -5,14 +5,22 @@ import type { ReactNode } from 'react';
 
 import { LongText } from '@/components/ui/long-text';
 import type { Activity, ActivityCategory } from '@/lib/api/activities';
+import type { SceneName } from '@/lib/illustrations/catalogue';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
-export const CATEGORY_LOOKS: Record<ActivityCategory, { color: string; emoji: string }> = {
-  ART: { color: 'bg-pink-100 text-pink-800', emoji: '🎨' },
-  MUSIC: { color: 'bg-purple-100 text-purple-800', emoji: '🎵' },
-  SPORT: { color: 'bg-red-100 text-red-800', emoji: '⚽' },
-  OUTING: { color: 'bg-green-100 text-green-800', emoji: '🚌' },
+interface CategoryLook {
+  color: string;
+  emoji: string;
+  /** The picture drawn for the category. One that has none keeps its emoji. */
+  picture?: SceneName;
+}
+
+export const CATEGORY_LOOKS: Record<ActivityCategory, CategoryLook> = {
+  ART: { color: 'bg-pink-100 text-pink-800', emoji: '🎨', picture: 'activite-art' },
+  MUSIC: { color: 'bg-purple-100 text-purple-800', emoji: '🎵', picture: 'activite-musique' },
+  SPORT: { color: 'bg-red-100 text-red-800', emoji: '⚽', picture: 'activite-sport' },
+  OUTING: { color: 'bg-green-100 text-green-800', emoji: '🚌', picture: 'activite-sortie' },
   OTHER: { color: 'bg-slate-100 text-slate-700', emoji: '📌' },
 };
 

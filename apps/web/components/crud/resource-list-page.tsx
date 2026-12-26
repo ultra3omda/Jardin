@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { EmptyState } from '@/components/ui/empty-state';
+import type { SpotName } from '@/lib/illustrations/catalogue';
 
 type EmptyAction = { label: string; onClick: () => void } | { label: string; href: string };
 
@@ -23,6 +24,8 @@ export interface ResourceListPageProps {
   emptyAction?: EmptyAction;
   /** Contextual empty-state icon (defaults to a generic inbox). */
   emptyIcon?: ReactNode;
+  /** The picture drawn for this list when it is empty. It takes the place of the icon. */
+  emptyIllustration?: SpotName;
   skeletonCols?: number;
   children: ReactNode;
 }
@@ -40,6 +43,7 @@ export function ResourceListPage({
   emptyDescription,
   emptyAction,
   emptyIcon,
+  emptyIllustration,
   skeletonCols = 4,
   children,
 }: ResourceListPageProps) {
@@ -53,7 +57,9 @@ export function ResourceListPage({
         <ErrorRetry message={errorMessage} onRetry={onRetry} />
       ) : isEmpty ? (
         <EmptyState
-          icon={emptyIcon ?? <Inbox className="h-8 w-8" aria-hidden="true" />}
+          {...(emptyIllustration
+            ? { illustration: emptyIllustration }
+            : { icon: emptyIcon ?? <Inbox className="h-8 w-8" aria-hidden="true" /> })}
           title={emptyTitle}
           description={emptyDescription}
           action={emptyAction}

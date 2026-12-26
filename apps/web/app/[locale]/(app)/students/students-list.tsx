@@ -224,7 +224,7 @@ function NoStudent({ filter, canWrite }: { filter: StudentFilter; canWrite: bool
   }
   return (
     <EmptyState
-      icon={icon}
+      illustration="aucun-eleve"
       title={t('none')}
       description={canWrite ? t('noneText') : undefined}
       action={canWrite ? { label: t('new'), href: '/students/new' } : undefined}

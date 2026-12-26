@@ -1,6 +1,5 @@
 'use client';
 
-import { MessageSquare } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { ListPagination } from '@/components/crud/list-pagination';
@@ -46,7 +45,7 @@ export function MessagesList({ onWrite }: { onWrite: () => void }): JSX.Element 
   if (list.total === 0) {
     return (
       <EmptyState
-        icon={<MessageSquare className="h-8 w-8" aria-hidden="true" />}
+        illustration="aucun-message"
         title={t('none')}
         description={t('noneText')}
         action={{ label: t('writeToSomebody'), onClick: onWrite }}

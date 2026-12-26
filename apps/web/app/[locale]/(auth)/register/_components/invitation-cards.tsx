@@ -33,7 +33,7 @@ export function UnusableInviteCard({ reason }: { reason: string }) {
   const authPath = useAuthPath();
 
   return (
-    <AuthCard title={t('invited.unusable')} isResult>
+    <AuthCard title={t('invited.unusable')} illustration="lien-expire" isResult>
       <Refusal>{reason}</Refusal>
       <SupportAddress />
       <Button asChild className="w-full">

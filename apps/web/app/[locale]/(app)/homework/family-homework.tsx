@@ -1,7 +1,6 @@
 'use client';
 
 import { isoDateIn } from '@ecole-saas/shared';
-import { BookOpen } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { ResourceListPage } from '@/components/crud/resource-list-page';
@@ -34,7 +33,7 @@ export function FamilyHomework() {
       isEmpty={items.length === 0}
       onRetry={() => void list.refetch()}
       errorMessage={t('notLoaded')}
-      emptyIcon={<BookOpen className="h-8 w-8" aria-hidden="true" />}
+      emptyIllustration="aucun-devoir"
       emptyTitle={t('none')}
       emptyDescription={t('noneForParents')}
       skeletonCols={3}

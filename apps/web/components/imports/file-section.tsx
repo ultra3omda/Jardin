@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 
 import { FileButton } from '@/components/students/file-button';
 import { Button } from '@/components/ui/button';
+import { Illustration } from '@/components/ui/illustration';
 import { importModel, type ModelFormat } from '@/lib/api/imports';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
@@ -15,6 +16,8 @@ import { useToast } from '@/lib/ui/use-toast';
 
 import type { FileImport } from './use-file-import';
 
+/** Width of the picture beside the card, in pixels. */
+const PICTURE_WIDTH = 120;
 const ACCEPTED =
   '.csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const MODELS = [
@@ -37,36 +40,43 @@ export function FileSection({ list, state, children }: Props) {
   const model = useModel(list);
   const { file, report, error, isSending, isImporting, choose } = state;
   return (
-    <section className="space-y-4 rounded-lg border bg-card p-6">
-      {children}
-      <p className="text-sm text-muted-foreground">{t('arabicNames')}</p>
-      <div className="flex flex-wrap items-center gap-3">
-        <FileButton accept={ACCEPTED} onChoose={choose} disabled={isImporting}>
-          {t('choose')}
-        </FileButton>
-        {MODELS.map(({ format, name }) => (
-          <Button
-            key={format}
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={model.isPending}
-            onClick={() => model.mutate(format)}
-          >
-            {t(name)}
-          </Button>
-        ))}
+    <section className="flex items-start gap-6 rounded-lg border bg-card p-6">
+      <div className="min-w-0 flex-1 space-y-4">
+        {children}
+        <p className="text-sm text-muted-foreground">{t('arabicNames')}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <FileButton accept={ACCEPTED} onChoose={choose} disabled={isImporting}>
+            {t('choose')}
+          </FileButton>
+          {MODELS.map(({ format, name }) => (
+            <Button
+              key={format}
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={model.isPending}
+              onClick={() => model.mutate(format)}
+            >
+              {t(name)}
+            </Button>
+          ))}
+        </div>
+        {file && !report && isSending && (
+          <p className="text-sm text-muted-foreground" role="status">
+            {t('reading', { file: file.name })}
+          </p>
+        )}
+        {error && (
+          <p className="text-sm text-destructive" role="alert">
+            {errorText(error)}
+          </p>
+        )}
       </div>
-      {file && !report && isSending && (
-        <p className="text-sm text-muted-foreground" role="status">
-          {t('reading', { file: file.name })}
-        </p>
-      )}
-      {error && (
-        <p className="text-sm text-destructive" role="alert">
-          {errorText(error)}
-        </p>
-      )}
+      <Illustration
+        name="aucun-import"
+        width={PICTURE_WIDTH}
+        className="hidden shrink-0 sm:block"
+      />
     </section>
   );
 }
