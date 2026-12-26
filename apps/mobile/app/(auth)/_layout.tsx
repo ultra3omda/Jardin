@@ -1,5 +1,14 @@
 import { Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 
+import { SECTION_PAGES, pageHeader } from '@/components/ui/page-header';
+
+/** The screens before the sign-in. The one that comes over the sign-in has the bar that leads back. */
 export default function AuthLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  const { t } = useTranslation();
+  return (
+    <Stack screenOptions={SECTION_PAGES}>
+      <Stack.Screen name="forgot-password" options={pageHeader(t('auth.forgot.title'))} />
+    </Stack>
+  );
 }

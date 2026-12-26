@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { RADIUS_PX } from '@ecole-saas/shared';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Button, colors, fonts, radius } from '@klasso/ui-mobile';
+import { Button, Skeleton, Text, semantic } from '@klasso/ui-mobile';
 import { getTenantBrand } from '@/lib/api/tenant';
 
 interface TenantOption {
@@ -23,13 +24,15 @@ interface TenantPickerModalProps {
   loading?: boolean;
 }
 
+/** What dims the sign-in under the sheet, as under every sheet of the app. */
+const SCRIM = 'rgba(15,20,25,0.4)';
+/** As high as the button that takes its place once the names are read. */
+const NAME_HEIGHT = 48;
+
 /**
  * Establishment picker shown when an email matches users in several tenants
  * (API returns TENANT_SLUG_REQUIRED). Resolves friendly names via the public
  * brand endpoint, falling back to the raw slug when a lookup fails.
- *
- * Médina design system — reuses @klasso/ui-mobile tokens for visual cohesion
- * with the login screen.
  */
 export function TenantPickerModal({
   visible,
@@ -41,6 +44,8 @@ export function TenantPickerModal({
   const { t } = useTranslation();
   const [options, setOptions] = useState<TenantOption[]>([]);
   const [namesLoading, setNamesLoading] = useState(false);
+  /** The establishment that was touched: its button turns while the login is tried again. */
+  const [chosen, setChosen] = useState<string | null>(null);
 
   useEffect(() => {
     if (!visible || slugs.length === 0) return;
@@ -70,38 +75,34 @@ export function TenantPickerModal({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable
         onPress={loading ? undefined : onClose}
-        style={{
-          flex: 1,
-          justifyContent: 'flex-end',
-          backgroundColor: 'rgba(15,12,41,0.5)',
-        }}
+        style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: SCRIM }}
       >
         {/* Stop propagation so taps inside the card don't dismiss the modal. */}
         <Pressable
           onPress={() => {}}
           style={{
-            backgroundColor: colors.paper[50],
-            borderTopLeftRadius: 28,
-            borderTopRightRadius: 28,
+            backgroundColor: semantic.page,
+            borderTopStartRadius: RADIUS_PX.floating,
+            borderTopEndRadius: RADIUS_PX.floating,
             padding: 24,
-            paddingBottom: 36,
+            paddingBottom: 32,
             gap: 12,
           }}
         >
-          <View style={{ alignItems: 'center', gap: 4, marginBottom: 8 }}>
-            <Text
-              style={{ fontSize: 19, fontFamily: fonts.displayBold, color: colors.ink[900] }}
-            >
+          <View style={{ gap: 4, marginBottom: 8 }}>
+            <Text variant="section" accessibilityRole="header">
               {t('auth.schools.title')}
             </Text>
-            <Text style={{ fontSize: 13, color: colors.ink[500], textAlign: 'center' }}>
+            <Text variant="hint" tone="muted">
               {t('auth.schools.subtitle')}
             </Text>
           </View>
 
           {namesLoading ? (
-            <View style={{ paddingVertical: 24, alignItems: 'center' }}>
-              <ActivityIndicator color={colors.ink[500]} />
+            <View style={{ gap: 8 }}>
+              {slugs.map((slug) => (
+                <Skeleton key={slug} height={NAME_HEIGHT} radius={RADIUS_PX.control} />
+              ))}
             </View>
           ) : (
             <ScrollView style={{ maxHeight: 320 }} contentContainerStyle={{ gap: 8 }}>
@@ -110,27 +111,23 @@ export function TenantPickerModal({
                   key={opt.slug}
                   label={opt.name}
                   variant="secondary"
-                  onPress={() => onSelect(opt.slug)}
+                  onPress={() => {
+                    setChosen(opt.slug);
+                    onSelect(opt.slug);
+                  }}
+                  loading={loading && chosen === opt.slug}
                   disabled={loading}
                 />
               ))}
             </ScrollView>
           )}
 
-          {loading && (
-            <View style={{ flexDirection: 'row', justifyContent: 'center', paddingTop: 4 }}>
-              <ActivityIndicator color={colors.ink[500]} />
-            </View>
-          )}
-
-          <Pressable
-            accessibilityRole="button"
+          <Button
+            label={t('auth.schools.cancel')}
+            variant="ghost"
             onPress={onClose}
             disabled={loading}
-            style={{ paddingVertical: 10, alignItems: 'center', borderRadius: radius.md }}
-          >
-            <Text style={{ fontSize: 13, color: colors.ink[500] }}>{t('auth.schools.cancel')}</Text>
-          </Pressable>
+          />
         </Pressable>
       </Pressable>
     </Modal>
