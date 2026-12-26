@@ -77,7 +77,7 @@ Le projet est en **phase GTM/consolidation** — bien au-delà de la roadmap ini
 
 ### Prochaines étapes probables (à confirmer avec l'utilisateur)
 - **En préprod depuis le 2026-12-26, à mettre en production sur accord explicite** : refonte V8, vague 1 (PR #256, ADR 0020 — socle de couleurs commun au site et au mobile). Elle est entrée dans `fatma` après l'accord donné pour la PR #262, qui s'arrête juste avant elle
-- **Films de l'application sur les téléphones** : `expo-video` est une bibliothèque native, ils n'arrivent qu'avec une nouvelle version pour les stores ; rien n'a encore été vérifié sur un vrai téléphone. `apps/web/components/landing/atoms/hero-mockup.tsx` n'est plus affiché : à supprimer sur accord
+- **Films de l'application sur les téléphones** : `expo-video` est une bibliothèque native, ils n'arrivent qu'avec une nouvelle version pour les stores ; rien n'a encore été vérifié sur un vrai téléphone
 - **Test lent à élucider** : `school-boundaries.e2e-spec.ts` a bloqué deux déploiements de préprod le 2026-12-26 (`GET /dashboard/overview` et `GET /messaging/contacts` en plus de 20 s, lot « RLS session off, 3/4 »), puis a passé à la relance. Cause non trouvée : des statistiques périmées de la base de test ne reproduisent pas la lenteur
 - Bibliothèques à mettre à jour, puis Next.js 15 à part
 - Soumission stores réelle (EAS Submit — credentials Apple/Google à fournir)

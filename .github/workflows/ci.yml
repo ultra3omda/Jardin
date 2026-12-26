@@ -32,7 +32,7 @@ jobs:
           node-version-file: '.nvmrc'
 
       - name: ShellCheck
-        run: shellcheck --severity=warning --external-sources deploy/bin/* deploy/tests/*.sh deploy/tests/stubs/*
+        run: shellcheck --severity=warning --external-sources deploy/bin/* deploy/tests/*.sh deploy/tests/stubs/* apps/api/test/support/*.sh
 
       - name: Script tests
         run: bash deploy/tests/run.sh
@@ -155,6 +155,16 @@ jobs:
         # schema but missing a migration). db push would mask such drift.
         run: pnpm --filter=@ecole-saas/api exec prisma migrate deploy
 
+      # A request of the tests of the boundaries between schools sometimes takes
+      # tens of seconds here, and never on our machines. Until its cause is
+      # known, PostgreSQL names every statement of five seconds or more.
+      - name: Ask PostgreSQL to name what is slow
+        env:
+          POSTGRES: ${{ job.services.postgres.id }}
+        run: |
+          bash apps/api/test/support/slow-statements.sh listen "$POSTGRES"
+          nohup bash apps/api/test/support/slow-statements.sh watch "$POSTGRES" "$RUNNER_TEMP/slow-statements.txt" >/dev/null 2>&1 &
+
       # `run` is needed: pnpm keeps --shard for itself otherwise, and refuses it.
       # A part covers a part of the code: "API coverage" holds the whole to the
       # thresholds of vitest.config.ts.
@@ -164,6 +174,13 @@ jobs:
           --reporter=default --reporter=github-actions --reporter=blob
           --coverage.thresholds.statements=0 --coverage.thresholds.branches=0
           --coverage.thresholds.functions=0 --coverage.thresholds.lines=0
+
+      - name: What was slow in the database
+        if: always()
+        continue-on-error: true
+        env:
+          POSTGRES: ${{ job.services.postgres.id }}
+        run: bash apps/api/test/support/slow-statements.sh report "$POSTGRES" "$RUNNER_TEMP/slow-statements.txt"
 
       - name: Keep what this part covered
         if: matrix.rls == 'off'
