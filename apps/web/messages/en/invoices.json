@@ -124,5 +124,10 @@
   "maybeCreated": "We do not know whether the invoice was created. Before trying again, look at the list of invoices.",
   "quantityAndPrice": "{quantity} × {price}",
   "notesForParents": "Parents read them on the invoice.",
-  "notesForDirection": "Only management sees them, not the parents."
+  "notesForDirection": "Only management sees them, not the parents.",
+  "showLate": "Show in the list",
+  "youOwe": "You owe <amount>{left}</amount>.",
+  "youOweLate": "You owe <amount>{left}</amount>, of which <amount>{late}</amount> has been overdue since {day}.",
+  "paidSoFar": "Already paid: <amount>{paid}</amount>",
+  "alreadyPaid": "Already paid ({count})"
 }

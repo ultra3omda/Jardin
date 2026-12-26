@@ -124,5 +124,10 @@
   "maybeCreated": "Nous ne savons pas si la facture est créée. Avant de recommencer, regardez la liste des factures.",
   "quantityAndPrice": "{quantity} × {price}",
   "notesForParents": "Les parents les lisent sur la facture.",
-  "notesForDirection": "Seule la direction les voit, pas les parents."
+  "notesForDirection": "Seule la direction les voit, pas les parents.",
+  "showLate": "Afficher dans la liste",
+  "youOwe": "Vous devez <amount>{left}</amount>.",
+  "youOweLate": "Vous devez <amount>{left}</amount>, dont <amount>{late}</amount> en retard depuis le {day}.",
+  "paidSoFar": "Déjà payé : <amount>{paid}</amount>",
+  "alreadyPaid": "Déjà payées ({count})"
 }

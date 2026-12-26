@@ -5,8 +5,7 @@ import { useTranslations } from 'next-intl';
 import { PageHeader } from '@/components/ui/page-header';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 
-import { InvoiceList } from '../billing/_components/invoice-list';
-import { InvoiceTotals } from '../billing/_components/invoice-totals';
+import { InvoiceOverview } from '../billing/_components/invoice-overview';
 import { FamilyInvoices } from './family-invoices';
 
 /** What a family has to pay; for the direction, the invoices that wait for a payment. */
@@ -20,8 +19,7 @@ function AwaitedPayments() {
   return (
     <div className="space-y-6">
       <PageHeader title={t('paymentsTitle')} description={t('paymentsText')} />
-      <InvoiceTotals />
-      <InvoiceList firstFilter="UNPAID" />
+      <InvoiceOverview firstFilter="UNPAID" />
     </div>
   );
 }
