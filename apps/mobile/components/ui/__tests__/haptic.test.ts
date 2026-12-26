@@ -6,12 +6,13 @@ import { haptic } from '@klasso/ui-mobile';
 
 afterEach(() => jest.restoreAllMocks());
 
-/** What the phone was asked, by the two doors of expo-haptics. */
+/** What the phone was asked, by the three doors of expo-haptics. */
 function asked(phone: 'ios' | 'android' | 'web') {
   jest.replaceProperty(Platform, 'OS', phone);
   return {
     selection: jest.spyOn(Haptics, 'selectionAsync').mockResolvedValue(),
     notification: jest.spyOn(Haptics, 'notificationAsync').mockResolvedValue(),
+    impact: jest.spyOn(Haptics, 'impactAsync').mockResolvedValue(),
   };
 }
 
@@ -57,6 +58,16 @@ describe.each(['ios', 'android'] as const)('on %s', (phone) => {
     expect(selection).not.toHaveBeenCalled();
   });
 
+  // The light impact of Android has the wave of a selection: a save would feel like a choice.
+  it('tells a save from a choice: it is never a mere impact', () => {
+    const { impact, notification } = asked(phone);
+
+    haptic('success');
+
+    expect(impact).not.toHaveBeenCalled();
+    expect(notification).toHaveBeenCalledTimes(1);
+  });
+
   it('does not make the screen wait for the motor', () => {
     asked(phone);
 
@@ -87,11 +98,12 @@ describe.each(['ios', 'android'] as const)('on %s', (phone) => {
 it.each(['selection', 'success', 'warning'] as const)(
   '« %s » does nothing in a browser, which would buzz for it',
   (kind) => {
-    const { selection, notification } = asked('web');
+    const { selection, notification, impact } = asked('web');
 
     haptic(kind);
 
     expect(selection).not.toHaveBeenCalled();
     expect(notification).not.toHaveBeenCalled();
+    expect(impact).not.toHaveBeenCalled();
   },
 );
