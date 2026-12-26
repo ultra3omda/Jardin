@@ -1,10 +1,19 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { ErrorState, Picker, Skeleton, colors, radius } from '@klasso/ui-mobile';
-import { Notice } from '@/components/ui/notice';
-import { SectionTitle } from '@/components/ui/section-title';
+import { RADIUS_PX } from '@ecole-saas/shared';
+import {
+  ErrorState,
+  Notice,
+  Picker,
+  Skeleton,
+  Tap,
+  Text,
+  haptic,
+  semantic,
+} from '@klasso/ui-mobile';
+import { Coming } from '@/components/ui/coming';
 import {
   slotTime,
   useAppointmentTypes,
@@ -14,6 +23,9 @@ import {
 import { roleLabel } from '@/lib/api/messaging';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
 import { BookingSheet } from './booking-sheet';
+
+/** A field to choose somebody, where the times will be. */
+const CHOICE_HEIGHT = 96;
 
 /** Where a parent chooses somebody, then a time with them. */
 export function FreeSlots() {
@@ -25,10 +37,20 @@ export function FreeSlots() {
 
   return (
     <View>
-      <SectionTitle>{t('appointments.bookTitle')}</SectionTitle>
+      <Text variant="section" accessibilityRole="header" style={{ marginBottom: 12 }}>
+        {t('appointments.bookTitle')}
+      </Text>
       <View style={{ gap: 12 }}>
-        {isBooked ? <Notice tone="info" text={t('appointments.booked')} /> : null}
-        {slots.isPending || types.isPending ? <Skeleton height={96} radius={radius.lg} /> : null}
+        {isBooked ? (
+          <Notice role="positive" accessibilityRole="alert">
+            {t('appointments.booked')}
+          </Notice>
+        ) : null}
+        {slots.isPending || types.isPending ? (
+          <Coming label={t('common.loading')}>
+            <Skeleton height={CHOICE_HEIGHT} shape="block" />
+          </Coming>
+        ) : null}
         {slots.isLoadingError || types.isLoadingError ? (
           <ErrorState
             message={t('appointments.slotsNotLoaded')}
@@ -44,6 +66,7 @@ export function FreeSlots() {
           slot={chosen}
           types={types.data ?? []}
           onClose={(isDone) => {
+            if (isDone) haptic('success');
             setChosen(null);
             setBooked(isDone);
           }}
@@ -87,7 +110,7 @@ function TimesToBook({ slots, canBook, onPick }: TimesToBookProps) {
 }
 
 function Explanation({ children }: { children: string }) {
-  return <Text style={{ fontSize: 14, lineHeight: 20, color: colors.ink[500] }}>{children}</Text>;
+  return <Text tone="muted">{children}</Text>;
 }
 
 function TimesByDay({ slots, onPick }: Pick<TimesToBookProps, 'slots' | 'onPick'>) {
@@ -98,31 +121,28 @@ function TimesByDay({ slots, onPick }: Pick<TimesToBookProps, 'slots' | 'onPick'
     const { day } = slotTime(ofDay[0], timeZone);
     return (
       <View key={day} style={{ gap: 8 }}>
-        <Text style={{ fontSize: 14, fontWeight: '600', color: colors.ink[900] }}>{day}</Text>
+        <Text variant="hintStrong">{day}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {ofDay.map((slot) => {
             const { hours } = slotTime(slot, timeZone);
             const name = slot.staffName ?? t('appointments.deletedAccount');
             return (
-              <Pressable
+              <Tap
                 key={slot.id}
                 onPress={() => onPick(slot)}
-                accessibilityRole="button"
+                tint="sunken"
                 accessibilityLabel={t('appointments.bookNamed', { hours, day, name })}
                 style={{
-                  minHeight: 44,
                   justifyContent: 'center',
-                  paddingHorizontal: 14,
-                  borderRadius: radius.md,
+                  paddingHorizontal: 16,
+                  borderRadius: RADIUS_PX.control,
                   borderWidth: 1,
-                  borderColor: colors.muted,
-                  backgroundColor: colors.white,
+                  borderColor: semantic.control,
+                  backgroundColor: semantic.card,
                 }}
               >
-                <Text style={{ fontSize: 14, fontWeight: '600', color: colors.ink[900] }}>
-                  {hours}
-                </Text>
-              </Pressable>
+                <Text variant="button">{hours}</Text>
+              </Tap>
             );
           })}
         </View>

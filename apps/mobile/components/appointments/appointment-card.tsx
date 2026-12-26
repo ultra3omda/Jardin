@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors, radius } from '@klasso/ui-mobile';
+import { Card, Text } from '@klasso/ui-mobile';
 import { WrittenText } from '@/components/ui/written-text';
 import { slotTime, type Appointment } from '@/lib/api/appointments';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
@@ -30,36 +30,21 @@ export function AppointmentCard({ appointment, other, host, children }: Appointm
   if (studentName) about.push(t('appointments.about', { name: studentName }));
 
   return (
-    <View
-      style={{
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.line,
-        padding: 14,
-        marginBottom: 10,
-        gap: 4,
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-        <Text
-          accessibilityRole="header"
-          style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.ink[900] }}
-        >
+    <Card style={{ gap: 4, marginBottom: 12 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 8 }}>
+        <Text variant="cardTitle" accessibilityRole="header" style={{ flexGrow: 1, flexShrink: 1 }}>
           {other}
         </Text>
         <StatusBadge status={status} />
       </View>
-      <Text style={{ fontSize: 14, lineHeight: 20, color: colors.ink[900] }}>{listOf(when)}</Text>
+      <Text>{listOf(when)}</Text>
       {about.length > 0 ? (
-        <Text style={{ fontSize: 13, color: colors.ink[500] }}>{listOf(about)}</Text>
+        <Text variant="hint" tone="muted">
+          {listOf(about)}
+        </Text>
       ) : null}
-      {note ? (
-        <WrittenText style={{ fontSize: 14, lineHeight: 20, color: colors.ink[700] }}>
-          {note}
-        </WrittenText>
-      ) : null}
+      {note ? <WrittenText variant="hint">{note}</WrittenText> : null}
       {children}
-    </View>
+    </Card>
   );
 }

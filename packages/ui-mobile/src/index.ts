@@ -33,7 +33,12 @@ export { Picker, type PickerOption } from './components/Picker';
 export { ConfirmDialog } from './components/ConfirmDialog';
 export { Fab } from './components/Fab';
 export { FormSheet } from './components/FormSheet';
-export { ScheduleGrid, type ScheduleSlot } from './components/ScheduleGrid';
+export {
+  ScheduleGrid,
+  subjectTints,
+  type ScheduleSlot,
+  type SubjectTint,
+} from './components/ScheduleGrid';
 export { Text, type TextProps, type TextTone } from './components/Text';
 export { Icon, ICON_SIZE, type IconName, type IconProps } from './components/Icon';
 export { StatusChip, type StatusChipProps } from './components/StatusChip';
