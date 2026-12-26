@@ -4,6 +4,7 @@
   "myTools": "Mes outils",
   "myToolsIntro": "Tout ce que vous pouvez faire depuis votre téléphone.",
   "run": "Gérer l'établissement",
+  "account": "Mon compte",
   "closed": {
     "role": "Cet écran n'est pas ouvert à votre compte. Demandez à la direction si vous en avez besoin."
   },

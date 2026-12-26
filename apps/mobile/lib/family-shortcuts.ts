@@ -13,6 +13,13 @@ export interface FamilyShortcut {
   color: string;
 }
 
+/** The files of their children, which the bar of the tabs no longer has room for. */
+const CHILD: FamilyShortcut = {
+  route: '/(app)/students',
+  label: 'shell.tabs.child',
+  icon: 'happy-outline',
+  color: colors.action,
+};
 const MARKS: FamilyShortcut = {
   route: '/(app)/pedagogy',
   label: 'home.shortcuts.marks',
@@ -105,6 +112,7 @@ const MESSAGES: FamilyShortcut = {
 };
 
 const TO_A_PUPIL = [
+  CHILD,
   MARKS,
   HOMEWORK,
   SCHEDULE,
@@ -124,6 +132,7 @@ const TO_A_PUPIL = [
 
 /** At the nursery, the day of the child comes first; there are no marks, homework or incidents. */
 const TO_A_NURSERY_CHILD = [
+  CHILD,
   JOURNAL,
   ACTIVITIES,
   CANTEEN,

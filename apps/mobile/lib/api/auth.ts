@@ -34,6 +34,18 @@ export async function login(input: LoginInput): Promise<AuthSessionResponse> {
 }
 
 /**
+ * Asks for the e-mail that leads to a new password. The API answers the same whether the address
+ * has an account or not; with the code of a school, only the account of that school gets it.
+ */
+export async function requestPasswordLink(email: string, tenantSlug?: string | null): Promise<void> {
+  await fetchApi(
+    '/api/auth/password/forgot',
+    { method: 'POST', body: JSON.stringify({ email, ...(tenantSlug ? { tenantSlug } : {}) }) },
+    false,
+  );
+}
+
+/**
  * Logs out of the API, then of this device. The server part is best effort: a
  * phone without network is emptied all the same.
  */

@@ -1,20 +1,27 @@
-import { Ionicons } from '@expo/vector-icons';
+import { TOUCH_TARGET_PX } from '@ecole-saas/shared';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Text, View } from 'react-native';
+import { Platform, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Choice, colors, fonts, useTheme } from '@klasso/ui-mobile';
+import { Choice, ICON_SIZE, Icon, Text, haptic, semantic, useTheme } from '@klasso/ui-mobile';
+import { UnreadPill } from '@/components/ui/unread-pill';
 import { useUnreadCount } from '@/lib/api/notifications';
 import { useAuthStore } from '@/lib/auth/store';
+import { useBottomBar } from '@/lib/bottom-bar';
 import { listOf } from '@/lib/i18n/punctuation';
-import { getTabsForRole } from '@/lib/tabs';
+import { MORE, reachedFromMore } from '@/lib/more-menu';
+import { getTabsForRole, type MobileTab } from '@/lib/tabs';
 
 type TabState = BottomTabBarProps['state'];
 type Sections = Pick<BottomTabBarProps, 'state' | 'navigation'>;
 
 const FIRST_SCREEN = 'dashboard';
+const BELL = 'notifications';
+/** A label grows with the text of the phone, as far as five of them still fit side by side. */
+const LARGEST_LABEL = 1.3;
+const BAR_PADDING = 4;
 
 /** From the first screen, the button of the phone leaves the app instead of going back. */
 function withNothingBehind(state: TabState, first: TabState['routes'][number]): TabState {
@@ -39,114 +46,144 @@ function useFirstScreenBehind({ state, navigation }: Sections): void {
   }, [first, isAlone, navigation, state]);
 }
 
-/** Inactive "-outline" icon → its filled variant when the tab is active. */
-function filledName(name: string): string {
-  return name.endsWith('-outline') ? name.replace('-outline', '') : name;
+/** Tells the toasts how high the bar stands above the edge of the phone, while it is there. */
+function useBarHeight(edge: number): (event: LayoutChangeEvent) => void {
+  const setHeight = useBottomBar((bar) => bar.setHeight);
+  useEffect(() => () => setHeight(0), [setHeight]);
+  return ({ nativeEvent }) => setHeight(Math.max(0, nativeEvent.layout.height - edge));
+}
+
+/** The counter stands on the corner of the icon, towards the end of the line. */
+const ON_THE_ICON: ViewStyle = { position: 'absolute', top: -4, start: 12 };
+
+const TAB: ViewStyle = {
+  flex: 1,
+  minWidth: 0,
+  minHeight: TOUCH_TARGET_PX.mobile,
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 2,
+  paddingVertical: 4,
+};
+
+/** The tabs of the connected person, the one the displayed page belongs to, and where the bell rings. */
+function useMenu(shown: string | undefined) {
+  const role = useAuthStore((s) => s.user?.role) ?? 'STAFF';
+  const school = useAuthStore((s) => s.tenant?.type);
+  const tabs = getTabsForRole(role);
+  const underMore = reachedFromMore(role, school);
+  /** Its own tab, or « Plus » for what was opened from there. */
+  function tabOf(section: string | undefined): string | undefined {
+    if (tabs.some(({ name }) => name === section)) return section;
+    return section && underMore.includes(section) ? MORE : undefined;
+  }
+  return { tabs, chosen: tabOf(shown), bell: tabOf(BELL) };
 }
 
 /**
- * V7 premium tab bar. Renders the connected role's tabs with a soft tinted
- * "pill" behind the active item, the brand accent on the active icon/label,
- * a notifications badge, and proper home-indicator inset. Navigation logic is
- * unchanged — it just restyles the default bottom bar.
+ * The bar of the tabs: those of the connected role, five at most. The chosen one takes the colour
+ * of the school on its icon and its label, with nothing painted behind; the bell counts what is
+ * not read. Navigation is the one of the default bar.
  */
 export function MobileTabBar({ state, navigation }: BottomTabBarProps) {
-  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const theme = useTheme();
-  const role = useAuthStore((s) => s.user?.role);
-  const school = useAuthStore((s) => s.tenant?.type);
   const { data: unread } = useUnreadCount();
-  const tabs = getTabsForRole(role ?? 'STAFF', school);
-  const activeName = state.routes[state.index]?.name;
+  const shown = state.routes[state.index]?.name;
+  const { tabs, chosen, bell } = useMenu(shown);
+  const noteHeight = useBarHeight(insets.bottom);
   useFirstScreenBehind({ state, navigation });
 
   return (
     <View
       accessibilityRole="tablist"
+      onLayout={noteHeight}
       style={{
         flexDirection: 'row',
-        backgroundColor: colors.surface,
+        backgroundColor: semantic.card,
         borderTopWidth: 1,
-        borderTopColor: 'rgba(15,20,25,0.06)',
-        paddingTop: 8,
-        paddingBottom: Math.max(insets.bottom, 10),
-        paddingHorizontal: 4,
+        borderTopColor: semantic.hairline,
+        paddingTop: BAR_PADDING,
+        paddingBottom: Math.max(insets.bottom, BAR_PADDING),
+        paddingHorizontal: BAR_PADDING,
       }}
     >
-      {tabs.map((tab) => {
-        const route = state.routes.find((r) => r.name === tab.name);
-        if (!route) return null;
-
-        const isActive = activeName === tab.name;
-        const count = tab.name === 'notifications' ? unread?.count ?? 0 : 0;
-        const name = t(tab.label);
-        const tint = isActive ? theme.primaryText : colors.ink[500];
-
-        function onPress() {
-          const event = navigation.emit({
-            type: 'tabPress',
-            target: route!.key,
-            canPreventDefault: true,
-          });
-          if (isActive || event.defaultPrevented) return;
-          if (tab.name === FIRST_SCREEN) navigation.reset(withNothingBehind(state, route!));
-          else navigation.navigate(route!.name);
-        }
-
-        return (
-          <Choice
-            key={tab.name}
-            role="tab"
-            isChosen={isActive}
-            onPress={onPress}
-            accessibilityLabel={count > 0 ? listOf([name, t('notifications.unread', { count })]) : name}
-            android_ripple={{ color: 'rgba(242,104,63,0.12)', borderless: true }}
-            style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, paddingTop: 2 }}
-          >
-            <View
-              style={{
-                paddingHorizontal: 16,
-                paddingVertical: 4,
-                borderRadius: 14,
-                backgroundColor: isActive ? theme.primaryTint : 'transparent',
-              }}
-            >
-              <Ionicons
-                name={(isActive ? filledName(tab.icon) : tab.icon) as never}
-                size={22}
-                color={tint}
-              />
-              {count > 0 ? (
-                <View
-                  style={{
-                    position: 'absolute',
-                    top: -3,
-                    end: 8,
-                    minWidth: 16,
-                    height: 16,
-                    borderRadius: 8,
-                    backgroundColor: theme.primary,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    paddingHorizontal: 3,
-                  }}
-                >
-                  <Text style={{ color: theme.onPrimary, fontSize: 9, fontFamily: fonts.bodyBold }}>
-                    {count > 9 ? '9+' : count}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-            <Text
-              style={{ fontSize: 10, fontFamily: fonts.bodySemibold, color: tint }}
-              numberOfLines={1}
-            >
-              {name}
-            </Text>
-          </Choice>
-        );
-      })}
+      {tabs.map((tab) => (
+        <TabButton
+          key={tab.name}
+          tab={tab}
+          state={state}
+          navigation={navigation}
+          isChosen={chosen === tab.name}
+          count={tab.name === bell ? (unread?.count ?? 0) : 0}
+        />
+      ))}
     </View>
+  );
+}
+
+interface TabButtonProps extends Sections {
+  tab: MobileTab;
+  /** The page displayed belongs to it. */
+  isChosen: boolean;
+  /** What waits to be read behind it. */
+  count: number;
+}
+
+function TabButton({ tab, state, navigation, isChosen, count }: TabButtonProps) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const route = state.routes.find(({ name }) => name === tab.name);
+  if (!route) return null;
+  const isShown = state.routes[state.index]?.key === route.key;
+  const name = t(tab.label);
+
+  function onPress() {
+    if (!route) return;
+    const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+    if (isShown || event.defaultPrevented) return;
+    haptic('selection');
+    if (tab.name === FIRST_SCREEN) navigation.reset(withNothingBehind(state, route));
+    else navigation.navigate(route.name);
+  }
+
+  return (
+    <Choice
+      role="tab"
+      isChosen={isChosen}
+      onPress={onPress}
+      accessibilityLabel={count > 0 ? listOf([name, t('notifications.unread', { count })]) : name}
+      android_ripple={{ color: theme.primaryTint, borderless: true }}
+      style={TAB}
+    >
+      <TabFace tab={tab} name={name} count={count} isChosen={isChosen} />
+    </Choice>
+  );
+}
+
+interface TabFaceProps {
+  tab: MobileTab;
+  name: string;
+  count: number;
+  isChosen: boolean;
+}
+
+function TabFace({ tab, name, count, isChosen }: TabFaceProps) {
+  const tone = isChosen ? 'action' : 'muted';
+  return (
+    <>
+      <View>
+        <Icon name={tab.icon} size={ICON_SIZE.button} tone={tone} />
+        {count > 0 ? <UnreadPill count={count} style={ON_THE_ICON} /> : null}
+      </View>
+      <Text
+        variant="chip"
+        tone={tone}
+        numberOfLines={1}
+        maxFontSizeMultiplier={LARGEST_LABEL}
+        style={{ maxWidth: '100%' }}
+      >
+        {name}
+      </Text>
+    </>
   );
 }

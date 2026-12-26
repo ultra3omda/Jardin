@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { Button, EmptyState, colors } from '@klasso/ui-mobile';
+import { Button, EmptyState, semantic } from '@klasso/ui-mobile';
 import { SPOTS } from '@/lib/illustrations';
 
 /** An address that leads to no screen: an old link, or one that was mistyped. */
@@ -15,7 +15,7 @@ export default function NotFoundScreen() {
         flex: 1,
         justifyContent: 'center',
         padding: 24,
-        backgroundColor: colors.paper[50],
+        backgroundColor: semantic.page,
       }}
     >
       <EmptyState
