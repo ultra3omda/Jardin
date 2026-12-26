@@ -1,25 +1,16 @@
 'use client';
 
 import { changedFields, chosenLanguage, onceSaved, onlyChanged } from '@ecole-saas/shared';
-import { Loader2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { ltr } from '@/components/admin/left-to-right';
-import { SELECT_CLASS } from '@/components/crud/field-class';
 import { FormField } from '@/components/crud/form-page';
 import { NotSaved } from '@/components/crud/not-saved';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { locales, type Locale } from '@/i18n';
 import { useSaveProfile } from '@/lib/api/profile';
 import type { AuthUser, UserRole } from '@/lib/auth/types';
@@ -27,6 +18,8 @@ import { SUPPORT_EMAIL } from '@/lib/config/contact';
 import { LANGUAGES } from '@/lib/i18n/languages';
 import { useUnsavedChanges } from '@/lib/ui/use-unsaved-changes';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
+
+import { ProfileSection } from './profile-section';
 
 const NAME_MAX_LENGTH = 100;
 
@@ -77,52 +70,46 @@ export function IdentityCard({ user }: { user: AuthUser }) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle as="h2">{t('title')}</CardTitle>
-        <CardDescription>{t('intro')}</CardDescription>
-      </CardHeader>
-      <form onSubmit={(event) => void submit(event)} noValidate>
-        <CardContent className="space-y-4">
-          <NotSaved what={t('notSaved')} error={save.error} />
-          <FormField
-            label={tFields('email')}
-            hint={
-              ACCOUNTS_OF_THE_SCHOOL.includes(user.role)
-                ? t('askDirection')
-                : t.rich('askSupport', { email: SUPPORT_EMAIL, ltr })
-            }
-          >
-            <Input value={user.email} readOnly dir="ltr" className="bg-muted/40" />
+    <ProfileSection title={t('title')} intro={t('intro')}>
+      <form onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
+        <NotSaved what={t('notSaved')} error={save.error} />
+        <FormField
+          label={tFields('email')}
+          hint={
+            ACCOUNTS_OF_THE_SCHOOL.includes(user.role)
+              ? t('askDirection')
+              : t.rich('askSupport', { email: SUPPORT_EMAIL, ltr })
+          }
+        >
+          <Input value={user.email} readOnly dir="ltr" className="bg-sunken" />
+        </FormField>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <FormField label={tFields('firstName')} error={errors.firstName?.message}>
+            <Input required autoComplete="given-name" {...form.register('firstName')} />
           </FormField>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FormField label={tFields('firstName')} error={errors.firstName?.message}>
-              <Input required autoComplete="given-name" {...form.register('firstName')} />
-            </FormField>
-            <FormField label={tFields('lastName')} error={errors.lastName?.message}>
-              <Input required autoComplete="family-name" {...form.register('lastName')} />
-            </FormField>
-          </div>
-          <FormField label={t('language')} hint={t('languageHint')} error={errors.locale?.message}>
-            <select className={SELECT_CLASS} {...form.register('locale')}>
-              {locales.map((language) => (
-                <option key={language} value={language} lang={language}>
-                  {LANGUAGES[language].name}
-                </option>
-              ))}
-            </select>
+          <FormField label={tFields('lastName')} error={errors.lastName?.message}>
+            <Input required autoComplete="family-name" {...form.register('lastName')} />
           </FormField>
-        </CardContent>
-        <CardFooter className="gap-4">
-          <Button type="submit" disabled={save.isPending}>
-            {save.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+        </div>
+        <FormField label={t('language')} hint={t('languageHint')} error={errors.locale?.message}>
+          <Select {...form.register('locale')}>
+            {locales.map((language) => (
+              <option key={language} value={language} lang={language}>
+                {LANGUAGES[language].name}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+        <div className="flex flex-wrap items-center gap-4 pt-1">
+          {/* Filled once there is something to save: the language alone may be saved again. */}
+          <Button type="submit" variant={isDirty ? 'default' : 'outline'} loading={save.isPending}>
             {tCommon('save')}
           </Button>
-          <p role="status" className="text-sm text-ink-500">
+          <p role="status" className="text-sm text-muted-foreground">
             {save.isSuccess && !isDirty && t('saved')}
           </p>
-        </CardFooter>
+        </div>
       </form>
-    </Card>
+    </ProfileSection>
   );
 }

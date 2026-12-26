@@ -38,7 +38,17 @@
     "saved": "L'apparence de votre établissement est enregistrée.",
     "back": "Revenir à l'apparence de Klasso",
     "backQuestion": "Revenir à l'apparence de Klasso ?",
-    "backText": "Les couleurs, le logo et l'icône de votre établissement sont retirés, pour tout le monde. Il faudra les choisir de nouveau pour les retrouver."
+    "backText": "Les couleurs, le logo et l'icône de votre établissement sont retirés, pour tout le monde. Il faudra les choisir de nouveau pour les retrouver.",
+    "preview": "Aperçu",
+    "previewButton": "Bouton principal",
+    "previewSecond": "Bouton secondaire",
+    "previewLink": "Exemple de lien",
+    "previewTab": "Onglet choisi",
+    "previewOtherTab": "Autre onglet",
+    "previewPresent": "Présent",
+    "previewStatuses": "Les pastilles de statut, comme « Présent », gardent leurs couleurs : elles ne suivent pas celles de votre établissement.",
+    "paleColour": "Cette couleur est claire : le texte des boutons et des liens sera assombri pour rester lisible.",
+    "textTint": "Teinte employée pour le texte."
   },
   "school": {
     "title": "Établissement",

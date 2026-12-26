@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { useUpdateSubject, type SchoolSubject } from '@/lib/api/subjects';
 import { useToast } from '@/lib/ui/use-toast';
 
+import { SETTINGS_COLUMN, SettingsSection } from '../../_components/settings-section';
+
 /** The subjects that were put aside, to bring one back. */
 export function ArchivedSubjects({ subjects }: { subjects: SchoolSubject[] }): JSX.Element {
   const t = useTranslations('subjects');
@@ -15,24 +17,21 @@ export function ArchivedSubjects({ subjects }: { subjects: SchoolSubject[] }): J
   const toast = useToast();
 
   return (
-    <section
-      aria-labelledby="archived-subjects"
-      className="rounded-xl border bg-white p-5 shadow-sm"
+    <SettingsSection
+      title={t('archivedOnes')}
+      intro={t('archivedText')}
+      className={SETTINGS_COLUMN}
     >
-      <h2 id="archived-subjects" className="font-semibold text-navy-900">
-        {t('archivedOnes')}
-      </h2>
-      <p className="mt-1 text-sm text-muted-foreground">{t('archivedText')}</p>
       <Refusal error={restore.error} />
-      <ul className="mt-2 divide-y divide-slate-100">
+      <ul className="divide-y divide-hairline">
         {subjects.map(({ id, name, emoji }) => (
-          <li key={id} className="flex items-center justify-between gap-3 py-2 text-sm">
+          <li key={id} className="flex items-center justify-between gap-3 py-2">
             <span>
               {emoji && <span aria-hidden="true">{emoji} </span>}
               {name}
             </span>
             <Button
-              variant="ghost"
+              variant="outline"
               size="sm"
               disabled={restore.isPending}
               aria-label={tCommon('labelled', { label: t('restore'), value: name })}
@@ -48,6 +47,6 @@ export function ArchivedSubjects({ subjects }: { subjects: SchoolSubject[] }): J
           </li>
         ))}
       </ul>
-    </section>
+    </SettingsSection>
   );
 }

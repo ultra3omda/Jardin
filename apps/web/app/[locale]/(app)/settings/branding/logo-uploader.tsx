@@ -71,7 +71,7 @@ export function LogoUploader({ kind, url, onChange }: LogoUploaderProps) {
 
   return (
     <div role="group" aria-label={t(`${kind}.title`)} className="space-y-2">
-      <p className="text-sm font-medium">{t(`${kind}.title`)}</p>
+      <p className="text-sm font-medium text-foreground">{t(`${kind}.title`)}</p>
       <div className="flex flex-wrap items-center gap-3">
         <Preview url={url} side={side} />
         <input
@@ -107,7 +107,7 @@ export function LogoUploader({ kind, url, onChange }: LogoUploaderProps) {
         )}
       </div>
       {problem && (
-        <p ref={bringIntoView} role="alert" className="text-sm text-destructive">
+        <p ref={bringIntoView} role="alert" className="text-sm text-negative">
           {problem}
         </p>
       )}
@@ -128,12 +128,16 @@ function Preview({ url, side }: { url: string | null; side: number }) {
         alt=""
         {...size}
         style={size}
-        className="rounded border object-contain"
+        className="rounded-sm border border-hairline bg-card object-contain"
         unoptimized
       />
     );
   }
   return (
-    <span aria-hidden="true" style={size} className="rounded border border-dashed bg-muted/40" />
+    <span
+      aria-hidden="true"
+      style={size}
+      className="rounded-sm border border-dashed border-control bg-sunken"
+    />
   );
 }

@@ -62,6 +62,8 @@
     "file": "mis-datos-klasso-{day}",
     "saved": "Tus datos están en el archivo <ltr>{file}</ltr>.",
     "closing": "Eliminación de la cuenta",
-    "closingText": "Se cerrará la sesión en tus dispositivos y ya no podrás entrar en Klasso."
-  }
+    "closingText": "Se cerrará la sesión en tus dispositivos y ya no podrás entrar en Klasso. Esta eliminación es definitiva.",
+    "sensitive": "Zona sensible"
+  },
+  "security": "Seguridad"
 }
