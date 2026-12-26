@@ -1,14 +1,18 @@
-import { AlertCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Notice } from '@/components/ui/notice';
+
+interface RefusalProps {
+  /** `caution` for what only asks to wait, such as too many tries in a short time. */
+  role?: 'negative' | 'caution';
+  children: ReactNode;
+}
 
 /** Why it did not work, read out at once, and the way out when there is one. */
-export function Refusal({ children }: { children: ReactNode }) {
+export function Refusal({ role = 'negative', children }: RefusalProps) {
   return (
-    <Alert variant="destructive">
-      <AlertCircle className="h-4 w-4" aria-hidden="true" />
-      <AlertDescription className="space-y-2">{children}</AlertDescription>
-    </Alert>
+    <Notice role={role} announce="alert">
+      <div className="space-y-2">{children}</div>
+    </Notice>
   );
 }

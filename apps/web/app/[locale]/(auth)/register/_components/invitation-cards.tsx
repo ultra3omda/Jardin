@@ -63,7 +63,7 @@ function SupportAddress() {
   const subject = encodeURIComponent(t('invited.mailSubject'));
 
   return (
-    <div className="rounded-md border bg-muted/40 p-4">
+    <div className="rounded-md bg-sunken p-4">
       <p className="text-sm font-medium">{t('invited.question')}</p>
       <a
         href={`mailto:${SUPPORT_EMAIL}?subject=${subject}`}
