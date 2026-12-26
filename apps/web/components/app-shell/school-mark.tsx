@@ -19,12 +19,13 @@ export function SchoolMark({ logoUrl }: { logoUrl: string | null }) {
         height={SIDE_PX}
         unoptimized
         onError={() => setBroken(logoUrl)}
-        className="h-9 w-9 shrink-0 rounded-lg bg-white object-contain"
+        className="h-9 w-9 shrink-0 rounded-md bg-card object-contain"
       />
     );
   }
+  // The one place of the frame where coral shows: the mark of Klasso.
   return (
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-spark text-white shadow-md">
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-spark text-card">
       <BookOpenText className="h-5 w-5" aria-hidden="true" />
     </span>
   );

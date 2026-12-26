@@ -13,5 +13,6 @@
     "educator": "Animateur",
     "parent": "Parent",
     "staff": "Personnel"
-  }
+  },
+  "hideNotice": "Masquer ce message"
 }

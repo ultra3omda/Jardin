@@ -3,10 +3,12 @@
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 
+import { SchoolMark } from '@/components/app-shell/school-mark';
 import { PageLoader, SessionGate } from '@/components/auth/session-gate';
 import { ErrorScreen } from '@/components/errors/error-screen';
 import { Button } from '@/components/ui/button';
 import { Illustration } from '@/components/ui/illustration';
+import { PAGE_TITLE_CLASS } from '@/components/ui/page-header';
 import { useRouter } from '@/i18n/routing';
 import { getOnboardingStatus, type OnboardingStatus } from '@/lib/api/onboarding';
 import { useErrorMessage } from '@/lib/api/use-error-message';
@@ -55,13 +57,13 @@ function Onboarding() {
   if (isSaved) return <SchoolReady onOpen={enterApp} />;
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-paper-50 px-4 py-10">
-      <div className="w-full max-w-xl space-y-6 rounded-2xl border bg-white p-6 shadow-sm sm:p-8">
-        <header className="space-y-2">
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-navy-900">
-            {t('title')}
-          </h1>
-          <p className="text-sm text-muted-foreground">{t('intro')}</p>
+    // One column on the paper, as the sign-in that led here: the fields are its only white.
+    <main className="flex min-h-screen flex-col items-center gap-6 bg-page px-4 py-8 sm:py-12">
+      <div className="w-full max-w-xl space-y-8">
+        <header className="space-y-3">
+          <SchoolMark logoUrl={null} />
+          <h1 className={PAGE_TITLE_CLASS}>{t('title')}</h1>
+          <p className="text-base leading-6 text-muted-foreground">{t('intro')}</p>
         </header>
         <SchoolForm status={status} onSaved={() => setSaved(true)} />
       </div>
@@ -70,20 +72,18 @@ function Onboarding() {
   );
 }
 
+/** Width of the picture of the school that is ready, in pixels. */
+const READY_PICTURE_WIDTH = 200;
+
 /** The school is saved: said with its picture, before the app opens on an empty dashboard. */
 function SchoolReady({ onOpen }: { onOpen: () => void }) {
   const t = useTranslations('onboarding');
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-paper-50 px-4 py-10">
-      <div
-        role="status"
-        className="flex w-full max-w-md flex-col items-center gap-4 rounded-2xl border bg-white p-6 text-center shadow-sm sm:p-8"
-      >
-        <Illustration name="ecole-prete" width={200} />
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-navy-900">
-          {t('readyTitle')}
-        </h1>
-        <p className="text-sm text-muted-foreground">{t('readyText')}</p>
+    <main className="flex min-h-screen flex-col items-center justify-center bg-page px-4 py-10">
+      <div role="status" className="flex w-full max-w-md flex-col items-center gap-4 text-center">
+        <Illustration name="ecole-prete" width={READY_PICTURE_WIDTH} />
+        <h1 className={PAGE_TITLE_CLASS}>{t('readyTitle')}</h1>
+        <p className="text-base leading-6 text-muted-foreground">{t('readyText')}</p>
         <Button onClick={onOpen} className="mt-2 w-full sm:w-auto">
           {t('open')}
         </Button>
@@ -100,7 +100,7 @@ function LoadFailure({ failure, onRetry }: { failure: unknown; onRetry: () => vo
   return (
     <ErrorScreen
       role="alert"
-      className="min-h-screen bg-paper-50"
+      className="min-h-screen bg-page"
       title={t('loadFailed')}
       text={errorMessage(failure)}
     >

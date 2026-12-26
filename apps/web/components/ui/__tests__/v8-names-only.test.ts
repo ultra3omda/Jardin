@@ -1,15 +1,20 @@
 /**
- * Guard test: the shared components speak the design system V8 « Liaison » and nothing else
+ * Guard test: what is converted speaks the design system V8 « Liaison » and nothing else
  * (design-system/klasso/MASTER.md § 12, ADR 0019).
  *
  * A page that is not converted yet may still use an old name; a shared component may not, or
- * every page that uses it would carry the old look along.
+ * every page that uses it would carry the old look along. Each wave of the redesign then lists
+ * what it converted in a file of `lib/ui/converted/`: this test reads them all, so a new wave
+ * only adds its own file.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const FOLDER = resolve(__dirname, '..');
+const WEB = resolve(FOLDER, '../..');
+/** One JSON file per wave: paths from `apps/web`, of files or of folders. */
+const WAVES = join(WEB, 'lib/ui/converted');
 
 /** What paints: `bg-`, `text-`, `hover:border-`… */
 const PAINTS =
@@ -59,6 +64,65 @@ describe('The shared components use the names of V8 only', () => {
 
   it.each(files)('%s', (file) => {
     expect(refusedIn(readFileSync(join(FOLDER, file), 'utf8'))).toEqual([]);
+  });
+});
+
+/** A test may name an old colour to say that it is gone. */
+const isSource = (file: string) =>
+  /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file) && !file.split('/').includes('__tests__');
+
+/** The source files under a listed path: the file itself, or all that its folder holds. */
+function sourcesUnder(path: string): string[] {
+  const place = join(WEB, path);
+  if (!existsSync(place)) return [];
+  if (!statSync(place).isDirectory()) return [path];
+  return readdirSync(place, { recursive: true, encoding: 'utf8' })
+    .map((file) => file.replace(/\\/g, '/'))
+    .filter(isSource)
+    .map((file) => `${path}/${file}`)
+    .sort();
+}
+
+const waves = readdirSync(WAVES)
+  .filter((name) => name.endsWith('.json'))
+  .sort()
+  .map((name) => {
+    const listed = JSON.parse(readFileSync(join(WAVES, name), 'utf8')) as string[];
+    return { name, listed, sources: listed.flatMap(sourcesUnder) };
+  });
+
+describe('The lists of what each wave converted', () => {
+  it('are read, the one of wave 3 among them', () => {
+    expect(waves.map(({ name }) => name)).toContain('wave-3.json');
+  });
+
+  it.each(waves)('$name names files and folders that exist, and that hold code', (wave) => {
+    expect(wave.listed.length).toBeGreaterThan(0);
+    expect(wave.listed.filter((path) => sourcesUnder(path).length === 0)).toEqual([]);
+  });
+});
+
+describe('What a listed path covers', () => {
+  it('is every source file of a folder, however deep, and none of its tests', () => {
+    const shell = sourcesUnder('components/app-shell');
+    expect(shell).toContain('components/app-shell/sidebar.tsx');
+    expect(shell.filter((file) => /__tests__|\.test\./.test(file))).toEqual([]);
+    expect(sourcesUnder('app/[locale]/(auth)')).toContain(
+      'app/[locale]/(auth)/register/_components/register-form.tsx',
+    );
+  });
+
+  it('is the file itself when a file is listed, and nothing when the path is gone', () => {
+    expect(sourcesUnder('components/errors/error-screen.tsx')).toEqual([
+      'components/errors/error-screen.tsx',
+    ]);
+    expect(sourcesUnder('components/gone')).toEqual([]);
+  });
+});
+
+describe.each(waves)('What $name lists uses the names of V8 only', ({ sources }) => {
+  it.each(sources)('%s', (file) => {
+    expect(refusedIn(readFileSync(join(WEB, file), 'utf8'))).toEqual([]);
   });
 });
 

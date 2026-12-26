@@ -48,7 +48,7 @@ export function PasswordField<T extends FieldValues>({
               <Input
                 type={isShown ? 'text' : 'password'}
                 autoComplete={autoComplete}
-                className="pe-10"
+                className="pe-11"
                 {...field}
               />
             </FormControl>
@@ -56,9 +56,9 @@ export function PasswordField<T extends FieldValues>({
               type="button"
               onClick={() => setIsShown((shown) => !shown)}
               aria-label={t(isShown ? 'hidePassword' : 'showPassword')}
-              className="absolute end-0 top-0 flex h-10 w-10 items-center justify-center rounded-md text-ink-500 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="absolute end-0 top-0 flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
             >
-              <Icon className="h-4 w-4" aria-hidden="true" />
+              <Icon className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
           {hint && <FormDescription>{hint}</FormDescription>}

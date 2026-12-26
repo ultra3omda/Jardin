@@ -104,7 +104,7 @@ export function RegisterForm({ inviteToken, invitation }: RegisterFormProps) {
 function FieldGroup({ legend, children }: { legend: string; children: ReactNode }) {
   return (
     <fieldset className="space-y-4">
-      <legend className="font-semibold text-navy-900">{legend}</legend>
+      <legend className="text-lg font-semibold leading-[1.625rem] text-foreground">{legend}</legend>
       {children}
     </fieldset>
   );

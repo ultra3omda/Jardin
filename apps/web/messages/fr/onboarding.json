@@ -19,5 +19,8 @@
   "loadFailed": "La configuration n'a pas pu s'ouvrir",
   "readyTitle": "Votre établissement est prêt",
   "readyText": "Tout est en place. Vous pouvez commencer.",
-  "open": "Ouvrir Klasso"
+  "open": "Ouvrir Klasso",
+  "preview": "Aperçu",
+  "previewLink": "Exemple de lien",
+  "paleColour": "Cette couleur est claire : le texte des boutons et des liens sera assombri pour rester lisible."
 }

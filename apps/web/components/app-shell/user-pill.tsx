@@ -25,21 +25,27 @@ export function UserPill({ variant }: Props) {
   const t = useTranslations('shell');
   if (variant === 'sidebar') {
     return (
-      <div className="flex items-center gap-2.5">
-        <Identity nameClassName="text-white" roleClassName="text-navy-500" />
+      <div className="flex items-center gap-3 px-3 py-1">
+        <Identity
+          initialsClassName="bg-night-active text-on-night"
+          nameClassName="text-on-night"
+          roleClassName="text-on-night-muted"
+        />
       </div>
     );
   }
   return (
     <Link
       href="/profile"
-      className="flex shrink-0 items-center gap-2.5 rounded-full bg-surface p-1 shadow-sm transition-shadow hover:shadow-md sm:py-1.5 sm:pe-4 sm:ps-3"
+      className="flex shrink-0 items-center gap-2 rounded-full p-1 ring-offset-page hover:bg-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:pe-4"
     >
       <span className="sr-only">{t('myProfile')} </span>
       <Identity
         className="sr-only max-w-[180px] sm:not-sr-only"
-        nameClassName="text-ink-900"
-        roleClassName="text-ink-500"
+        // The tint and the letters follow the colour of the school.
+        initialsClassName="bg-primary/10 text-primary"
+        nameClassName="text-foreground"
+        roleClassName="text-muted-foreground"
       />
     </Link>
   );
@@ -47,11 +53,12 @@ export function UserPill({ variant }: Props) {
 
 interface IdentityProps {
   className?: string;
+  initialsClassName: string;
   nameClassName: string;
   roleClassName: string;
 }
 
-function Identity({ className, nameClassName, roleClassName }: IdentityProps) {
+function Identity({ className, initialsClassName, nameClassName, roleClassName }: IdentityProps) {
   const user = useAuthStore((s) => s.user);
   const roleName = useRoleName();
   if (!user) return null;
@@ -60,15 +67,20 @@ function Identity({ className, nameClassName, roleClassName }: IdentityProps) {
     <>
       <span
         aria-hidden="true"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-ambre-action to-ambre-700 text-xs font-bold text-white"
+        className={cn(
+          'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold',
+          initialsClassName,
+        )}
       >
         {initials}
       </span>
-      <span className={cn('min-w-0 leading-tight', className)}>
-        <span className={cn('block truncate text-[13px] font-semibold', nameClassName)}>
+      <span className={cn('min-w-0', className)}>
+        <span className={cn('block truncate text-sm font-semibold leading-5', nameClassName)}>
           {user.firstName} {user.lastName}
         </span>{' '}
-        <span className={cn('block text-[11px]', roleClassName)}>{roleName(user.role)}</span>
+        <span className={cn('block truncate text-xs leading-4', roleClassName)}>
+          {roleName(user.role)}
+        </span>
       </span>
     </>
   );
