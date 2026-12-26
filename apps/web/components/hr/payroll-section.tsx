@@ -5,7 +5,7 @@ import { useState } from 'react';
 
 import { SearchableList } from '@/components/crud/searchable-list';
 import { Button } from '@/components/ui/button';
-import { Td } from '@/components/ui/data-table';
+import { Td, Tr } from '@/components/ui/data-table';
 import { HR_KEY, listPayslips, type Payslip } from '@/lib/api/hr';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -14,7 +14,7 @@ import { EmployeeName } from './employee-name';
 import { GeneratePayslip } from './generate-payslip';
 import { useMonths } from './payslip-text';
 import { PayslipWindow } from './payslip-window';
-import { OpeningRow, StaffTable, type StaffColumn } from './staff-table';
+import { StaffTable, type StaffColumn } from './staff-table';
 import { PayslipChip } from './status-chips';
 
 /** The payslips of all the staff, made by the direction. */
@@ -38,6 +38,8 @@ export function PayrollSection() {
         errorMessage={t('payslips.notLoaded')}
         emptyTitle={t('payslips.none')}
         emptyDescription={t('payslips.noneText')}
+        // The head holds the button that fills the list and nothing that must stay.
+        hidesActionWhenEmpty
         emptyAction={generate}
         skeletonCols={columns.length}
       >
@@ -73,13 +75,22 @@ function useColumns(): StaffColumn[] {
   ];
 }
 
-/** The whole row opens the payslip: by a click, or by Enter once the Tab key has reached it. */
+/**
+ * The whole row opens the payslip: by a click, or by Enter once the Tab key has reached it. Its
+ * name says so to a screen reader, with whose payslip it is and of which month.
+ */
 function PayslipRow({ payslip, onOpen }: { payslip: Payslip; onOpen: (id: string) => void }) {
-  const { money } = useFormats();
-  const { monthTitle } = useMonths();
-  const { id, period, grossSalary, netSalary, currency, status } = payslip;
+  const t = useTranslations('hr');
+  const tCommon = useTranslations('common');
+  const { list, money } = useFormats();
+  const { monthText, monthTitle } = useMonths();
+  const { id, period, grossSalary, netSalary, currency, status, employeeName } = payslip;
+  const opens = tCommon('labelled', {
+    label: t('payslips.open'),
+    value: list([employeeName, monthText(period)]),
+  });
   return (
-    <OpeningRow onOpen={() => onOpen(id)}>
+    <Tr aria-label={opens} onOpen={() => onOpen(id)}>
       <Td className="whitespace-nowrap font-medium text-foreground">
         <EmployeeName of={payslip} />
       </Td>
@@ -91,6 +102,6 @@ function PayslipRow({ payslip, onOpen }: { payslip: Payslip; onOpen: (id: string
       <Td>
         <PayslipChip status={status} />
       </Td>
-    </OpeningRow>
+    </Tr>
   );
 }

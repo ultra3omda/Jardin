@@ -1,8 +1,8 @@
 'use client';
 
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
-import { Table, TableBody, TableHead, Th, Tr } from '@/components/ui/data-table';
+import { Table, TableBody, TableHead, Th } from '@/components/ui/data-table';
 
 /** A column by its name alone, or with what its cells hold. */
 export type StaffColumn =
@@ -39,29 +39,6 @@ export function StaffTable({ label, columns, children }: Props) {
       </TableHead>
       <TableBody>{children}</TableBody>
     </Table>
-  );
-}
-
-interface OpeningRowProps {
-  /** Opens the window of what the row shows. */
-  onOpen: () => void;
-  /** Its cells: `Td`. */
-  children: ReactNode;
-}
-
-/**
- * A row that opens a window, by a click or by Enter. The window takes the focus as soon as the
- * key goes down: without this, the same press of Enter would go on to the button the focus has
- * landed on, and close the window it has just opened.
- */
-export function OpeningRow({ onOpen, children }: OpeningRowProps) {
-  function keepThePress(event: KeyboardEvent<HTMLTableRowElement>) {
-    if (event.key === 'Enter' && event.target === event.currentTarget) event.preventDefault();
-  }
-  return (
-    <Tr onOpen={onOpen} onKeyDown={keepThePress}>
-      {children}
-    </Tr>
   );
 }
 

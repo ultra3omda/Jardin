@@ -53,7 +53,7 @@ async function openPayslips() {
 
 async function openOne() {
   const user = await openPayslips();
-  await user.click(screen.getByRole('row', { name: /Novembre 2026/ }));
+  await user.click(screen.getByRole('row', { name: /novembre 2026/i }));
   await inWindow().findByRole('table');
   return user;
 }
@@ -95,7 +95,7 @@ describe('the payslips', () => {
     school(aPayslip(ISSUED));
     await openPayslips();
 
-    const chip = within(screen.getByRole('row', { name: /Novembre 2026/ })).getByText('Émise');
+    const chip = within(screen.getByRole('row', { name: /novembre 2026/i })).getByText('Émise');
     expect(chip).toHaveAttribute('data-status', 'positive');
     expect(chip.querySelector('svg')).toBeInTheDocument();
   });
@@ -104,7 +104,8 @@ describe('the payslips', () => {
     school();
     const user = await openPayslips();
 
-    const row = screen.getByRole('row', { name: /Novembre 2026/ });
+    // A screen reader hears what the row opens: whose payslip, and of which month.
+    const row = screen.getByRole('row', { name: /^Ouvrir\s:\sSalma Gharbi, novembre 2026$/ });
     expect(within(row).queryByRole('button')).not.toBeInTheDocument();
     await user.click(row);
 
@@ -115,7 +116,7 @@ describe('the payslips', () => {
     school();
     const user = await openPayslips();
 
-    screen.getByRole('row', { name: /Novembre 2026/ }).focus();
+    screen.getByRole('row', { name: /novembre 2026/i }).focus();
     await user.keyboard('{Enter}');
 
     expect(await inWindow().findByText('Salaire de base')).toBeInTheDocument();

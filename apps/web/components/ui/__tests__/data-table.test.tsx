@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useEffect, useRef, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { router } from '@/lib/api/__tests__/fake-navigation';
@@ -96,6 +97,41 @@ describe('DataTable', () => {
     await user.keyboard('{Enter}');
 
     expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the Enter that opens a window from the button the focus lands on', async () => {
+    /** A row whose window takes the focus as soon as it opens, on the button that closes it. */
+    function WithWindow() {
+      const [isOpen, setIsOpen] = useState(false);
+      const close = useRef<HTMLButtonElement>(null);
+      useEffect(() => {
+        if (isOpen) close.current?.focus();
+      }, [isOpen]);
+      return (
+        <>
+          <Table label="Fiches de paie">
+            <TableBody>
+              <Tr onOpen={() => setIsOpen(true)}>
+                <Td>Novembre 2026</Td>
+              </Tr>
+            </TableBody>
+          </Table>
+          {isOpen && (
+            <button ref={close} type="button" onClick={() => setIsOpen(false)}>
+              Fermer
+            </button>
+          )}
+        </>
+      );
+    }
+    const user = userEvent.setup();
+    render(<WithWindow />);
+
+    row('Novembre 2026').focus();
+    await user.keyboard('{Enter}');
+
+    // The same press of the key would otherwise close what it has just opened.
+    expect(screen.getByRole('button', { name: 'Fermer' })).toHaveFocus();
   });
 
   it('opens a row that is not a page with the space bar too, as a button does', async () => {
