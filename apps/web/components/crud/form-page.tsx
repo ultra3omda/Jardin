@@ -48,7 +48,7 @@ export function FormPage({
         </p>
       ) : null}
 
-      <div className="sticky bottom-0 -mx-1 flex items-center justify-end gap-3 border-t border-border bg-paper-50/90 px-2 py-3 backdrop-blur">
+      <div className="sticky bottom-0 -mx-1 flex items-center justify-end gap-3 border-t border-border bg-page/90 px-2 py-3 backdrop-blur">
         {cancelHref ? (
           <Link href={cancelHref as never} className="text-sm font-medium text-muted-foreground hover:underline">
             {t('cancel')}
@@ -71,7 +71,7 @@ export function FormSection({ legend, optional, children }: { legend: string; op
   const t = useTranslations('common');
   return (
     <fieldset className="space-y-4">
-      <legend className="text-sm font-semibold text-navy-900">
+      <legend className="text-sm font-semibold text-foreground">
         {legend}
         {optional ? <span className="ms-1 text-xs font-normal text-muted-foreground">{t('optional')}</span> : null}
       </legend>

@@ -25,7 +25,8 @@ import { CATEGORY_COLOURS, PALETTE_ALIASES, STATUS_RAMPS } from '../palette-alia
 
 const here = dirname(fileURLToPath(import.meta.url));
 const css = readFileSync(resolve(here, '../../../app/globals.css'), 'utf8');
-const root = css.slice(css.indexOf(':root {'), css.indexOf('.dark {'));
+const rootStart = css.indexOf(':root {');
+const root = css.slice(rootStart, css.indexOf('}', rootStart));
 
 /** Every `--name: value;` of the first `:root` block. */
 const vars = Object.fromEntries(
