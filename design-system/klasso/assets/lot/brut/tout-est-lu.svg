@@ -1,0 +1,23 @@
+<svg viewBox="0 0 1024 1024" width="1024" height="1024" xmlns="http://www.w3.org/2000/svg">
+  <title>School bell at rest</title>
+  <g stroke="#14262E" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M250 782V268Q250 244 274 244H750Q774 244 774 268V782Z" fill="#F8F6F1" stroke="none" />
+    <path d="M250 716H774V782H250Z" fill="#BFE0DD" stroke="none" />
+    <path d="M274 244H750M250 268V782H774V268" fill="none" />
+    <g id="wall-bracket">
+      <rect x="685" y="306" width="61" height="233" rx="23" fill="#E5E0D5" />
+      <path d="M686 494C662 419 621 379 558 379H459Q442 379 442 363Q442 347 459 347H685Z" fill="#BFE0DD" />
+      <path d="M459 347H685V379H558" fill="none" />
+      <circle cx="716" cy="337" r="9" fill="#F2683F" stroke="none" />
+      <circle cx="716" cy="508" r="8" fill="#14262E" stroke="none" />
+    </g>
+    <g id="bell">
+      <path d="M489 381V417M517 381V417" fill="none" />
+      <path d="M481 448C470 437 473 420 485 412Q503 400 521 412C533 420 536 437 525 448Z" fill="#E5E0D5" />
+      <path d="M492 611V654C475 660 472 681 482 694C493 708 514 708 525 694C535 681 532 660 515 654V611Z" fill="#E5E0D5" />
+      <path d="M395 594C426 560 431 529 438 492C444 457 467 437 503 437C539 437 563 457 569 492C576 529 581 560 612 594L620 612H387Z" fill="#E5E0D5" />
+      <path d="M395 583Q503 563 612 583C621 593 630 609 625 619C620 631 386 631 381 619C376 609 385 593 395 583Z" fill="#BFE0DD" />
+      <path d="M389 621Q503 611 617 621" fill="none" />
+    </g>
+  </g>
+</svg>

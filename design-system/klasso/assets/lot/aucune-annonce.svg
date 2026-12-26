@@ -1,0 +1,11 @@
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">
+  <title>Empty school noticeboard with a single coral pushpin</title>
+  <g id="noticeboard" stroke="#14262E" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="178" y="264" width="668" height="496" rx="31" fill="#0B7375" stroke-width="18" />
+    <rect x="200" y="286" width="624" height="452" rx="14" fill="#E5E0D5" stroke-width="10" />
+    <g id="pushpin">
+      <path d="M512 345V374" fill="none" stroke-width="12" />
+      <circle cx="512" cy="336" r="22" fill="#F2683F" stroke-width="10" />
+    </g>
+  </g>
+</svg>
