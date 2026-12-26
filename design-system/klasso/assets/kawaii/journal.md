@@ -68,11 +68,36 @@ Planche 1,75 + lot A 24 + lots B et C 19,25 + sept reprises 10 = 55 crédits.
 
 ## Animations
 
-Une animation d'essai dans ce style, prix annoncé avant : `animations/anim-accueil-journee.mp4`,
-Seedance 2.6, départ et arrivée sur `accueil-journee`, 4 s, 834 × 1112, 24 images par seconde, sans son,
-0,8 Mo, 28 crédits (64 en 1080p, non retenu). Le dessin reste en 2D, les personnages ne se déforment pas.
-Deux réserves, vues sur des images extraites : le cadrage se resserre légèrement après la première image,
-et la dernière image n'est pas identique à la première, donc la boucle peut marquer un léger saut.
+Quatre vidéos, celles que `../ASSETS.md` § 4 prévoit, dans `animations/`. Seedance 2.6, 4 s, 720p,
+24 images par seconde, sans son, 28 crédits l'une (64 en 1080p, non retenu), prix annoncé avant chacune ;
+les trois dernières lancées sur accord de l'utilisateur.
 
-L'essai précédent, en 3D, est dans `../essai-realiste/anim-cantine-3d.mp4` (28 crédits).
-Aucune autre animation sans accord de l'utilisateur, prix affiché avant.
+| Fichier | Format | Durée | Poids | Ce qui bouge |
+|---|---|---|---|---|
+| `anim-accueil-journee.mp4` | 834 × 1112 | 3,5 s, boucle | 489 Ko | L'éducatrice verse l'eau, les enfants rient et clignent des yeux. |
+| `anim-accueil-messages.mp4` | 834 × 1112 | 3,5 s, boucle | 584 Ko | Le papa tend le mot, l'enseignante hoche la tête, les enfants jouent derrière. |
+| `anim-accueil-factures.mp4` | 834 × 1112 | 4 s, une fois | 576 Ko | Le tampon saute sur le reçu, appuie, revient à sa place. Le reçu reste vierge. |
+| `anim-scene-famille.mp4` | 1112 × 834 | 3,5 s, boucle | 577 Ko | La maman et l'enfant balancent leurs mains et marchent sur place, les fleurs bougent. |
+
+Contrôle, sur des images extraites et des mesures image par image, pas en lecture : dessin 2D conservé,
+visages intacts, personne en plus, aucun texte, aucun saut brusque.
+
+Trois écarts par rapport aux règles du § 4, à connaître à l'intégration :
+
+- **La vidéo ne part pas exactement de l'image fixe.** Le générateur redessine l'image, décalée de
+  quelques pour cent vers la droite, même quand on lui donne une image déjà au bon format (essayé sur
+  les trois dernières : images recadrées en 3:4 et 4:3 avant l'envoi, sans effet). Pour qu'il n'y ait
+  pas de saut à l'écran, l'image d'attente est la première image de la vidéo : `animations/<fichier>.webp`.
+  Sur `anim-accueil-messages`, le papa touche le bord droit.
+- **Le cadrage glisse un peu** pendant la première demi-seconde, alors que la consigne demande une
+  caméra fixe.
+- **La boucle est fabriquée après coup.** La dernière image générée n'était pas identique à la première.
+  Les trois boucles sont refermées par un fondu d'une demi-seconde entre la fin et le début (`ffmpeg`,
+  filtre `xfade`), sans crédit : plus de saut, mais un léger flou pendant ce fondu.
+  `anim-accueil-factures` ne boucle pas et n'a pas été retouchée.
+
+Les formats vidéo du modèle (3:4, 4:3) ne sont pas ceux des images (4:5, 3:2) : la vidéo est un peu
+plus étroite que son image.
+
+Les deux petits visuels (`anim-lancement`, `anim-tout-est-lu`) s'animent dans le code, sans génération.
+L'essai en 3D, écarté, est dans `../essai-realiste/anim-cantine-3d.mp4` (28 crédits).
