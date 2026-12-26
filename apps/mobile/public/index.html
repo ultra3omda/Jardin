@@ -13,7 +13,7 @@
       content="width=device-width, initial-scale=1, shrink-to-fit=no, interactive-widget=resizes-content"
     />
     <title>%WEB_TITLE%</title>
-    <meta name="theme-color" content="#f7f2e9" />
+    <meta name="theme-color" content="#f8f6f1" />
     <link rel="manifest" href="/manifest.json" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Klasso" />
@@ -33,24 +33,35 @@
       }
     </style>
     <style>
-      /* What is seen until the app is ready; lib/launch-screen.ts takes it away. */
+      /*
+        What is seen until the app is ready; lib/launch-screen.ts takes it away. The logo stands in
+        the middle, as wide as on the screen that waits for the session (session-gate.tsx): one
+        gives way to the other without a jump.
+      */
       #launch {
         position: fixed;
         inset: 0;
-        display: grid;
-        place-content: center;
-        justify-items: center;
-        gap: 12px;
-        padding: 24px;
-        background: #f7f2e9;
-        color: #1a1d24;
+        background: #f8f6f1;
+        color: #14262e;
         font:
           16px/1.5 system-ui,
           sans-serif;
         text-align: center;
       }
       #launch img {
-        margin-bottom: 12px;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        margin: -60px 0 0 -60px;
+      }
+      #launch .words {
+        position: absolute;
+        top: calc(50% + 84px);
+        right: 24px;
+        left: 24px;
+        display: grid;
+        justify-items: center;
+        gap: 12px;
       }
       #launch p {
         max-width: 34ch;
@@ -71,23 +82,25 @@
   <body>
     <div id="root"></div>
     <div id="launch" role="status">
-      <img src="/icons/icon-192.png" width="96" height="96" alt="Klasso" />
-      <p class="slow" lang="fr">
-        Le chargement est plus long que d'habitude. Vérifiez votre connexion, puis rechargez la
-        page.
-      </p>
-      <p class="slow" lang="ar" dir="rtl">
-        يستغرق التحميل وقتًا أطول من المعتاد. تحقّق من اتصالك بالإنترنت، ثم أعد تحميل الصفحة.
-      </p>
-      <noscript>
-        <p lang="fr">
-          Klasso a besoin de JavaScript. Activez-le dans les réglages du navigateur, puis rechargez
-          la page.
+      <img src="/icons/icon-192.png" width="120" height="120" alt="Klasso" />
+      <div class="words">
+        <p class="slow" lang="fr">
+          Le chargement est plus long que d'habitude. Vérifiez votre connexion, puis rechargez la
+          page.
         </p>
-        <p lang="ar" dir="rtl">
-          يحتاج كلاسو إلى JavaScript. فعّله في إعدادات المتصفح، ثم أعد تحميل الصفحة.
+        <p class="slow" lang="ar" dir="rtl">
+          يستغرق التحميل وقتًا أطول من المعتاد. تحقّق من اتصالك بالإنترنت، ثم أعد تحميل الصفحة.
         </p>
-      </noscript>
+        <noscript>
+          <p lang="fr">
+            Klasso a besoin de JavaScript. Activez-le dans les réglages du navigateur, puis rechargez
+            la page.
+          </p>
+          <p lang="ar" dir="rtl">
+            يحتاج كلاسو إلى JavaScript. فعّله في إعدادات المتصفح، ثم أعد تحميل الصفحة.
+          </p>
+        </noscript>
+      </div>
     </div>
   </body>
 </html>
