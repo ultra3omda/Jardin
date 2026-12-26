@@ -19,11 +19,12 @@ export function Stats() {
       <div className="grid grid-cols-1 gap-12 text-center sm:grid-cols-3">
         {ITEMS.map(({ key, value }) => (
           <div key={key} className="flex flex-col items-center">
-            <span className="font-mono text-5xl font-semibold text-terracotta sm:text-6xl">
+            {/* A figure is written in ink, in the letters of the text (MASTER § 5). */}
+            <span className="text-5xl font-semibold text-foreground sm:text-6xl">
               <CountUp to={value} />
             </span>
-            <span className="mt-3 font-display text-lg font-medium text-ink">{t(`${key}.label`)}</span>
-            <span className="mt-1 text-sm text-ink-faded">{t(`${key}.sublabel`)}</span>
+            <span className="mt-3 text-lg font-semibold text-foreground">{t(`${key}.label`)}</span>
+            <span className="mt-1 text-sm text-muted-foreground">{t(`${key}.sublabel`)}</span>
           </div>
         ))}
       </div>

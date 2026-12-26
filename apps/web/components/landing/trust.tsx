@@ -1,7 +1,8 @@
-﻿import { useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { DatabaseBackup, KeyRound, Server, Shield, type LucideIcon } from 'lucide-react';
 
 import { Section } from './atoms/section';
+import { SECTION_TITLE } from './section-heading';
 
 interface Item {
   key: 'isolation' | 'access' | 'hosting' | 'backups';
@@ -18,20 +19,18 @@ const ITEMS: ReadonlyArray<Item> = [
 export function Trust() {
   const t = useTranslations('landing.trust');
   return (
-    <Section>
-      <h2 className="text-center font-display text-3xl font-medium tracking-tight text-ink sm:text-4xl">
-        {t('title')}
-      </h2>
+    <Section className="border-t border-hairline">
+      <h2 className={`text-center ${SECTION_TITLE}`}>{t('title')}</h2>
       <div className="mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
         {ITEMS.map(({ key, icon: Icon }) => (
           <div key={key} className="flex flex-col">
-            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-olive/15 text-olive">
-              <Icon className="h-5 w-5" strokeWidth={1.5} aria-hidden />
+            <div className="flex h-11 w-11 items-center justify-center rounded-md bg-sunken text-foreground">
+              <Icon className="h-5 w-5" aria-hidden />
             </div>
-            <h3 className="mt-5 font-display text-lg font-semibold text-ink">
+            <h3 className="mt-5 text-lg font-semibold text-foreground">
               {t(`items.${key}.title`)}
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               {t(`items.${key}.description`)}
             </p>
           </div>

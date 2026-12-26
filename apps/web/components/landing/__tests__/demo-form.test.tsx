@@ -209,6 +209,32 @@ describe('DemoForm', () => {
     });
   });
 
+  it('keeps the name of its button while the request is on its way, and sends it once', async () => {
+    let arrive: (response: Response) => void = () => undefined;
+    answer.mockReturnValue(new Promise<Response>((resolve) => (arrive = resolve)));
+    await openForm('fr');
+    await fillIn('fr');
+
+    await send('fr');
+    const button = await screen.findByRole('button', { name: text('fr').submit, busy: true });
+    await userEvent.setup().click(button);
+
+    expect(answer).toHaveBeenCalledTimes(1);
+    arrive(Response.json({ success: true, requestId: 'dr_1', confirmationSent: true }));
+    await screen.findByRole('status');
+  });
+
+  it('shows a refusal in the colour and with the shape of what needs an action', async () => {
+    await openForm('fr');
+
+    await send('fr');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(text('fr').errors.validation);
+    expect(alert.className).toContain('text-negative');
+    expect(alert.querySelector('svg')).not.toBeNull();
+  });
+
   it('cannot be sent before React takes over, and keeps what was typed until then', async () => {
     const { DemoForm } = await import('../demo-form');
     const { takeOver } = receive(inLocale(<DemoForm />, 'fr'));

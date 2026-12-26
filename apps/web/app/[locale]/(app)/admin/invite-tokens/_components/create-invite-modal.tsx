@@ -9,9 +9,10 @@ import { CopyLink } from '@/components/admin/copy-link';
 import { ltr } from '@/components/admin/left-to-right';
 import { FormField } from '@/components/crud/form-page';
 import { Button } from '@/components/ui/button';
-import { SELECT_CLASS } from '@/components/ui/field-styles';
 import { Input } from '@/components/ui/input';
 import { Modal, ModalActions } from '@/components/ui/modal';
+import { Notice } from '@/components/ui/notice';
+import { Select } from '@/components/ui/select';
 import { createInviteToken, type CreateInviteTokenResult } from '@/lib/api/admin-invite-tokens';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
@@ -69,25 +70,21 @@ export function CreateInviteModal({ onClose }: { onClose: () => void }) {
           <Input {...register('invitedEmail')} type="email" dir="ltr" autoComplete="off" required />
         </FormField>
         <FormField label={t('validFor')}>
-          <select {...register('expiresInDays')} className={SELECT_CLASS}>
+          <Select {...register('expiresInDays')}>
             {DURATIONS.map((days) => (
               <option key={days} value={days}>
                 {durationOf(days)}
               </option>
             ))}
-          </select>
+          </Select>
         </FormField>
-        {creation.error && (
-          <p role="alert" className="text-sm text-destructive">
-            {errorMessage(creation.error)}
-          </p>
-        )}
+        {creation.error && <Notice role="negative">{errorMessage(creation.error)}</Notice>}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose} disabled={creation.isPending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={creation.isPending}>
-            {creation.isPending ? tCommon('pleaseWait') : t('submit')}
+          <Button type="submit" loading={creation.isPending}>
+            {t('submit')}
           </Button>
         </ModalActions>
       </form>

@@ -11,7 +11,7 @@ export default function SiteError({ error }: { error: Error }) {
   const locale = useLocale();
 
   return (
-    <CrashScreen error={error} className="min-h-screen bg-paper-50">
+    <CrashScreen error={error} className="min-h-screen bg-page">
       <Button variant="outline" asChild>
         {/* A plain link: the home page starts afresh, even if it is the one that crashed. */}
         <a href={`/${locale}`}>{t('home')}</a>

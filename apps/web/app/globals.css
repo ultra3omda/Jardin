@@ -95,24 +95,6 @@
 
     --ring: 181 83% 25%;
 
-    /* ── Médina moderne palette (B, 2026) — landing + app theme ───────────── */
-    /* Cream paper, cool teal brand, deep navy ink, warm coral accent. */
-    --paper:        0.975 0.008 190;   /* cool cream paper */
-    --paper-2:      0.945 0.012 190;   /* alt section */
-    --paper-edge:   0.90 0.015 195;    /* borders, dividers */
-
-    --ink:          0.26 0.035 215;    /* deep navy ink (headings) */
-    --ink-2:        0.45 0.030 210;    /* muted */
-    --ink-mute:     0.49 0.022 205;    /* faded */
-
-    /* "terracotta" token kept as the landing PRIMARY name, now médina teal */
-    --terracotta:   0.49 0.083 192;    /* médina teal (landing primary) */
-    --terracotta-2: 0.42 0.071 193;    /* darker hover */
-    --ochre:        0.685 0.155 34;    /* warm coral accent (badges) — complements teal */
-    --teal-deep:    0.42 0.075 200;    /* deep teal (featured) */
-    --olive:        0.47 0.085 160;    /* success/trust (teal-green) */
-    --rose-dust:    0.72 0.09 30;      /* dusty coral (AR accents) */
-
     /* ══ The names of V7 « Médina », kept as aliases until the last wave ══════
        A screen that is not converted yet takes the new colours through them
        (`V7_ALIASES` of @ecole-saas/shared). New code uses the names above. */
@@ -205,10 +187,6 @@
   label:has(input.sr-only:focus-visible) {
     @apply rounded-md outline outline-2 outline-offset-2 outline-ring;
   }
-  /* The dark teal of the light sections would not be readable on the dark bands. */
-  .bg-navy-900 {
-    --terracotta: 0.66 0.105 192;
-  }
   /* Guard against horizontal overflow on mobile: a stray wide element (mockup,
      monospace line, decorative absolute) must never push a horizontal scroll /
      right-hand gutter. Applied on <html> only (the root scroll container) so
@@ -231,70 +209,6 @@
   /* The letters of an Arabic word are joined: any space between them takes the word apart. */
   :lang(ar) {
     letter-spacing: 0 !important;
-  }
-
-  /* Paper grain — subtle SVG noise overlay for landing sections on --paper bg */
-  .paper-grain::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: 0.05;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
-    z-index: 0;
-  }
-
-  /* Duotone treatment for landing photos */
-  .landing-photo {
-    filter: sepia(0.25) contrast(1.05) saturate(0.75) brightness(0.95);
-  }
-
-  /* ScrollReveal — animation-timeline if supported, transition fallback otherwise */
-  .reveal {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-  @supports (animation-timeline: view()) {
-    .reveal {
-      animation: reveal-in linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 50%;
-    }
-  }
-  .reveal[data-revealed='true'] {
-    opacity: 1;
-    transform: translateY(0);
-    transition: opacity 0.6s ease, transform 0.6s ease;
-  }
-  @keyframes reveal-in {
-    from { opacity: 0; transform: translateY(24px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-
-  /* ── Hero dashboard mockup animations ──────────────────────────── */
-  @keyframes float {
-    0%, 100% { transform: translateY(0px) rotate(0.4deg); }
-    50%       { transform: translateY(-12px) rotate(-0.4deg); }
-  }
-  @keyframes pulse-dot {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50%       { opacity: 0.35; transform: scale(0.75); }
-  }
-  @keyframes fade-up {
-    from { opacity: 0; transform: translateY(16px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-  @keyframes glow-pulse {
-    0%, 100% { opacity: 0.2; }
-    50%       { opacity: 0.35; }
-  }
-
-  /* Hero subtle grid overlay */
-  .hero-grid {
-    background-image:
-      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
-    background-size: 60px 60px;
   }
 
   /* Reduced motion override — applies to all animations site-wide */

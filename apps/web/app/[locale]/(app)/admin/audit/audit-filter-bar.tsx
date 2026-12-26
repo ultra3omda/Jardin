@@ -3,8 +3,8 @@
 import { useTranslations } from 'next-intl';
 
 import { FormField } from '@/components/crud/form-page';
-import { SelectBox } from '@/components/grades/select-box';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import type { AuditFilters } from '@/lib/api/admin-audit';
 import { listTenants } from '@/lib/api/admin-tenants';
 import { useResource } from '@/lib/hooks/use-resource';
@@ -40,14 +40,14 @@ export function AuditFilterBar({ filters, onChange }: AuditFilterBarProps) {
           label={t('platform.school')}
           hint={schools.isError ? t('platform.schoolsNotLoaded') : undefined}
         >
-          <SelectBox {...field('tenantId')}>
+          <Select {...field('tenantId')}>
             <option value="">{t('platform.allSchools')}</option>
             {schools.data?.map(({ id, name }) => (
               <option key={id} value={id}>
                 {name}
               </option>
             ))}
-          </SelectBox>
+          </Select>
         </FormField>
         <FormField label={tFields('fromDay')}>
           <Input type="date" {...field('from')} />
@@ -56,10 +56,10 @@ export function AuditFilterBar({ filters, onChange }: AuditFilterBarProps) {
           <Input type="date" {...field('to')} />
         </FormField>
       </div>
-      <label className="flex w-fit items-center gap-2 text-sm">
+      <label className="flex min-h-11 w-fit items-center gap-2 text-sm text-foreground">
         <input
           type="checkbox"
-          className="h-4 w-4 accent-primary"
+          className="h-5 w-5 rounded-sm accent-primary"
           checked={filters.includeDemo === 'true'}
           onChange={({ target }) => onChange({ includeDemo: target.checked ? 'true' : '' })}
         />
