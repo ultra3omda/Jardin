@@ -33,7 +33,7 @@ const METHODS: Record<PaymentMethod, string> = {
   card: 'Carte',
 };
 const STATES: Record<InvoiceState['status'], string> = {
-  PENDING: 'En attente',
+  PENDING: 'À régler',
   PARTIAL: 'Payée en partie',
   PAID: 'Payée',
   CANCELLED: 'Annulée',

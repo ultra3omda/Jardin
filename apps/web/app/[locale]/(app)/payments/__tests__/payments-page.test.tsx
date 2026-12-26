@@ -52,8 +52,7 @@ describe('the payments of a family', () => {
 
   it('do not add what was cancelled to what is owed', async () => {
     fakeSchoolApi({
-      [MINE]: () =>
-        pageOf([invoice(), invoice({ id: 'inv-2', status: 'CANCELLED', balance: 0 })]),
+      [MINE]: () => pageOf([invoice(), invoice({ id: 'inv-2', status: 'CANCELLED', balance: 0 })]),
     });
     renderScreen(<PaymentsPage />);
 

@@ -44,8 +44,14 @@ export function InvoiceTable({ invoices, onReceive }: Props) {
 function InvoiceRow({ invoice, onReceive }: { invoice: Invoice; onReceive: () => void }) {
   const t = useTranslations('invoices');
   const tCommon = useTranslations('common');
-  const { day, money } = useFormats();
+  const { day, list, money } = useFormats();
   const { id, number, title, studentName, className, currency } = invoice;
+  const shown = number ?? t('withoutNumber');
+  // Its name says what is read on it, and which one it is among those without a number.
+  const named = tCommon('labelled', {
+    label: t('view'),
+    value: number ?? list([shown, title]),
+  });
   const about = (label: string) => tCommon('labelled', { label, value: number ?? title });
 
   return (
@@ -54,7 +60,7 @@ function InvoiceRow({ invoice, onReceive }: { invoice: Invoice; onReceive: () =>
     <DataRow href={`/billing/${id}`}>
       <DataCell>
         <p className="whitespace-nowrap font-medium text-foreground">
-          <RowLink label={about(t('view'))}>{number ?? t('withoutNumber')}</RowLink>
+          <RowLink label={named}>{shown}</RowLink>
         </p>
         <p className="text-muted-foreground">{title}</p>
       </DataCell>

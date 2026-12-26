@@ -9,7 +9,7 @@ import { ltr } from '@/components/admin/left-to-right';
 import { DirectionBadge, directionState } from '@/components/admin/school-direction';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import { RowLink, Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
 import { listTenants, type TenantSummary } from '@/lib/api/admin-tenants';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -76,9 +76,7 @@ function SchoolsTable({ schools }: { schools: TenantSummary[] }) {
           // The whole row opens the school; its name stays a link, for who reads without seeing.
           <Tr key={school.id} href={`/admin/tenants/${school.id}`}>
             <Td className="min-w-48 font-semibold">
-              <Link href={`/admin/tenants/${school.id}`} className="text-primary hover:underline">
-                {school.name}
-              </Link>
+              <RowLink className="text-primary">{school.name}</RowLink>
             </Td>
             <Td className="text-muted-foreground">{ltr(school.slug)}</Td>
             <Td className="text-foreground">{tFields(`schoolTypes.${school.type}`)}</Td>
