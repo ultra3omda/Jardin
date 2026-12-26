@@ -123,6 +123,8 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
         emptyIllustration="transport-arret"
         emptyTitle={t('noLine')}
         emptyDescription={t('noLineText')}
+        // The head holds the button that fills the list and nothing that must stay.
+        hidesActionWhenEmpty
         emptyAction={
           canManage ? { label: t('newLine'), onClick: () => setCreateOpen(true) } : undefined
         }

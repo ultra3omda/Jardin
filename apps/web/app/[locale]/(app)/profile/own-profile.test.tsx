@@ -324,13 +324,16 @@ describe('the page of one’s own account', () => {
     ]);
   });
 
-  it('ends with the deletion of the account, which says that it is final', () => {
+  it('ends with the deletion of the account, which says what it does and who can undo it', () => {
     openProfile();
 
     expect(screen.getAllByRole('button').at(-1)).toHaveTextContent('Supprimer mon compte');
-    expect(screen.getByRole('region', { name: 'Suppression du compte' })).toHaveTextContent(
-      'Cette suppression est définitive.',
+    const closing = screen.getByRole('region', { name: 'Suppression du compte' });
+    // The account is closed, not erased: the direction of the school can open it again.
+    expect(closing).toHaveTextContent(
+      'Votre compte est fermé aussitôt. Vous ne pourrez pas le rouvrir vous-même : seule la direction de votre établissement le peut.',
     );
+    expect(closing).not.toHaveTextContent(/définitive/);
   });
 
   it('turns a way of being told on and off with a switch, and sends that choice alone', async () => {

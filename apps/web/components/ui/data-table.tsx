@@ -164,8 +164,11 @@ function OpeningTr({ href, onOpen, className, onClick, onAuxClick, onKeyDown, ..
     if (event.target !== event.currentTarget) return;
     // A row that leads to a page answers Enter, as a link does; one that opens a panel answers
     // the space bar too, as a button does.
-    if (event.key === 'Enter') open();
-    else if (event.key === ' ' && onOpen) {
+    if (event.key === 'Enter') {
+      // What it opens may take the focus at once: the same press must not reach its button.
+      if (onOpen) event.preventDefault();
+      open();
+    } else if (event.key === ' ' && onOpen) {
       event.preventDefault();
       open();
     }

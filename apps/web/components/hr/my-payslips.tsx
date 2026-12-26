@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { SearchableList } from '@/components/crud/searchable-list';
-import { Td } from '@/components/ui/data-table';
+import { Td, Tr } from '@/components/ui/data-table';
 import { ModalActions } from '@/components/ui/modal';
 import { HR_KEY, listPayslips, type Payslip } from '@/lib/api/hr';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
@@ -14,7 +14,7 @@ import { useDownloadPayslip } from './download-payslip';
 import { PayslipFrame } from './payslip-frame';
 import { PayslipSheet } from './payslip-sheet';
 import { useMonths } from './payslip-text';
-import { OpeningRow, StaffTable, type StaffColumn } from './staff-table';
+import { StaffTable, type StaffColumn } from './staff-table';
 import { PayslipChip } from './status-chips';
 
 /** An employee reads their payslips. The API never shows them a draft, nor somebody else's. */
@@ -56,19 +56,25 @@ export function MyPayslips() {
   );
 }
 
-/** The whole row opens the payslip: by a click, or by Enter once the Tab key has reached it. */
+/**
+ * The whole row opens the payslip: by a click, or by Enter once the Tab key has reached it. Its
+ * name says so to a screen reader, with the month of the payslip.
+ */
 function MyPayslipRow({ payslip, onOpen }: { payslip: Payslip; onOpen: (id: string) => void }) {
+  const t = useTranslations('hr');
+  const tCommon = useTranslations('common');
   const { money } = useFormats();
-  const { monthTitle } = useMonths();
+  const { monthText, monthTitle } = useMonths();
   const { id, period, netSalary, currency, status } = payslip;
+  const opens = tCommon('labelled', { label: t('payslips.open'), value: monthText(period) });
   return (
-    <OpeningRow onOpen={() => onOpen(id)}>
+    <Tr aria-label={opens} onOpen={() => onOpen(id)}>
       <Td className="whitespace-nowrap font-medium text-foreground">{monthTitle(period)}</Td>
       <Td isNumber>{money(netSalary, currency)}</Td>
       <Td>
         <PayslipChip status={status} />
       </Td>
-    </OpeningRow>
+    </Tr>
   );
 }
 

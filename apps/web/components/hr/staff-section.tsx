@@ -47,6 +47,8 @@ export function StaffSection() {
         errorMessage={t('staff.notLoaded')}
         emptyTitle={t('staff.none')}
         emptyDescription={t('staff.noneText')}
+        // The head holds the button that fills the list and nothing that must stay.
+        hidesActionWhenEmpty
         emptyAction={add}
         skeletonCols={columns.length}
       >

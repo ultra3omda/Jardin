@@ -147,11 +147,8 @@ function MealsOfDay({ date, classId }: { date: string; classId: string }) {
       />
     );
   }
-  if (reservations.isLoading || pupils.isLoading) {
-    return <WaitingList cols={3} rows={4} />;
-  }
   return (
-    <>
+    <WaitingList isLoading={reservations.isLoading || pupils.isLoading} cols={3} rows={4}>
       <AllergyWatch meals={meals} />
       <DayMenu day={date} />
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -171,7 +168,7 @@ function MealsOfDay({ date, classId }: { date: string; classId: string }) {
       ) : (
         classId && <p className="text-sm text-muted-foreground">{tClasses('noStudent')}</p>
       )}
-    </>
+    </WaitingList>
   );
 }
 

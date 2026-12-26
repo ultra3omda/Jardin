@@ -123,6 +123,8 @@ export function IncidentsSection() {
         errorMessage={t('incidentsNotLoaded')}
         emptyTitle={t('noIncident')}
         emptyDescription={t('noIncidentText')}
+        // The head holds the button that fills the list and nothing that must stay.
+        hidesActionWhenEmpty
         emptyAction={{ label: t('reportIncident'), onClick: () => setCreateOpen(true) }}
         skeletonCols={6}
       >

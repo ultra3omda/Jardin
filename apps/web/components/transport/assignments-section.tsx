@@ -87,6 +87,8 @@ export function AssignmentsSection({ canManage }: { canManage: boolean }) {
         emptyIllustration="transport-arret"
         emptyTitle={t('noAssignment')}
         emptyDescription={t('noAssignmentText')}
+        // The head holds the button that fills the list and nothing that must stay.
+        hidesActionWhenEmpty
         emptyAction={
           canManage ? { label: t('assignOne'), onClick: () => setCreateOpen(true) } : undefined
         }

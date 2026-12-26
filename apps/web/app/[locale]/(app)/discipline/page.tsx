@@ -67,28 +67,28 @@ export default function DisciplinePage() {
         options={{ OPEN: t('status.OPEN'), RESOLVED: t('status.RESOLVED') }}
         onChange={(chosen) => setShown({ status: chosen, page: 1 })}
       />
-      {isLoading ? (
-        <WaitingList cols={6} />
-      ) : !data ? (
-        <ErrorRetry message={t('notLoaded')} onRetry={refetch} />
-      ) : data.total === 0 ? (
-        <NoIncident status={status} />
-      ) : (
-        <>
-          {role === 'PARENT' ? (
-            <IncidentNotes incidents={data.items} />
-          ) : (
-            <Incidents incidents={data.items} isDirection={isDirection} />
-          )}
-          <ListPagination
-            page={page}
-            pageSize={PAGE_SIZE}
-            total={data.total}
-            counted={t('count', { count: data.total })}
-            onPage={(next) => setShown({ status, page: next })}
-          />
-        </>
-      )}
+      <WaitingList isLoading={isLoading} cols={6}>
+        {!data ? (
+          <ErrorRetry message={t('notLoaded')} onRetry={refetch} />
+        ) : data.total === 0 ? (
+          <NoIncident status={status} />
+        ) : (
+          <>
+            {role === 'PARENT' ? (
+              <IncidentNotes incidents={data.items} />
+            ) : (
+              <Incidents incidents={data.items} isDirection={isDirection} />
+            )}
+            <ListPagination
+              page={page}
+              pageSize={PAGE_SIZE}
+              total={data.total}
+              counted={t('count', { count: data.total })}
+              onPage={(next) => setShown({ status, page: next })}
+            />
+          </>
+        )}
+      </WaitingList>
       {isReporting && <IncidentDialog onClose={() => setReporting(false)} />}
     </div>
   );

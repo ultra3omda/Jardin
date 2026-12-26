@@ -123,6 +123,8 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
         errorMessage={t('visitsNotLoaded')}
         emptyTitle={t('noVisit')}
         emptyDescription={t('noVisitText')}
+        // The head holds the button that fills the list and nothing that must stay.
+        hidesActionWhenEmpty
         emptyAction={
           canManage ? { label: t('newVisit'), onClick: () => setCreateOpen(true) } : undefined
         }

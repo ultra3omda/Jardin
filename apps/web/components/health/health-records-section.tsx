@@ -117,6 +117,8 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
         errorMessage={t('recordsNotLoaded')}
         emptyTitle={t('noRecord')}
         emptyDescription={t('noRecordText')}
+        // The head holds the button that fills the list and nothing that must stay.
+        hidesActionWhenEmpty
         emptyAction={
           canManage ? { label: t('newRecord'), onClick: () => setCreateOpen(true) } : undefined
         }

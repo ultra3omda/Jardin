@@ -110,6 +110,8 @@ export function VisitorsSection() {
         errorMessage={t('visitorsNotLoaded')}
         emptyTitle={t('noVisitor')}
         emptyDescription={t('noVisitorText')}
+        // The head holds the button that fills the list and nothing that must stay.
+        hidesActionWhenEmpty
         emptyAction={{ label: t('newVisitor'), onClick: () => setCreateOpen(true) }}
         skeletonCols={5}
       >

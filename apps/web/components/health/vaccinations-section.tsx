@@ -106,6 +106,8 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
         errorMessage={t('vaccinationsNotLoaded')}
         emptyTitle={t('noVaccination')}
         emptyDescription={t('noVaccinationText')}
+        // The head holds the button that fills the list and nothing that must stay.
+        hidesActionWhenEmpty
         emptyAction={
           canManage ? { label: t('addVaccination'), onClick: () => setCreateOpen(true) } : undefined
         }

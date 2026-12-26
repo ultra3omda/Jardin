@@ -33,6 +33,12 @@ export interface ResourceListPageProps {
    * field first of all.
    */
   isSearching?: boolean;
+  /**
+   * The head holds nothing but the button that fills the list, the same as `emptyAction`: an
+   * empty list then shows it once, under its sentence, and the head waits for the list before it
+   * shows it. Left out, the head always keeps what it was given: a filter, a choice of year.
+   */
+  hidesActionWhenEmpty?: boolean;
   skeletonCols?: number;
   children: ReactNode;
 }
@@ -52,14 +58,16 @@ export function ResourceListPage({
   emptyIcon,
   emptyIllustration,
   isSearching = false,
+  hidesActionWhenEmpty = false,
   skeletonCols = 4,
   children,
 }: ResourceListPageProps) {
+  const { isWaiting, isSkeletonShown } = useWait(isLoading);
   // One filled button on the screen: an empty list shows the one that fills it, under its
   // sentence, and the head then has none. Until the list is known the head waits, so that no
-  // button goes away under the pointer.
-  const isListShown = !isLoading && (isError || !isEmpty || isSearching);
-  const fillsItself = Boolean(emptyAction) && !isListShown;
+  // button goes away under the pointer. Only for a page that says its head holds nothing else.
+  const isListShown = !isWaiting && (isError || !isEmpty || isSearching);
+  const fillsItself = hidesActionWhenEmpty && Boolean(emptyAction) && !isListShown;
   return (
     <div className="space-y-6">
       <PageHeader
@@ -68,8 +76,8 @@ export function ResourceListPage({
         actions={fillsItself ? undefined : action}
       />
 
-      {isLoading ? (
-        <WaitingList cols={skeletonCols} />
+      {isWaiting ? (
+        <Wait isSkeletonShown={isSkeletonShown} cols={skeletonCols} />
       ) : isError ? (
         <ErrorRetry message={errorMessage} onRetry={onRetry} />
       ) : isEmpty ? (
@@ -89,13 +97,43 @@ export function ResourceListPage({
 }
 
 /**
- * The list that is coming. Its skeleton only appears once the wait is long enough to be seen
- * (design-system/klasso/MASTER.md § 8.5): a quick answer shows none, and the page still says
- * that it is busy.
+ * How a wait is shown (design-system/klasso/MASTER.md § 8.5): a skeleton only appears once the
+ * wait has lasted long enough to be seen, and one that has appeared stays long enough to be
+ * read as one. A quick answer shows none; meanwhile the page still says that it is busy.
  */
-export function WaitingList({ cols = 4, rows = 5 }: { cols?: number; rows?: number }) {
+function useWait(isLoading: boolean): { isWaiting: boolean; isSkeletonShown: boolean } {
+  const isSkeletonShown = useDelayedFlag(isLoading);
+  return { isWaiting: isLoading || isSkeletonShown, isSkeletonShown };
+}
+
+interface WaitProps {
+  isSkeletonShown: boolean;
+  cols?: number;
+  rows?: number;
+}
+
+function Wait({ isSkeletonShown, cols = 4, rows = 5 }: WaitProps) {
   const t = useTranslations('common');
-  const isShown = useDelayedFlag(true);
-  if (isShown) return <TableSkeleton rows={rows} cols={cols} />;
+  if (isSkeletonShown) return <TableSkeleton rows={rows} cols={cols} />;
   return <div role="status" aria-busy="true" aria-label={t('loadingData')} />;
+}
+
+interface WaitingListProps extends Omit<WaitProps, 'isSkeletonShown'> {
+  isLoading: boolean;
+  /** What is shown once the wait is over. */
+  children: ReactNode;
+}
+
+/**
+ * What a page shows in place of a list that is on its way, then the list. It stays mounted
+ * around the list, so that it knows how long its skeleton has been there.
+ *
+ *   <WaitingList isLoading={meals.isLoading} cols={3}>
+ *     <MealsTable … />
+ *   </WaitingList>
+ */
+export function WaitingList({ isLoading, children, ...shape }: WaitingListProps) {
+  const { isWaiting, isSkeletonShown } = useWait(isLoading);
+  if (isWaiting) return <Wait isSkeletonShown={isSkeletonShown} {...shape} />;
+  return <>{children}</>;
 }
