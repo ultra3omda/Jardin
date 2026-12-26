@@ -16,6 +16,7 @@ import {
 import { dayName } from './day-name';
 import { MenuCard } from './menu-card';
 import { MenuSheet } from './menu-sheet';
+import { SPOTS } from '@/lib/illustrations';
 
 /** The menus of the canteen, as the staff writes them. */
 export function MenusSection() {
@@ -31,7 +32,7 @@ export function MenusSection() {
         list={list}
         counted={(count) => t('canteen.menuCount', { count })}
         empty={{
-          icon: 'restaurant-outline',
+          picture: SPOTS['menu-a-venir'],
           title: t('canteen.noMenu'),
           description: t('canteen.addMenu'),
         }}

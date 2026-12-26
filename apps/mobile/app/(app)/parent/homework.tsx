@@ -15,6 +15,7 @@ import {
   type SubmissionStatus,
 } from '@/lib/api/homework';
 import { formatLongDay, useSchoolTimeZone } from '@/lib/api/school-day';
+import { SPOTS } from '@/lib/illustrations';
 
 const STATUS_COLOR: Record<SubmissionStatus, string> = {
   PENDING: colors.warning,
@@ -38,7 +39,7 @@ export default function ParentHomeworkScreen() {
         keyOf={lineOfChild}
         failure={t('homework.notLoaded')}
         empty={{
-          icon: 'reader-outline',
+          picture: SPOTS['aucun-devoir'],
           title: t('homework.none'),
           description: t('homework.noneForParents'),
         }}

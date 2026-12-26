@@ -69,6 +69,8 @@
   "payAtSchool": "Le paiement en ligne n'est pas encore ouvert : réglez auprès de l'établissement.",
   "childrenText": "Les factures de vos enfants, et ce que vous avez payé.",
   "nothingDue": "Rien à régler pour le moment.",
+  "allPaid": "Tout est réglé",
+  "allPaidText": "Vous n'avez aucune facture en attente.",
   "receive": "Encaisser un paiement",
   "receiveIt": "Encaisser",
   "method": "Moyen de paiement",

@@ -20,6 +20,7 @@ export default function NotFound() {
         className="min-h-screen bg-paper-50"
         title={t('notFoundTitle')}
         text={t('notFoundText')}
+        illustration="page-introuvable"
       >
         <Button asChild>
           <Link href="/">{t('home')}</Link>

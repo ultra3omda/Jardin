@@ -14,6 +14,7 @@ import { SearchableList } from '@/components/ui/searchable-list';
 import { useBillingStats, useInvoices, type Invoice } from '@/lib/api/billing';
 import { invoiceName, numberOf } from '@/lib/billing/invoice-words';
 import { useAskedInvoice } from '@/lib/billing/use-asked-invoice';
+import { SPOTS } from '@/lib/illustrations';
 
 const TABS = ['UNPAID', 'OVERDUE', 'PAID', 'ALL'] as const;
 type Tab = (typeof TABS)[number];
@@ -45,7 +46,9 @@ export default function ManageFinanceScreen() {
         counted={(count) => t('finance.count', { count })}
         searchLabel={t('finance.search')}
         empty={{
-          icon: 'card-outline',
+          ...(tab === 'ALL'
+            ? { picture: SPOTS['aucune-facture'] }
+            : { icon: 'card-outline' as const }),
           title: t('payments.none'),
           description: t(`finance.empty.${tab}`),
         }}

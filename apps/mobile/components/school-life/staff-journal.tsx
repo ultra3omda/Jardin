@@ -29,6 +29,7 @@ import { DayTitle } from './family-journal';
 import { GroupJournalSheet } from './group-journal-sheet';
 import { JournalCard } from './journal-card';
 import { JournalComposer } from './journal-composer';
+import { SPOTS } from '@/lib/illustrations';
 
 /** The journal of the staff, day by day: to read, to complete, to fill for a whole class. */
 export function StaffJournal() {
@@ -173,7 +174,10 @@ function NothingThatDay({ classId, day, onSeeDay }: Omit<DayEntriesProps, 'onEdi
   const { data: latest } = useJournalEntry({ classId });
   return (
     <View>
-      <EmptyState icon="book-outline" title={t('journal.nothingOn', { day: formatLongDay(day) })} />
+      <EmptyState
+        picture={SPOTS['journal-en-attente']}
+        title={t('journal.nothingOn', { day: formatLongDay(day) })}
+      />
       {latest && latest.date !== day ? (
         <Button
           label={t('journal.seeDay', { day: formatLongDay(latest.date) })}

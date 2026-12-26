@@ -13,6 +13,7 @@ import { useMyClasses, type ClassSummary } from '@/lib/api/classes';
 import { useAuthStore } from '@/lib/auth/store';
 import { useClassesOfYear } from '@/lib/school/class-years';
 import { useTakesRollCall } from '@/lib/school/roll-call';
+import { SPOTS } from '@/lib/illustrations';
 
 const LEVEL_COLORS: Record<string, string> = {
   CP: '#3b82f6',
@@ -119,7 +120,7 @@ function SchoolClasses({ isMine }: { isMine: boolean }) {
   if (!data) return <NotLoaded onRetry={refetch} />;
   if (data.length === 0) {
     const message = isMine ? t('classes.noneMine') : t('classes.noneInSchool');
-    return <EmptyState icon="school-outline" title={message} />;
+    return <EmptyState picture={SPOTS['aucun-groupe']} title={message} />;
   }
   return (
     <View>

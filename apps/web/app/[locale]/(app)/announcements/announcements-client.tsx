@@ -1,6 +1,5 @@
 'use client';
 
-import { Megaphone } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -113,7 +112,7 @@ function Announcements({ list, whenEmpty, actionsOf }: ListProps): JSX.Element {
   if (list.total === 0) {
     return (
       <EmptyState
-        icon={<Megaphone className="h-8 w-8" />}
+        illustration="aucune-annonce"
         title={t('none')}
         description={whenEmpty}
       />

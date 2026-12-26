@@ -1,6 +1,5 @@
 'use client';
 
-import { Bell } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -12,10 +11,13 @@ import {
 } from '@/components/notifications/use-notifications';
 import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
+import { Illustration } from '@/components/ui/illustration';
 import { PageHeader } from '@/components/ui/page-header';
 import { cn } from '@/lib/utils';
 
 const PAGE_SIZE = 20;
+/** Width of the picture of an empty list, in pixels. */
+const NOTHING_PICTURE_WIDTH = 140;
 /** The most the API gives in one answer. */
 const MAX_LISTED = 100;
 
@@ -114,7 +116,7 @@ function NothingToRead({ unreadOnly }: { unreadOnly: boolean }) {
   const t = useTranslations('notifications');
   return (
     <div className="flex flex-col items-center rounded-xl border bg-card px-4 py-16 text-center">
-      <Bell className="mb-2 h-8 w-8 text-muted-foreground" aria-hidden="true" />
+      <Illustration name="tout-est-lu" width={NOTHING_PICTURE_WIDTH} className="mb-3" />
       <p className="text-sm font-medium">{t(unreadOnly ? 'allRead' : 'none')}</p>
     </div>
   );

@@ -6,6 +6,7 @@ import { AnnouncementCard } from '@/components/announcements/announcement-card';
 import { SearchableList } from '@/components/ui/searchable-list';
 import { useAnnouncements } from '@/lib/api/announcements';
 import { useAuthStore } from '@/lib/auth/store';
+import { SPOTS } from '@/lib/illustrations';
 
 /** What the school announces, for everyone to read. Publishing is in manage/announcements. */
 export default function AnnouncementsScreen() {
@@ -19,7 +20,7 @@ export default function AnnouncementsScreen() {
         list={list}
         counted={(count) => t('announcements.count', { count })}
         empty={{
-          icon: 'megaphone-outline',
+          picture: SPOTS['aucune-annonce'],
           title: t('announcements.none'),
           description: t('announcements.noneForReaders'),
         }}

@@ -1,6 +1,5 @@
 'use client';
 
-import { BookOpen } from 'lucide-react';
 import { useId, useState } from 'react';
 
 import { ClassSelect } from '@/components/attendance/class-select';
@@ -51,7 +50,7 @@ export function HomeworkClient() {
         <ErrorRetry message={t('notLoaded')} onRetry={refetch} />
       ) : data.total === 0 ? (
         <EmptyState
-          icon={<BookOpen className="h-8 w-8" aria-hidden="true" />}
+          illustration="aucun-devoir"
           title={t('none')}
           description={t(classId ? 'noneInClass' : 'giveFirst')}
         />
