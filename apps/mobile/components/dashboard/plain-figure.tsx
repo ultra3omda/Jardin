@@ -7,10 +7,7 @@ import { HALF_OF_LINE } from './figure-card';
 
 const WHOLE_LINE = { width: '100%' } as const;
 
-type PlainFigureProps = Pick<
-  ComponentProps<typeof KpiCard>,
-  'label' | 'value' | 'variant' | 'icon'
-> & {
+type PlainFigureProps = Pick<ComponentProps<typeof KpiCard>, 'label' | 'value'> & {
   /** An amount is long: in half of a line, it would be cut in two. */
   isWide?: boolean;
 };

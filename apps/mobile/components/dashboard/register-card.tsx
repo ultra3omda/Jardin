@@ -1,25 +1,29 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors, readable, tintOf } from '@klasso/ui-mobile';
+import { StatusChip, Text, semantic } from '@klasso/ui-mobile';
 import type { DashboardAbsentStudent, DashboardOverview } from '@/lib/api/dashboard';
 import { SectionCard } from './section-card';
 
+/** The columns of the register, each with the value of the database that gives its meaning. */
 const REGISTER = [
-  { status: 'present', color: colors.success },
-  { status: 'absent', color: colors.danger },
-  { status: 'late', color: colors.warning },
-  { status: 'excused', color: colors.ink[500] },
+  { column: 'present', status: 'PRESENT' },
+  { column: 'absent', status: 'ABSENT' },
+  { column: 'late', status: 'LATE' },
+  { column: 'excused', status: 'EXCUSED' },
 ] as const;
 
-/** Who is at school today, once a register is called. */
+/** A name is read at arm's length (MASTER.md § 3). */
+const ROW_HEIGHT = 56;
+
+/** Who is at school today, once a register is called: the count by status, then the names. */
 export function RegisterCard({ overview }: { overview: DashboardOverview }) {
   const { t } = useTranslation();
   const { attendanceTaken, todayAttendance, absentStudents } = overview;
   if (!attendanceTaken) {
     return (
       <SectionCard title={t('home.register.title')}>
-        <Text style={{ fontSize: 13, color: colors.ink[500] }}>{t('home.register.notCalled')}</Text>
+        <Text tone="muted">{t('home.register.notCalled')}</Text>
       </SectionCard>
     );
   }
@@ -29,13 +33,13 @@ export function RegisterCard({ overview }: { overview: DashboardOverview }) {
   const others = missing - absentStudents.length;
   return (
     <SectionCard title={t('home.register.title')}>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {REGISTER.map(({ status, color }) => (
-          <Pill
-            key={status}
-            label={t(`home.register.${status}`)}
-            value={todayAttendance[status] ?? 0}
-            color={color}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 }}>
+        {REGISTER.map(({ column, status }) => (
+          <Count
+            key={column}
+            status={status}
+            label={t(`home.register.${column}`)}
+            value={todayAttendance[column] ?? 0}
           />
         ))}
       </View>
@@ -43,7 +47,7 @@ export function RegisterCard({ overview }: { overview: DashboardOverview }) {
         <MissingPupil key={index} pupil={pupil} />
       ))}
       {others > 0 ? (
-        <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 8 }}>
+        <Text variant="hint" tone="muted" style={{ marginTop: 8 }}>
           {t('home.register.otherPupils', { count: others })}
         </Text>
       ) : null}
@@ -56,45 +60,45 @@ function MissingPupil({ pupil }: { pupil: DashboardAbsentStudent }) {
   return (
     <View
       accessible
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 12 }}
+      style={{
+        minHeight: ROW_HEIGHT,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        paddingVertical: 8,
+        borderBottomWidth: 1,
+        borderBottomColor: semantic.hairline,
+      }}
     >
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ink[900] }} numberOfLines={1}>
+        <Text variant="cardTitle" numberOfLines={1}>
           {pupil.name}
         </Text>
-        <Text style={{ fontSize: 12, color: colors.ink[500] }} numberOfLines={1}>
+        <Text variant="hint" tone="muted" numberOfLines={1}>
           {pupil.className ?? t('children.noClass')}
         </Text>
       </View>
-      <Text style={{ fontSize: 12, fontWeight: '600', color: colors.ink[700] }}>
-        {t(`rollCall.status.${pupil.status}`)}
-      </Text>
+      <StatusChip
+        domain="attendance"
+        value={pupil.status}
+        label={t(`rollCall.status.${pupil.status}`)}
+        style={{ alignSelf: 'center' }}
+      />
     </View>
   );
 }
 
-function Pill({ label, value, color }: PillProps) {
-  const { t } = useTranslation();
-  return (
-    <View
-      accessible
-      accessibilityLabel={t('common.labelled', { label, value })}
-      style={{
-        flex: 1,
-        backgroundColor: tintOf(color),
-        borderRadius: 12,
-        paddingVertical: 10,
-        alignItems: 'center',
-      }}
-    >
-      <Text style={{ fontSize: 18, fontWeight: '800', color: readable(color) }}>{value}</Text>
-      <Text style={{ fontSize: 11, color: colors.ink[500], marginTop: 2 }}>{label}</Text>
-    </View>
-  );
-}
-
-interface PillProps {
+interface CountProps {
+  status: (typeof REGISTER)[number]['status'];
   label: string;
   value: number;
-  color: string;
+}
+
+/** How many are in a state: the chip of the state, and its figure beside the word. */
+function Count({ status, label, value }: CountProps) {
+  const { t } = useTranslation();
+  const said = t('common.labelled', { label, value });
+  // Nobody late is nothing to watch: a count of zero keeps its word and loses its colour.
+  if (value === 0) return <StatusChip role="neutral" label={said} />;
+  return <StatusChip domain="attendance" value={status} label={said} />;
 }

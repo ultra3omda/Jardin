@@ -3,7 +3,7 @@ import { Fragment, type ComponentProps, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { EmptyState, ErrorState, Skeleton, radius } from '@klasso/ui-mobile';
+import { EmptyState, ErrorState, Skeleton, useDelayedFlag } from '@klasso/ui-mobile';
 import { NextPage } from '@/components/ui/next-page';
 
 interface PagedCardsProps<T> {
@@ -18,6 +18,7 @@ interface PagedCardsProps<T> {
 }
 
 const PLACEHOLDERS = [0, 1, 2, 3];
+const PLACEHOLDER_HEIGHT = 96;
 
 /** The cards of a list that comes by pages, and what stands for them until there are some. */
 export function PagedCards<T>({
@@ -29,15 +30,18 @@ export function PagedCards<T>({
   nextLabel,
 }: PagedCardsProps<T>) {
   const { t } = useTranslation();
+  // A short wait shows nothing: the cards then come without a flicker.
+  const isLong = useDelayedFlag(list.isLoading);
   if (list.isLoading) {
+    if (!isLong) return null;
     return (
       <View
-        style={{ gap: 10 }}
+        style={{ gap: 16 }}
         accessibilityRole="progressbar"
         accessibilityLabel={t('common.loading')}
       >
         {PLACEHOLDERS.map((placeholder) => (
-          <Skeleton key={placeholder} height={96} radius={radius.lg} />
+          <Skeleton key={placeholder} shape="block" height={PLACEHOLDER_HEIGHT} />
         ))}
       </View>
     );

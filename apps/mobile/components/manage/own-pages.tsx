@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { View, type ViewStyle } from 'react-native';
+import { View } from 'react-native';
 
-import { Card, ICON_SIZE, Icon, Text } from '@klasso/ui-mobile';
 import { SectionTitle } from '@/components/ui/section-title';
 import { UnreadPill } from '@/components/ui/unread-pill';
 import { useUnreadCount } from '@/lib/api/notifications';
@@ -10,10 +9,9 @@ import { listOf } from '@/lib/i18n/punctuation';
 import { ownPages, routeOf } from '@/lib/more-menu';
 import { useOpenScreen } from '@/lib/open-screen';
 import type { MobileTab } from '@/lib/tabs';
+import { HubRow, HubRows } from './hub-row';
 
 const BELL = 'notifications';
-
-const ROW: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 };
 
 /** The pages of the person that their bar has no room for: their profile, their notifications. */
 export function OwnPages() {
@@ -23,11 +21,13 @@ export function OwnPages() {
   const pages = role && school ? ownPages(role, school) : [];
   if (pages.length === 0) return null;
   return (
-    <View style={{ marginBottom: 18 }}>
+    <View style={{ marginBottom: 32 }}>
       <SectionTitle>{t('manage.account')}</SectionTitle>
-      {pages.map((page) => (
-        <OwnPage key={page.name} page={page} />
-      ))}
+      <HubRows>
+        {pages.map((page) => (
+          <OwnPage key={page.name} page={page} />
+        ))}
+      </HubRows>
     </View>
   );
 }
@@ -41,17 +41,12 @@ function OwnPage({ page }: { page: MobileTab }) {
   const name = isBell ? t('shell.notifications') : t(page.label);
   const count = isBell ? (unread?.count ?? 0) : 0;
   return (
-    <Card
-      onPress={() => openScreen(routeOf(page))}
+    <HubRow
+      icon={page.icon}
+      title={name}
       accessibilityLabel={count > 0 ? listOf([name, t('notifications.unread', { count })]) : name}
-      style={ROW}
-    >
-      <Icon name={page.icon} size={ICON_SIZE.button} tone="action" />
-      <Text variant="cardTitle" style={{ flex: 1 }}>
-        {name}
-      </Text>
-      {count > 0 ? <UnreadPill count={count} /> : null}
-      <Icon name="forward" tone="muted" />
-    </Card>
+      trailing={count > 0 ? <UnreadPill count={count} /> : null}
+      onPress={() => openScreen(routeOf(page))}
+    />
   );
 }

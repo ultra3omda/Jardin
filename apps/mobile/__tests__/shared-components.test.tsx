@@ -100,7 +100,7 @@ const SHARED: [name: string, element: JSX.Element][] = [
   [
     'a figure',
     <Card>
-      <KpiCard label="Élèves" value="124" variant="amber" sub="4 classes" />
+      <KpiCard label="Élèves" value="124" sub="4 classes" />
     </Card>,
   ],
   ['the top of a screen', <ScreenHeader title="Élèves" subtitle="124 inscrits" />],

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, colors } from '@klasso/ui-mobile';
+import { Button, StatusChip, haptic } from '@klasso/ui-mobile';
 import {
   OBSERVATIONS_KEY,
   deleteObservation,
@@ -33,6 +33,7 @@ export function StaffObservations() {
         keyOf={({ id }) => id}
         failure={t('observations.notLoaded')}
         empty={{
+          // No picture is drawn for this page: it keeps its icon (ADR 0019).
           icon: 'eye-outline',
           title: t('observations.none'),
           description: t('observations.noneForStaff'),
@@ -45,7 +46,11 @@ export function StaffObservations() {
             actions={
               <StaffActions
                 observation={observation}
-                onAsk={(action) => setAsked({ action, observation })}
+                onAsk={(action) => {
+                  // The hand is warned before the question that removes.
+                  if (action === 'delete') haptic('warning');
+                  setAsked({ action, observation });
+                }}
               />
             }
           />
@@ -68,9 +73,12 @@ function StaffActions({
   const sharing = visibleToParent ? t('observations.hide') : t('observations.share');
   return (
     <View style={{ gap: 10, marginTop: 12 }}>
-      <Text style={{ fontSize: 12, fontWeight: '600', color: colors.ink[500] }}>
-        {visibleToParent ? t('observations.visible') : t('observations.staffOnly')}
-      </Text>
+      {/* Shared is done; kept for the team asks nothing of anybody. */}
+      <StatusChip
+        role={visibleToParent ? 'positive' : 'neutral'}
+        label={visibleToParent ? t('observations.visible') : t('observations.staffOnly')}
+        accessibilityLiveRegion="polite"
+      />
       {canChange ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           <Button

@@ -70,6 +70,24 @@ export const ICON_GLYPHS = {
   star: 'star-outline',
   sparkles: 'sparkles-outline',
   settings: 'settings-outline',
+  award: 'ribbon-outline',
+  checklist: 'checkbox-outline',
+  briefcase: 'briefcase-outline',
+  'calendar-day': 'calendar-number-outline',
+  'alert-circle': 'alert-circle-outline',
+  // The day of a child, the activities and what is observed of them.
+  drop: 'water-outline',
+  note: 'create-outline',
+  leaf: 'leaf-outline',
+  bed: 'bed-outline',
+  thermometer: 'thermometer-outline',
+  music: 'musical-notes-outline',
+  ball: 'football-outline',
+  walk: 'walk-outline',
+  hand: 'hand-left-outline',
+  bulb: 'bulb-outline',
+  camera: 'camera-outline',
+  play: 'play-circle-outline',
 } as const satisfies Record<string, Glyph>;
 
 export type IconName = keyof typeof ICON_GLYPHS;

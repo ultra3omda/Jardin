@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { Text, semantic } from '@klasso/ui-mobile';
 import { ChoicesNotLoaded } from '@/components/school-life/choices-not-loaded';
-import { WrittenText } from '@/components/ui/written-text';
+import { Written } from '@/components/ui/written';
 import type { DailyLogEntry } from '@/lib/api/journal';
 import { formatDay } from '@/lib/api/school-day';
 import { useJournal } from '@/lib/api/school-life';
@@ -24,37 +24,30 @@ export function RecentJournal() {
       {isMissing ? (
         <ChoicesNotLoaded message={t('journal.notLoaded')} onRetry={() => void refetch()} />
       ) : (
-        entries.map((entry, index) => (
-          <JournalLine key={entry.id} entry={entry} isFirst={index === 0} />
-        ))
+        entries.map((entry) => <JournalLine key={entry.id} entry={entry} />)
       )}
     </SectionCard>
   );
 }
 
-function JournalLine({ entry, isFirst }: { entry: DailyLogEntry; isFirst: boolean }) {
+function JournalLine({ entry }: { entry: DailyLogEntry }) {
   return (
     <View
       accessible
-      style={{
-        paddingVertical: 8,
-        borderTopWidth: isFirst ? 0 : 1,
-        borderTopColor: colors.line,
-      }}
+      style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: semantic.hairline }}
     >
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Text style={{ flex: 1, fontSize: 13, fontWeight: '600', color: colors.ink[900] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+        <Text variant="cardTitle" style={{ flex: 1 }}>
           {entry.studentName}
         </Text>
-        <Text style={{ fontSize: 12, color: colors.ink[500] }}>{formatDay(entry.date)}</Text>
+        <Text variant="hint" tone="muted">
+          {formatDay(entry.date)}
+        </Text>
       </View>
       {entry.generalNote ? (
-        <WrittenText
-          style={{ fontSize: 12, color: colors.ink[500], marginTop: 2 }}
-          numberOfLines={2}
-        >
+        <Written variant="hint" tone="muted" numberOfLines={2}>
           {entry.generalNote}
-        </WrittenText>
+        </Written>
       ) : null}
     </View>
   );
