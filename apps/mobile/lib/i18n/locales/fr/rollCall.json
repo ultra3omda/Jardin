@@ -9,12 +9,20 @@
   },
   "presentCount": "{{count}} présent",
   "presentCount_plural": "{{count}} présents",
+  "lateCount": "{{count}} retard",
+  "lateCount_plural": "{{count}} retards",
+  "absentCount": "{{count}} absent",
+  "absentCount_plural": "{{count}} absents",
+  "excusedCount": "{{count}} excusé",
+  "excusedCount_plural": "{{count}} excusés",
   "neverSaved": "L'appel n'a pas encore été enregistré.",
   "notMarked": "Élèves pas encore pointés : {{number}}.",
   "lastSaved": "Dernier enregistrement : {{at}}, par {{by}}.",
   "notLoaded": "L'appel de cette classe n'a pas pu être chargé.",
   "notSaved": "L'appel n'est pas enregistré. {{reason}}",
   "save": "Enregistrer l'appel",
+  "update": "Mettre à jour l'appel",
+  "saved": "Appel enregistré",
   "leaveQuestion": "Changer sans enregistrer l'appel ?",
   "leave": "Changer sans enregistrer",
   "markedIn": "{{status}}, pointé en {{name}} ({{year}})",
@@ -30,5 +38,7 @@
     "see": "Voir l'appel",
     "of": "Voir l'appel {{ofName}}"
   },
-  "notMarkedYet": "Pas encore pointé"
+  "notMarkedYet": "Pas encore pointé",
+  "chooseStatus": "Ouvre les quatre statuts.",
+  "next": "Touchez pour passer à « {{status}} »."
 }

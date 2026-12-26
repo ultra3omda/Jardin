@@ -1,22 +1,23 @@
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View, type ViewStyle } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { StatusChip, Text, semantic, textVariants } from '@klasso/ui-mobile';
 import { PagedCards } from '@/components/school-life/paged-cards';
-import { StatusChip } from '@/components/school-life/status-chip';
-import { EntryCard } from '@/components/ui/entry-card';
 import { WrittenText } from '@/components/ui/written-text';
-import { ATTENDANCE_COLORS, useChildrenAttendance, type RecordedDay } from '@/lib/api/attendance';
+import { useChildrenAttendance, type RecordedDay } from '@/lib/api/attendance';
 import { formatLongDay } from '@/lib/api/school-day';
+import { useRefreshControl } from '@/lib/use-refresh-control';
 
 /** What the roll calls said of the children of the parent, day after day. */
 export default function ParentAttendanceScreen() {
   const { t } = useTranslation();
   const list = useChildrenAttendance();
+  const refreshControl = useRefreshControl(list.refetch);
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
+      style={{ flex: 1, backgroundColor: semantic.page }}
       contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+      refreshControl={refreshControl}
     >
       <PagedCards
         list={list}
@@ -29,28 +30,47 @@ export default function ParentAttendanceScreen() {
         }}
         nextLabel={t('rollCall.family.earlier')}
       >
-        {(day) => <DayCard day={day} />}
+        {(day) => <DayRow day={day} />}
       </PagedCards>
     </ScrollView>
   );
 }
 
-function DayCard({ day: { date, status, studentName, notes } }: { day: RecordedDay }) {
+/** A parent's row (MASTER.md § 3). */
+const ROW_HEIGHT = 64;
+
+const ROW: ViewStyle = {
+  minHeight: ROW_HEIGHT,
+  justifyContent: 'center',
+  paddingVertical: 12,
+  borderBottomWidth: 1,
+  borderBottomColor: semantic.hairline,
+};
+
+/** A day is read, not opened: it lies on the paper, under the one before. */
+function DayRow({ day: { date, status, studentName, notes } }: { day: RecordedDay }) {
   const { t } = useTranslation();
   return (
-    <EntryCard>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: colors.ink[900] }}>
+    <View style={ROW}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Text variant="cardTitle" style={{ flex: 1 }}>
           {formatLongDay(date)}
         </Text>
-        <StatusChip label={t(`rollCall.status.${status}`)} color={ATTENDANCE_COLORS[status]} />
+        <StatusChip
+          domain="attendance"
+          value={status}
+          label={t(`rollCall.status.${status}`)}
+          style={{ alignSelf: 'center' }}
+        />
       </View>
-      <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 4 }}>{studentName}</Text>
+      <Text variant="hint" tone="muted">
+        {studentName}
+      </Text>
       {notes ? (
-        <WrittenText style={{ fontSize: 13, color: colors.ink[700], lineHeight: 19, marginTop: 6 }}>
+        <WrittenText style={[textVariants.hint, { color: semantic.text, marginTop: 8 }]}>
           {notes}
         </WrittenText>
       ) : null}
-    </EntryCard>
+    </View>
   );
 }
