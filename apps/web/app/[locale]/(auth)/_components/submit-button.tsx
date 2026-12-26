@@ -1,5 +1,3 @@
-import { Loader2 } from 'lucide-react';
-
 import { Button, type ButtonProps } from '@/components/ui/button';
 import { useIsReady } from '@/lib/ui/use-is-ready';
 
@@ -8,12 +6,12 @@ interface SubmitButtonProps extends ButtonProps {
   isSending: boolean;
 }
 
+/** The one filled button of a step. It keeps its name and its width while the form is sent. */
 export function SubmitButton({ isSending, children, ...button }: SubmitButtonProps) {
   const isReady = useIsReady();
 
   return (
-    <Button type="submit" className="w-full" disabled={!isReady || isSending} {...button}>
-      {isSending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+    <Button type="submit" className="w-full" disabled={!isReady} loading={isSending} {...button}>
       {children}
     </Button>
   );

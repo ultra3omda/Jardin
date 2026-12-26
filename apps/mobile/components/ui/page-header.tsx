@@ -1,26 +1,31 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable } from 'react-native';
+import { Platform } from 'react-native';
 
-import { colors, fonts } from '@klasso/ui-mobile';
+import { ICON_SIZE, Icon, Tap, semantic, textVariants } from '@klasso/ui-mobile';
 import { useAuthStore } from '@/lib/auth/store';
-import { getTabsForRole } from '@/lib/tabs';
-import { Chevron } from './chevron';
+import { beyondTheBar, getTabsForRole, hasTabFor } from '@/lib/tabs';
 
 /** The pages of a section have no bar, unless `pageHeader` gives them one. */
 export const SECTION_PAGES = {
   headerShown: false,
-  contentStyle: { backgroundColor: colors.paper[50] },
+  contentStyle: { backgroundColor: semantic.page },
 };
 
-/** The bar at the top of a page: its name, and the way back. */
+const { fontFamily, fontSize } = textVariants.section;
+
+/**
+ * The bar at the top of a page that came over another: its name, and the way back. It lies on the
+ * paper, without a shadow. The screen of a tab has none: it writes its title itself (`ScreenHeader`).
+ */
 export function pageHeader(title: string) {
   return {
     title,
     headerShown: true,
-    headerTintColor: colors.ink[900],
-    headerStyle: { backgroundColor: colors.surface },
-    headerTitleStyle: { fontFamily: fonts.displayBold, color: colors.ink[900] },
+    headerShadowVisible: false,
+    headerTintColor: semantic.text,
+    headerStyle: { backgroundColor: semantic.page },
+    headerTitleStyle: { fontFamily, fontSize, color: semantic.text },
     // Between the pages of a section, the system draws the one of a phone. It draws none on the
     // first page, which another section led to, and a browser names its own in English.
     headerLeft: ({ canGoBack }: { canGoBack?: boolean }) =>
@@ -34,22 +39,19 @@ function goBack() {
   else router.replace('/(app)/dashboard');
 }
 
-const ARROW_MARGIN = 6;
-const ARROW_PADDING = 10;
-/** From the edge of `WayBack` to its arrow: around it, there is room for a finger. */
-export const WAY_BACK_INSET = ARROW_MARGIN + ARROW_PADDING;
+/** From the edge of the bar to the room of a finger around the arrow. */
+const ARROW_MARGIN = 4;
 
 export function WayBack() {
   const { t } = useTranslation();
   return (
-    <Pressable
+    <Tap
       onPress={goBack}
-      accessibilityRole="button"
       accessibilityLabel={t('common.back')}
-      style={{ marginStart: ARROW_MARGIN, padding: ARROW_PADDING }}
+      style={{ alignItems: 'center', justifyContent: 'center', marginStart: ARROW_MARGIN }}
     >
-      <Chevron towards="previous" size={24} color={colors.ink[900]} />
-    </Pressable>
+      <Icon name="back" size={ICON_SIZE.button} />
+    </Tap>
   );
 }
 
@@ -58,6 +60,16 @@ export function useSectionTitle(section: string): string {
   const { t } = useTranslation();
   const role = useAuthStore((s) => s.user?.role);
   const school = useAuthStore((s) => s.tenant?.type);
-  const tab = role && getTabsForRole(role, school).find(({ name }) => name === section);
+  const theirs = role ? [...getTabsForRole(role), ...beyondTheBar(role, school)] : [];
+  const tab = theirs.find(({ name }) => name === section);
   return tab ? t(tab.label) : '';
+}
+
+/**
+ * The head of a screen that is a tab for some and not for others: without a bar for those whose
+ * tab it is, under the bar that leads back for those who came from « Plus » or from a shortcut.
+ */
+export function useTabOrPageHeader(section: string, title: string) {
+  const role = useAuthStore((s) => s.user?.role);
+  return !role || hasTabFor(role, section) ? { title, headerShown: false } : pageHeader(title);
 }

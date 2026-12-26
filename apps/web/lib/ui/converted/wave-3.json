@@ -1,0 +1,9 @@
+[
+  "components/app-shell",
+  "components/auth",
+  "components/errors/error-screen.tsx",
+  "app/[locale]/(app)/layout.tsx",
+  "app/[locale]/(app)/app-shell-client.tsx",
+  "app/[locale]/(auth)",
+  "app/[locale]/onboarding"
+]

@@ -3,6 +3,7 @@
 import { Menu, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { Button } from '@/components/ui/button';
 import { useRouter } from '@/i18n/routing';
 import { navToCommands } from '@/lib/nav/commands';
 import { useMenu } from '@/lib/nav/use-menu';
@@ -19,6 +20,7 @@ interface Props {
   isMenuOpen: boolean;
 }
 
+/** The bar above every page, laid on the paper: the search, the bell, the person. */
 export function Topbar({ onMenuClick, isMenuOpen }: Props) {
   const t = useTranslations('shell');
   const tCommon = useTranslations('common');
@@ -30,38 +32,43 @@ export function Topbar({ onMenuClick, isMenuOpen }: Props) {
   const isMac = /mac/i.test(navigator.platform);
 
   return (
-    <header className="relative flex items-center gap-2 bg-paper-50 px-4 py-4 sm:gap-4 sm:px-6">
-      <button
+    <header className="relative flex items-center gap-2 px-4 py-3 sm:gap-3 sm:px-6 lg:px-8">
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         onClick={onMenuClick}
         aria-label={t('openMenu')}
         aria-haspopup="dialog"
         aria-expanded={isMenuOpen}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface text-ink-500 shadow-sm hover:text-ink-900 lg:hidden"
+        className="shrink-0 text-foreground ring-offset-page hover:bg-sunken lg:hidden"
       >
-        <Menu className="h-5 w-5" aria-hidden="true" />
-      </button>
+        <Menu className="h-6 w-6" aria-hidden="true" />
+      </Button>
 
+      {/* It opens the search and looks like the field it leads to. */}
       <button
         type="button"
         onClick={() => setOpen(true)}
         aria-label={searchLabel}
         aria-haspopup="dialog"
         aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}
-        className="flex min-w-0 flex-1 items-center gap-2 rounded-lg bg-surface px-4 py-2.5 text-[13px] text-ink-500 shadow-sm hover:text-ink-900"
+        className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-md border border-control bg-card px-3 text-sm text-muted-foreground ring-offset-page hover:border-control-strong hover:text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 lg:max-w-xl"
       >
-        <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <Search className="h-5 w-5 shrink-0" aria-hidden="true" />
         <span className="truncate">{tCommon('search')}…</span>
         <kbd
           dir="ltr"
-          className="ms-auto hidden rounded border border-border px-1.5 font-sans text-[11px] sm:inline"
+          className="ms-auto hidden rounded-sm border border-hairline bg-sunken px-1.5 font-sans text-xs sm:inline"
         >
           {isMac ? '⌘K' : 'Ctrl K'}
         </kbd>
       </button>
 
-      <NotificationBell />
-      <UserPill variant="topbar" />
+      <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-2">
+        <NotificationBell />
+        <UserPill variant="topbar" />
+      </div>
 
       <CommandPalette
         open={open}

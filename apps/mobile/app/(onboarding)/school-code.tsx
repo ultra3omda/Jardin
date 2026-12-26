@@ -1,12 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, FormField, colors, fonts, radius } from '@klasso/ui-mobile';
-import { LoginHero } from '@/components/auth/login-hero';
-import { FormScreen } from '@/components/ui/form-screen';
-import { Notice } from '@/components/ui/notice';
+import { Button, FormField, Notice, Text, semantic } from '@klasso/ui-mobile';
+import { EntryScreen } from '@/components/auth/entry-screen';
 import { TextLink } from '@/components/ui/text-link';
 import { ApiError } from '@/lib/api/client';
 import { getTenantBrand } from '@/lib/api/tenant';
@@ -46,49 +44,41 @@ export default function SchoolCodeScreen() {
   }
 
   return (
-    <FormScreen contentContainerStyle={{ flexGrow: 1 }}>
-      <LoginHero />
-      <View style={{ padding: 24, gap: 14 }}>
-        <Text
-          accessibilityRole="header"
-          style={{
-            fontSize: 20,
-            fontFamily: fonts.displayBold,
-            color: colors.ink[900],
-            textAlign: 'center',
-          }}
-        >
-          {t('onboarding.title')}
-        </Text>
-        <Text style={{ fontSize: 13, color: colors.ink[500], textAlign: 'center' }}>
-          {t('onboarding.subtitle')}
-        </Text>
-        {problem ? <Notice tone="error" text={t(`onboarding.${problem}`)} /> : null}
-
+    <EntryScreen title={t('onboarding.title')} text={t('onboarding.subtitle')}>
+      {problem === 'errorNetwork' ? (
+        <Notice role="negative" accessibilityRole="alert">
+          {t('onboarding.errorNetwork')}
+        </Notice>
+      ) : null}
+      <View>
         <FormField
           label={t('onboarding.code')}
           value={code}
           onChangeText={setCode}
           placeholder={t('onboarding.placeholder')}
+          // A code that no school has is corrected where it was typed.
+          error={problem === 'errorNotFound' ? t('onboarding.errorNotFound') : undefined}
+          announcesError
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="done"
           onSubmitEditing={() => void openLoginOf(typed)}
           editable={opening === null}
         />
-        <Button
-          label={t('onboarding.continue')}
-          onPress={() => void openLoginOf(typed)}
-          loading={opening !== null && opening === typed}
-          disabled={!typed || opening !== null}
-        />
-        <TextLink label={t('onboarding.withoutCode')} onPress={() => router.replace(LOGIN_PAGE)} />
-        <DemoSchools opening={opening} onChoose={(slug) => void openLoginOf(slug)} />
       </View>
-    </FormScreen>
+      <Button
+        label={t('onboarding.continue')}
+        onPress={() => void openLoginOf(typed)}
+        loading={opening !== null && opening === typed}
+        disabled={!typed || opening !== null}
+      />
+      <TextLink label={t('onboarding.withoutCode')} onPress={() => router.replace(LOGIN_PAGE)} />
+      <DemoSchools opening={opening} onChoose={(slug) => void openLoginOf(slug)} />
+    </EntryScreen>
   );
 }
 
+/** The two schools of the demonstration, apart from the code under a hairline. */
 function DemoSchools(props: { opening: string | null; onChoose: (slug: string) => void }) {
   const { opening, onChoose } = props;
   const { t } = useTranslation();
@@ -96,23 +86,13 @@ function DemoSchools(props: { opening: string | null; onChoose: (slug: string) =
     <View
       style={{
         gap: 8,
-        marginTop: 10,
-        padding: 16,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.line,
-        backgroundColor: colors.paper[100],
+        marginTop: 8,
+        paddingTop: 24,
+        borderTopWidth: 1,
+        borderTopColor: semantic.hairline,
       }}
     >
-      <Text
-        style={{
-          marginBottom: 4,
-          fontSize: 13,
-          fontFamily: fonts.bodySemibold,
-          color: colors.ink[500],
-          textAlign: 'center',
-        }}
-      >
+      <Text variant="cardTitle" accessibilityRole="header" style={{ marginBottom: 8 }}>
         {t('onboarding.demo')}
       </Text>
       {DEMO_SCHOOLS.map((slug) => (

@@ -41,7 +41,7 @@ export function AccountFields({ control, isEmailLocked }: AccountFieldsProps) {
         autoComplete="email"
         dir="ltr"
         readOnly={isEmailLocked}
-        className="read-only:bg-muted"
+        className="read-only:bg-sunken"
         hint={isEmailLocked ? t('invited.address') : undefined}
       />
       <PasswordField

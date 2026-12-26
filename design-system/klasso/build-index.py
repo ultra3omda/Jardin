@@ -3,8 +3,8 @@
 import io, os, re, sys
 
 SHEETS = [  # (file, title, patterns for the site, patterns for the app); first match wins
-    ('authentification', 'Entrer dans Klasso', [r'^/(login|register|forgot-password|reset-password|verify-email)$', r'^/t/'], [r'^/login$', r'^/school-code$', r'^/$']),
-    ('premiers-pas', 'Premiers pas', [r'^/onboarding$'], [r'^/setup$']),
+    ('authentification', 'Entrer dans Klasso', [r'^/(login|register|forgot-password|reset-password|verify-email)$', r'^/t/'], [r'^/login$', r'^/forgot-password$', r'^/school-code$', r'^/$']),
+    ('premiers-pas', 'Premiers pas', [r'^/onboarding$'], [r'^/setup$', r'^/welcome$']),
     ('site-public', 'Site public', [r'^/$', r'^/legal/', r'^/\[\.\.\.rest\]$'], []),
     ('console-klasso', 'Console de Klasso et commerciaux', [r'^/admin', r'^/commercial'], [r'^/commercial']),
     ('appel-presences', 'Appel et présences', [r'^/absences$'], [r'^/classes/attendance/', r'^/parent/attendance$']),

@@ -32,6 +32,8 @@ jest.mock('expo-router', () => {
     Link: ({ href, children }: { href: unknown; children: MockPressable }) =>
       mockWithPress(children, () => push(href)),
     router: { push },
+    // The bar that leads back, for those whose bar of tabs does not hold the pupils.
+    Stack: jest.requireActual('@/lib/test-utils/expo-router-mock').Stack,
   };
 });
 

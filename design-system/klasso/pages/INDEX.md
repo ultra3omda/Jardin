@@ -1,12 +1,12 @@
 # Les fiches par vue
 
-90 pages du site et 62 écrans du mobile, chacun rangé dans une fiche. Fichier écrit par `build-index.py` : ne pas le corriger à la main.
+90 pages du site et 64 écrans du mobile, chacun rangé dans une fiche. Fichier écrit par `build-index.py` : ne pas le corriger à la main.
 
 | Fiche | Vue | Site | Mobile |
 |---|---|---|---|
 | [`navigation.md`](navigation.md) | Menu, barres et recherche |  |  |
-| [`authentification.md`](authentification.md) | Entrer dans Klasso | 10 | 3 |
-| [`premiers-pas.md`](premiers-pas.md) | Premiers pas | 1 | 1 |
+| [`authentification.md`](authentification.md) | Entrer dans Klasso | 10 | 4 |
+| [`premiers-pas.md`](premiers-pas.md) | Premiers pas | 1 | 2 |
 | [`accueil-direction.md`](accueil-direction.md) | Accueil de la direction et de l’équipe | 1 | 2 |
 | [`accueil-enseignant.md`](accueil-enseignant.md) | Accueil de l’enseignant et du personnel |  |  |
 | [`accueil-parent.md`](accueil-parent.md) | Accueil du parent et fiche de l’enfant | 1 |  |
@@ -32,13 +32,13 @@ Régit ce qui entoure toutes les pages : menu, barre du haut, onglets du bas, re
 
 Site : `/forgot-password`, `/login`, `/register`, `/reset-password`, `/t/[slug]/forgot-password`, `/t/[slug]/login`, `/t/[slug]/register`, `/t/[slug]/reset-password`, `/t/[slug]/verify-email`, `/verify-email`
 
-Mobile : `/`, `/login`, `/school-code`
+Mobile : `/`, `/forgot-password`, `/login`, `/school-code`
 
 ## Premiers pas — `premiers-pas.md`
 
 Site : `/onboarding`
 
-Mobile : `/setup`
+Mobile : `/setup`, `/welcome`
 
 ## Accueil de la direction et de l’équipe — `accueil-direction.md`
 

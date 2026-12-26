@@ -47,10 +47,10 @@ function ParentTabs() {
 
 describe('the tabs', () => {
   it.each([
-    ['fr', ['Accueil', 'Mon enfant', 'Vie scolaire', 'Messages', 'Notifs', 'Profil']],
-    ['en', ['Home', 'My child', 'School life', 'Messages', 'Alerts', 'Profile']],
-    ['es', ['Inicio', 'Mis hijos', 'Vida escolar', 'Mensajes', 'Avisos', 'Perfil']],
-    ['ar', ['الرئيسية', 'أبنائي', 'الحياة المدرسية', 'الرسائل', 'الإشعارات', 'حسابي']],
+    ['fr', ['Accueil', 'Journal', 'Messages', 'Notifs', 'Profil']],
+    ['en', ['Home', 'Journal', 'Messages', 'Alerts', 'Profile']],
+    ['es', ['Inicio', 'Diario', 'Mensajes', 'Avisos', 'Perfil']],
+    ['ar', ['الرئيسية', 'اليوميات', 'الرسائل', 'الإشعارات', 'حسابي']],
   ])('are named in %s', async (language, names) => {
     installFakeApi({ 'GET /api/notifications/unread-count': () => json(200, { count: 0 }) });
     await openSession(sessionOf(PARENT, 'tabs'));
@@ -72,9 +72,9 @@ describe('the tabs', () => {
     const tabs = screen.allByRole('tab');
     expect(tabs.map(({ props }) => props.accessibilityState as { selected: boolean })).toEqual([
       { selected: true },
-      ...Array(5).fill({ selected: false }),
+      ...Array(4).fill({ selected: false }),
     ]);
-    expect(tabs[4]!.props.accessibilityLabel).toBe('Notifs, 12 non lues');
+    expect(tabs[3]!.props.accessibilityLabel).toBe('Notifs, 12 non lues');
   });
 });
 

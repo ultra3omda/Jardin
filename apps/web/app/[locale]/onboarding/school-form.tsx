@@ -1,6 +1,6 @@
 'use client';
 
-import { isHexColor, type TenantBrand } from '@ecole-saas/shared';
+import { DEFAULT_BRAND, isHexColor, type TenantBrand } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 
@@ -8,12 +8,14 @@ import { FormField } from '@/components/crud/form-page';
 import { Button } from '@/components/ui/button';
 import { ColorInput } from '@/components/ui/color-input';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { completeOnboarding, type OnboardingStatus } from '@/lib/api/onboarding';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { isSessionOver, renewSession } from '@/lib/auth/session';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 
 import { LogoField } from './logo-field';
+import { LookPreview } from './look-preview';
 
 const NAME_MIN_LENGTH = 2;
 const NAME_MAX_LENGTH = 100;
@@ -78,7 +80,7 @@ export function SchoolForm({ status, onSaved }: SchoolFormProps) {
   );
 
   return (
-    <form className="space-y-6" onSubmit={(event) => void save(event)} noValidate>
+    <form className="space-y-8" onSubmit={(event) => void save(event)} noValidate>
       <FormField
         label={t('name')}
         required={false}
@@ -94,23 +96,28 @@ export function SchoolForm({ status, onSaved }: SchoolFormProps) {
       </FormField>
 
       <fieldset className="space-y-4">
-        <legend className="text-sm font-semibold text-navy-900">{t('look')}</legend>
+        <legend className="text-lg font-semibold leading-[1.625rem] text-foreground">
+          {t('look')}
+        </legend>
         <p className="text-sm text-muted-foreground">{t('lookHint')}</p>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {colorField(t('primaryColor'), primaryColor, setPrimaryColor)}
           {colorField(t('secondaryColor'), secondaryColor, setSecondaryColor)}
         </div>
+        <LookPreview
+          before={{ ...DEFAULT_BRAND, ...status.brand }}
+          primaryColor={primaryColor}
+          secondaryColor={secondaryColor}
+        />
         <LogoField onSent={setLogoUrl} />
       </fieldset>
 
-      {failure ? (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage(failure)}
-        </p>
-      ) : null}
+      {/* What was typed stays: the same button sends it again. */}
+      {failure ? <Notice role="negative">{errorMessage(failure)}</Notice> : null}
 
-      <Button type="submit" disabled={isSaving} className="w-full">
-        {isSaving ? t('saving') : t('submit')}
+      {/* The one filled button of the page. It keeps its name and its width while it saves. */}
+      <Button type="submit" loading={isSaving} className="w-full">
+        {t('submit')}
       </Button>
     </form>
   );

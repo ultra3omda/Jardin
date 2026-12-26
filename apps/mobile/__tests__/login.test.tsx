@@ -6,7 +6,8 @@ jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-
 jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
-import { Alert, Linking } from 'react-native';
+import { Alert, StyleSheet, type ViewStyle } from 'react-native';
+import { statusColors } from '@klasso/ui-mobile';
 import LoginScreen from '@/app/(auth)/login';
 import type { Locale } from '@/lib/auth/types';
 import i18n, { setAppLanguage } from '@/lib/i18n';
@@ -75,13 +76,39 @@ describe('a login that fails', () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it('leads to the page of the site where a password is chosen again', async () => {
-    const openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+  it('leads to the screen where the e-mail for a new password is asked for', async () => {
     await open();
 
-    await screen.press('Mot de passe oublié ?', 'link');
+    await screen.press('Mot de passe oublié ?');
 
-    expect(openUrl).toHaveBeenCalledWith('http://localhost:3000/fr/forgot-password');
+    expect(router.push).toHaveBeenCalledWith('/(auth)/forgot-password');
+  });
+});
+
+describe('a refusal', () => {
+  const LOGIN = 'POST /api/auth/login';
+
+  it('says a wrong password under the field where it is corrected, and to the field', async () => {
+    await open();
+    installFakeApi({ [LOGIN]: () => json(401, {}) });
+
+    await signIn();
+
+    const said = 'E-mail ou mot de passe incorrect. Vérifiez-les, ou demandez un nouveau mot de passe.';
+    expect(screen.byRole('alert').children.join('')).toBe(said);
+    expect(screen.field('Mot de passe').props.accessibilityHint).toBe(said);
+    expect(screen.field('Adresse e-mail').props.value).toBe(PARENT.email);
+  });
+
+  it('asks to wait in a notice that is not an error, and leaves the fields as they are', async () => {
+    await open();
+    installFakeApi({ [LOGIN]: () => json(403, { code: 'ACCOUNT_TEMPORARILY_LOCKED' }) });
+
+    await signIn();
+
+    const notice = StyleSheet.flatten(screen.byRole('alert').props.style as ViewStyle);
+    expect(notice.backgroundColor).toBe(statusColors.caution.bg);
+    expect(screen.field('Mot de passe').props.accessibilityHint).toBeUndefined();
   });
 });
 

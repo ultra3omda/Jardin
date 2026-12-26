@@ -8,9 +8,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { ThemeProvider } from '@klasso/ui-mobile';
+import { ThemeProvider, ToastProvider } from '@klasso/ui-mobile';
+import { SECTION_PAGES } from '@/components/ui/page-header';
 import { PageDirection } from '@/components/ui/page-direction';
 import { TranslatedUi } from '@/components/ui/translated-ui';
+import { useBottomBar } from '@/lib/bottom-bar';
 import { hideLaunchScreen } from '@/lib/launch-screen';
 import { useTenantStore } from '@/lib/tenant/store';
 import { themeOf } from '@/lib/tenant/theme';
@@ -59,18 +61,22 @@ export default function RootLayout() {
 
 /**
  * Applies the connected establishment's brand colour (white-label) on top of
- * the default Médina palette. Reads the tenant store reactively so the accent
- * updates as soon as a school is selected; falls back to Médina pre-auth or
+ * the colours of Klasso. Reads the tenant store reactively so the accent
+ * updates as soon as a school is selected; falls back to Klasso pre-auth or
  * when the tenant has no custom brand.
  */
 function ThemedApp() {
   const brand = useTenantStore((s) => s.brand);
   const theme = useMemo(() => themeOf(brand), [brand]);
+  // The one toast of the app comes up above the bar of the tabs, where there is one.
+  const bottomBar = useBottomBar((bar) => bar.height);
   return (
     <ThemeProvider value={theme}>
       <TranslatedUi>
         <PageDirection>
-          <Stack screenOptions={{ headerShown: false }} />
+          <ToastProvider bottomOffset={bottomBar}>
+            <Stack screenOptions={SECTION_PAGES} />
+          </ToastProvider>
         </PageDirection>
       </TranslatedUi>
       <StatusBar style="auto" />

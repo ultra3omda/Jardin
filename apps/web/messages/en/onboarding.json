@@ -19,5 +19,8 @@
   "loadFailed": "The setup could not be opened",
   "readyTitle": "Your school is ready",
   "readyText": "Everything is in place. You can start.",
-  "open": "Open Klasso"
+  "open": "Open Klasso",
+  "preview": "Preview",
+  "previewLink": "Example of a link",
+  "paleColour": "This colour is pale: the text of buttons and links will be darkened so that it can be read."
 }

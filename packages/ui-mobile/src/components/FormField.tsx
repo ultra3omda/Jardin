@@ -1,17 +1,33 @@
-import { useContext } from 'react';
-import { Text, TextInput, View, type TextInputProps } from 'react-native';
+// Not in the package.json of this package: see Picker.tsx.
+import { RADIUS_PX, TOUCH_TARGET_PX } from '@ecole-saas/shared';
+import { useContext, useState, type ReactNode, type Ref } from 'react';
+import {
+  Platform,
+  TextInput,
+  View,
+  type TextInputProps,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 import { sanitizeDecimal } from '../decimal';
-import { colors } from '../tokens/colors';
-import { radius } from '../tokens/spacing';
+import { useTheme } from '../theme';
+import { semantic, statusColors } from '../tokens/colors';
+import { textVariants } from '../tokens/typography';
 import { SheetTyping } from './sheet-question';
+import { Text } from './Text';
 
 interface FormFieldProps extends Omit<TextInputProps, 'style'> {
   /** Field label shown above the input. */
   label: string;
-  /** Marks the field as required (adds a coral asterisk). */
+  /** Marks the field as required (adds an asterisk). */
   required?: boolean;
-  /** Inline validation error, shown in red below the input. */
+  /** Inline validation error, shown below the input. */
   error?: string;
+  /**
+   * Reads the error out as soon as it appears: for a refusal that nothing else on the screen says.
+   * A form that says it in a notice already leaves this out, or it would be heard twice.
+   */
+  announcesError?: boolean;
   /** Helper text shown below the input when there is no error. */
   hint?: string;
   /** How what was typed is understood, shown below the input even when there is an error. */
@@ -20,7 +36,32 @@ interface FormFieldProps extends Omit<TextInputProps, 'style'> {
   clean?: (text: string) => string;
   /** Render as a multi-line textarea. */
   multiline?: boolean;
+  /** What stands inside the field, at its end: the eye of a password. */
+  trailing?: ReactNode;
+  /** The input itself, for a screen that gives it the focus back. */
+  inputRef?: Ref<TextInput>;
 }
+
+const TEXTAREA_HEIGHT = 96;
+const INSIDE = 12;
+
+const FRAME: ViewStyle = {
+  flexDirection: 'row',
+  borderWidth: 1,
+  borderRadius: RADIUS_PX.control,
+  backgroundColor: semantic.card,
+};
+
+/** The ring of the field that has the focus, where the phone or the browser can draw one. */
+const RING: ViewStyle = { outlineStyle: 'solid', outlineWidth: 2, outlineOffset: 2 };
+
+/** The frame shows the focus: a browser does not draw its own ring inside it. */
+const NO_RING_INSIDE = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object as TextStyle) : null;
+
+const { fontFamily, fontSize } = textVariants.body;
+// Without `minWidth`, a browser never makes a field narrower than its own width: two fields side
+// by side would overflow their frames on a phone.
+const TYPED: TextStyle = { flex: 1, minWidth: 0, fontFamily, fontSize, color: semantic.text };
 
 /**
  * Labeled text input used across all mobile write forms. Mirrors the web
@@ -36,11 +77,18 @@ export function FormField({
   error,
   hint,
   reading,
+  announcesError,
   clean,
   multiline,
+  trailing,
+  inputRef,
   onChangeText,
+  onFocus,
+  onBlur,
   ...inputProps
 }: FormFieldProps) {
+  const theme = useTheme();
+  const [hasFocus, setFocus] = useState(false);
   const cleaned =
     clean ?? (inputProps.keyboardType === 'decimal-pad' ? sanitizeDecimal : undefined);
   const noteTyping = useContext(SheetTyping);
@@ -48,43 +96,72 @@ export function FormField({
     noteTyping?.();
     onChangeText?.(cleaned ? cleaned(text) : text);
   }
+  const outline = error ? statusColors.negative.fg : hasFocus ? theme.primary : semantic.control;
   return (
-    <View style={{ marginBottom: 14 }}>
-      <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ink[700], marginBottom: 6 }}>
+    <View style={{ marginBottom: 16 }}>
+      <Text variant="label" style={{ marginBottom: 4 }}>
         {label}
-        {required ? <Text style={{ color: colors.action }}> *</Text> : null}
+        {required ? <Text variant="label" tone="negative">{' *'}</Text> : null}
       </Text>
-      <TextInput
-        {...inputProps}
-        onChangeText={type}
-        multiline={multiline}
-        placeholderTextColor={colors.muted}
-        accessibilityLabel={label}
-        style={{
-          minHeight: multiline ? 88 : 46,
-          borderWidth: 1,
-          borderColor: error ? colors.danger : colors.outline,
-          borderRadius: radius.md,
-          backgroundColor: colors.surface,
-          paddingHorizontal: 12,
-          paddingVertical: multiline ? 10 : 0,
-          fontSize: 15,
-          color: colors.ink[900],
-          textAlignVertical: multiline ? 'top' : 'center',
-        }}
-      />
+      <View
+        style={[
+          FRAME,
+          { borderColor: outline, alignItems: multiline ? 'stretch' : 'center' },
+          hasFocus ? [RING, { outlineColor: theme.primary }] : null,
+        ]}
+      >
+        <TextInput
+          {...inputProps}
+          ref={inputRef}
+          onChangeText={type}
+          onFocus={(event) => {
+            setFocus(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setFocus(false);
+            onBlur?.(event);
+          }}
+          multiline={multiline}
+          placeholderTextColor={semantic.textMuted}
+          accessibilityLabel={label}
+          accessibilityHint={error}
+          style={[
+            TYPED,
+            NO_RING_INSIDE,
+            {
+              minHeight: multiline ? TEXTAREA_HEIGHT : TOUCH_TARGET_PX.mobile,
+              paddingHorizontal: INSIDE,
+              paddingVertical: multiline ? INSIDE : 0,
+              textAlignVertical: multiline ? 'top' : 'center',
+            },
+          ]}
+        />
+        {trailing}
+      </View>
       {reading ? (
         <Text
+          variant="hint"
+          tone="muted"
           accessibilityLiveRegion="polite"
-          style={{ fontSize: 12, color: colors.muted, marginTop: 4 }}
+          style={{ marginTop: 4 }}
         >
           {reading}
         </Text>
       ) : null}
       {error ? (
-        <Text style={{ fontSize: 12, color: colors.danger, marginTop: 4 }}>{error}</Text>
+        <Text
+          variant="hint"
+          tone="negative"
+          accessibilityRole={announcesError ? 'alert' : undefined}
+          style={{ marginTop: 4 }}
+        >
+          {error}
+        </Text>
       ) : hint ? (
-        <Text style={{ fontSize: 12, color: colors.muted, marginTop: 4 }}>{hint}</Text>
+        <Text variant="hint" tone="muted" style={{ marginTop: 4 }}>
+          {hint}
+        </Text>
       ) : null}
     </View>
   );

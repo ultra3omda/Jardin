@@ -4,12 +4,18 @@ import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
+import { SchoolMark } from '@/components/app-shell/school-mark';
 import { ErrorScreen } from '@/components/errors/error-screen';
 import { Button } from '@/components/ui/button';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { keepSessionAlive } from '@/lib/auth/keep-session-alive';
 import { endSession, isSessionOver, renewSession } from '@/lib/auth/session';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useDelayedFlag } from '@/lib/ui/use-delayed-flag';
+import { cn } from '@/lib/utils';
+
+/** A wait shorter than this shows the paper and the mark of Klasso, and nothing that turns. */
+const WHEEL_AFTER_MS = 1_000;
 
 /**
  * Shows what it contains while the person is signed in, and keeps them signed
@@ -40,11 +46,23 @@ export function SessionGate({ children }: { children: ReactNode }) {
   return <PageLoader />;
 }
 
+/** The wait before the entry: the paper of every page, and the mark of Klasso. */
 export function PageLoader() {
   const t = useTranslations('common');
+  const isLong = useDelayedFlag(true, { delayMs: WHEEL_AFTER_MS });
   return (
-    <div role="status" className="flex min-h-screen items-center justify-center bg-paper-50">
-      <Loader2 className="h-8 w-8 animate-spin text-ambre-500" aria-hidden="true" />
+    <div
+      role="status"
+      className="flex min-h-screen flex-col items-center justify-center gap-4 bg-page"
+    >
+      <SchoolMark logoUrl={null} />
+      <Loader2
+        className={cn(
+          'h-6 w-6 text-muted-foreground motion-safe:animate-spin',
+          !isLong && 'invisible',
+        )}
+        aria-hidden="true"
+      />
       <span className="sr-only">{t('loading')}</span>
     </div>
   );
@@ -75,12 +93,11 @@ function Unreachable({ failure, onFailure }: UnreachableProps) {
   return (
     <ErrorScreen
       role="alert"
-      className="min-h-screen bg-paper-50"
+      className="min-h-screen bg-page"
       title={t('title')}
       text={`${errorMessage(failure)} ${t('kept')}`}
     >
-      <Button onClick={() => void retry()} aria-busy={isRetrying}>
-        {isRetrying && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+      <Button onClick={() => void retry()} loading={isRetrying}>
         {tCommon('retry')}
       </Button>
       <Button variant="ghost" onClick={() => void endSession()}>
@@ -98,7 +115,7 @@ function StillSignedIn({ failure }: { failure: unknown }) {
   return (
     <ErrorScreen
       role="alert"
-      className="min-h-screen bg-paper-50"
+      className="min-h-screen bg-page"
       title={t('stillSignedIn')}
       text={errorMessage(failure)}
     >

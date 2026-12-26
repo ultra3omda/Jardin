@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, Platform, ScrollView, View } from 'react-native';
-import { Button, EmptyState, colors } from '@klasso/ui-mobile';
+import { Button, EmptyState, semantic } from '@klasso/ui-mobile';
 import { logout } from '@/lib/api/auth';
 import { restoreSession } from '@/lib/auth/session';
 
@@ -42,7 +42,7 @@ export function OfflineScreen() {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
+      style={{ flex: 1, backgroundColor: semantic.page }}
       contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }}
     >
       <View style={{ width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', gap: 8 }}>

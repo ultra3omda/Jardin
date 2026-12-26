@@ -1,14 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
+import { TOUCH_TARGET_PX } from '@ecole-saas/shared';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Choice, colors, fonts, readableOn } from '@klasso/ui-mobile';
+import { Choice, ICON_SIZE, Icon, Text, readableOn } from '@klasso/ui-mobile';
 
 import { SCHOOL_COLOURS } from '@/lib/tenant/school-colours';
 
 const NAMES = Object.keys(SCHOOL_COLOURS) as (keyof typeof SCHOOL_COLOURS)[];
 /** Large enough for a thumb. */
-const SIZE = 48;
+const SIZE = TOUCH_TARGET_PX.mobile;
 
 interface ColourChoiceProps {
   /** `#rrggbb`; null leaves the school in the colours of Klasso. */
@@ -21,10 +21,8 @@ export function ColourChoice({ value, onChange }: ColourChoiceProps) {
   const { t } = useTranslation();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={t('setup.colour')}>
-      <Text style={{ fontSize: 13, fontFamily: fonts.bodySemibold, color: colors.ink[700] }}>
-        {t('setup.colour')}
-      </Text>
-      <Text style={{ fontSize: 13, fontFamily: fonts.body, color: colors.ink[500], marginTop: 2 }}>
+      <Text variant="label">{t('setup.colour')}</Text>
+      <Text variant="hint" tone="muted" style={{ marginTop: 4 }}>
         {t('setup.colourHint')}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>
@@ -47,7 +45,9 @@ export function ColourChoice({ value, onChange }: ColourChoiceProps) {
                 justifyContent: 'center',
               }}
             >
-              {isChosen ? <Ionicons name="checkmark" size={24} color={readableOn(colour)} /> : null}
+              {isChosen ? (
+                <Icon name="check" size={ICON_SIZE.button} color={readableOn(colour)} />
+              ) : null}
             </Choice>
           );
         })}

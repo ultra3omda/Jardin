@@ -1,9 +1,10 @@
-import { Text, View } from 'react-native';
+import { Stack } from 'expo-router';
+import { useMemo } from 'react';
 
-import { colors, fonts } from '@klasso/ui-mobile';
+import { ScreenHeader, Text } from '@klasso/ui-mobile';
 import { useAuthStore } from '@/lib/auth/store';
-import { getTabsForRole } from '@/lib/tabs';
-import { WAY_BACK_INSET, WayBack } from './page-header';
+import { hasTabFor } from '@/lib/tabs';
+import { pageHeader } from './page-header';
 
 interface SectionHeadingProps {
   /** Its folder, as its tab is named. */
@@ -13,37 +14,23 @@ interface SectionHeadingProps {
 }
 
 /**
- * The title at the top of a section. Who has no tab for it came from their tools or from a
- * shortcut, and an iPhone has no button to go back: the way back is beside the title.
+ * The head of the first screen of a section, in one of the two forms a screen has. For those whose
+ * tab it is, the title is written in the page. Who has no tab for it came from « Plus » or from a
+ * shortcut, and an iPhone has no button to go back: the bar of a page gives them the way back.
  */
 export function SectionHeading({ section, title, subtitle }: SectionHeadingProps) {
   const role = useAuthStore((s) => s.user?.role);
-  const school = useAuthStore((s) => s.tenant?.type);
-  const hasTab = !role || getTabsForRole(role, school).some(({ name }) => name === section);
+  const hasTab = !role || hasTabFor(role, section);
+  const bar = useMemo(() => pageHeader(title), [title]);
+  if (hasTab) return <ScreenHeader title={title} help={subtitle} />;
   return (
-    <View style={{ gap: 4 }}>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          // The arrow, and not what surrounds it, is in line with the page.
-          marginStart: hasTab ? 0 : -WAY_BACK_INSET,
-        }}
-      >
-        {hasTab ? null : <WayBack />}
-        <Text
-          accessibilityRole="header"
-          style={{
-            flexShrink: 1,
-            fontSize: 24,
-            fontFamily: fonts.displayBold,
-            color: colors.ink[900],
-          }}
-        >
-          {title}
+    <>
+      <Stack.Screen options={bar} />
+      {subtitle ? (
+        <Text variant="hint" tone="muted" style={{ marginBottom: 16 }}>
+          {subtitle}
         </Text>
-      </View>
-      {subtitle ? <Text style={{ fontSize: 13, color: colors.ink[500] }}>{subtitle}</Text> : null}
-    </View>
+      ) : null}
+    </>
   );
 }

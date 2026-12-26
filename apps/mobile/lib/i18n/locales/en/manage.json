@@ -4,6 +4,7 @@
   "myTools": "My tools",
   "myToolsIntro": "Everything you can do from your phone.",
   "run": "Run the school",
+  "account": "My account",
   "closed": {
     "role": "This page is not open to your account. Ask the school management if you need it."
   },

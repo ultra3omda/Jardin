@@ -15,6 +15,12 @@
     "orange": "Orange",
     "slate": "Slate"
   },
+  "preview": {
+    "title": "Preview",
+    "button": "Save",
+    "chip": "Management",
+    "darker": "This colour is light: the texts written with it will be darkened so that they can be read."
+  },
   "submit": "Open my application",
   "readyTitle": "Your school is ready",
   "readyText": "Everything is in place. You can start.",

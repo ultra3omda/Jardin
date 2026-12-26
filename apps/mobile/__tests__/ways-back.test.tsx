@@ -238,9 +238,12 @@ it('a page opened by a notification leads back to the list of them', async () =>
   expect(address).toBe('/notifications');
 });
 
+// A parent opens the files of their children from a shortcut of the first screen.
+const CHILDREN = '/(app)/students';
+
 it('the marks of a child lead back to the file of the child', async () => {
   const screen = await openAppAs(PARENT);
-  await openTab(screen, 'Mon enfant');
+  await go(screen, () => openScreen(CHILDREN));
   await go(screen, () => router.push('/(app)/students/42'));
 
   await go(screen, () => router.push('/(app)/bulletin/42'));
@@ -255,7 +258,7 @@ it('the marks of a child lead back to the file of the child', async () => {
 
 it('the marks of a child do not lead back to those of another', async () => {
   const screen = await openAppAs(PARENT);
-  await openTab(screen, 'Mon enfant');
+  await go(screen, () => openScreen(CHILDREN));
   await go(screen, () => router.push('/(app)/students/42'));
   await go(screen, () => router.push('/(app)/bulletin/42'));
   await pressArrow(screen);
@@ -537,7 +540,7 @@ it('a page that was left is out of reach of the keyboard, in a browser', async (
   const [arrow] = screen.allByRole('button', 'Retour');
   expect(isOutOfReach(arrow!)).toBe(false);
 
-  await openTab(screen, 'Mon enfant');
+  await openTab(screen, 'Journal');
 
   expect(isOutOfReach(arrow!)).toBe(true);
   expect(isOutOfReach(screen.root.findByType(FirstScreen))).toBe(true);

@@ -13,7 +13,11 @@ interface Props {
   children: ReactNode;
 }
 
-/** The menu over the page. To render only while it is open. */
+/**
+ * The menu over the page, in the colours it has at the side of a large screen. It slides in from
+ * the side where reading starts, and simply appears for somebody who asked for less movement.
+ * To render only while it is open.
+ */
 export function PhoneMenu({ onClose, children }: Props) {
   const t = useTranslations('shell');
   const dialogProps = useModalDialog({ onClose });
@@ -32,9 +36,9 @@ export function PhoneMenu({ onClose, children }: Props) {
     <dialog
       {...dialogProps}
       aria-label={t('menu')}
-      className="fixed inset-0 !m-0 h-full max-h-none w-full max-w-none bg-navy-900/60 p-0 backdrop:bg-transparent lg:hidden"
+      className="fixed inset-0 !m-0 h-full max-h-none w-full max-w-none bg-scrim p-0 backdrop:bg-transparent lg:hidden"
     >
-      <div className="flex h-full w-[88vw] max-w-[320px] flex-col bg-navy-900 text-[#c8cdd6] duration-200 motion-safe:animate-in motion-safe:slide-in-from-left motion-safe:rtl:slide-in-from-right">
+      <div className="flex h-full w-[88vw] max-w-xs flex-col bg-night text-on-night shadow-modal duration-surface ease-enter motion-safe:animate-in motion-safe:slide-in-from-left motion-safe:rtl:slide-in-from-right">
         {children}
       </div>
     </dialog>

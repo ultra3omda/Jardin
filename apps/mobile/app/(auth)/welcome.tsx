@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, colors, fonts, useTheme } from '@klasso/ui-mobile';
+import { RADIUS_PX } from '@ecole-saas/shared';
+import { Button, Tap, Text, semantic, useTheme } from '@klasso/ui-mobile';
 import { Film } from '@/components/ui/film';
 import { TextLink } from '@/components/ui/text-link';
 import { saveWelcomeSeen } from '@/lib/auth/secure-storage';
@@ -21,8 +22,8 @@ const SLIDES = [
 const WIDEST_FILM = 360;
 /** Width over height of the films. */
 const FILM_SHAPE = 3 / 4;
-/** Room for a title on two lines and a text on three, in points. */
-const TEXT_HEIGHT = 146;
+/** Room for a title on two lines and a text on three, in points: more when the phone writes larger. */
+const TEXT_HEIGHT = 148;
 const DOT_SIDE = 8;
 const CURRENT_DOT_WIDTH = 22;
 
@@ -45,7 +46,7 @@ export default function WelcomeScreen() {
     <View
       style={{
         flex: 1,
-        backgroundColor: colors.paper[50],
+        backgroundColor: semantic.page,
         paddingTop: insets.top + 8,
         paddingBottom: insets.bottom + 20,
         paddingHorizontal: 24,
@@ -62,11 +63,11 @@ export default function WelcomeScreen() {
             maxWidth: WIDEST_FILM,
             maxHeight: '100%',
             aspectRatio: FILM_SHAPE,
-            borderRadius: 28,
+            borderRadius: RADIUS_PX.floating,
             overflow: 'hidden',
             borderWidth: 1,
-            borderColor: colors.line,
-            backgroundColor: colors.white,
+            borderColor: semantic.hairline,
+            backgroundColor: semantic.card,
           }}
         >
           {/* One film at a time: the next one starts from its first frame. */}
@@ -81,27 +82,10 @@ export default function WelcomeScreen() {
 
       {/* As tall as the longest text, so that the film does not move from one step to the next. */}
       <View style={{ gap: 8, paddingTop: 12, minHeight: TEXT_HEIGHT }}>
-        <Text
-          accessibilityRole="header"
-          style={{
-            fontSize: 24,
-            lineHeight: 30,
-            fontFamily: fonts.display,
-            color: colors.ink[900],
-            textAlign: 'center',
-          }}
-        >
+        <Text variant="title" accessibilityRole="header" style={{ textAlign: 'center' }}>
           {t(`welcome.slides.${slide.key}.title`)}
         </Text>
-        <Text
-          style={{
-            fontSize: 15,
-            lineHeight: 22,
-            fontFamily: fonts.body,
-            color: colors.ink[700],
-            textAlign: 'center',
-          }}
-        >
+        <Text tone="muted" style={{ textAlign: 'center' }}>
           {t(`welcome.slides.${slide.key}.text`)}
         </Text>
       </View>
@@ -120,26 +104,25 @@ function Dots({ step, onChoose }: { step: number; onChoose: (step: number) => vo
   const { t } = useTranslation();
   const { primary } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 4, paddingVertical: 12 }}>
+    <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
       {SLIDES.map(({ key }, index) => (
-        <Pressable
+        <Tap
           key={key}
-          accessibilityRole="button"
           accessibilityLabel={t('welcome.step', { step: index + 1, total: SLIDES.length })}
           accessibilityState={{ selected: index === step }}
           onPress={() => onChoose(index)}
-          hitSlop={12}
-          style={{ padding: 6 }}
+          tint="none"
+          style={{ alignItems: 'center', justifyContent: 'center' }}
         >
           <View
             style={{
               width: index === step ? CURRENT_DOT_WIDTH : DOT_SIDE,
               height: DOT_SIDE,
               borderRadius: DOT_SIDE / 2,
-              backgroundColor: index === step ? primary : colors.outline,
+              backgroundColor: index === step ? primary : semantic.control,
             }}
           />
-        </Pressable>
+        </Tap>
       ))}
     </View>
   );

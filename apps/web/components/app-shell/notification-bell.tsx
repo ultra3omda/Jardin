@@ -11,7 +11,9 @@ import {
   useOpenNotification,
   useUnreadNotifications,
 } from '@/components/notifications/use-notifications';
+import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from '@/i18n/routing';
 
 const LATEST = 10;
@@ -52,22 +54,25 @@ export function NotificationBell() {
         bellRef.current?.focus();
       }}
     >
-      <button
+      <Button
         ref={bellRef}
         type="button"
+        variant="ghost"
+        size="icon"
         aria-label={unread > 0 ? t('withUnread', { count: unread }) : t('title')}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((isOpen) => !isOpen)}
-        className="relative flex h-10 w-10 items-center justify-center rounded-full bg-surface text-ink-700 shadow-sm transition-shadow hover:shadow-md"
+        className="relative text-foreground ring-offset-page hover:bg-sunken"
       >
-        <Bell className="h-4 w-4" aria-hidden="true" />
+        <Bell className="h-6 w-6" aria-hidden="true" />
+        {/* What is not read yet is no failure: the counter has the colour of the action. */}
         {unread > 0 && (
-          <span className="absolute -end-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
+          <span className="absolute end-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold text-primary-foreground ring-2 ring-page">
             {unread > MAX_IN_BADGE ? `${MAX_IN_BADGE}+` : unread}
           </span>
         )}
-      </button>
+      </Button>
       {open && <NotificationsPanel id={panelId} hasUnread={unread > 0} onClose={close} />}
     </div>
   );
@@ -86,16 +91,16 @@ function NotificationsPanel({ id, hasUnread, onClose }: PanelProps) {
     <section
       id={id}
       aria-label={t('title')}
-      className="absolute inset-x-4 top-full z-50 overflow-hidden rounded-xl border border-paper-100 bg-white shadow-lg sm:inset-x-auto sm:end-0 sm:top-12 sm:w-80"
+      className="absolute inset-x-4 top-full z-50 overflow-hidden rounded-2xl border border-hairline bg-card text-foreground shadow-floating duration-reveal ease-enter motion-safe:animate-in motion-safe:fade-in sm:inset-x-auto sm:end-0 sm:top-12 sm:w-96"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-paper-100 ps-4">
-        <span className="text-[13px] font-semibold text-ink-900">{t('title')}</span>
+      <div className="flex items-center justify-between gap-2 border-b border-hairline ps-4">
+        <span className="text-base font-semibold">{t('title')}</span>
         <div className="flex items-center">
           {hasUnread && (
             <button
               type="button"
               onClick={markAllRead}
-              className="px-2 py-2 text-xs font-medium text-ambre-600 hover:underline"
+              className="min-h-11 rounded-md px-2 text-sm font-medium text-primary hover:underline"
             >
               {t('markAllRead')}
             </button>
@@ -104,19 +109,19 @@ function NotificationsPanel({ id, hasUnread, onClose }: PanelProps) {
             type="button"
             aria-label={t('close')}
             onClick={onClose}
-            className="flex h-11 w-11 items-center justify-center text-ink-500 hover:text-ink-900"
+            className="flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
       </div>
       <div className="max-h-[min(360px,60vh)] overflow-y-auto">
         <LatestNotifications onLeave={onClose} />
       </div>
-      <div className="border-t border-paper-100 text-center">
+      <div className="border-t border-hairline text-center">
         <Link
           href="/notifications"
-          className="block px-4 py-2.5 text-xs font-medium text-ambre-600 hover:underline"
+          className="block px-4 py-3 text-sm font-medium text-primary hover:underline"
           onClick={onClose}
         >
           {t('seeAll')}
@@ -143,13 +148,13 @@ function LatestNotifications({ onLeave }: { onLeave: () => void }) {
   if (data.items.length === 0) {
     return (
       <div className="flex flex-col items-center px-4 py-10 text-center">
-        <Bell className="mb-2 h-8 w-8 text-navy-300" aria-hidden="true" />
-        <p className="text-[13px] font-medium text-ink-700">{t('none')}</p>
+        <Bell className="mb-2 h-8 w-8 text-muted-foreground" aria-hidden="true" />
+        <p className="text-sm font-medium">{t('none')}</p>
       </div>
     );
   }
   return (
-    <ul className="divide-y divide-paper-50">
+    <ul className="divide-y divide-hairline">
       {data.items.map((notification) => (
         <li key={notification.id}>
           <NotificationRow
@@ -172,9 +177,9 @@ function LoadingRows() {
     <div role="status" className="space-y-3 p-4">
       <span className="sr-only">{t('loading')}</span>
       {[0, 1, 2, 3].map((row) => (
-        <div key={row} className="space-y-1.5" aria-hidden="true">
-          <div className="h-3 w-3/4 animate-pulse rounded bg-paper-100" />
-          <div className="h-3 w-1/2 animate-pulse rounded bg-paper-100" />
+        <div key={row} className="space-y-1.5">
+          <Skeleton className="h-3 w-3/4" />
+          <Skeleton className="h-3 w-1/2" />
         </div>
       ))}
     </div>

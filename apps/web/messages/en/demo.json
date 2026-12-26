@@ -13,5 +13,6 @@
     "educator": "Educator",
     "parent": "Parent",
     "staff": "Staff"
-  }
+  },
+  "hideNotice": "Hide this message"
 }

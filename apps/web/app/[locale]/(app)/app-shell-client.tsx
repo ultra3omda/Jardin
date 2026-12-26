@@ -7,12 +7,14 @@ import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'r
 
 import { DemoBanner } from '@/components/app-shell/demo-banner';
 import { LeaveQuestion } from '@/components/app-shell/leave-question';
+import { MenuSkeleton } from '@/components/app-shell/menu-skeleton';
 import { OutOfDateNotice } from '@/components/app-shell/out-of-date-notice';
 import { Sidebar } from '@/components/app-shell/sidebar';
 import { Topbar } from '@/components/app-shell/topbar';
 import { OpenPage } from '@/components/app-shell/open-page';
 import { PageLoader, SessionGate } from '@/components/auth/session-gate';
 import { AppTexts, useAppTextsEarly } from '@/components/i18n/app-texts';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Toaster } from '@/components/ui/toaster';
 import { useRouter } from '@/i18n/routing';
 import { coverDirectRequests } from '@/lib/api/http';
@@ -40,11 +42,33 @@ export function AppShellClient({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <SessionGate>
-        <AppTexts loader={<PageLoader />}>
+        <AppTexts loader={<FrameLoader />}>
           <AppShell>{children}</AppShell>
         </AppTexts>
       </SessionGate>
     </QueryClientProvider>
+  );
+}
+
+/**
+ * The frame while its words are on their way: the menu is drawn as a skeleton on its night
+ * surface, never as an empty menu.
+ */
+function FrameLoader() {
+  const t = useTranslations('common');
+  return (
+    <div role="status" className="flex min-h-screen bg-page">
+      <div className="hidden h-screen w-72 shrink-0 flex-col bg-night lg:flex">
+        <MenuSkeleton />
+      </div>
+      {/* On a phone the menu is closed: the page itself shows that something is coming. */}
+      <div className="flex-1 space-y-4 p-4 lg:p-8">
+        <Skeleton className="h-9 w-48" />
+        <Skeleton className="h-5 w-72 max-w-full" />
+        <Skeleton className="h-40 w-full rounded-lg" />
+      </div>
+      <span className="sr-only">{t('loading')}</span>
+    </div>
   );
 }
 
@@ -108,11 +132,11 @@ function AppShell({ children }: { children: ReactNode }) {
     <>
       <a
         href={`#${CONTENT_ID}`}
-        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-navy-900 focus:shadow-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-primary focus:shadow-floating"
       >
         {t('skipToContent')}
       </a>
-      <div className="flex min-h-screen bg-paper-50">
+      <div className="flex min-h-screen bg-page">
         <Sidebar
           onLogout={() => leaveOnceAgreed(() => void endSession())}
           open={mobileNavOpen}
@@ -120,13 +144,13 @@ function AppShell({ children }: { children: ReactNode }) {
         />
         {/* As tall as its content, or as the screen for a page that fills it (`data-fills-screen`). */}
         <div className="flex min-w-0 flex-1 flex-col has-[[data-fills-screen]]:h-dvh">
-          <DemoBanner />
           <Topbar onMenuClick={() => setMobileNavOpen(true)} isMenuOpen={mobileNavOpen} />
+          <DemoBanner />
           <OutOfDateNotice />
           <main
             id={CONTENT_ID}
             tabIndex={-1}
-            className="flex-1 px-4 pb-6 outline-none has-[[data-fills-screen]]:min-h-0 sm:px-6"
+            className="flex-1 px-4 pb-6 pt-2 outline-none has-[[data-fills-screen]]:min-h-0 sm:px-6 lg:px-8"
           >
             <OpenPage>{children}</OpenPage>
           </main>
