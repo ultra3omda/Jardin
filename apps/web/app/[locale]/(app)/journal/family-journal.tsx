@@ -1,6 +1,5 @@
 'use client';
 
-import { BookOpen } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -42,7 +41,7 @@ export function FamilyJournal() {
       isEmpty={data?.total === 0}
       onRetry={refetch}
       errorMessage={t('notLoaded')}
-      emptyIcon={<BookOpen className="h-8 w-8" aria-hidden="true" />}
+      emptyIllustration="premiere-journee"
       emptyTitle={t('none')}
       emptyDescription={t('noneForParents')}
       skeletonCols={3}

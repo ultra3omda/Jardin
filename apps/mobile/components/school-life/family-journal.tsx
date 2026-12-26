@@ -8,6 +8,7 @@ import { useJournalEntries, type DailyLogEntry } from '@/lib/api/journal';
 import { formatLongDay } from '@/lib/api/school-day';
 import { asTitle } from '@/lib/i18n/punctuation';
 import { JournalCard } from './journal-card';
+import { SPOTS } from '@/lib/illustrations';
 
 /** The entries come from the latest day to the oldest. */
 function byDay(entries: DailyLogEntry[]): [day: string, entries: DailyLogEntry[]][] {
@@ -45,7 +46,7 @@ export function FamilyJournal() {
   if (list.data.items.length === 0) {
     return (
       <EmptyState
-        icon="book-outline"
+        picture={SPOTS['premiere-journee']}
         title={t('journal.none')}
         description={t('journal.noneForParents')}
       />

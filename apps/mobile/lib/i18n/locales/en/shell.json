@@ -14,6 +14,9 @@
   },
   "opening": "Opening Klasso",
   "slowOpening": "Connecting to the server… Your network seems slow.",
+  "lostTitle": "Page not found",
+  "lostText": "This page does not exist, or no longer exists.",
+  "lostHome": "Back to the home page",
   "offline": {
     "title": "Offline",
     "text": "Klasso cannot reach the server. You are still signed in: check your connection, then try again."

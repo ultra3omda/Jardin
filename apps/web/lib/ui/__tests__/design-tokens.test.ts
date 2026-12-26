@@ -1,5 +1,5 @@
 /**
- * Guard test — design system V8 « Liaison » (ADR 0019, @ecole-saas/shared).
+ * Guard test — design system V8 « Liaison » (ADR 0020, @ecole-saas/shared).
  *
  * Locks the CSS variables of the site (app/globals.css) and the ramps that repaint the colour
  * families of Tailwind against the shared contract, which the mobile app is checked against too.

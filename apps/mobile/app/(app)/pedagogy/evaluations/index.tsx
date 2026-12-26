@@ -9,6 +9,7 @@ import { EvaluationFilterBar } from '@/components/grades/evaluation-filters';
 import { useEvaluations, type EvaluationFilters } from '@/lib/api/evaluations';
 import { PROBLEM_TEXT } from '@/lib/grades/grade-tone';
 import { useRefreshControl } from '@/lib/use-refresh-control';
+import { SPOTS } from '@/lib/illustrations';
 
 /** Liste des évaluations (admin + enseignant) : toucher pour les notes, + pour en créer une. */
 export default function EvaluationsListScreen() {
@@ -68,7 +69,9 @@ function NothingToList({ list, isFiltered }: { list: EvaluationList; isFiltered:
   if (list.data) {
     return (
       <EmptyState
-        icon="document-text-outline"
+        {...(isFiltered
+          ? { icon: 'document-text-outline' }
+          : { picture: SPOTS['aucune-note'] })}
         title={t('evaluations.none')}
         description={isFiltered ? t('evaluations.noneFound') : t('evaluations.createFirst')}
       />

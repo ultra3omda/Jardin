@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    /* ══ Design system V8 « Liaison » (ADR 0019) ══════════════════════════════
+    /* ══ Design system V8 « Liaison » (ADR 0020) ══════════════════════════════
        One paper, one ink, one colour that acts. The values are those of
        packages/shared/src/design-tokens.ts; lib/ui/__tests__/design-tokens.test.ts compares. */
 

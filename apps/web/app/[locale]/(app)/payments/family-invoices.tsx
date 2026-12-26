@@ -1,6 +1,5 @@
 'use client';
 
-import { ReceiptText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Figures } from '@/components/billing/figures';
@@ -9,6 +8,7 @@ import { InvoiceStatusBadge } from '@/components/billing/invoice-status-badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
+import { Illustration } from '@/components/ui/illustration';
 import { PageHeader } from '@/components/ui/page-header';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { Link } from '@/i18n/routing';
@@ -16,6 +16,9 @@ import { useMyInvoices, type Invoice } from '@/lib/api/billing';
 import { useInvoiceNumber } from '@/lib/billing/use-invoice-number';
 import { familyTotals } from '@/lib/billing/parent-stats';
 import { useFormats } from '@/lib/i18n/use-formats';
+
+/** Width of the picture shown when nothing is left to pay, in pixels. */
+const ALL_PAID_PICTURE_WIDTH = 88;
 
 /** What a parent has paid and still has to pay, for all their children. */
 export function FamilyInvoices() {
@@ -30,7 +33,7 @@ export function FamilyInvoices() {
         <ErrorRetry message={t('notLoaded')} onRetry={refetch} />
       ) : data.items.length === 0 ? (
         <EmptyState
-          icon={<ReceiptText className="h-8 w-8" />}
+          illustration="aucune-facture"
           title={t('none')}
           description={t('nothingDue')}
         />
@@ -55,7 +58,17 @@ function FamilyAccount({ invoices }: { invoices: Invoice[] }) {
           { label: t('paid'), value: money(paid) },
         ]}
       />
-      {left > 0 && <p className="text-sm text-muted-foreground">{t('payAtSchool')}</p>}
+      {left > 0 ? (
+        <p className="text-sm text-muted-foreground">{t('payAtSchool')}</p>
+      ) : (
+        <div role="status" className="flex items-center gap-4 rounded-xl border bg-card p-4">
+          <Illustration name="tout-est-regle" width={ALL_PAID_PICTURE_WIDTH} className="shrink-0" />
+          <div>
+            <p className="font-semibold text-navy-900">{t('allPaid')}</p>
+            <p className="text-sm text-muted-foreground">{t('allPaidText')}</p>
+          </div>
+        </div>
+      )}
       <ul className="grid gap-4 lg:grid-cols-2">
         {invoices.map((invoice) => (
           <InvoiceCard key={invoice.id} invoice={invoice} />

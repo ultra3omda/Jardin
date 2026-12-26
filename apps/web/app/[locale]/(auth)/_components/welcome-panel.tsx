@@ -1,12 +1,17 @@
 import { ClipboardList, MessagesSquare, ReceiptText, School } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { Illustration } from '@/components/ui/illustration';
+
 const POINTS = [
   ['marks', ClipboardList],
   ['families', MessagesSquare],
   ['money', ReceiptText],
   ['schools', School],
 ] as const;
+
+/** Width of the picture of the gate, in pixels. */
+const GATE_WIDTH = 384;
 
 /** What Klasso is, beside the forms on a wide screen. */
 export function WelcomePanel() {
@@ -21,6 +26,12 @@ export function WelcomePanel() {
       </div>
 
       <div className="max-w-md space-y-6">
+        {/* The gate of a school, where the day starts. Left out on a screen too short for it. */}
+        <Illustration
+          name="entree-portail-haut"
+          width={GATE_WIDTH}
+          className="aspect-[4/3] rounded-2xl object-cover object-[center_88%] shadow-xl shadow-black/30 ring-1 ring-white/15 [@media(max-height:820px)]:hidden"
+        />
         <p className="font-serif text-[32px] font-medium leading-[1.15]">{t('promise')}</p>
         <ul className="space-y-3 text-sm text-white/90">
           {POINTS.map(([point, Icon]) => (

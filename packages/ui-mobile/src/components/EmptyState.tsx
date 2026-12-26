@@ -1,16 +1,23 @@
-import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { Image, View, type ImageSourcePropType } from 'react-native';
 import { semantic } from '../tokens/colors';
 import { Button } from './Button';
 import { LegacyIcon } from './Icon';
 import type { Glyph } from './icon-glyphs';
 import { Text } from './Text';
 
+/** Side of the picture of an empty screen, in points. */
+const PICTURE_SIDE = 168;
+const MEDALLION = 72;
+const SENTENCE_WIDTH = 352;
+
 interface EmptyStateProps {
-  /** A picture of the app, in place of the icon: `<Illustration name="aucun-message" … />`. */
-  picture?: ReactNode;
   /** The drawing shown without a picture. Still a name of the icon font, until screens give a picture. */
   icon?: Glyph;
+  /**
+   * The picture drawn for this screen. It takes the place of the icon, and says nothing the
+   * title does not: a screen reader skips it.
+   */
+  picture?: ImageSourcePropType;
   title: string;
   description?: string;
   /** The button that fills the state: it says what it does. */
@@ -18,13 +25,10 @@ interface EmptyStateProps {
   onAction?: () => void;
 }
 
-const MEDALLION = 72;
-const SENTENCE_WIDTH = 352;
-
 /** Nothing to show yet: a title, a sentence and, when there is one, the button that fills it. */
 export function EmptyState({
-  picture,
   icon = 'sparkles-outline',
+  picture,
   title,
   description,
   actionLabel,
@@ -32,7 +36,16 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <View style={{ alignItems: 'center', gap: 12, paddingVertical: 24, paddingHorizontal: 16 }}>
-      {picture ?? (
+      {picture ? (
+        <Image
+          source={picture}
+          resizeMode="contain"
+          accessible={false}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+          style={{ width: PICTURE_SIDE, height: PICTURE_SIDE }}
+        />
+      ) : (
         <View
           style={{
             width: MEDALLION,

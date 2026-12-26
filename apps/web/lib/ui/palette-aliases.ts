@@ -1,5 +1,5 @@
 /**
- * What the colour families of Tailwind paint in Klasso (ADR 0019).
+ * What the colour families of Tailwind paint in Klasso (ADR 0020).
  *
  * Pages written before the design system V8 chose their colours by hand: `bg-green-100` here,
  * `bg-emerald-100` there for the same state. Until each of them is converted to `StatusChip` and

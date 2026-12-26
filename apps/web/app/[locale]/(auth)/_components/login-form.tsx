@@ -10,6 +10,7 @@ import { useForm } from 'react-hook-form';
 import { DemoAccountsBlock } from '@/components/auth/demo-accounts-block';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Form } from '@/components/ui/form';
+import { Illustration } from '@/components/ui/illustration';
 import { Link, useRouter } from '@/i18n/routing';
 import { ApiError, login } from '@/lib/api/client';
 import { useErrorMessage } from '@/lib/api/use-error-message';
@@ -68,6 +69,9 @@ function useLogin() {
   return { signIn, error, schools, forgetSchools: () => setSchools([]) };
 }
 
+/** Width of the picture of the gate on a phone, in pixels. */
+const GATE_WIDTH = 132;
+
 /** Under the address of a school, its logo and its name; elsewhere, a welcome. */
 function LoginTitle() {
   const t = useTranslations('auth');
@@ -77,6 +81,14 @@ function LoginTitle() {
 
   return (
     <header className="text-center">
+      {/* A phone does not show the panel beside the form: the gate stands above the welcome. */}
+      {!school && (
+        <Illustration
+          name="entree-portail"
+          width={GATE_WIDTH}
+          className="mx-auto mb-3 md:hidden"
+        />
+      )}
       {school?.logoUrl && (
         // eslint-disable-next-line @next/next/no-img-element -- the size of the picture is not known
         <img

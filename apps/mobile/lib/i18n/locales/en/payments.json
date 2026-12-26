@@ -3,6 +3,8 @@
   "notLoaded": "The invoices could not be loaded.",
   "none": "No invoices",
   "nothingDue": "Nothing to pay for now.",
+  "allPaid": "Everything is paid",
+  "allPaidText": "You have no invoice waiting.",
   "balance": "Left to pay",
   "due": "Due on {{day}}",
   "payAtSchool": "Online payment is not open yet: please pay at the school.",

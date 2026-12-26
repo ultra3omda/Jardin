@@ -14,6 +14,7 @@ import { Footer } from '../footer';
 import { Hero } from '../hero';
 import { ModulesGrid } from '../modules-grid';
 import { Pricing } from '../pricing';
+import { SchoolLife } from '../school-life';
 import { SchoolSegments } from '../school-segments';
 import { Stats } from '../stats';
 import { TopNav } from '../top-nav';
@@ -90,6 +91,7 @@ const SECTIONS: [name: string, section: ReactElement][] = [
   ['hero', <Hero key="hero" />],
   ['figures', <Stats key="figures" />],
   ['types of school', <SchoolSegments key="types" />],
+  ['a day at school', <SchoolLife key="day" />],
   ['reasons', <Benefits key="reasons" />],
   ['dashboard example', <DashboardMockup key="dashboard" />],
   ['modules', <ModulesGrid key="modules" />],

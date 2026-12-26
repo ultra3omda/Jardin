@@ -22,19 +22,18 @@ describe('An empty list', () => {
     );
   });
 
-  it('shows a small picture that decorates, in place of an icon', () => {
-    renderInLocale(<EmptyState illustration="aucun-message" title="Aucun message" />, 'fr');
+  it('shows the picture drawn for the page in place of the icon', () => {
+    const { container } = renderInLocale(
+      <EmptyState illustration="aucun-message" title="Aucun message" />,
+      'fr',
+    );
 
-    const picture = screen.getByRole('status', { name: 'Aucun message' }).querySelector('img');
-    expect(picture).toHaveAttribute('src', '/illustrations/aucun-message.webp');
-    expect(picture).toHaveAttribute('width', '120');
-    expect(picture).toHaveAttribute('alt', '');
-  });
-
-  it('takes the size its place gives the picture', () => {
-    renderInLocale(<EmptyState illustration="premiere-ecole" size={200} title="…" />, 'fr');
-
-    expect(screen.getByRole('status').querySelector('img')).toHaveAttribute('height', '200');
+    expect(container.querySelector('img')?.getAttribute('src')).toBe(
+      '/illustrations/aucun-message-320.webp',
+    );
+    // The title already says it: the picture adds nothing for a screen reader.
+    expect(screen.getByRole('status', { name: 'Aucun message' })).toBeInTheDocument();
+    expect(screen.queryByRole('img')).toBeNull();
   });
 
   it('still takes an icon, and says its title, its sentence and its button', () => {

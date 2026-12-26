@@ -64,6 +64,7 @@ export function ClassesList() {
         isEmpty={shown.length === 0}
         onRetry={refetch}
         errorMessage={t('notLoaded')}
+        emptyIllustration="aucun-groupe"
         emptyTitle={t('noneIn', { year })}
         emptyDescription={isAdmin ? t('createFirst') : undefined}
         emptyAction={isAdmin ? { label: t('new'), onClick: create } : undefined}

@@ -1,6 +1,6 @@
 # Klasso V8 « Liaison » — système de design
 
-> **Statut : validé par le propriétaire le 26 décembre 2026** (ADR 0019). Il s'applique vague par vague
+> **Statut : validé par le propriétaire le 26 décembre 2026** (ADR 0020). Il s'applique vague par vague
 > (`PLAN.md`) ; `docs/design-system.md` (V7 « Médina ») décrit ce que le code contient encore, jusqu'à la
 > dernière vague.
 >

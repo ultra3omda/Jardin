@@ -246,9 +246,10 @@ sans son, 800 Ko au plus.
 
 Les originaux, plus grands, restent sur le compte de génération.
 
-Dans l'application : `apps/web/public/illustrations/` pour le site (deux tailles), `apps/mobile/assets/illustrations/`
-pour le mobile (trois densités), écrits par `build-illustrations.mjs` à partir de `kawaii/`. Les écrans les
-montrent par le composant `Illustration` (largeur, hauteur, texte de remplacement).
+Dans l'application (ADR 0019) : `apps/web/public/illustrations/` pour le site, deux tailles par image, listées
+dans `apps/web/lib/illustrations/catalogue.ts` ; `apps/mobile/assets/illustrations/` pour le mobile, listées
+dans `apps/mobile/lib/illustrations.ts`. Les écrans les montrent par `Illustration` (site) et par `picture`
+de `EmptyState` (mobile).
 
 ## Icônes
 

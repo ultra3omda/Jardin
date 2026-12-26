@@ -123,7 +123,7 @@ const TEXT_PAIRS: Pair[] = [
   ['landing: teal text, dark band', '4.97', 'text-terracotta', 'bg-navy-900'],
   ['landing: teal button', '3.48', 'text-paper', 'bg-terracotta'],
   ['landing: teal button, hover', '4.72', 'text-paper', 'bg-terracotta-dark'],
-  // Design system V8 (ADR 0019): the named colours of a converted screen.
+  // Design system V8 (ADR 0020): the named colours of a converted screen.
   ['V8: text on the page', 'new', 'text-foreground', 'bg-page'],
   ['V8: hint on the page', 'new', 'text-muted-foreground', 'bg-page'],
   ['V8: hint on a table header', 'new', 'text-muted-foreground', 'bg-sunken'],

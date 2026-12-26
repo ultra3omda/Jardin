@@ -1,0 +1,22 @@
+{
+  "skip": "Passer",
+  "next": "Suivant",
+  "start": "Commencer",
+  "step": "Étape {{step}} sur {{total}}",
+  "pause": "Mettre l'animation en pause",
+  "play": "Relancer l'animation",
+  "slides": {
+    "day": {
+      "title": "La journée, racontée",
+      "text": "Repas, sieste, activités et photos : le journal du jour suit chaque enfant."
+    },
+    "messages": {
+      "title": "L'école et les familles se parlent",
+      "text": "Messages, annonces et rendez-vous au même endroit, sans carnet qui se perd."
+    },
+    "invoices": {
+      "title": "Des comptes clairs",
+      "text": "Factures et paiements sont à jour, pour l'école comme pour les parents."
+    }
+  }
+}

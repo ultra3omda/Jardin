@@ -1,5 +1,5 @@
 /**
- * The colours of the mobile app — design system V8 « Liaison » (ADR 0019).
+ * The colours of the mobile app — design system V8 « Liaison » (ADR 0020).
  *
  * The same values as the site, shade for shade: both are checked against the one contract of
  * @ecole-saas/shared (design-tokens.ts) by apps/mobile/lib/__tests__/design-tokens.test.ts.

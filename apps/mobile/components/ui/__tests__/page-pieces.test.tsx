@@ -191,11 +191,10 @@ describe('nothing to show', () => {
   });
 
   it('shows a picture of the app in place of the drawing', async () => {
-    const screen = await render(
-      <EmptyState title="Aucun message" picture={<PlainText>picture</PlainText>} />,
-    );
+    const screen = await render(<EmptyState title="Aucun message" picture={{ uri: 'picture' }} />);
 
-    expect(screen.texts()).toEqual(['picture', 'Aucun message']);
+    expect(screen.root.findAll((node) => node.type === 'Image')).toHaveLength(1);
+    expect(screen.texts()).toEqual(['Aucun message']);
     expect(drawings(screen)).toEqual([]);
   });
 

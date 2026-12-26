@@ -1,7 +1,6 @@
 'use client';
 
 import { whose } from '@ecole-saas/shared';
-import { ClipboardList } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -221,7 +220,7 @@ function Evaluations({
   if (evaluations.length === 0) {
     return (
       <EmptyState
-        icon={<ClipboardList className="h-8 w-8" aria-hidden="true" />}
+        illustration="aucune-note"
         title={t('noneInTerm')}
         description={canEdit ? t('createOne') : undefined}
       />

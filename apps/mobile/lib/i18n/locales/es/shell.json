@@ -14,6 +14,9 @@
   },
   "opening": "Abriendo Klasso",
   "slowOpening": "Conectando con el servidor… Tu red parece lenta.",
+  "lostTitle": "Página no encontrada",
+  "lostText": "Esta página no existe o ya no existe.",
+  "lostHome": "Volver al inicio",
   "offline": {
     "title": "Sin conexión",
     "text": "Klasso no consigue conectar con el servidor. Tu sesión se conserva: comprueba tu red y vuelve a intentarlo."

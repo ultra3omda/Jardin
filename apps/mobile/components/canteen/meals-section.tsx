@@ -15,6 +15,7 @@ import { AllergyWatch } from './allergy-watch';
 import { dayName } from './day-name';
 import { MenuContents } from './menu-contents';
 import { DishesToCheck, PupilDiet } from './pupil-diet';
+import { SPOTS } from '@/lib/illustrations';
 
 const CARD = {
   gap: 6,
@@ -124,7 +125,7 @@ function NoMeal({ meals }: { meals: ReturnType<typeof useMealsOfDay> }) {
   }
   return (
     <EmptyState
-      icon="restaurant-outline"
+      picture={SPOTS['cantine-service']}
       title={t('canteen.noMeal')}
       description={t('canteen.noMealText')}
     />

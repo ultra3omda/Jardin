@@ -84,6 +84,7 @@ export function AssignmentsSection({ canManage }: { canManage: boolean }) {
         counted={(count) => t('assignmentCount', { count })}
         searchLabel={canManage ? tField('searchStudent') : undefined}
         errorMessage={t('assignmentsNotLoaded')}
+        emptyIllustration="transport-arret"
         emptyTitle={t('noAssignment')}
         emptyDescription={t('noAssignmentText')}
         emptyAction={

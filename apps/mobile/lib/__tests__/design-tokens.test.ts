@@ -1,5 +1,5 @@
 /**
- * Guard test — design system V8 « Liaison » (ADR 0019, @ecole-saas/shared).
+ * Guard test — design system V8 « Liaison » (ADR 0020, @ecole-saas/shared).
  *
  * Locks the tokens of the mobile app (@klasso/ui-mobile) against the one contract the site is
  * checked against too: the two can no longer drift apart, which they had done for months

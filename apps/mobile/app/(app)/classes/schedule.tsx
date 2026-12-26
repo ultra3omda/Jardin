@@ -3,6 +3,7 @@ import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import { EmptyState, ErrorState, ScheduleGrid, colors } from '@klasso/ui-mobile';
 import { useMySchedule } from '@/lib/api/classes';
+import { SPOTS } from '@/lib/illustrations';
 
 /**
  * Mon emploi du temps (enseignant / animatrice) — créneaux agrégés sur toutes
@@ -24,7 +25,7 @@ export default function TeacherScheduleScreen() {
         <ErrorState message={t('schedule.notLoaded')} onRetry={() => void refetch()} />
       ) : slots.length === 0 ? (
         <EmptyState
-          icon="calendar-outline"
+          picture={SPOTS['semaine-vide']}
           title={t('schedule.noLesson')}
           description={t('schedule.noLessonMine')}
         />
