@@ -1,5 +1,7 @@
 import type { Config } from 'tailwindcss';
 
+import { PALETTE_ALIASES } from './lib/ui/palette-aliases';
+
 /** `bg-olive`, `bg-olive/15`: a colour whose variable holds the three numbers of `oklch()`. */
 const oklchVar = (name: string) => `oklch(var(--${name}) / <alpha-value>)`;
 
@@ -17,6 +19,17 @@ function hexVar(name: string): string {
   return color as unknown as string;
 }
 
+/** `text-positive`, `bg-positive-soft`, `bg-positive-dot`, `bg-positive-solid text-positive-on-solid`. */
+function statusVars(role: string) {
+  return {
+    DEFAULT: hexVar(`status-${role}-fg`),
+    soft: hexVar(`status-${role}-bg`),
+    dot: hexVar(`status-${role}-dot`),
+    solid: hexVar(`status-${role}-solid`),
+    'on-solid': hexVar(`status-${role}-on-solid`),
+  };
+}
+
 const config: Config = {
   darkMode: ['class'],
   content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}', './lib/**/*.{ts,tsx}'],
@@ -28,6 +41,26 @@ const config: Config = {
     },
     extend: {
       colors: {
+        // Families that pages chose by hand, repainted as the six status meanings (ADR 0019).
+        ...PALETTE_ALIASES,
+        // ── Design system V8 « Liaison »: the names a converted screen uses ──────────────
+        page: hexVar('surface-page'),
+        sunken: hexVar('surface-sunken'),
+        night: { DEFAULT: hexVar('surface-nav'), active: hexVar('surface-nav-active') },
+        'on-night': { DEFAULT: hexVar('text-on-nav'), muted: hexVar('text-on-nav-muted') },
+        hairline: hexVar('border-hairline'),
+        control: hexVar('border-control'),
+        spark: {
+          DEFAULT: hexVar('brand-spark'),
+          soft: hexVar('brand-spark-soft'),
+          text: hexVar('brand-spark-text'),
+        },
+        positive: statusVars('positive'),
+        caution: statusVars('caution'),
+        negative: statusVars('negative'),
+        info: statusVars('info'),
+        rest: statusVars('rest'),
+        neutral: { ...PALETTE_ALIASES.neutral, ...statusVars('neutral') },
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
@@ -125,10 +158,30 @@ const config: Config = {
         ambre: { 400: hexVar('ambre-action') },
         navy: { 500: 'hsl(var(--ring))' },
       },
+      // The radius says what the object is: a mark, a control, a container, what floats.
       borderRadius: {
-        lg: 'var(--radius)',
-        md: 'calc(var(--radius) - 2px)',
-        sm: 'calc(var(--radius) - 4px)',
+        sm: 'var(--radius-mark)',
+        md: 'var(--radius-control)',
+        lg: 'var(--radius-container)',
+        xl: 'var(--radius-container)',
+        '2xl': 'var(--radius-floating)',
+        '3xl': 'var(--radius-floating)',
+      },
+      // What lies on the page has no shadow: a shadow says « I float ».
+      boxShadow: {
+        raised: 'var(--elevation-raised)',
+        floating: 'var(--elevation-floating)',
+        modal: 'var(--elevation-modal)',
+      },
+      transitionDuration: {
+        press: '120ms',
+        reveal: '180ms',
+        surface: '240ms',
+      },
+      transitionTimingFunction: {
+        standard: 'cubic-bezier(0.2, 0, 0, 1)',
+        enter: 'cubic-bezier(0, 0, 0, 1)',
+        exit: 'cubic-bezier(0.4, 0, 1, 1)',
       },
       fontFamily: {
         sans: ['var(--font-body)', 'system-ui', 'sans-serif'],
@@ -150,28 +203,28 @@ const config: Config = {
         },
         float: {
           '0%, 100%': { transform: 'translateY(0px) rotate(0.4deg)' },
-          '50%':       { transform: 'translateY(-12px) rotate(-0.4deg)' },
+          '50%': { transform: 'translateY(-12px) rotate(-0.4deg)' },
         },
         'pulse-dot': {
           '0%, 100%': { opacity: '1', transform: 'scale(1)' },
-          '50%':       { opacity: '0.35', transform: 'scale(0.75)' },
+          '50%': { opacity: '0.35', transform: 'scale(0.75)' },
         },
         'fade-up': {
           from: { opacity: '0', transform: 'translateY(16px)' },
-          to:   { opacity: '1', transform: 'translateY(0)' },
+          to: { opacity: '1', transform: 'translateY(0)' },
         },
         'glow-pulse': {
           '0%, 100%': { opacity: '0.2' },
-          '50%':       { opacity: '0.35' },
+          '50%': { opacity: '0.35' },
         },
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
-        'accordion-up':   'accordion-up 0.2s ease-out',
-        float:            'float 7s ease-in-out infinite',
-        'pulse-dot':      'pulse-dot 2s ease-in-out infinite',
-        'fade-up':        'fade-up 0.5s ease-out both',
-        'glow-pulse':     'glow-pulse 4s ease-in-out infinite',
+        'accordion-up': 'accordion-up 0.2s ease-out',
+        float: 'float 7s ease-in-out infinite',
+        'pulse-dot': 'pulse-dot 2s ease-in-out infinite',
+        'fade-up': 'fade-up 0.5s ease-out both',
+        'glow-pulse': 'glow-pulse 4s ease-in-out infinite',
       },
     },
   },

@@ -4,40 +4,95 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 47.4% 11.2%;
+    /* ══ Design system V8 « Liaison » (ADR 0019) ══════════════════════════════
+       One paper, one ink, one colour that acts. The values are those of
+       packages/shared/src/design-tokens.ts; lib/ui/__tests__/design-tokens.test.ts compares. */
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 43%;
+    /* ── Surfaces, text, outlines ───────────────────────────────────────── */
+    --surface-page:        #f8f6f1;   /* page background */
+    --surface-card:        #ffffff;   /* cards, fields, sheets */
+    --surface-sunken:      #f1eee6;   /* table header, tab track, skeleton */
+    --surface-nav:         #0f2a32;   /* side menu, dark blocks, toast */
+    --surface-nav-active:  #1c4049;
+    --text-default:        #14262e;
+    --text-muted:          #4a5a63;
+    --text-disabled:       #7b878c;
+    --text-on-nav:         #dce6e8;
+    --text-on-nav-muted:   #9db1b6;
+    --border-hairline:     #e5e0d5;   /* outline of a card, separator */
+    --border-control:      #7b878c;   /* outline of a field: 3:1 at least */
+    --border-strong:       #4a5a63;
+
+    /* ── The colour that acts. A school replaces `--primary` (lib/tenant/brand-style-tag.ts). ── */
+    --action-primary:        #0b7375;
+    --action-primary-hover:  #095f61;
+    --action-primary-active: #074b4d;
+    --action-primary-soft:   #e3f1f0;
+
+    /* ── Coral decorates: logo, pictures. Never a link, a button or a state. ── */
+    --brand-spark:      #f2683f;
+    --brand-spark-soft: #fdede6;
+    --brand-spark-text: #b8431d;
+
+    /* ── The six meanings of a status: text, background, dot, filled ─────── */
+    --status-positive-fg: #1b6b3f;  --status-positive-bg: #e4f3e9;
+    --status-positive-dot: #2e9e5b; --status-positive-solid: #1b6b3f; --status-positive-on-solid: #ffffff;
+    --status-caution-fg: #855200;   --status-caution-bg: #fcefd2;
+    --status-caution-dot: #bd7a0c;  --status-caution-solid: #f0b341;  --status-caution-on-solid: #14262e;
+    --status-negative-fg: #b3261e;  --status-negative-bg: #fce8e5;
+    --status-negative-dot: #d6453a; --status-negative-solid: #b3261e; --status-negative-on-solid: #ffffff;
+    --status-info-fg: #1f5c9e;      --status-info-bg: #e4eef9;
+    --status-info-dot: #3b82c4;     --status-info-solid: #1f5c9e;     --status-info-on-solid: #ffffff;
+    --status-rest-fg: #5a4aa3;      --status-rest-bg: #ece9f8;
+    --status-rest-dot: #7c6bc9;     --status-rest-solid: #5a4aa3;     --status-rest-on-solid: #ffffff;
+    --status-neutral-fg: #4a5a63;   --status-neutral-bg: #ecefef;
+    --status-neutral-dot: #7b878c;  --status-neutral-solid: #4a5a63;  --status-neutral-on-solid: #ffffff;
+
+    /* ── Shapes: the radius says what the object is ─────────────────────── */
+    --radius-mark:      6px;    /* checkbox, thumbnail */
+    --radius-control:   10px;   /* button, field, tab */
+    --radius-container: 14px;   /* card, table, list row */
+    --radius-floating:  20px;   /* dialog, sheet, menu */
+    --radius: 14px;
+
+    /* ── Relief: what lies on the page has no shadow ────────────────────── */
+    --elevation-raised:   0 1px 2px rgb(11 32 39 / 0.06);
+    --elevation-floating: 0 4px 12px rgb(11 32 39 / 0.10), 0 1px 2px rgb(11 32 39 / 0.06);
+    --elevation-modal:    0 16px 40px rgb(11 32 39 / 0.18);
+
+    /* ── The same colours under the names the components of shadcn read ──── */
+    --background: 0 0% 100%;                    /* --surface-card */
+    --foreground: 198.5 39.4% 12.9%;            /* --text-default */
+
+    --muted: 43.6 28.2% 92.4%;                  /* --surface-sunken */
+    --muted-foreground: 201.6 14.5% 33.9%;      /* --text-muted */
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 47.4% 11.2%;
+    --popover-foreground: 198.5 39.4% 12.9%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222.2 47.4% 11.2%;
+    --card-foreground: 198.5 39.4% 12.9%;
 
-    --border: 214.3 31.8% 91.4%;   /* cards, separators */
-    --input: 215 16% 56%;          /* outline of a field: 3:1 at least */
+    --border: 41.2 23.5% 86.7%;                 /* --border-hairline */
+    --input: 197.6 6.9% 51.6%;                  /* --border-control */
 
-    /* Médina moderne (B) — teal primary brand, used app-wide (buttons, rings) */
-    --primary: 181 83% 25%;
+    --primary: 181 83% 25%;                     /* --action-primary */
     --primary-foreground: 0 0% 100%;
     /* Same colour as a link; a school with a pale brand gets a darker shade here
        (lib/tenant/brand-style-tag.ts). */
     --primary-text: var(--primary);
 
+    /* The pale tint a school may replace (`DEFAULT_BRAND.secondaryColor`). */
     --secondary: 192 30% 96%;
     --secondary-foreground: 192 45% 16%;
 
-    --accent: 38 92% 95%;
-    --accent-foreground: 28 60% 28%;
+    --accent: 173.3 36% 95.1%;                  /* what a row or a quiet button takes under the pointer */
+    --accent-foreground: 198.5 39.4% 12.9%;
 
-    --destructive: 0 72% 42%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 3.2 71.3% 41%;               /* --status-negative-fg */
+    --destructive-foreground: 0 0% 100%;
 
     --ring: 181 83% 25%;
-
-    --radius: 0.85rem;
 
     /* ── Médina moderne palette (B, 2026) — landing + app theme ───────────── */
     /* Cream paper, cool teal brand, deep navy ink, warm coral accent. */
@@ -57,45 +112,43 @@
     --olive:        0.47 0.085 160;    /* success/trust (teal-green) */
     --rose-dust:    0.72 0.09 30;      /* dusty coral (AR accents) */
 
-    /* ─── V7 sidebar navy (Klasio-inspired) ──────────────── */
-    --navy-900: #0f1419;
-    --navy-800: #1a2028;
-    --navy-700: #4b5563;
-    --navy-600: #6b7280;
-    --navy-500: #94a3b8;
-    --navy-400: #b6c2d1;
-    --navy-300: #cbd5e1;
-    --navy-50:  #f1f5f9;
+    /* ══ The names of V7 « Médina », kept as aliases until the last wave ══════
+       A screen that is not converted yet takes the new colours through them
+       (`V7_ALIASES` of @ecole-saas/shared). New code uses the names above. */
+    --navy-900: #0f2a32;
+    --navy-800: #1c4049;
+    --navy-700: #4a5a63;
+    --navy-600: #62717a;
+    --navy-500: #9db1b6;
+    --navy-400: #b9c7cb;
+    --navy-300: #d4cec0;
+    --navy-50:  #f1eee6;
 
-    /* ─── Accent corail (remplace l'ancien ambre/jaune) ──── */
-    /* Coral/terracotta — warm complement to the Médina teal brand. */
-    --ambre-50:  #fff3ef;
-    --ambre-100: #ffe1d7;
-    --ambre-200: #fcc3b1;
-    --ambre-300: #f9a58b;
-    --ambre-400: #f58665;
-    --ambre-500: #f2683f;   /* the brand coral: icons, gradients, highlights */
-    --ambre-600: #df4f2a;
-    --ambre-action: #c2461f; /* the same coral where it carries text: buttons, links */
-    --ambre-700: #b03a1d;
+    /* `ambre` was the coral of the buttons. Coral no longer acts: it is the teal of the action. */
+    --ambre-50:  #eef7f6;
+    --ambre-100: #e3f1f0;
+    --ambre-200: #bfe0dd;
+    --ambre-300: #8cc7c3;
+    --ambre-400: #12908f;
+    --ambre-500: #0b7375;
+    --ambre-600: #095f61;
+    --ambre-action: #0b7375;
+    --ambre-700: #074b4d;
 
-    /* ─── V7 surface ─────────────────────────────────────── */
-    --paper-50:  #f4f4ef;
-    --paper-100: #fafbfc;
+    --paper-50:  #f8f6f1;
+    --paper-100: #f1eee6;
     --surface:   #ffffff;
 
-    /* ─── V7 ink ─────────────────────────────────────────── */
-    --ink-900: #0f1419;
-    --ink-700: #1a1d24;
-    --ink-500: #475569;
-    --ink-300: #94a3b8;
+    --ink-900: #14262e;
+    --ink-700: #2f424a;
+    --ink-500: #4a5a63;
+    --ink-300: #a9b3b7;
 
-    /* ─── V7 status ──────────────────────────────────────── */
-    --success-500: #16a34a;
-    --success-100: #dcfce7;
-    --info-500:    #1d4ed8;
-    --info-100:    #dbeafe;
-    --danger-500:  #ef4444;
+    --success-500: #2e9e5b;
+    --success-100: #e4f3e9;
+    --info-500:    #1f5c9e;
+    --info-100:    #e4eef9;
+    --danger-500:  #d6453a;
   }
 
   .dark {
@@ -153,7 +206,7 @@
   }
   /* The dark teal of the light sections would not be readable on the dark bands. */
   .bg-navy-900 {
-    --terracotta: 0.60 0.105 192;
+    --terracotta: 0.66 0.105 192;
   }
   /* Guard against horizontal overflow on mobile: a stray wide element (mockup,
      monospace line, decorative absolute) must never push a horizontal scroll /
@@ -167,7 +220,9 @@
     @apply overflow-hidden;
   }
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply text-foreground antialiased;
+    /* The page is paper; what is laid on it (cards, fields) is white. */
+    background-color: var(--surface-page);
     max-width: 100%;
   }
   /* The letters of an Arabic word are joined: any space between them takes the word apart. */

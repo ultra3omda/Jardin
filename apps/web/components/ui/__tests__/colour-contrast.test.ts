@@ -123,6 +123,38 @@ const TEXT_PAIRS: Pair[] = [
   ['landing: teal text, dark band', '4.97', 'text-terracotta', 'bg-navy-900'],
   ['landing: teal button', '3.48', 'text-paper', 'bg-terracotta'],
   ['landing: teal button, hover', '4.72', 'text-paper', 'bg-terracotta-dark'],
+  // Design system V8 (ADR 0019): the named colours of a converted screen.
+  ['V8: text on the page', 'new', 'text-foreground', 'bg-page'],
+  ['V8: hint on the page', 'new', 'text-muted-foreground', 'bg-page'],
+  ['V8: hint on a table header', 'new', 'text-muted-foreground', 'bg-sunken'],
+  ['V8: link on a table header', 'new', 'text-primary', 'bg-sunken'],
+  ['V8: link on the hovered row', 'new', 'text-primary', 'bg-accent'],
+  ['V8: quiet button', 'new', 'text-secondary-foreground', 'bg-secondary'],
+  ['V8: side menu', 'new', 'text-on-night', 'bg-night'],
+  ['V8: side menu, section', 'new', 'text-on-night-muted', 'bg-night'],
+  ['V8: side menu, chosen entry', 'new', 'text-on-night', 'bg-night-active'],
+  ['V8: status done', 'new', 'text-positive', 'bg-positive-soft'],
+  ['V8: status to watch', 'new', 'text-caution', 'bg-caution-soft'],
+  ['V8: status needs an action', 'new', 'text-negative', 'bg-negative-soft'],
+  ['V8: status planned', 'new', 'text-info', 'bg-info-soft'],
+  ['V8: status rest', 'new', 'text-rest', 'bg-rest-soft'],
+  ['V8: status without follow-up', 'new', 'text-neutral', 'bg-neutral-soft'],
+  ['V8: status on the page', 'new', 'text-caution', 'bg-page'],
+  ['V8: filled status', 'new', 'text-negative-on-solid', 'bg-negative-solid'],
+  ['V8: filled status, to watch', 'new', 'text-caution-on-solid', 'bg-caution-solid'],
+  // The families of Tailwind that pages wrote by hand, as they are painted until converted.
+  ['by hand: green chip', 'new', 'text-green-800', 'bg-green-100'],
+  ['by hand: emerald chip', 'new', 'text-emerald-700', 'bg-emerald-50'],
+  ['by hand: amber chip', 'new', 'text-amber-800', 'bg-amber-100'],
+  ['by hand: red chip', 'new', 'text-red-700', 'bg-red-50'],
+  ['by hand: blue chip', 'new', 'text-blue-800', 'bg-blue-100'],
+  ['by hand: violet chip', 'new', 'text-violet-700', 'bg-violet-100'],
+  ['by hand: grey chip', 'new', 'text-slate-700', 'bg-slate-100'],
+  ['by hand: grey hint on a card', 'new', 'text-slate-500', 'bg-white'],
+  ['by hand: grey hint on the page', 'new', 'text-slate-500', 'bg-paper-50'],
+  ['by hand: grey text', 'new', 'text-slate-600', 'bg-slate-50'],
+  ['by hand: text on a dark block', 'new', 'text-slate-200', 'bg-slate-900'],
+  ['by hand: coloured text on a card', 'new', 'text-green-600', 'bg-white'],
 ];
 
 const CONTROL_PAIRS: Pair[] = [
@@ -132,6 +164,10 @@ const CONTROL_PAIRS: Pair[] = [
   ['focus ring of the hand-written fields', '2.56', 'ring-navy-500', 'bg-white'],
   ['focus ring of the dashboard cards', 'no colour', 'ring-ambre-400', 'bg-paper-50'],
   ['delete icon in a table', '2.62', 'text-destructive/70', 'bg-white'],
+  ['V8: field border on the page', 'new', 'border-control', 'bg-page'],
+  ['V8: dot of a status', 'new', 'bg-positive-dot', 'bg-white'],
+  ['V8: dot of a status to watch', 'new', 'bg-caution-dot', 'bg-white'],
+  ['V8: dot of a status, on the page', 'new', 'bg-info-dot', 'bg-page'],
 ];
 
 describe.each([
@@ -156,7 +192,7 @@ function measureOrZero(...pair: Parameters<typeof measure>): number {
 
 describe('colour classes', () => {
   const FAMILIES =
-    'navy|ambre|ink|paper|terracotta|ochre|olive|teal-deep|rose-dust|surface|primary|secondary|destructive|muted|accent|card|popover';
+    'navy|ambre|ink|paper|terracotta|ochre|olive|teal-deep|rose-dust|surface|primary|secondary|destructive|muted|accent|card|popover|page|sunken|night|on-night|hairline|control|spark|positive|caution|negative|info|rest|neutral';
   const COLOUR_CLASS = new RegExp(
     `(?<=[\\s"'\`:])(?:bg|text|border|ring|from|to|via|fill|stroke|divide|decoration|accent|outline|placeholder)-(?:${FAMILIES})(?:-[a-z0-9]+)*(?:/\\d+)?(?=[\\s"'\`])`,
     'g',
