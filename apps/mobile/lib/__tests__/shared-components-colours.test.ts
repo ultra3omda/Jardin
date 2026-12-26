@@ -25,8 +25,6 @@ const COMPONENTS = join(
  * colour code; nothing is added to it.
  */
 const NOT_CONVERTED_YET = [
-  // Wave 4 (pages/accueil-direction.md): a figure loses its six coloured variants.
-  'KpiCard.tsx',
   // Wave 6 (pages/emploi-du-temps.md): eight shared tints of subjects, not defined yet.
   'ScheduleGrid.tsx',
 ];

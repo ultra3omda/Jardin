@@ -69,7 +69,9 @@
   "journal": {
     "title": "Diario del día",
     "view": "Ver el diario",
-    "notYet": "Aún sin rellenar. El equipo completa el diario a lo largo del día."
+    "notYet": "Aún sin rellenar. El equipo completa el diario a lo largo del día.",
+    "notWritten": "El diario de hoy aún no está escrito.",
+    "writtenLater": "El equipo lo rellena al final del día."
   },
   "shortcuts": {
     "title": "Accesos directos",
@@ -272,5 +274,28 @@
     "bus_stop_deleted": "Parada de autobús eliminada",
     "transport_assignment_updated": "Plaza en el autobús modificada",
     "transport_assignment_deleted": "Plaza en el autobús retirada"
-  }
+  },
+  "handle": {
+    "title": "Pendiente hoy",
+    "nothing": "Nada pendiente por ahora.",
+    "see": "Ver"
+  },
+  "groups": {
+    "title": "Mis clases de hoy",
+    "toCall": "Lista por pasar",
+    "called": "Lista pasada",
+    "allDone": "Todo hecho",
+    "fillJournal": "Rellenar el diario",
+    "notLoaded": "No se han podido cargar tus clases.",
+    "askDirection": "Pide a la dirección que te asigne una."
+  },
+  "toDo": {
+    "title": "Por hacer",
+    "enterMarks": "Introducir las notas"
+  },
+  "day": {
+    "tellSchool": "Avisar al centro",
+    "choose": "Elegir un niño"
+  },
+  "figuresTitle": "En cifras"
 }

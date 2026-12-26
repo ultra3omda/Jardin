@@ -5,7 +5,7 @@ import type { TenantType, UserRole } from '@/lib/auth/types';
 import { figureCards } from '@/lib/dashboard/cards';
 import { FigureCard } from './figure-card';
 
-export const FIGURE_GRID = { flexDirection: 'row', flexWrap: 'wrap', gap: 12 } as const;
+export const FIGURE_GRID = { flexDirection: 'row', flexWrap: 'wrap', gap: 16 } as const;
 
 interface FigureGridProps {
   role: UserRole;
@@ -13,7 +13,7 @@ interface FigureGridProps {
   overview: DashboardOverview;
 }
 
-/** The figures that someone reads first, two on a line. */
+/** The figures of somebody, two on a line. */
 export function FigureGrid({ role, school, overview }: FigureGridProps) {
   return (
     <View style={FIGURE_GRID}>

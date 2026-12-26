@@ -90,8 +90,17 @@ function nameOf(node: ReactTestInstance): string {
   return typeof label === 'string' ? label : textOf(node);
 }
 
+const isPressed = (node: ReactTestInstance | null): node is ReactTestInstance =>
+  typeof node?.props.onPress === 'function';
+
+/**
+ * A shared component (`Tap`, `Button`, `Card`) hands its press to the one it is made of: the
+ * same button, found once at each level. It is counted once, at the outermost.
+ */
 function buttons(): ReactTestInstance[] {
-  return root().findAll((node) => typeof node.props.onPress === 'function');
+  return root()
+    .findAll(isPressed)
+    .filter((node) => !isPressed(node.parent) || nameOf(node.parent) !== nameOf(node));
 }
 
 /** The names of everything that can be pressed. */

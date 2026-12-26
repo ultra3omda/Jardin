@@ -1,65 +1,67 @@
-import { Ionicons } from '@expo/vector-icons';
+import { RADIUS_PX } from '@ecole-saas/shared';
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors, radius, tintOf } from '@klasso/ui-mobile';
+import { Card, Icon, Tap, Text, semantic } from '@klasso/ui-mobile';
 import type { TenantType } from '@/lib/auth/types';
 import { familyShortcuts, type FamilyShortcut } from '@/lib/family-shortcuts';
 import { useOpenScreen } from '@/lib/open-screen';
 import { SectionTitle } from './section-title';
 
-/** Every screen that a parent may open, those of every day first. */
+/** A parent presses a line with a thumb (MASTER.md § 3). */
+const ROW_HEIGHT = 64;
+const MARK = 40;
+
+/** Every other screen that a parent may open, those of every day first: a list, not a grid. */
 export function Shortcuts({ school }: { school: TenantType }) {
   const { t } = useTranslation();
   return (
     <>
       <SectionTitle>{t('home.shortcuts.title')}</SectionTitle>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {familyShortcuts(school).map((shortcut) => (
-          <Shortcut key={shortcut.route} {...shortcut} />
+      <Card style={{ paddingVertical: 0 }}>
+        {familyShortcuts(school).map((shortcut, index) => (
+          <Fragment key={shortcut.route}>
+            {index > 0 ? <View style={{ height: 1, backgroundColor: semantic.hairline }} /> : null}
+            <Shortcut {...shortcut} />
+          </Fragment>
         ))}
-      </View>
+      </Card>
     </>
   );
 }
 
-function Shortcut({ route, label, icon, color }: FamilyShortcut) {
+function Shortcut({ route, label, icon }: FamilyShortcut) {
   const { t } = useTranslation();
   const openScreen = useOpenScreen();
   const name = t(label);
   return (
-    <Pressable
+    <Tap
       onPress={() => openScreen(route)}
-      accessibilityRole="button"
       accessibilityLabel={name}
       style={{
-        width: '47.5%',
-        flexGrow: 1,
+        minHeight: ROW_HEIGHT,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 10,
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.line,
-        padding: 14,
+        gap: 12,
+        paddingVertical: 8,
+        borderRadius: RADIUS_PX.control,
       }}
     >
       <View
         style={{
-          width: 38,
-          height: 38,
-          borderRadius: 10,
-          backgroundColor: tintOf(color),
+          width: MARK,
+          height: MARK,
+          borderRadius: RADIUS_PX.control,
+          backgroundColor: semantic.sunken,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Ionicons name={icon} size={20} color={color} />
+        <Icon name={icon} />
       </View>
-      <Text style={{ flex: 1, fontSize: 13, fontWeight: '600', color: colors.ink[900] }}>
-        {name}
-      </Text>
-    </Pressable>
+      <Text style={{ flex: 1 }}>{name}</Text>
+      <Icon name="forward" tone="muted" />
+    </Tap>
   );
 }

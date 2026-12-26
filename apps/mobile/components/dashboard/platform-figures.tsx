@@ -43,42 +43,18 @@ function Figures({ overview }: { overview: PlatformOverview }) {
   const counted = (count: number) => count.toLocaleString(currentIntlLocale());
   return (
     <View style={FIGURE_GRID}>
-      <PlainFigure
-        label={t('home.platform.schools')}
-        value={counted(tenants)}
-        variant="blue"
-        icon="business-outline"
-      />
-      <PlainFigure
-        label={t('home.platform.users')}
-        value={counted(users)}
-        variant="purple"
-        icon="people-outline"
-      />
-      <PlainFigure
-        label={t('home.figures.pupils')}
-        value={counted(students)}
-        variant="pink"
-        icon="school-outline"
-      />
-      <PlainFigure
-        label={t('home.platform.subscriptions')}
-        value={counted(activeSubscriptions)}
-        variant="green"
-        icon="card-outline"
-      />
+      <PlainFigure label={t('home.platform.schools')} value={counted(tenants)} />
+      <PlainFigure label={t('home.platform.users')} value={counted(users)} />
+      <PlainFigure label={t('home.figures.pupils')} value={counted(students)} />
+      <PlainFigure label={t('home.platform.subscriptions')} value={counted(activeSubscriptions)} />
       <PlainFigure
         label={t('home.platform.monthlyRevenue')}
         value={formatAmount(mrr, currency)}
-        variant="amber"
-        icon="trending-up-outline"
         isWide
       />
       <PlainFigure
         label={t('home.platform.yearlyRevenue')}
         value={formatAmount(arr, currency)}
-        variant="orange"
-        icon="cash-outline"
         isWide
       />
     </View>
