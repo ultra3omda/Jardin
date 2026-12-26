@@ -1,20 +1,20 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
   Button,
   EmptyState,
   FormField,
-  ZelligePattern,
-  buildTheme,
-  colors,
-  fonts,
-  useTheme,
+  ScreenHeader,
+  haptic,
+  semantic,
 } from '@klasso/ui-mobile';
+import { COLUMN } from '@/components/auth/login-hero';
 import { SessionGate } from '@/components/auth/session-gate';
 import { ColourChoice } from '@/components/onboarding/colour-choice';
+import { ColourPreview } from '@/components/onboarding/colour-preview';
 import { FormScreen } from '@/components/ui/form-screen';
 import { Notice } from '@/components/ui/notice';
 import { TextLink } from '@/components/ui/text-link';
@@ -22,6 +22,7 @@ import { logout } from '@/lib/api/auth';
 import { completeOnboarding } from '@/lib/api/onboarding';
 import { useAuthStore } from '@/lib/auth/store';
 import { SPOTS } from '@/lib/illustrations';
+import { useTopEdge } from '@/lib/phone-edges';
 
 const SHORTEST_NAME = 2;
 
@@ -44,6 +45,7 @@ function SetupForm() {
   const [name, setName] = useState(useAuthStore((s) => s.tenant?.name) ?? '');
   const [colour, setColour] = useState<string | null>(null);
   const [isNameMissing, setNameMissing] = useState(false);
+  const top = useTopEdge();
   const patchTenant = useAuthStore((s) => s.patchTenant);
 
   /** The school as it was saved: said first, opened when the person asks. */
@@ -51,7 +53,10 @@ function SetupForm() {
 
   const opening = useMutation({
     mutationFn: (school: SchoolIdentity) => completeOnboarding(school),
-    onSuccess: (_, school) => setSaved(school),
+    onSuccess: (_, school) => {
+      haptic('success');
+      setSaved(school);
+    },
   });
 
   function submit() {
@@ -72,26 +77,19 @@ function SetupForm() {
   }
   return (
     <FormScreen contentContainerStyle={{ flexGrow: 1 }}>
-      <SetupHeader colour={colour} />
-      <View style={{ padding: 24, gap: 16 }}>
-        <Text
-          style={{
-            fontSize: 15,
-            lineHeight: 22,
-            fontFamily: fonts.body,
-            color: colors.ink[700],
-          }}
-        >
-          {t('setup.intro')}
-        </Text>
-        <FormField
-          label={t('setup.name')}
-          required
-          value={name}
-          onChangeText={setName}
-          error={isNameMissing ? t('setup.nameTooShort') : undefined}
-        />
+      <View style={[COLUMN, { gap: 16, padding: 24, paddingTop: top + 24 }]}>
+        <ScreenHeader title={t('setup.title')} help={t('setup.intro')} />
+        <View>
+          <FormField
+            label={t('setup.name')}
+            required
+            value={name}
+            onChangeText={setName}
+            error={isNameMissing ? t('setup.nameTooShort') : undefined}
+          />
+        </View>
         <ColourChoice value={colour} onChange={setColour} />
+        <ColourPreview colour={colour} />
         {opening.error ? <Notice tone="error" text={opening.error.message} /> : null}
         <Button label={t('setup.submit')} onPress={submit} loading={opening.isPending} />
         <TextLink label={t('shell.signOut')} onPress={() => void logout()} />
@@ -109,7 +107,7 @@ function SchoolReady({ onOpen }: { onOpen: () => void }) {
         flex: 1,
         justifyContent: 'center',
         padding: 24,
-        backgroundColor: colors.paper[50],
+        backgroundColor: semantic.page,
       }}
     >
       <View accessibilityLiveRegion="polite">
@@ -120,34 +118,6 @@ function SchoolReady({ onOpen }: { onOpen: () => void }) {
         />
       </View>
       <Button label={t('setup.open')} onPress={onOpen} />
-    </View>
-  );
-}
-
-/** Wears the colour being chosen, as every screen of the school will. */
-function SetupHeader({ colour }: { colour: string | null }) {
-  const { t } = useTranslation();
-  const current = useTheme();
-  const { primaryDark } = colour ? buildTheme(colour) : current;
-  return (
-    <View
-      style={{
-        backgroundColor: primaryDark,
-        padding: 24,
-        paddingTop: 64,
-        paddingBottom: 40,
-        overflow: 'hidden',
-        borderBottomLeftRadius: 28,
-        borderBottomRightRadius: 28,
-      }}
-    >
-      <ZelligePattern color={colors.gold[100]} opacity={0.12} />
-      <Text
-        accessibilityRole="header"
-        style={{ color: colors.white, fontSize: 25, fontFamily: fonts.displayBold }}
-      >
-        {t('setup.title')}
-      </Text>
     </View>
   );
 }
