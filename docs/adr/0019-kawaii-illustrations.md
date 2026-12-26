@@ -53,7 +53,8 @@ cream), in a Tunisian school (white walls, blue doors, zellige, bougainvillea). 
   (`app/(auth)/welcome.tsx`); the phone remembers it and goes to the login every other time.
 - A new empty page gets its picture only if one is drawn for it: the brief is the list, and
   nothing is generated outside it.
-- `components/landing/atoms/hero-mockup.tsx` is no longer shown.
+- `components/landing/atoms/hero-mockup.tsx`, the drawn screen the film replaced, was removed on
+  2026-12-26.
 
 ## Where
 
