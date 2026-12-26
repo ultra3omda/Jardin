@@ -50,7 +50,7 @@ export function StatusMark({ role, className }: { role: StatusRole; className?: 
       aria-hidden="true"
       className={cn(
         'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
-        SOFT[role],
+        STATUS_SOFT_CLASS[role],
         className,
       )}
     >
