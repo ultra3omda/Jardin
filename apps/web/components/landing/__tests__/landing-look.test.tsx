@@ -25,22 +25,32 @@ const read = (file: string) => readFileSync(resolve(WEB, file), 'utf8');
 /** A style sheet without its comments: a comment may name what it replaced. */
 const rules = (file: string) => read(file).replace(/\/\*[\s\S]*?\*\//g, '');
 
-/** The one button of a screen that is filled with the colour of the action. */
-const isFilled = (link: HTMLElement) => /(^|\s)bg-primary(\s|$)/.test(link.className);
+/**
+ * The one filled button of a screen: in the colour of the action, or on a dark band, where that
+ * colour would not stand out, in the colour of a card with its words in the colour of the action.
+ */
+const has = (link: HTMLElement, name: string) => link.classList.contains(name);
+// An outlined button also stands on the card colour: its outline is what tells it apart.
+const isFilled = (link: HTMLElement) =>
+  has(link, 'bg-primary') ||
+  (has(link, 'bg-card') && has(link, 'text-primary') && !has(link, 'border'));
 
 describe('the public site has one filled button per screen', () => {
-  it.each(LOCALES)('%s: the demo link of the bar is outlined, the one of the top is filled', (locale) => {
-    const name = MESSAGES[locale].landing.demoForm.title;
+  it.each(LOCALES)(
+    '%s: the demo link of the bar is outlined, the one of the top is filled',
+    (locale) => {
+      const name = MESSAGES[locale].landing.demoForm.title;
 
-    const bar = renderInLocale(<TopNav />, locale);
-    const inBar = within(bar.container).getAllByRole('link', { name });
-    expect(inBar.filter(isFilled)).toEqual([]);
-    cleanup();
+      const bar = renderInLocale(<TopNav />, locale);
+      const inBar = within(bar.container).getAllByRole('link', { name });
+      expect(inBar.filter(isFilled)).toEqual([]);
+      cleanup();
 
-    const top = renderInLocale(<Hero />, locale);
-    const links = within(top.container).getAllByRole('link');
-    expect(links.filter(isFilled).map((link) => link.textContent)).toEqual([name]);
-  });
+      const top = renderInLocale(<Hero />, locale);
+      const links = within(top.container).getAllByRole('link');
+      expect(links.filter(isFilled).map((link) => link.textContent)).toEqual([name]);
+    },
+  );
 
   it('fills the button of the plan most schools take, and outlines the two others', () => {
     renderInLocale(<Pricing />, 'fr');
@@ -68,7 +78,8 @@ describe('the movement of the public site', () => {
 
   it('is written in the style sheet of the public pages, and silent for those who asked for less', () => {
     const sheet = rules('components/landing/landing.css');
-    const [, moving = ''] = /@media \(prefers-reduced-motion: no-preference\) \{([\s\S]*?)\n\}/.exec(sheet) ?? [];
+    const [, moving = ''] =
+      /@media \(prefers-reduced-motion: no-preference\) \{([\s\S]*?)\n\}/.exec(sheet) ?? [];
 
     expect(moving).toContain('animation: landing-arrival 320ms');
     expect(sheet.replace(moving, '')).not.toMatch(/animation:/);
@@ -79,12 +90,18 @@ describe('the movement of the public site', () => {
     const everywhere = rules('app/globals.css');
 
     expect(everywhere).not.toMatch(/@keyframes|\.reveal|\.hero-grid|\.paper-grain|\.landing-photo/);
-    expect(everywhere).not.toMatch(/--(?:paper|ink|terracotta|ochre|olive|rose-dust|teal-deep)(?:-2|-edge|-mute)?:/);
+    expect(everywhere).not.toMatch(
+      /--(?:paper|ink|terracotta|ochre|olive|rose-dust|teal-deep)(?:-2|-edge|-mute)?:/,
+    );
     expect(everywhere).not.toContain('oklch');
-    expect(read('tailwind.config.ts')).not.toMatch(/oklch|terracotta|ochre|olive|rose-dust|teal-deep|glow-pulse|'fade-up'|float:/);
+    expect(read('tailwind.config.ts')).not.toMatch(
+      /oklch|terracotta|ochre|olive|rose-dust|teal-deep|glow-pulse|'fade-up'|float:/,
+    );
   });
 
   it('draws nothing with a colour of its own', () => {
-    expect(rules('components/landing/landing.css')).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|oklch\(/i);
+    expect(rules('components/landing/landing.css')).not.toMatch(
+      /#[0-9a-f]{3,8}\b|rgba?\(|oklch\(/i,
+    );
   });
 });

@@ -70,7 +70,13 @@ export function Hero() {
             </p>
 
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <Button asChild size="lg" className={FOCUS_ON_NIGHT}>
+              {/* On the night band the colour that acts would not stand out from the background:
+                  the main button is filled with the card colour, and written in the action colour. */}
+              <Button
+                asChild
+                size="lg"
+                className={`bg-card text-primary hover:bg-page active:bg-sunken ${FOCUS_ON_NIGHT}`}
+              >
                 <Link href={'#demo-form' as Route}>{t('ctaPrimary')}</Link>
               </Button>
               <Button

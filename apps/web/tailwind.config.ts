@@ -112,7 +112,7 @@ const config: Config = {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
-        // The names of V7 « Médina », kept as aliases until the last wave (globals.css).
+        // The names of V7 « Médina », kept as aliases until the money pages are converted (globals.css).
         paper: {
           50: hexVar('paper-50'),
           100: hexVar('paper-100'),

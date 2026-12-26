@@ -98,7 +98,8 @@ the values above (`apps/web/lib/ui/palette-aliases.ts`). New code never uses the
 | Hint, date | Public Sans 400 | 14 / 20 |
 | Chip, tab of the bottom bar | Public Sans 600 | 12 / 16 |
 
-Fraunces writes the title of a page and nothing else. Figures are tabular. Nothing a parent reads
+Fraunces writes the title of a page and nothing else (on the public site, the title of each
+section too). Figures are tabular. Nothing a parent reads
 is under 14 px; 12 px is for chips and tab labels. No label in capitals. Arabic: Markazi Text for
 the title, IBM Plex Sans Arabic for the rest, no letter spacing. In the app every text goes through
 `Text` of `@klasso/ui-mobile`, which sets the font.
@@ -108,12 +109,14 @@ the title, IBM Plex Sans Arabic for the rest, no letter spacing. In the app ever
 4 px grid. The radius says what the object is: 6 px a mark (`rounded-sm`), 10 px a control
 (`rounded-md`), 14 px a container (`rounded-lg`), 20 px what floats (`rounded-2xl`), full for a chip.
 What lies on the page has a hairline and no shadow; a shadow says « I float » (`shadow-raised`,
-`shadow-floating`, `shadow-modal`). Targets: 44 px on the site, 48 px in the app. Logical sides only
+`shadow-floating`, `shadow-modal`). Targets: 44 px on the site, 48 px in the app (the
+language switcher of the public bar is 36 px: at 44 the bar does not fit). Logical sides only
 (`ms-`, `pe-`, `marginStart`): Arabic mirrors by itself.
 
 ### Motion
 
-Nothing moves by itself. 120 ms for a press, 180 ms for what appears, 240 ms for a dialog or a sheet,
+Nothing moves by itself (one exception on the public site: its film rises once when the page
+opens, and not under « reduce motion »). 120 ms for a press, 180 ms for what appears, 240 ms for a dialog or a sheet,
 120 ms to leave (`duration-press|reveal|surface`). A skeleton shows after 150 ms
 (`useDelayedFlag`). In the app, `haptic('selection')` when a state changes and `haptic('success')`
 when a save succeeds. Nothing moves under « reduce motion ».
@@ -243,8 +246,9 @@ Rules for all:
 
 ## 6. States
 
-**Loading** — a skeleton in the shape of what comes, not a spinner in the middle. In a button: a
-spinner, and the button is disabled.
+**Loading** — a skeleton in the shape of what comes, not a spinner in the middle. In a button
+(`loading`): a spinner in place of its words, which keep their width; the button keeps the focus and
+answers neither a click nor Enter.
 
 **Error** — under the field for a form; on top of the page with « Réessayer » for a list.
 
