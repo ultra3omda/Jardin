@@ -84,3 +84,32 @@ export function illustrationFiles(name: IllustrationName): IllustrationFiles {
     ratio: isScene(name) ? SCENES[name].width / SCENES[name].height : 1,
   };
 }
+
+/**
+ * A short silent film that starts from a picture, with the size of its frames. Its first frame
+ * is shipped beside it: the page shows it until the film plays, and in place of the film for
+ * somebody who asked their device for less movement.
+ */
+export const FILMS = {
+  'scene-famille': { width: 1112, height: 834 },
+} as const;
+
+export type FilmName = keyof typeof FILMS;
+
+const FILM_FOLDER = `${FOLDER}/films`;
+
+export interface FilmFiles {
+  video: string;
+  /** The first frame of the film. */
+  poster: string;
+  width: number;
+  height: number;
+}
+
+export function filmFiles(name: FilmName): FilmFiles {
+  return {
+    video: `${FILM_FOLDER}/${name}.mp4`,
+    poster: `${FILM_FOLDER}/${name}.webp`,
+    ...FILMS[name],
+  };
+}

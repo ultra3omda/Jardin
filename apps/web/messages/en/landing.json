@@ -17,7 +17,9 @@
     "description": "Klasso brings the school office, teachers and parents together: students, attendance, marks, messages and invoices in one place. Designed for schools in Tunisia.",
     "ctaPrimary": "Request a demo",
     "ctaSecondary": "Sign in",
-    "installNote": "Nothing to install: Klasso runs in a web browser, on a computer, tablet or phone."
+    "installNote": "Nothing to install: Klasso runs in a web browser, on a computer, tablet or phone.",
+    "scenePause": "Pause the animation",
+    "scenePlay": "Play the animation"
   },
   "stats": {
     "items": {
@@ -54,6 +56,23 @@
         "name": "Mixed schools",
         "ageRange": "Kindergarten and primary",
         "description": "Both levels in the same space: one student directory, one set of invoices and the same parent accounts."
+      }
+    }
+  },
+  "schoolLife": {
+    "eyebrow": "Day to day",
+    "title": "From the classroom to the head's office",
+    "subtitle": "Everyone finds in Klasso what their day is made of.",
+    "items": {
+      "classroom": {
+        "name": "In class",
+        "text": "Morning attendance, the daily journal, marks and homework take a few taps, on a phone or a tablet.",
+        "alt": "A teacher in front of her students, who raise their hands."
+      },
+      "office": {
+        "name": "At the head's office",
+        "text": "Enrolments, invoices, the canteen, transport and messages to families are followed from a single screen.",
+        "alt": "A head teacher at her desk, the schoolyard behind her."
       }
     }
   },
