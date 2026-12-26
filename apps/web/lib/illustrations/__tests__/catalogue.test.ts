@@ -4,12 +4,15 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
+  filmFiles,
+  FILMS,
   illustrationFiles,
   isScene,
   SCENES,
   SCENE_WIDTHS,
   SPOT_NAMES,
   SPOT_WIDTHS,
+  type FilmName,
   type IllustrationName,
 } from '@/lib/illustrations/catalogue';
 
@@ -67,3 +70,34 @@ describe('The pictures of Klasso', () => {
     expect(ratio).toBeCloseTo(1600 / 1063);
   });
 });
+
+/** The heaviest a film may be: paragraph 4 of the same brief. */
+const HEAVIEST_FILM = 800 * KILOBYTE;
+const PUBLIC = path.resolve(FOLDER, '..');
+
+describe('The films of Klasso', () => {
+  const films = Object.keys(FILMS) as FilmName[];
+
+  it('are shipped with their first frame, which the page shows before they play', () => {
+    const missing = films
+      .flatMap((name) => [filmFiles(name).video, filmFiles(name).poster])
+      .filter((address) => !existsSync(path.join(PUBLIC, address)));
+
+    expect(missing).toEqual([]);
+  });
+
+  it('are light enough to start on a phone', () => {
+    const tooHeavy = films.filter(
+      (name) => statSync(path.join(PUBLIC, filmFiles(name).video)).size > HEAVIEST_FILM,
+    );
+
+    expect(tooHeavy).toEqual([]);
+  });
+
+  it('leave no file that no page can play', () => {
+    const known = new Set(films.flatMap((name) => [`${name}.mp4`, `${name}.webp`]));
+
+    expect(readdirSync(path.join(FOLDER, 'films')).filter((file) => !known.has(file))).toEqual([]);
+  });
+});
+
