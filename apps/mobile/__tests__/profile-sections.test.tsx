@@ -68,7 +68,10 @@ describe('the profile', () => {
     const deleting = lookOf('Supprimer mon compte');
     expect(deleting.backgroundColor).toBe(semantic.card);
     expect(deleting.borderColor).toBe(statusColors.negative.fg);
-    expect(screen.shows('Supprimer votre compte est définitif')).toBe(true);
+    // Closed at once, and the direction can reopen it: nothing here says that it is for ever.
+    expect(screen.shows('Votre compte est fermé aussitôt')).toBe(true);
+    expect(screen.shows('seule la direction de votre établissement le peut')).toBe(true);
+    expect(screen.shows('définitif')).toBe(false);
 
     expect(lookOf('Se déconnecter').backgroundColor).toBe(semantic.card);
     expect(lookOf('Changer le mot de passe').backgroundColor).toBe(semantic.card);

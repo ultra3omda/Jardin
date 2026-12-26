@@ -30,7 +30,7 @@
   "version": "Klasso, version {{version}}",
   "security": "Security",
   "sensitive": "Sensitive area",
-  "sensitiveHelp": "Deleting your account is final: you will no longer be able to enter Klasso.",
+  "sensitiveHelp": "Your account is closed at once and you cannot reopen it yourself: only the management of your school can.",
   "mailsIn": "Your emails and notifications arrive in {{language}}.",
   "receiveSo": "Receive them in this language",
   "password": {

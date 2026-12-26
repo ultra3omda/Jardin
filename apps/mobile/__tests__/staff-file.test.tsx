@@ -26,7 +26,9 @@ jest.setTimeout(RENDER_TIMEOUT_MS);
 
 /**
  * What can be pressed, each once: a button of the design system is found at each of its layers
- * (`Tap`, then the `Pressable` it draws), under the same name.
+ * (`Tap`, then the `Pressable` it draws), under the same name. Only those layers are merged: in
+ * these tests two entries never bear the same name, so a button offered on the wrong entry is
+ * still counted.
  */
 const offeredOnce = () => [...new Set(buttonNames())];
 
@@ -351,7 +353,11 @@ describe('the leave of the staff', () => {
       expect.arrayContaining(['ON_HOLD', 'TRAINING, du 04/01/2027 au 06/01/2027 (3 jours)']),
     );
     expect(buttonNames().filter((name) => name.includes('Sonia'))).toEqual([]);
-    expect(offeredOnce().filter((name) => name.includes('Karim'))).toHaveLength(3);
+    expect(offeredOnce().filter((name) => name.includes('Karim'))).toEqual([
+      'Approuver : Karim Jebali, du 04/01/2027 au 06/01/2027',
+      'Refuser : Karim Jebali, du 04/01/2027 au 06/01/2027',
+      'Annuler : Karim Jebali, du 04/01/2027 au 06/01/2027',
+    ]);
   });
 
   it('can be narrowed to what waits for an answer', async () => {

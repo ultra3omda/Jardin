@@ -27,13 +27,22 @@ jest.setTimeout(RENDER_TIMEOUT_MS);
 
 /**
  * What can be pressed, each once: a button of the design system is found at each of its layers
- * (`Tap`, then the `Pressable` it draws), under the same name.
+ * (`Tap`, then the `Pressable` it draws), under the same name. Only those layers are merged: in
+ * these tests two entries never bear the same name, so a button offered on the wrong entry is
+ * still counted.
  */
 const offeredOnce = () => [...new Set(buttonNames())];
 
 type Routes = Parameters<typeof fakeSchoolApi>[0];
 
 const ME = { userId: 'user-TEACHER', employeeName: 'Test TEACHER' };
+
+/** Another leave, on other days: its buttons do not bear the names of those of the first. */
+const ANSWERED = {
+  id: 'leave-2',
+  startDate: '2027-02-01T00:00:00.000Z',
+  endDate: '2027-02-03T00:00:00.000Z',
+};
 
 const BALANCE = {
   ...ME,
@@ -154,11 +163,12 @@ describe('my leave', () => {
   it('can be taken back until the direction has answered', async () => {
     const calls = await openMyFile({
       'GET /api/hr/leaves': () =>
-        pageOf(leaveOf(ME), leaveOf({ ...ME, id: 'leave-2', status: 'APPROVED' })),
+        pageOf(leaveOf(ME), leaveOf({ ...ME, ...ANSWERED, status: 'APPROVED' })),
       'DELETE /api/hr/leaves/leave-1': () => null,
     });
+    // Offered on the request that waits, and not on the one of February, which is answered.
     const offered = offeredOnce().filter((name) => name.startsWith('Annuler la demande :'));
-    expect(offered).toHaveLength(1);
+    expect(offered).toEqual(['Annuler la demande : du 04/01/2027 au 06/01/2027']);
 
     await press('Annuler la demande');
     expect(said()).toContain("La direction n'aura plus à y répondre.");

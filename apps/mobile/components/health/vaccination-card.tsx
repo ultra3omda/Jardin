@@ -21,19 +21,18 @@ export function VaccinationCard({ vaccination }: { vaccination: Vaccination }) {
             {listOf([studentName, formatDay(administeredAt)])}
           </Text>
         </View>
-        {/* Given is done; a booster the school wrote down is planned. */}
+        {/*
+          The booster the school wrote down is planned: its date is the word of the chip. Without
+          one, nothing is said of what is left to do, which the school never wrote.
+        */}
         {nextDueAt ? (
-          <StatusChip role="info" label={t('health.vaccines.boosterDue')} />
-        ) : (
-          <StatusChip role="positive" label={t('health.vaccines.done')} />
-        )}
-        {nextDueAt ? (
-          <Text variant="hint">
-            {t('common.labelled', {
+          <StatusChip
+            role="info"
+            label={t('common.labelled', {
               label: t('health.vaccines.nextBooster'),
               value: formatDay(nextDueAt),
             })}
-          </Text>
+          />
         ) : null}
         {notes ? <Written variant="hint">{notes}</Written> : null}
       </View>

@@ -50,9 +50,7 @@
     "none": "Aucune vaccination",
     "noneText": "Les vaccinations enregistrées apparaîtront ici.",
     "earlier": "Voir les vaccinations précédentes",
-    "nextBooster": "Prochain rappel",
-    "done": "Fait",
-    "boosterDue": "Rappel à prévoir"
+    "nextBooster": "Prochain rappel"
   },
   "family": {
     "none": "Aucun dossier de santé",
