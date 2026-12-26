@@ -13,9 +13,9 @@
 | 3 | Icônes du mobile | Lucide (`lucide-react-native`, avec `react-native-svg`) à la place d'Ionicons | Deux bibliothèques nouvelles |
 | 4 | Vibrations | `expo-haptics` | Une bibliothèque nouvelle |
 | 5 | Polices arabes dans le mobile | Embarquer Markazi Text et IBM Plex Sans Arabic | Alourdit l'application |
-| 6 | Onglets du mobile | Cinq au plus, le reste sous « Plus » | Change une habitude des utilisateurs |
+| 6 | Onglets du mobile | **Fait à la vague 3** : cinq au plus, le reste sous « Plus » | Change une habitude des utilisateurs |
 | 7 | Illustrations | **Décidé le 26 décembre 2026** : style kawaii, les 34 images sont faites (`assets/ASSETS.md`) | Reste les animations : dépense des crédits |
-| 8 | Finances et contrôles déjà en préprod | Les mettre en production **avant** la vague 1 | Sinon la refonte part en production avec eux |
+| 8 | Finances et contrôles déjà en préprod | **Fait le 26 décembre 2026** (demande 262) : en production avant la refonte. Proposition d'origine : les mettre en production **avant** la vague 1 | Sinon la refonte part en production avec eux |
 
 Les points 3 à 5 ajoutent des bibliothèques ou des fichiers : leur poids sera mesuré et montré avant
 installation.
@@ -37,6 +37,19 @@ jusqu'à la dernière vague, pour qu'une vue se convertisse sans casser ses vois
 | 7 | **Vie scolaire, équipe, profil, réglages** | `vie-scolaire`, `ressources-humaines`, `profil`, `parametres` | Cinq modules sur un même modèle |
 | 8 | **Factures et paiements** (accord et revue de sécurité à part) | `facturation-paiements` | Tableaux et fiches d'argent |
 | 9 | **Console, site public, ménage** : retrait des alias et des variables mortes, `docs/design-system.md` remplacé | `console-klasso`, `site-public` | Page publique ; plus rien de l'ancien |
+
+### Où en sont les vagues (26 décembre 2026)
+
+| Vague | État |
+|---|---|
+| 0 à 7 | En préprod (`fatma`), chacune relue par un second regard avant sa fusion |
+| 8 | Pas commencée : elle attend un accord à part |
+| 9 | Console et site public faits ; le retrait des alias attend la vague 8, dont les pages emploient encore les anciens noms |
+
+Écarts assumés, notés dans chaque demande de fusion : ce qui aurait demandé un nouvel appel à l'API
+(assistant de premiers pas en quatre étapes, accueil du personnel par métier, « marquer servi » à la
+cantine, calendrier du parent) n'est pas fait. Sur le mobile, les icônes et les vibrations passent par
+un composant unique en attendant la décision 3 et 4. Rien n'a été essayé sur un vrai téléphone.
 
 ## 3. Ce que chaque vague doit prouver
 

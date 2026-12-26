@@ -1,10 +1,12 @@
 import { useLocalSearchParams } from 'expo-router';
 import { ScrollView } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
-import { OrganizationDetails } from '@/components/commercial/organization-details';
+import { semantic } from '@klasso/ui-mobile';
+import {
+  OrganizationDetails,
+  OrganizationSkeleton,
+} from '@/components/commercial/organization-details';
 import { OrganizationError } from '@/components/commercial/organization-error';
-import { CardSkeleton } from '@/components/ui/card-skeleton';
 import { useOrganization } from '@/lib/api/commercial';
 import { useRefreshControl } from '@/lib/use-refresh-control';
 
@@ -16,14 +18,14 @@ export default function OrganizationDetailScreen() {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
+      style={{ flex: 1, backgroundColor: semantic.page }}
       contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
       refreshControl={refreshControl}
     >
       {data ? (
         <OrganizationDetails organization={data} />
       ) : isLoading ? (
-        <CardSkeleton height={240} />
+        <OrganizationSkeleton />
       ) : (
         <OrganizationError error={error} onRetry={() => void refetch()} />
       )}

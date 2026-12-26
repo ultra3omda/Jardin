@@ -2,9 +2,6 @@ import type { Config } from 'tailwindcss';
 
 import { CATEGORY_COLOURS, PALETTE_ALIASES } from './lib/ui/palette-aliases';
 
-/** `bg-olive`, `bg-olive/15`: a colour whose variable holds the three numbers of `oklch()`. */
-const oklchVar = (name: string) => `oklch(var(--${name}) / <alpha-value>)`;
-
 /**
  * `bg-navy-900`, `bg-navy-900/60`: a colour whose variable holds a hex value. Tailwind cannot
  * make such a value translucent and drops the class without a word, so it is mixed here.
@@ -115,18 +112,12 @@ const config: Config = {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
-        // Tunisian Editorial palette (V0.5) — references CSS vars set in globals.css
+        // The names of V7 « Médina », kept as aliases until the money pages are converted (globals.css).
         paper: {
-          DEFAULT: oklchVar('paper'),
-          alt: oklchVar('paper-2'),
-          edge: oklchVar('paper-edge'),
           50: hexVar('paper-50'),
           100: hexVar('paper-100'),
         },
         ink: {
-          DEFAULT: oklchVar('ink'),
-          muted: oklchVar('ink-2'),
-          faded: oklchVar('ink-mute'),
           // Hints and dates: `--ink-300` itself is too pale to be read (2.6:1).
           300: 'hsl(var(--muted-foreground))',
           400: 'hsl(var(--muted-foreground))',
@@ -134,15 +125,6 @@ const config: Config = {
           700: hexVar('ink-700'),
           900: hexVar('ink-900'),
         },
-        terracotta: {
-          DEFAULT: oklchVar('terracotta'),
-          dark: oklchVar('terracotta-2'),
-        },
-        ochre: oklchVar('ochre'),
-        'teal-deep': oklchVar('teal-deep'),
-        olive: oklchVar('olive'),
-        'rose-dust': oklchVar('rose-dust'),
-        // V7 design tokens (Klasio-inspired) — references CSS vars set in globals.css
         navy: {
           50: hexVar('navy-50'),
           300: hexVar('navy-300'),
@@ -222,22 +204,6 @@ const config: Config = {
           from: { height: 'var(--radix-accordion-content-height)' },
           to: { height: '0' },
         },
-        float: {
-          '0%, 100%': { transform: 'translateY(0px) rotate(0.4deg)' },
-          '50%': { transform: 'translateY(-12px) rotate(-0.4deg)' },
-        },
-        'pulse-dot': {
-          '0%, 100%': { opacity: '1', transform: 'scale(1)' },
-          '50%': { opacity: '0.35', transform: 'scale(0.75)' },
-        },
-        'fade-up': {
-          from: { opacity: '0', transform: 'translateY(16px)' },
-          to: { opacity: '1', transform: 'translateY(0)' },
-        },
-        'glow-pulse': {
-          '0%, 100%': { opacity: '0.2' },
-          '50%': { opacity: '0.35' },
-        },
         // The one orchestrated entrance of the app: a line of « à traiter » on the first screen.
         'line-in': {
           from: { opacity: '0', transform: 'translateY(6px)' },
@@ -247,10 +213,6 @@ const config: Config = {
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
-        float: 'float 7s ease-in-out infinite',
-        'pulse-dot': 'pulse-dot 2s ease-in-out infinite',
-        'fade-up': 'fade-up 0.5s ease-out both',
-        'glow-pulse': 'glow-pulse 4s ease-in-out infinite',
         'line-in': 'line-in 180ms cubic-bezier(0, 0, 0, 1) both',
       },
     },

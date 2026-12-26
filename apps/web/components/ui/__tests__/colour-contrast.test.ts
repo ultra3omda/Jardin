@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 
 import tailwindConfig from '../../../tailwind.config';
 
-import { contrastRatio, hslTripletToHex, oklchTripletToHex, paintOver } from './css-colours';
+import { contrastRatio, hslTripletToHex, paintOver } from './css-colours';
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const CSS = readFileSync(join(WEB, 'app/globals.css'), 'utf8');
@@ -71,7 +71,6 @@ function toHex(value: string, tokens: Tokens): string {
   if (resolved.includes('var(')) return toHex(resolved, tokens);
   const triplet = resolved.replace(/^\w+\(|\s*(\/.*)?\)$/g, '');
   if (resolved.startsWith('hsl(')) return hslTripletToHex(triplet);
-  if (resolved.startsWith('oklch(')) return oklchTripletToHex(triplet);
   return resolved.length === 4 ? resolved.replace(/\w/g, '$&$&') : resolved.toLowerCase();
 }
 
@@ -114,15 +113,17 @@ const TEXT_PAIRS: Pair[] = [
   ['detail line on a card', 'no colour', 'text-ink-400', 'bg-white'],
   ['side menu label', '7.22', 'text-navy-500', 'bg-navy-900'],
   ['close button on a dark title', 'no colour', 'text-navy-400', 'bg-navy-900'],
-  ['landing: small print', '3.98', 'text-ink-faded', 'bg-paper'],
-  ['landing: small print, alternate section', '3.65', 'text-ink-faded', 'bg-paper-alt'],
-  ['landing: grey badge', '3.17', 'text-ink-faded', 'bg-paper-edge'],
-  ['landing: green badge', '3.62', 'text-olive', 'bg-olive/15', 'bg-paper'],
-  ['landing: teal text', '3.48', 'text-terracotta', 'bg-paper'],
-  ['landing: teal text, alternate section', '3.19', 'text-terracotta', 'bg-paper-alt'],
-  ['landing: teal text, dark band', '4.97', 'text-terracotta', 'bg-navy-900'],
-  ['landing: teal button', '3.48', 'text-paper', 'bg-terracotta'],
-  ['landing: teal button, hover', '4.72', 'text-paper', 'bg-terracotta-dark'],
+  // The public site, in the names of the application since wave 9 (pages/site-public.md).
+  ['landing: small print', '3.98', 'text-muted-foreground', 'bg-page'],
+  ['landing: small print, alternate section', '3.65', 'text-muted-foreground', 'bg-sunken'],
+  ['landing: badge of the plan most chosen', '3.17', 'text-on-night', 'bg-night'],
+  ['landing: icon of a module or of a guarantee', '3.62', 'text-foreground', 'bg-sunken', 'bg-page'],
+  ['landing: teal link', '3.48', 'text-primary', 'bg-page'],
+  ['landing: teal link, alternate section', '3.19', 'text-primary', 'bg-sunken'],
+  ['landing: text of a reason, dark band', '4.97', 'text-on-night-muted', 'bg-night-active', 'bg-night'],
+  ['landing: teal button', '3.48', 'text-primary-foreground', 'bg-primary'],
+  ['landing: outlined button of the dark band, hover', '4.72', 'text-on-night', 'bg-night-active'],
+  ['landing: sentence under the title, dark band', 'new', 'text-on-night-muted', 'bg-night'],
   // Design system V8 (ADR 0020): the named colours of a converted screen.
   ['V8: text on the page', 'new', 'text-foreground', 'bg-page'],
   ['V8: hint on the page', 'new', 'text-muted-foreground', 'bg-page'],
@@ -131,6 +132,8 @@ const TEXT_PAIRS: Pair[] = [
   ['V8: link on the hovered row', 'new', 'text-primary', 'bg-accent'],
   ['V8: quiet button', 'new', 'text-secondary-foreground', 'bg-secondary'],
   ['V8: side menu', 'new', 'text-on-night', 'bg-night'],
+  ['V8: the main button of the public site, its words', 'new', 'text-primary', 'bg-card'],
+  ['V8: the same, under the pointer', 'new', 'text-primary', 'bg-page'],
   ['V8: side menu, section', 'new', 'text-on-night-muted', 'bg-night'],
   ['V8: side menu, chosen entry', 'new', 'text-on-night', 'bg-night-active'],
   ['V8: side menu, entry under the pointer', 'new', 'text-on-night', 'bg-night-active/50', 'bg-night'],
@@ -180,6 +183,7 @@ const CONTROL_PAIRS: Pair[] = [
   ['delete icon in a table', '2.62', 'text-destructive/70', 'bg-white'],
   ['V8: field border on the page', 'new', 'border-control', 'bg-page'],
   ['V8: the book drawn on the mark of Klasso', 'new', 'text-card', 'bg-spark'],
+  ['V8: the main button of the public site, on its dark band', 'new', 'bg-card', 'bg-night'],
   ['V8: dot of a status', 'new', 'bg-positive-dot', 'bg-white'],
   ['V8: dot of a status to watch', 'new', 'bg-caution-dot', 'bg-white'],
   ['V8: dot of a status, on the page', 'new', 'bg-info-dot', 'bg-page'],
@@ -191,6 +195,10 @@ const CONTROL_PAIRS: Pair[] = [
   ['V8: focus of the chosen entry of the menu', 'new', 'ring-on-night', 'bg-night-active'],
   ['V8: outline of the search of the top bar', 'new', 'border-control', 'bg-page'],
   ['V8: close button of the demo notice', 'new', 'text-info', 'bg-info-soft'],
+  ['landing: outline of the plan most chosen', 'new', 'border-primary', 'bg-sunken'],
+  ['landing: outlined button of the dark band', 'new', 'border-on-night-muted', 'bg-night'],
+  ['landing: tick of what every plan includes', 'new', 'text-positive', 'bg-sunken'],
+  ['landing: keyboard focus on the dark band', 'new', 'ring-on-night', 'bg-night'],
 ];
 
 describe.each([

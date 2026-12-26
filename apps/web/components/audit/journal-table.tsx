@@ -78,7 +78,7 @@ export function JournalRow({ action, date, cells, details }: JournalRowProps) {
         </td>
       </tr>
       {isOpen && (
-        <tr id={detailsId} className="border-b bg-paper-50 last:border-0">
+        <tr id={detailsId} className="border-b bg-sunken last:border-0">
           <td colSpan={cells.length + 1} className="p-4">
             <div role="region" aria-label={name}>
               {details}

@@ -4,6 +4,7 @@ import { Illustration } from '@/components/ui/illustration';
 
 import { Eyebrow } from './atoms/eyebrow';
 import { Section } from './atoms/section';
+import { SECTION_INTRO, SECTION_TITLE } from './section-heading';
 
 const SCENES = [
   { key: 'classroom', picture: 'scene-classe' },
@@ -22,16 +23,14 @@ export function SchoolLife() {
     <Section id="school-life" alt>
       <div className="mx-auto max-w-2xl text-center">
         <Eyebrow className="mb-4 justify-center">{t('eyebrow')}</Eyebrow>
-        <h2 className="font-display text-3xl font-medium tracking-tight text-ink sm:text-4xl">
-          {t('title')}
-        </h2>
-        <p className="mt-4 text-lg text-ink-muted">{t('subtitle')}</p>
+        <h2 className={SECTION_TITLE}>{t('title')}</h2>
+        <p className={SECTION_INTRO}>{t('subtitle')}</p>
       </div>
-      <div className="mt-14 grid gap-8 md:grid-cols-2">
+      <div className="mt-14 grid gap-4 md:grid-cols-2">
         {SCENES.map(({ key, picture }) => (
           <article
             key={key}
-            className="overflow-hidden rounded-3xl border border-paper-edge bg-paper shadow-sm"
+            className="overflow-hidden rounded-lg border border-hairline bg-card"
           >
             <Illustration
               name={picture}
@@ -41,10 +40,10 @@ export function SchoolLife() {
               className="w-full"
             />
             <div className="p-6 sm:p-8">
-              <h3 className="font-display text-xl font-semibold text-ink">
-                {t(`items.${key}.name`)}
-              </h3>
-              <p className="mt-3 leading-relaxed text-ink-muted">{t(`items.${key}.text`)}</p>
+              <h3 className="text-xl font-semibold text-foreground">{t(`items.${key}.name`)}</h3>
+              <p className="mt-3 leading-relaxed text-muted-foreground">
+                {t(`items.${key}.text`)}
+              </p>
             </div>
           </article>
         ))}

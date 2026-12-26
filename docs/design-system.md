@@ -34,62 +34,92 @@ When designing a page:
 
 ## 2. Design tokens
 
+Design system V8 « Liaison » (ADR 0020). The whole rule, with its reasons, is
+`design-system/klasso/MASTER.md`; the rule of one view is `design-system/klasso/pages/<view>.md`.
+This section is the summary a developer needs.
+
 ### Colours
 
-> **Where the values live:** `packages/shared/src/design-tokens.ts` (what both platforms share),
+> **Where the values live:** `packages/shared/src/design-tokens.ts` (one set for both platforms),
 > `apps/web/app/globals.css` + `tailwind.config.ts` (web), `packages/ui-mobile/src/tokens/colors.ts`
-> (mobile). Tests fail when they drift apart.
+> (mobile). Tests fail when they drift apart, and when a text cannot be read on its background.
 
-V7 « Médina »: a **teal** and a **coral** on **cream** paper, with a deep **navy** structure. The two
-platforms put the accent differently, on purpose (decided 2026-05-24):
+**One identity on the site and in the app, and one job per colour.**
 
-| Use | Web | Mobile |
+| Job | Value | Web | Mobile |
+|---|---|---|---|
+| Page | paper `#F8F6F1` | `bg-page` | `semantic.page` |
+| Card, field, sheet | white | `bg-card`, `bg-background` | `semantic.card` |
+| Table header, tab track, skeleton | `#F1EEE6` | `bg-sunken`, `bg-muted` | `semantic.sunken` |
+| Side menu, dark block, toast | night `#0F2A32` | `bg-night`, `text-on-night` | `semantic.night` |
+| Text | ink `#14262E` | `text-foreground` | `semantic.text` |
+| Hint, date | `#4A5A63` | `text-muted-foreground` | `semantic.textMuted` |
+| Outline of a card / of a field | `#E5E0D5` / `#7B878C` | `border-hairline` / `border-control` | `semantic.hairline` / `semantic.control` |
+| **What acts**: button, link, focus, chosen item | teal `#0B7375` | `bg-primary`, `text-primary` | `useTheme().primary`, `.primaryText` |
+| Decoration: logo, pictures | coral `#F2683F` | `bg-spark` | `semantic.spark` |
+
+- **Teal is the only colour a school replaces** (`Tenant.brand`, `brandOf`, `brand-style-tag.ts`,
+  `buildTheme`). Never write it by its value: use `primary` on the site and `useTheme()` in the app.
+- **Coral never acts**: not a button, not a link, not a state, not a counter.
+- **A status has one of six meanings**, always with a shape and a word (`StatusChip`):
+
+| Meaning | Web classes | Shape |
 |---|---|---|
-| Buttons, links, focus | teal `#0b7375` (`primary`) | coral `#c8390e` (`theme.primary`, `colors.action`) |
-| Second accent | coral `#c2461f` (`ambre-action`) | teal `#02c4ad`, gold, grape |
-| Coral that is looked at, not read | `#f2683f` (`ambre-500`) | `#ff4318` (`colors.ambre[500]`) |
-| Page | cream `#f4f4ef` (`paper-50`) | warm cream `#f7f2e9` (`paper[50]`) |
-| Cards, fields | white (`surface`) | white (`surface`) |
-| Headings, text | `ink-900`, `ink-700`, `ink-500` | the same |
-| Hints, dates, placeholders | `#5c6a80` (`muted-foreground`, `ink-300`, `ink-400`) | `#5f6c80` (`colors.muted`) |
-| Errors, what deletes | `#b81e1e` (`destructive`) | `#b91c1c` (`colors.danger`) |
-| Outline of a field | `#7d8ca1` (`input`) | `#7c8aa0` (`colors.outline`) |
+| Done | `text-positive`, `bg-positive-soft` | check |
+| To watch | `text-caution`, `bg-caution-soft` | clock |
+| Needs an action | `text-negative`, `bg-negative-soft` | triangle |
+| Planned | `text-info`, `bg-info-soft` | « i » |
+| Rest | `text-rest`, `bg-rest-soft` | moon |
+| No follow-up | `text-neutral`, `bg-neutral-soft` | dash |
 
-**Bright to look at, measured to read.** The bright shades of the brand (coral 500, gold, green 500,
-red 500…) are for icons, bars, gradients and pictures. Anything that is read, and any background
-behind a white text, uses a shade measured at 4.5:1 or more:
+  Each also has `-dot` (dot, bar, gauge) and `-solid` with `-on-solid` (filled, rare). On mobile:
+  `statusColors.<meaning>.{fg,bg,dot,solid,onSolid}`. Where each state of the database stands is
+  `packages/shared/src/status-roles.ts` (`statusRoleOf(domain, value)`), checked against the schema.
+- **A category is not a status** (a subject, a kind of activity, a diet): an icon and a word on the
+  sunken background, or one of the eight pale tints `bg-category-1 … 8` (`CATEGORY_TINTS`) where
+  things must be told apart, as in the timetable.
+- **A mark out of 20 is written in ink.** A meal and a nap are quantities: never red.
+- An unread counter is in the colour that acts: a message that is not read is not an error.
+- Nothing is said by an opacity: « inactive » has its own colours.
 
-- web: the class names already give the right shade (`bg-ambre-500` behind a white text is the darker
-  coral). `components/ui/__tests__/colour-contrast.test.ts` measures each pair; add the new ones.
-- mobile: `colors.action/muted/danger/success/warning`, `theme.primaryText` for a text in the colour of
-  the school, `theme.onPrimary` for a text on top of it. For a status, use `StatusChip`, which computes
-  its own shade, or `readable(color)` on `tintOf(color)`. Every screen test fails when a text cannot be
-  read (`lib/test-utils/unreadable-texts.ts`).
-- never make a text lighter with `opacity`: the ratio drops without a warning.
-
-**Colours of a school.** A school may choose its own (`Tenant.brand`): they replace the accent only, never
-the structure. The text on its buttons and the shade of its links are computed from it
-(`apps/web/lib/tenant/brand-style-tag.ts`, `packages/ui-mobile/src/theme.tsx`), and so is the text of its
-e-mails (`textOn`). Only what the school chose is stored: read it with `brandOf`
-(`packages/shared/src/tenant-brand.ts`), which completes it with the look of Klasso and leaves out a
-colour that no page could paint with.
-
-The app is light on both platforms. The `.dark` variables of the web exist, but nothing turns them on.
+Guard tests refuse, in what is converted, a colour outside these names
+(`apps/web/lib/ui/converted/`, `apps/mobile/lib/test-utils/converted/`). The money pages (invoices,
+payments, fees, till) are not converted yet: until they are, the names of V7 (`navy-*`, `ambre-*`,
+`ink-*`, `paper-*`) and the colour families of Tailwind (`slate`, `green`, `red`…) stay as aliases of
+the values above (`apps/web/lib/ui/palette-aliases.ts`). New code never uses them.
 
 ### Typography
 
-- **Fraunces** for headings (`font-display`, `fonts.display`), **Public Sans** for the rest
-  (`font-sans`, `fonts.body`), JetBrains Mono for codes. In Arabic: Markazi Text and IBM Plex Sans Arabic.
-- `text-sm` for hints, `text-base` for text, `text-lg` for section titles, `text-2xl` for page titles;
-  `text-4xl` and above on the public site only.
-- One `h1` per page, then `h2`, `h3` in order: screen readers move from one to the next.
+| Use | Font | Size / line |
+|---|---|---|
+| Title of a page | Fraunces 600 | 30 / 38 on the site (24 / 32 under 640 px), 28 / 34 in the app |
+| Title of a section, of a card | Public Sans 600 | 18 / 26, 16 / 24 |
+| Text | Public Sans 400 | 16 / 24 (14 / 20 in a table) |
+| Hint, date | Public Sans 400 | 14 / 20 |
+| Chip, tab of the bottom bar | Public Sans 600 | 12 / 16 |
+
+Fraunces writes the title of a page and nothing else (on the public site, the title of each
+section too). Figures are tabular. Nothing a parent reads
+is under 14 px; 12 px is for chips and tab labels. No label in capitals. Arabic: Markazi Text for
+the title, IBM Plex Sans Arabic for the rest, no letter spacing. In the app every text goes through
+`Text` of `@klasso/ui-mobile`, which sets the font.
 
 ### Spacing, radii, shadows
 
-- Grid of 4 px. Page: `px-4 md:px-8 lg:px-12`, at most `max-w-7xl`. Cards: `p-4` on a phone, `p-6` above.
-- `rounded-md` for fields and buttons, `rounded-lg` for cards, `rounded-full` for badges and pictures.
-- `shadow-sm` for cards, nothing heavier.
-- Use logical sides (`ms-`, `pe-`, `start-`, `text-end`), so that Arabic mirrors by itself.
+4 px grid. The radius says what the object is: 6 px a mark (`rounded-sm`), 10 px a control
+(`rounded-md`), 14 px a container (`rounded-lg`), 20 px what floats (`rounded-2xl`), full for a chip.
+What lies on the page has a hairline and no shadow; a shadow says « I float » (`shadow-raised`,
+`shadow-floating`, `shadow-modal`). Targets: 44 px on the site, 48 px in the app (the
+language switcher of the public bar is 36 px: at 44 the bar does not fit). Logical sides only
+(`ms-`, `pe-`, `marginStart`): Arabic mirrors by itself.
+
+### Motion
+
+Nothing moves by itself (one exception on the public site: its film rises once when the page
+opens, and not under « reduce motion »). 120 ms for a press, 180 ms for what appears, 240 ms for a dialog or a sheet,
+120 ms to leave (`duration-press|reveal|surface`). A skeleton shows after 150 ms
+(`useDelayedFlag`). In the app, `haptic('selection')` when a state changes and `haptic('success')`
+when a save succeeds. Nothing moves under « reduce motion ».
 
 ---
 
@@ -111,7 +141,13 @@ Look here before writing one. A new component must be needed twice.
 | Said it worked, or not | `useToast()` (`lib/ui/use-toast.ts`) |
 | Search in a list, pages of a list | `crud/search-field.tsx`, `crud/list-pagination.tsx` |
 | Choose one among many: a pupil, a class | `pickers/student-picker.tsx`, `pickers/combo-picker.tsx` |
-| Tabs, page title | `ui/tabs.tsx`, `ui/page-header.tsx` |
+| Tabs, page title | `ui/tabs.tsx`, `ui/page-header.tsx` (the one head of a page) |
+| A status | `ui/status-chip.tsx` (`StatusChip domain value`, or `role`) |
+| A note, a warning, an error above a form | `ui/notice.tsx` (`Notice`) |
+| A list to choose from | `ui/select.tsx` (`Select`) |
+| A table | `ui/data-table.tsx` (`Table`, `Th`, `Tr href` or `onOpen`: the row opens, no « Voir » link) |
+| A card, a plain surface | `ui/card.tsx` (`Card`, `Surface`): flat, with a hairline |
+| The day of a child | `journal/day-thread.tsx` (`DayThread`) |
 
 Icons: lucide-react. Forms: react-hook-form + zod when there is something to check while typing.
 
@@ -137,12 +173,15 @@ Expo SDK 54, plain React Native styles built on the tokens: NativeWind is config
 
 | Need | Component |
 |---|---|
-| Top of a screen, card, button | `ScreenHeader`, `Card`, `Button`, `Fab` |
+| Top of a screen, card, button | `ScreenHeader`, `Card`, `Button` (`loading`), `Fab` |
+| A text, an icon | `Text` (variants and tones), `Icon` (one table of drawings) |
+| What is pressed | `Tap` (answers the press on iPhone and Android), `Card onPress` |
+| The day of a child | `components/school-life/day-thread.tsx` (`DayThread`) |
 | A form | `FormSheet`, `FormField`, `Picker` |
 | Nothing to show, loading failed | `EmptyState`, `ErrorState` |
-| Loading | `components/ui/card-skeleton.tsx` |
-| Said it worked, or not | `components/ui/notice.tsx`, `components/ui/refusal.tsx` |
-| A status in a word | `components/school-life/status-chip.tsx` |
+| Loading | `Skeleton`, shown after 150 ms (`useDelayedFlag`) |
+| Said it worked, or not | `useToast()`, `Notice`, `components/ui/refusal.tsx` |
+| A status | `StatusChip` of `@klasso/ui-mobile` (`domain` + `value`, or `role`) |
 | Before a deletion | `components/ui/delete-dialog.tsx` |
 
 A page that breaks is replaced by a message and a "Réessayer" button; the tabs keep working
@@ -207,8 +246,9 @@ Rules for all:
 
 ## 6. States
 
-**Loading** — a skeleton in the shape of what comes, not a spinner in the middle. In a button: a
-spinner, and the button is disabled.
+**Loading** — a skeleton in the shape of what comes, not a spinner in the middle. In a button
+(`loading`): a spinner in place of its words, which keep their width; the button keeps the focus and
+answers neither a click nor Enter.
 
 **Error** — under the field for a form; on top of the page with « Réessayer » for a list.
 

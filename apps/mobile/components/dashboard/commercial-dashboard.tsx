@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, ErrorState, colors } from '@klasso/ui-mobile';
+import { Button, ErrorState } from '@klasso/ui-mobile';
 import {
   summarizePipeline,
   useOrganizations,
@@ -10,22 +10,18 @@ import {
 } from '@/lib/api/commercial';
 import { currentIntlLocale } from '@/lib/i18n';
 import { FIGURE_GRID } from './figure-grid';
+import { FiguresWaiting } from './figures-waiting';
 import { PlainFigure } from './plain-figure';
 import { WayIn } from './way-in';
+
+/** The figures of a sales agent: their schools, those to open, those open, the contracts. */
+const FIGURES = 4;
 
 /** What a sales agent reads first: where the schools that they registered stand. */
 export function CommercialDashboard() {
   const { t } = useTranslation();
   const { data, isLoading, refetch } = useOrganizations();
-  if (isLoading) {
-    return (
-      <ActivityIndicator
-        accessibilityLabel={t('common.loading')}
-        color={colors.action}
-        style={{ marginVertical: 48 }}
-      />
-    );
-  }
+  if (isLoading) return <FiguresWaiting halves={FIGURES} />;
   return (
     <>
       {data ? (

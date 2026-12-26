@@ -34,7 +34,7 @@ export function AuditTable({ entries }: { entries: AuditEntry[] }) {
               <JournalDate key="date">{date}</JournalDate>,
               <div key="action">
                 {name !== action && <p>{name}</p>}
-                <code lang="en" dir="ltr" className="text-xs text-muted-foreground">
+                <code lang="en" dir="ltr" className="text-sm text-muted-foreground">
                   {action}
                 </code>
               </div>,
@@ -68,7 +68,7 @@ function School({ entry: { tenantId, tenantName, isDemo } }: { entry: AuditEntry
         {tenantName}
       </Link>
       {isDemo && (
-        <span className="ms-2 rounded-full bg-paper-100 px-2 py-0.5 text-xs text-ink-700">
+        <span className="ms-2 inline-flex min-h-6 items-center rounded-full bg-sunken px-2.5 text-xs font-semibold text-muted-foreground">
           {t('platform.demo')}
         </span>
       )}

@@ -4,9 +4,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 
 import { ResourceListPage } from '@/components/crud/resource-list-page';
-import { SELECT_CLASS } from '@/components/ui/field-styles';
+import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
 import { LongText } from '@/components/ui/long-text';
-import { WideTable } from '@/components/ui/wide-table';
+import { Select } from '@/components/ui/select';
 import {
   DEMO_STATUSES,
   listDemoRequests,
@@ -28,7 +28,8 @@ import { RequestContact } from './request-contact';
 const ADMIN_DEMO_KEY = ['admin', 'demo'] as const;
 const ADMIN_OVERVIEW_KEY = ['admin', 'overview'] as const;
 
-const CELL = 'px-4 py-3 align-top text-muted-foreground';
+/** A request takes several lines: its cells start at the top, with room around them. */
+const CELL = 'py-3 align-top text-muted-foreground';
 
 function isDemoStatus(value: string): value is DemoStatus {
   return (DEMO_STATUSES as readonly string[]).includes(value);
@@ -63,52 +64,44 @@ function RequestsTable({ requests }: { requests: DemoRequestAdmin[] }) {
   const tFields = useTranslations('fields');
   const { dayOf } = useFormats();
   return (
-    <WideTable label={t('title')}>
-      <thead>
-        <tr className="border-b bg-slate-50 text-xs font-semibold text-navy-700">
-          <Th>{tSchools('school')}</Th>
-          <Th>{t('contact')}</Th>
-          <Th>{t('size')}</Th>
-          <Th>{t('message')}</Th>
-          <Th>{t('receivedOn')}</Th>
-          <Th>{tFields('status')}</Th>
-        </tr>
-      </thead>
-      <tbody>
+    <Table label={t('title')}>
+      <TableHead>
+        <Th>{tSchools('school')}</Th>
+        <Th>{t('contact')}</Th>
+        <Th>{t('size')}</Th>
+        <Th>{t('message')}</Th>
+        <Th>{t('receivedOn')}</Th>
+        <Th>{tFields('status')}</Th>
+      </TableHead>
+      <TableBody>
         {requests.map((request) => (
-          <tr key={request.requestId} className="border-b last:border-0">
-            <td className={cn(CELL, 'min-w-32 font-medium text-navy-900')}>
+          <Tr key={request.requestId}>
+            <Td className={cn(CELL, 'min-w-32 font-medium text-foreground')}>
               <bdi>{request.schoolName}</bdi>
-            </td>
-            <td className={cn(CELL, 'min-w-48')}>
+            </Td>
+            <Td className={cn(CELL, 'min-w-48')}>
               <RequestContact request={request} />
-            </td>
-            <td className={cn(CELL, 'min-w-28')}>
+            </Td>
+            <Td className={cn(CELL, 'min-w-28')}>
               <SchoolSize studentsCount={request.studentsCount} />
-            </td>
-            <td className={cn(CELL, 'min-w-64 max-w-md')}>
+            </Td>
+            <Td className={cn(CELL, 'min-w-64 max-w-md')}>
               {request.message ? (
                 <LongText text={request.message} about={request.schoolName} />
               ) : (
                 '—'
               )}
-            </td>
-            <td className={cn(CELL, 'whitespace-nowrap')}>{dayOf(request.receivedAt)}</td>
-            <td className={CELL}>
+            </Td>
+            <Td className={cn(CELL, 'whitespace-nowrap tabular-nums')}>
+              {dayOf(request.receivedAt)}
+            </Td>
+            <Td className="py-2 align-top">
               <StatusField request={request} />
-            </td>
-          </tr>
+            </Td>
+          </Tr>
         ))}
-      </tbody>
-    </WideTable>
-  );
-}
-
-function Th({ children }: { children: string }) {
-  return (
-    <th scope="col" className="px-4 py-3 text-start">
-      {children}
-    </th>
+      </TableBody>
+    </Table>
   );
 }
 
@@ -142,18 +135,18 @@ function StatusField({ request }: { request: DemoRequestAdmin }) {
   });
 
   return (
-    <select
+    <Select
       value={request.status}
       aria-label={tCommon('labelled', { label: tFields('status'), value: request.schoolName })}
       disabled={change.isPending}
       onChange={({ target }) => isDemoStatus(target.value) && change.mutate(target.value)}
-      className={cn(SELECT_CLASS, 'w-auto')}
+      boxClassName="w-40"
     >
       {DEMO_STATUSES.map((status) => (
         <option key={status} value={status}>
           {t(`states.${status}`)}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }

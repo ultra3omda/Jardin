@@ -1,0 +1,7 @@
+[
+  "components/error-boundary.tsx",
+  "components/crud/form-page.tsx",
+  "components/crud/media-field.tsx",
+  "components/accounts/create-account-dialog.tsx",
+  "components/audit/journal-table.tsx"
+]

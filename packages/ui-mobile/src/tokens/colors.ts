@@ -47,7 +47,7 @@ export const statusColors = {
 } as const;
 
 /**
- * The names of V7 « Médina », kept as aliases until the last wave of the redesign
+ * The names of V7 « Médina », kept as aliases until the money screens are converted
  * (`V7_ALIASES` of @ecole-saas/shared). `ambre` was the coral of the buttons: coral no longer
  * acts, so it is the teal of the action. `gold` is « to watch », `grape` is « rest ».
  * A converted screen uses `semantic`, `statusColors` and `useTheme()`.

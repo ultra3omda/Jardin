@@ -79,6 +79,36 @@ describe('The invitations of the platform', () => {
     expect(await rowOf(/sami@ecole/)).toHaveTextContent('Utilisée');
   });
 
+  it('say where each one stands with a shape and a word, never a colour alone', async () => {
+    openPage({
+      [`GET ${INVITES}`]: () => [
+        anInvite(),
+        anInvite({ id: 'i3', invitedEmail: 'sami@ecole.example', status: 'consumed' }),
+        anInvite({ id: 'i5', invitedEmail: 'nour@ecole.example', status: 'expired' }),
+      ],
+    });
+
+    const chipOf = async (row: RegExp, word: string) =>
+      within(await rowOf(row))
+        .getByText(word)
+        .closest('[data-status]');
+    expect(await chipOf(/lina@ecole/, 'En attente')).toHaveAttribute('data-status', 'info');
+    expect(await chipOf(/sami@ecole/, 'Utilisée')).toHaveAttribute('data-status', 'positive');
+    const expired = await chipOf(/nour@ecole/, 'Expirée');
+    expect(expired).toHaveAttribute('data-status', 'neutral');
+    expect(expired?.querySelector('svg')).not.toBeNull();
+  });
+
+  it('offer to send the first one where the list would be, and only there', async () => {
+    const { user } = openPage({ [`GET ${INVITES}`]: () => [] });
+
+    const nothing = await screen.findByRole('status', { name: 'Aucune invitation' });
+    expect(screen.getAllByRole('button', { name: 'Inviter à créer une école' })).toHaveLength(1);
+    await user.click(within(nothing).getByRole('button', { name: 'Inviter à créer une école' }));
+
+    expect(screen.getByRole('dialog', { name: 'Inviter à créer une école' })).toBeInTheDocument();
+  });
+
   it('are not said to be missing when they could not be read', async () => {
     openPage({ [`GET ${INVITES}`]: () => refuseWith(503, 'DOWN') });
 

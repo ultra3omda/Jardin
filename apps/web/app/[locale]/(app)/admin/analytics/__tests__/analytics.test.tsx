@@ -51,11 +51,23 @@ describe('The analytics of the platform', () => {
     expect(months).not.toHaveTextContent('2026-0');
   });
 
+  it('write the figure of every bar beside it: no bar stands for a number alone', async () => {
+    fakeSchoolRoutes({ [ANALYTICS]: () => SPREAD, [OVERVIEW]: () => FIGURES });
+    render(<AdminAnalyticsPage />, { wrapper: frenchTab() });
+
+    const months = await screen.findByRole('list', { name: 'Croissance cumulée par mois' });
+    const [march, april] = within(months).getAllByRole('listitem');
+    expect(within(march!).getByText('1')).toBeVisible();
+    expect(within(april!).getByText('3')).toBeVisible();
+  });
+
   it('write the revenue out in full', async () => {
     fakeSchoolRoutes({ [ANALYTICS]: () => SPREAD, [OVERVIEW]: () => FIGURES });
     render(<AdminAnalyticsPage />, { wrapper: frenchTab() });
 
-    expect(figuresOf(await screen.findAllByRole('term'))).toEqual({
+    const revenue = await screen.findByRole('region', { name: 'Revenu (abonnements actifs)' });
+    await within(revenue).findByText('Revenu annuel récurrent');
+    expect(figuresOf(within(revenue).getAllByRole('listitem'))).toEqual({
       'Revenu mensuel récurrent': '89,833 TND',
       'Revenu annuel récurrent': '1 077,996 TND',
       'Abonnements actifs': '2',

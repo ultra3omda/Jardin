@@ -44,13 +44,14 @@ describe('Plats de la cantine', () => {
   it('shows one button on an empty catalogue: the one that fills it', async () => {
     openCatalogue([]);
 
-    // The empty state takes the place of the skeleton: it is waited for until it shows.
-    await waitFor(() =>
-      expect(screen.getByRole('status', { name: "Aucun plat pour l'instant." })).toBeVisible(),
-    );
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
-      'Créer le premier plat',
-    ]);
+    // The empty state takes the place of the skeleton, and its button comes with it: both are
+    // waited for, since a slow machine draws them one after the other.
+    await waitFor(() => {
+      expect(screen.getByRole('status', { name: "Aucun plat pour l'instant." })).toBeVisible();
+      expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+        'Créer le premier plat',
+      ]);
+    });
   });
 
   it('writes what a dish contains in full, and its state with a shape and a word', async () => {

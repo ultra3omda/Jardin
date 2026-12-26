@@ -17,7 +17,7 @@ export default function NotFound() {
   return (
     <main>
       <ErrorScreen
-        className="min-h-screen bg-paper-50"
+        className="min-h-screen bg-page"
         title={t('notFoundTitle')}
         text={t('notFoundText')}
         illustration="page-introuvable"

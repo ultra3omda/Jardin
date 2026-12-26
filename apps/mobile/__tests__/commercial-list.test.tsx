@@ -5,7 +5,16 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import CommercialOrgsScreen from '@/app/(app)/commercial/index';
 import { anOrganization } from './support/an-organization';
 import { fakeSchoolApi, refuse, signIn } from './support/fake-school-api';
-import { close, open, press, RENDER_TIMEOUT_MS, texts, touch } from './support/screen';
+import {
+  buttonNames,
+  close,
+  isWaiting,
+  open,
+  press,
+  RENDER_TIMEOUT_MS,
+  texts,
+  touch,
+} from './support/screen';
 
 jest.setTimeout(RENDER_TIMEOUT_MS);
 
@@ -30,6 +39,7 @@ const PHONE = {
 };
 
 const ORGANIZATIONS = 'GET /api/commercial/organizations';
+const NEW = 'Nouvelle organisation';
 
 const JASMINS = anOrganization();
 const OLIVIERS = anOrganization({
@@ -112,5 +122,38 @@ describe('The schools of a sales agent', () => {
     await openList();
 
     expect(texts()).toContain('Les écoles que vous inscrivez apparaîtront ici.');
+  });
+
+  it('offer to register the first one when there is none, with one button', async () => {
+    fakeSchoolApi({ [ORGANIZATIONS]: () => [] });
+    await openList();
+    expect(buttonNames().filter((name) => name === NEW)).toHaveLength(1);
+
+    await press(NEW);
+
+    expect(router.push).toHaveBeenCalledWith('/(app)/commercial/new');
+  });
+
+  it.each([
+    ['there are some', () => [JASMINS, OLIVIERS]],
+    ['they did not come', () => refuse(503)],
+  ])('keep one button to register another when %s', async (_when, answer) => {
+    fakeSchoolApi({ [ORGANIZATIONS]: answer });
+    await openList();
+
+    expect(buttonNames().filter((name) => name === NEW)).toHaveLength(1);
+  });
+
+  it('never turn a wheel in the page while they are read', async () => {
+    let isTurning: boolean | null = null;
+    fakeSchoolApi({
+      [ORGANIZATIONS]: () => {
+        isTurning = isWaiting();
+        return [JASMINS];
+      },
+    });
+    await openList();
+
+    expect(isTurning).toBe(false);
   });
 });

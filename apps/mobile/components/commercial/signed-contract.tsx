@@ -2,8 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { Button } from '@klasso/ui-mobile';
-import { Notice } from '@/components/ui/notice';
+import { Button, Notice } from '@klasso/ui-mobile';
 import { ApiError } from '@/lib/api/client';
 import { openContractPdf } from '@/lib/api/commercial';
 
@@ -23,7 +22,9 @@ export function SignedContract({ organizationId }: { organizationId: string }) {
         loading={opening.isPending}
       />
       {error ? (
-        <Notice tone="error" text={isMissing ? t('sales.one.noContract') : error.message} />
+        <Notice role="negative" accessibilityRole="alert">
+          {isMissing ? t('sales.one.noContract') : error.message}
+        </Notice>
       ) : null}
     </View>
   );

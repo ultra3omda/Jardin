@@ -6,6 +6,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { Link } from '@/i18n/routing';
 import { useIsReady } from '@/lib/ui/use-is-ready';
 import {
@@ -14,6 +16,7 @@ import {
 } from '@/lib/validation/demo-request.schemas';
 import { DemoFormFields } from './demo-form-fields';
 import { DemoFormSuccess } from './demo-form-success';
+import { SECTION_TITLE } from './section-heading';
 import {
   sendDemoRequest,
   type DemoRequestFailure,
@@ -28,17 +31,15 @@ export function DemoForm() {
   const t = useTranslations('landing.demoForm');
   const [receipt, setReceipt] = useState<DemoRequestReceipt | null>(null);
   return (
-    <section id="demo-form" className="scroll-mt-16 bg-paper py-20 sm:py-24">
-      <div className="container mx-auto max-w-2xl px-4">
+    <section id="demo-form" className="scroll-mt-16 bg-page py-20 sm:py-24">
+      <div className="container mx-auto max-w-2xl px-4 sm:px-6 lg:px-8">
         {receipt ? (
           <DemoFormSuccess receipt={receipt} />
         ) : (
           <>
             <div className="mx-auto max-w-xl text-center">
-              <h2 className="font-display text-3xl font-medium tracking-tight text-ink sm:text-4xl">
-                {t('title')}
-              </h2>
-              <p className="mt-4 text-ink-muted">{t('subtitle')}</p>
+              <h2 className={SECTION_TITLE}>{t('title')}</h2>
+              <p className="mt-4 text-muted-foreground">{t('subtitle')}</p>
             </div>
             <DemoRequestForm onSent={setReceipt} />
           </>
@@ -78,8 +79,12 @@ function DemoRequestForm({ onSent }: { onSent: (receipt: DemoRequestReceipt) => 
   });
 
   return (
-    <form onSubmit={onSubmit} className="mt-10 space-y-4" noValidate>
-      <p className="text-sm text-ink-muted">{t('requiredHint')}</p>
+    <form
+      onSubmit={onSubmit}
+      className="mt-10 space-y-4 rounded-lg border border-hairline bg-card p-5 sm:p-8"
+      noValidate
+    >
+      <p className="text-sm text-muted-foreground">{t('requiredHint')}</p>
       <DemoFormFields form={form} />
       {TURNSTILE_SITE_KEY && (
         <Turnstile
@@ -92,18 +97,17 @@ function DemoRequestForm({ onSent }: { onSent: (receipt: DemoRequestReceipt) => 
           onError={() => (token.current = '')}
         />
       )}
-      {problem && (
-        <p className="text-sm font-medium text-rose-700" role="alert">
-          {t(`errors.${problem}`)}
-        </p>
-      )}
-      <button
+      {problem && <Notice role="negative">{t(`errors.${problem}`)}</Notice>}
+      {/* The button keeps its name and its width while the request is on its way. */}
+      <Button
         type="submit"
-        disabled={!isReady || isSubmitting}
-        className="h-12 w-full rounded-md bg-terracotta-dark text-base font-medium text-paper transition hover:bg-teal-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-deep disabled:opacity-60"
+        size="lg"
+        className="w-full"
+        disabled={!isReady}
+        loading={isSubmitting}
       >
-        {isSubmitting ? t('submitting') : t('submit')}
-      </button>
+        {t('submit')}
+      </Button>
       <DemoFormNotes />
     </form>
   );
@@ -113,12 +117,15 @@ function DemoRequestForm({ onSent }: { onSent: (receipt: DemoRequestReceipt) => 
 function DemoFormNotes() {
   const t = useTranslations('landing.demoForm');
   return (
-    <div className="space-y-1 text-sm text-ink-muted">
+    <div className="space-y-1 text-sm text-muted-foreground">
       <p>{t.rich('contact', { email: () => <SupportEmailLink /> })}</p>
       <p>
         {t.rich('privacy', {
           link: (chunks) => (
-            <Link href="/legal/privacy" className="text-teal-deep underline">
+            <Link
+              href="/legal/privacy"
+              className="rounded-sm font-medium text-primary underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
               {chunks}
             </Link>
           ),

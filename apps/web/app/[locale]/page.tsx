@@ -20,6 +20,9 @@ import { Trust } from '@/components/landing/trust';
 import type { Locale } from '@/i18n';
 import { landingMetadata } from '@/lib/seo/public-metadata';
 
+// What only this page draws: the squares behind its top, and its one movement.
+import '@/components/landing/landing.css';
+
 interface Props {
   params: { locale: Locale };
 }
@@ -27,8 +30,8 @@ interface Props {
 export const generateMetadata = ({ params: { locale } }: Props) => landingMetadata(locale);
 
 /**
- * V0.5 Landing — Tunisian Editorial composition (12 sections).
- * Order locked by spec docs/superpowers/specs/2026-05-26-landing-ux-upgrade.md §3.
+ * The home page of the public site: thirteen sections (ADR 0019), in the colours, the letters
+ * and the components of the application (design-system/klasso/pages/site-public.md).
  */
 export default function LandingPage({ params: { locale } }: Props) {
   setRequestLocale(locale);
@@ -36,7 +39,7 @@ export default function LandingPage({ params: { locale } }: Props) {
   return (
     <PageTexts locale={locale} domains={['landing']}>
       <StructuredData />
-      <main className="min-h-screen bg-paper text-ink">
+      <main className="min-h-screen bg-page text-foreground">
         <TopNav />
         <Hero />
         <Stats />

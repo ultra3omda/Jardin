@@ -170,7 +170,7 @@ export const CATEGORY_TINTS = [
 ] as const;
 
 // ============================================================================
-// The names of V7, kept as aliases until the last wave of the redesign
+// The names of V7, kept as aliases until the money pages are converted
 // ============================================================================
 
 /**
