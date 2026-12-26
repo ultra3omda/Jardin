@@ -1,0 +1,14 @@
+[
+  "app/[locale]/(app)/admin",
+  "app/[locale]/(app)/commercial",
+  "components/admin",
+  "components/commercial",
+  "components/tenants",
+  "components/landing",
+  "components/legal",
+  "app/[locale]/(legal)",
+  "app/[locale]/[...rest]",
+  "app/[locale]/page.tsx",
+  "app/[locale]/not-found.tsx",
+  "app/[locale]/error.tsx"
+]
