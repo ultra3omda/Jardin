@@ -17,11 +17,11 @@ interface CategoryLook {
 }
 
 export const CATEGORY_LOOKS: Record<ActivityCategory, CategoryLook> = {
-  ART: { color: 'bg-pink-100 text-pink-800', emoji: '🎨', picture: 'activite-art' },
-  MUSIC: { color: 'bg-purple-100 text-purple-800', emoji: '🎵', picture: 'activite-musique' },
-  SPORT: { color: 'bg-red-100 text-red-800', emoji: '⚽', picture: 'activite-sport' },
-  OUTING: { color: 'bg-green-100 text-green-800', emoji: '🚌', picture: 'activite-sortie' },
-  OTHER: { color: 'bg-slate-100 text-slate-700', emoji: '📌' },
+  ART: { color: 'bg-category-4 text-category-4-ink', emoji: '🎨', picture: 'activite-art' },
+  MUSIC: { color: 'bg-category-3 text-category-3-ink', emoji: '🎵', picture: 'activite-musique' },
+  SPORT: { color: 'bg-category-7 text-category-7-ink', emoji: '⚽', picture: 'activite-sport' },
+  OUTING: { color: 'bg-category-6 text-category-6-ink', emoji: '🚌', picture: 'activite-sortie' },
+  OTHER: { color: 'bg-category-8 text-category-8-ink', emoji: '📌' },
 };
 
 const DAY: Intl.DateTimeFormatOptions = {

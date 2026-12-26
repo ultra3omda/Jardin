@@ -1,11 +1,10 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import { colors } from './tokens/colors';
+import { colors, semantic } from './tokens/colors';
 import { behindTitle, darken, readable, readableOn, tintOf } from './tokens/contrast';
 
 /**
- * Runtime theme = the per-tenant accent colors. Everything structural (ink,
- * paper, surface, line, the Médina teal/gold chrome) stays in the static
- * tokens; only the PRIMARY brand colour adapts per establishment (white-label).
+ * Runtime theme = the colour that acts. Paper, ink and the six status colours stay in the static
+ * tokens; only the action colour adapts per establishment (white-label).
  */
 export interface Theme {
   /** Main accent: what is filled with it (buttons, FAB, badges) and what decorates. */
@@ -20,14 +19,14 @@ export interface Theme {
   onPrimary: string;
 }
 
-// ─── default (Médina) + builder ─────────────────────────────────────────────
+// ─── default (Klasso) + builder ─────────────────────────────────────────────
 
-/** The accent of the app for a school that chose no colour. */
+/** The colour of the app for a school that chose none: the teal of Klasso, as on the site. */
 export const DEFAULT_THEME: Theme = {
-  primary: colors.action,
-  primaryText: colors.action,
-  primaryDark: colors.ambre[700],
-  primaryTint: colors.ambre[50],
+  primary: semantic.action,
+  primaryText: semantic.action,
+  primaryDark: semantic.actionPressed,
+  primaryTint: semantic.actionSoft,
   onPrimary: colors.white,
 };
 

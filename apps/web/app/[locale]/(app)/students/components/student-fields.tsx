@@ -151,7 +151,7 @@ export function HealthCard() {
   const t = useSchoolTexts('students');
   const { register, errorOf } = useStudentFields();
   return (
-    <section className="space-y-4 rounded-lg border-2 border-ambre-300 bg-accent p-6 text-accent-foreground">
+    <section className="space-y-4 rounded-lg border-2 border-caution-dot/40 bg-caution-soft p-6 text-accent-foreground">
       <div>
         <h2 className="text-lg font-semibold">{t('sections.health')}</h2>
         <p className="text-sm">{t('medicalHint')}</p>

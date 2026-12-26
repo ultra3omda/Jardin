@@ -53,9 +53,12 @@ function darkenUntil(color: string, isDarkEnough: (shade: string) => boolean): s
   return colors.black;
 }
 
-/** The colour as a text on a card, on the page or on its own tint: darkened only if it must be. */
+/**
+ * The colour as a text on a card, on the page, on a table header or on its own tint: darkened
+ * only if it must be.
+ */
 export function readable(color: string): string {
-  const surfaces = [colors.paper[50], tintOf(color)];
+  const surfaces = [colors.paper[50], colors.paper[100], tintOf(color)];
   return darkenUntil(color, (shade) =>
     surfaces.every((surface) => contrastRatio(shade, surface) >= READING),
   );

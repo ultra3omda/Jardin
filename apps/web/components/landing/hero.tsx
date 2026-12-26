@@ -34,7 +34,7 @@ export function Hero() {
             <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 backdrop-blur-sm">
               <span
                 className="h-1.5 w-1.5 rounded-full"
-                style={{ background: 'var(--ambre-500)' }}
+                style={{ background: 'var(--brand-spark)' }}
               />
               <span className="text-xs text-white/70">{t('chip')}</span>
             </div>
@@ -44,7 +44,7 @@ export function Hero() {
               {t('title')}
               {/* Ambre accent subtitle */}
               <span className="mt-1 block">
-                <span className="relative inline-block" style={{ color: 'var(--ambre-500)' }}>
+                <span className="relative inline-block" style={{ color: 'var(--brand-spark)' }}>
                   {t('subtitle')}
                   <svg
                     aria-hidden
@@ -56,7 +56,7 @@ export function Hero() {
                     <path
                       d="M0 5 Q50 1 100 4 Q150 7 200 3"
                       fill="none"
-                      stroke="var(--ambre-500)"
+                      stroke="var(--brand-spark)"
                       strokeWidth="2.5"
                       strokeLinecap="round"
                       opacity="0.5"
@@ -94,7 +94,7 @@ export function Hero() {
                 href={'#demo-form' as Route}
                 className="inline-flex h-12 items-center justify-center rounded-lg px-8 text-[15px] font-semibold transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                 style={{
-                  background: 'var(--ambre-500)',
+                  background: 'var(--brand-spark)',
                   color: 'var(--navy-900)',
                   boxShadow: '0 4px 24px rgba(251,177,60,0.28)',
                 }}

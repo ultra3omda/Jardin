@@ -1,140 +1,246 @@
 /**
- * Klasso design system V7 « Médina » — shared token CONTRACT.
+ * Klasso design system V8 « Liaison » — the one contract of colours and fonts.
  *
- * Single source of truth for the design tokens shared by web (`apps/web`) and
- * mobile (`apps/mobile` / `@klasso/ui-mobile`). Two principles, locked:
+ * The site (`apps/web`) and the mobile app (`apps/mobile`, `@klasso/ui-mobile`) share ONE set of
+ * values (ADR 0020, design-system/klasso/MASTER.md). Guard tests fail when either drifts:
+ *   - web:    apps/web/lib/ui/__tests__/design-tokens.test.ts  (Vitest)
+ *   - mobile: apps/mobile/lib/__tests__/design-tokens.test.ts  (Jest)
  *
- *  1. STRUCTURAL tokens (navy, ink, status, surface, paper-100) are IDENTICAL on
- *     both platforms. They are defined here once and enforced by guard tests:
- *       - mobile: apps/mobile/lib/__tests__/design-tokens.test.ts (Jest)
- *       - web:    apps/web/lib/ui/__tests__/design-tokens.test.ts  (Vitest)
- *     A drift in either consumer fails CI.
+ * A colour has one job: teal acts, six status meanings inform, coral decorates.
+ * A school that chose its colour replaces the action colour only: ./tenant-brand.ts.
  *
- *  2. BRAND tokens are DELIBERATELY different per platform (locked 2026-05-24,
- *     branding non touché — confirmed deliberate, not drift):
- *       - WEB:    teal primary (#0b7375), muted coral accent (#f2683f).
- *       - MOBILE: electric coral primary (#ff4318), teal secondary, plus playful
- *                 gold/grape accents — the "max punch" kids/school energy.
- *     They are documented here so the difference stays intentional and visible.
- *
- * The bright shades are for what is looked at. What is read, or stands behind a white text,
- * takes a darker shade measured at 4.5:1 (docs/design-system.md, « Colours »).
- *
- * This module is pure data (no deps). Metro reads it from source via the
- * package `exports["."].react-native` condition; web/api read it from `dist`
- * after `pnpm --filter @ecole-saas/shared build`.
- *
- * A school that chose its colours replaces the primary one on both platforms: ./tenant-brand.ts.
+ * This module is pure data (no deps). Metro reads it from source via the package
+ * `exports["."].react-native` condition; web and api read it from `dist`.
  */
 
 // ============================================================================
-// Structural tokens — identical on web + mobile (single source of truth)
+// Raw values
 // ============================================================================
 
-/** Sidebar / strong-ink neutral ramp (Klasio-inspired navy). */
-export const STRUCTURAL_NAVY = {
-  500: '#94a3b8',
-  600: '#6b7280',
-  700: '#4b5563',
-  800: '#1a2028',
-  900: '#0f1419',
-} as const;
-
-/** Text ramp — headings to muted captions. */
-export const STRUCTURAL_INK = {
-  300: '#94a3b8',
-  500: '#475569',
-  700: '#1a1d24',
-  900: '#0f1419',
-} as const;
-
-/** Semantic status colors (success / info / danger). */
-export const STRUCTURAL_STATUS = {
-  success500: '#16a34a',
-  success100: '#dcfce7',
-  info500: '#1d4ed8',
-  info100: '#dbeafe',
-  danger500: '#ef4444',
-} as const;
-
-/** Pure white card / input surface. */
-export const STRUCTURAL_SURFACE = '#ffffff';
-
-/** Alt section background (cool near-white), shared by both platforms. */
-export const STRUCTURAL_PAPER_100 = '#fafbfc';
-
-/** All structural tokens grouped — the part both platforms MUST share verbatim. */
-export const STRUCTURAL_TOKENS = {
-  navy: STRUCTURAL_NAVY,
-  ink: STRUCTURAL_INK,
-  status: STRUCTURAL_STATUS,
-  surface: STRUCTURAL_SURFACE,
-  paper100: STRUCTURAL_PAPER_100,
-} as const;
-
-// ============================================================================
-// Web brand — teal primary, muted coral accent
-// ============================================================================
-
-export const WEB_BRAND_TOKENS = {
-  /** Buttons, links, focus rings. CSS: --primary. */
-  primary: '#0b7375',
-  /** Warm page background (cream paper). CSS: --paper-50. */
-  paper50: '#f4f4ef',
-  /** Muted coral accent. CSS: --ambre-*. */
-  ambre: {
-    50: '#fff3ef',
-    100: '#ffe1d7',
-    /** Icons, gradients, highlights. */
-    500: '#f2683f',
-    600: '#df4f2a',
-    700: '#b03a1d',
-    /** The same coral where it carries text: buttons, links. */
-    action: '#c2461f',
+export const PALETTE = {
+  paper: { 0: '#ffffff', 50: '#f8f6f1', 100: '#f1eee6', 200: '#e5e0d5', 300: '#d4cec0' },
+  ink: {
+    300: '#a9b3b7',
+    400: '#7b878c',
+    500: '#62717a',
+    600: '#4a5a63',
+    700: '#2f424a',
+    900: '#14262e',
   },
-} as const;
-
-// ============================================================================
-// Mobile brand — electric coral primary, teal secondary, playful accents
-// ============================================================================
-
-export const MOBILE_BRAND_TOKENS = {
-  /** Warmer "Médina daylight" page background. */
-  paper50: '#f7f2e9',
-  /** Hairline border visible on both white surfaces and the cream page bg. */
-  line: '#e2e8f0',
-  /** Electric coral — the mobile PRIMARY ("max punch"). */
-  ambre: {
-    50: '#ffece4',
-    100: '#ffceba',
-    500: '#ff4318',
-    600: '#f2330a',
-    700: '#cc2606',
-    900: '#5e1f0e',
-  },
-  /** Electric zellige teal — mobile SECONDARY (same hue as web primary). */
+  night: { 600: '#2a555f', 700: '#1c4049', 800: '#0f2a32', 900: '#0b2027' },
   teal: {
-    50: '#d2f7f1',
-    100: '#9aeee0',
-    500: '#02c4ad',
-    600: '#02a896',
-    700: '#048275',
+    50: '#eef7f6',
+    100: '#e3f1f0',
+    200: '#bfe0dd',
+    500: '#12908f',
+    600: '#0b7375',
+    700: '#095f61',
+    800: '#074b4d',
   },
-  /** Bright sun gold — mobile tertiary accent. */
+  coral: {
+    50: '#fdede6',
+    100: '#fbd9cc',
+    400: '#f58665',
+    500: '#f2683f',
+    600: '#d9532b',
+    700: '#b8431d',
+  },
+  green: { 50: '#e4f3e9', 500: '#2e9e5b', 700: '#1b6b3f' },
+  amber: { 50: '#fcefd2', 400: '#f0b341', 500: '#bd7a0c', 700: '#855200' },
+  red: { 50: '#fce8e5', 500: '#d6453a', 700: '#b3261e' },
+  blue: { 50: '#e4eef9', 500: '#3b82c4', 700: '#1f5c9e' },
+  violet: { 50: '#ece9f8', 500: '#7c6bc9', 700: '#5a4aa3' },
+  grey: { 50: '#ecefef', 500: '#7b878c', 700: '#4a5a63' },
+} as const;
+
+// ============================================================================
+// What each colour is for
+// ============================================================================
+
+export const SEMANTIC_COLORS = {
+  /** Page background, site and mobile. */
+  surfacePage: PALETTE.paper[50],
+  /** Cards, fields, sheets. */
+  surfaceCard: PALETTE.paper[0],
+  /** Table header, tab track, skeleton. */
+  surfaceSunken: PALETTE.paper[100],
+  /** Side menu of the site, dark blocks, toast. */
+  surfaceNav: PALETTE.night[800],
+  surfaceNavActive: PALETTE.night[700],
+  /** Titles and text. */
+  textDefault: PALETTE.ink[900],
+  /** Hints, dates, captions. */
+  textMuted: PALETTE.ink[600],
+  textDisabled: PALETTE.ink[400],
+  textOnNav: '#dce6e8',
+  textOnNavMuted: '#9db1b6',
+  textOnPrimary: PALETTE.paper[0],
+  /** Outline of a card, separator. */
+  borderHairline: PALETTE.paper[200],
+  /** Outline of a field: 3:1 at least. */
+  borderControl: PALETTE.ink[400],
+  borderStrong: PALETTE.ink[600],
+  /** Buttons, links, focus, the chosen item. The only colour a school replaces. */
+  actionPrimary: PALETTE.teal[600],
+  actionPrimaryHover: PALETTE.teal[700],
+  actionPrimaryActive: PALETTE.teal[800],
+  actionPrimarySoft: PALETTE.teal[100],
+  /** Logo and pictures. Never a link, a button or a state. */
+  brandSpark: PALETTE.coral[500],
+  brandSparkSoft: PALETTE.coral[50],
+  brandSparkText: PALETTE.coral[700],
+} as const;
+
+export const STATUS_ROLES = ['positive', 'caution', 'negative', 'info', 'rest', 'neutral'] as const;
+
+/** The six meanings a status can have. A colour never comes without a shape and a word. */
+export type StatusRole = (typeof STATUS_ROLES)[number];
+
+export interface StatusColors {
+  /** Text and icon. */
+  fg: string;
+  /** Background of a chip or of a notice. */
+  bg: string;
+  /** Dot, bar, gauge: looked at, not read. */
+  dot: string;
+  /** Filled background, rare. */
+  solid: string;
+  /** Text on `solid`. */
+  onSolid: string;
+}
+
+export const STATUS_COLORS: Record<StatusRole, StatusColors> = {
+  positive: {
+    fg: PALETTE.green[700],
+    bg: PALETTE.green[50],
+    dot: PALETTE.green[500],
+    solid: PALETTE.green[700],
+    onSolid: PALETTE.paper[0],
+  },
+  caution: {
+    fg: PALETTE.amber[700],
+    bg: PALETTE.amber[50],
+    dot: PALETTE.amber[500],
+    solid: PALETTE.amber[400],
+    onSolid: PALETTE.ink[900],
+  },
+  negative: {
+    fg: PALETTE.red[700],
+    bg: PALETTE.red[50],
+    dot: PALETTE.red[500],
+    solid: PALETTE.red[700],
+    onSolid: PALETTE.paper[0],
+  },
+  info: {
+    fg: PALETTE.blue[700],
+    bg: PALETTE.blue[50],
+    dot: PALETTE.blue[500],
+    solid: PALETTE.blue[700],
+    onSolid: PALETTE.paper[0],
+  },
+  rest: {
+    fg: PALETTE.violet[700],
+    bg: PALETTE.violet[50],
+    dot: PALETTE.violet[500],
+    solid: PALETTE.violet[700],
+    onSolid: PALETTE.paper[0],
+  },
+  neutral: {
+    fg: PALETTE.grey[700],
+    bg: PALETTE.grey[50],
+    dot: PALETTE.grey[500],
+    solid: PALETTE.grey[700],
+    onSolid: PALETTE.paper[0],
+  },
+};
+
+/**
+ * Eight pale tints for what is a category and not a status: the subjects of a timetable, the
+ * kinds of activity. They tell things apart and mean nothing; each carries a dark text of its hue.
+ */
+export const CATEGORY_TINTS = [
+  { bg: '#e3f1f0', edge: '#bfe0dd', ink: '#074b4d' },
+  { bg: '#e4eef9', edge: '#bfd6ed', ink: '#1a4d85' },
+  { bg: '#ece9f8', edge: '#d3cdee', ink: '#4c3e89' },
+  { bg: '#fbe9ef', edge: '#f3c9d6', ink: '#8a2c4d' },
+  { bg: '#fcefd2', edge: '#eed5a6', ink: '#704500' },
+  { bg: '#e4f3e9', edge: '#bce0ca', ink: '#175a35' },
+  { bg: '#fdede6', edge: '#fbd9cc', ink: '#8f3516' },
+  { bg: '#ecefef', edge: '#d4dadb', ink: '#2f424a' },
+] as const;
+
+// ============================================================================
+// The names of V7, kept as aliases until the last wave of the redesign
+// ============================================================================
+
+/**
+ * What the names of V7 « Médina » paint now. A screen that is not converted yet takes the new
+ * paper, ink and action colour through them; a converted screen uses the names above.
+ * `ambre` was the coral of the buttons: it is the teal of the action, since coral no longer acts.
+ */
+export const V7_ALIASES = {
+  navy: {
+    50: PALETTE.paper[100],
+    300: PALETTE.paper[300],
+    400: '#b9c7cb',
+    500: SEMANTIC_COLORS.textOnNavMuted,
+    600: PALETTE.ink[500],
+    700: PALETTE.ink[600],
+    800: PALETTE.night[700],
+    900: PALETTE.night[800],
+  },
+  ink: {
+    300: PALETTE.ink[300],
+    500: PALETTE.ink[600],
+    700: PALETTE.ink[700],
+    900: PALETTE.ink[900],
+  },
+  status: {
+    success500: PALETTE.green[500],
+    success100: PALETTE.green[50],
+    info500: PALETTE.blue[700],
+    info100: PALETTE.blue[50],
+    danger500: PALETTE.red[500],
+  },
+  surface: PALETTE.paper[0],
+  paper50: PALETTE.paper[50],
+  paper100: PALETTE.paper[100],
+  line: PALETTE.paper[200],
+  ambre: {
+    50: PALETTE.teal[50],
+    100: PALETTE.teal[100],
+    200: PALETTE.teal[200],
+    300: '#8cc7c3',
+    400: PALETTE.teal[500],
+    500: PALETTE.teal[600],
+    600: PALETTE.teal[700],
+    700: PALETTE.teal[800],
+    900: PALETTE.night[800],
+    action: PALETTE.teal[600],
+  },
+  /** Mobile only: the bright teal that stood next to the coral. */
+  teal: {
+    50: PALETTE.teal[50],
+    100: PALETTE.teal[200],
+    500: PALETTE.teal[500],
+    600: PALETTE.teal[600],
+    700: PALETTE.teal[700],
+  },
+  /** Mobile only: gold is now « to watch ». */
   gold: {
-    50: '#fff0cc',
-    100: '#ffdd8c',
-    500: '#ffa400',
-    600: '#f08d00',
-    700: '#c46e00',
+    50: PALETTE.amber[50],
+    100: '#f8dfa6',
+    500: PALETTE.amber[400],
+    600: PALETTE.amber[500],
+    700: PALETTE.amber[700],
   },
-  /** Electric grape — playful 4th accent (kids/school energy). */
+  /** Mobile only: grape is now « rest ». */
   grape: {
-    50: '#efe5ff',
-    100: '#d7bcff',
-    500: '#7a30ff',
-    600: '#671bf0',
-    700: '#5012c4',
+    50: PALETTE.violet[50],
+    100: '#d5cff0',
+    500: PALETTE.violet[500],
+    600: '#6b5ab6',
+    700: PALETTE.violet[700],
   },
 } as const;
 
@@ -146,13 +252,14 @@ export const MOBILE_BRAND_TOKENS = {
  * Canonical font family names. Web loads them via next/font CSS variables;
  * mobile embeds the .ttf faces via expo-font in apps/mobile/app/_layout.tsx
  * (e.g. "Fraunces-SemiBold"). The CANONICAL family is what both must agree on.
+ * Fraunces writes the title of a page and nothing else.
  */
 export const BRAND_FONTS = {
-  /** Display / headings. */
+  /** Page title. */
   display: 'Fraunces',
-  /** Body copy. */
+  /** Everything else, with tabular figures. */
   body: 'Public Sans',
-  /** Display / headings — Arabic (RTL). */
+  /** Page title — Arabic (RTL). */
   displayArabic: 'Markazi Text',
   /** Body copy — Arabic (RTL). */
   bodyArabic: 'IBM Plex Sans Arabic',
@@ -167,7 +274,16 @@ export const BRAND_FONTS = {
 /** Both platforms use a 4px spacing grid. */
 export const SPACING_BASE_PX = 4;
 
-export type StructuralTokens = typeof STRUCTURAL_TOKENS;
-export type WebBrandTokens = typeof WEB_BRAND_TOKENS;
-export type MobileBrandTokens = typeof MOBILE_BRAND_TOKENS;
+/** The radius says what the object is. */
+export const RADIUS_PX = { mark: 6, control: 10, container: 14, floating: 20, pill: 999 } as const;
+
+/** Smallest height of what a finger presses. */
+export const TOUCH_TARGET_PX = { web: 44, mobile: 48 } as const;
+
+/** Nothing moves by itself; a way out is shorter than a way in. */
+export const MOTION_MS = { press: 120, reveal: 180, surface: 240, leave: 120 } as const;
+
+export type Palette = typeof PALETTE;
+export type SemanticColors = typeof SEMANTIC_COLORS;
+export type V7Aliases = typeof V7_ALIASES;
 export type BrandFonts = typeof BRAND_FONTS;

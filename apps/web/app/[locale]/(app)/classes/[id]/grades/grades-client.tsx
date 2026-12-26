@@ -123,7 +123,7 @@ function SheetHeading({ sheet, canCreate, unsaved, choose }: SheetHeadingProps):
 function ReadOnlyNotice({ isClosed }: { isClosed?: boolean }): JSX.Element {
   const t = useTranslations('marks');
   return (
-    <p className="rounded-lg border border-ambre-200 bg-ambre-50 px-4 py-3 text-sm text-ambre-700">
+    <p className="rounded-lg border border-caution-dot/40 bg-caution-soft px-4 py-3 text-sm text-caution">
       {t(isClosed ? 'closedTerm' : 'readOnly')}
     </p>
   );
@@ -183,7 +183,7 @@ function NoTerm({ schoolYear }: { schoolYear: string }): JSX.Element {
   const t = useTranslations('marks');
   const isDirection = useAuthStore((s) => s.user?.role) === 'SCHOOL_ADMIN';
   return (
-    <p className="rounded-lg border border-ambre-200 bg-ambre-50 px-4 py-3 text-sm text-ambre-700">
+    <p className="rounded-lg border border-caution-dot/40 bg-caution-soft px-4 py-3 text-sm text-caution">
       {t('noTermInYear', { year: schoolYear })}{' '}
       {isDirection ? (
         <Link href="/settings/grade-periods" className="font-medium underline">

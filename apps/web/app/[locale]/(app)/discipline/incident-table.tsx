@@ -22,9 +22,9 @@ const BADGE =
   'inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium';
 
 const SEVERITY_BADGE: Record<DisciplineSeverity, string> = {
-  MINOR: 'bg-yellow-100 text-yellow-800',
-  MAJOR: 'bg-orange-100 text-orange-800',
-  SUSPENSION: 'bg-red-100 text-red-800',
+  MINOR: 'bg-caution-soft text-caution',
+  MAJOR: 'bg-negative-soft text-negative',
+  SUSPENSION: 'bg-negative-solid text-negative-on-solid',
 };
 
 export function IncidentTable({ incidents, onOpen }: IncidentTableProps) {

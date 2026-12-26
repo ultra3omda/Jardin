@@ -35,7 +35,7 @@ export function TopNav() {
     >
       <div className="container mx-auto flex h-16 items-center gap-3 px-4 sm:gap-6">
         <Link href="/" className="flex shrink-0 items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-md bg-gradient-to-br from-ambre-500 to-ambre-600 text-white">
+          <span className="flex h-8 w-8 items-center justify-center rounded-md bg-spark text-white">
             <BookOpenText className="h-4 w-4" aria-hidden="true" />
           </span>
           <span className="font-display text-xl font-bold">{tCommon('appName')}</span>
@@ -43,7 +43,11 @@ export function TopNav() {
 
         <nav aria-label={t('label')} className="ms-auto hidden items-center gap-5 text-sm lg:flex">
           {PAGE_SECTIONS.map((section) => (
-            <a key={section} href={`#${section}`} className="whitespace-nowrap opacity-90 hover:opacity-100">
+            <a
+              key={section}
+              href={`#${section}`}
+              className="whitespace-nowrap opacity-90 hover:opacity-100"
+            >
               {t(section)}
             </a>
           ))}
@@ -92,7 +96,12 @@ export function TopNav() {
           className="space-y-3 bg-navy-900 px-4 pb-4 pt-2 text-white lg:hidden"
         >
           {PAGE_SECTIONS.map((section) => (
-            <a key={section} href={`#${section}`} onClick={() => setMobileOpen(false)} className="block py-2">
+            <a
+              key={section}
+              href={`#${section}`}
+              onClick={() => setMobileOpen(false)}
+              className="block py-2"
+            >
               {t(section)}
             </a>
           ))}

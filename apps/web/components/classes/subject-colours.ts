@@ -1,15 +1,13 @@
+/** The eight pale tints of the timetable: a subject is a category, not a status. */
 const COLOURS = [
-  'bg-blue-100 text-blue-800 border-blue-200',
-  'bg-green-100 text-green-800 border-green-200',
-  'bg-purple-100 text-purple-800 border-purple-200',
-  'bg-yellow-100 text-yellow-800 border-yellow-200',
-  'bg-red-100 text-red-800 border-red-200',
-  'bg-teal-100 text-teal-800 border-teal-200',
-  'bg-pink-100 text-pink-800 border-pink-200',
-  'bg-lime-100 text-lime-800 border-lime-200',
-  'bg-indigo-100 text-indigo-800 border-indigo-200',
-  'bg-orange-100 text-orange-800 border-orange-200',
-  'bg-cyan-100 text-cyan-800 border-cyan-200',
+  'bg-category-1 text-category-1-ink border-category-1-edge',
+  'bg-category-2 text-category-2-ink border-category-2-edge',
+  'bg-category-3 text-category-3-ink border-category-3-edge',
+  'bg-category-4 text-category-4-ink border-category-4-edge',
+  'bg-category-5 text-category-5-ink border-category-5-edge',
+  'bg-category-6 text-category-6-ink border-category-6-edge',
+  'bg-category-7 text-category-7-ink border-category-7-edge',
+  'bg-category-8 text-category-8-ink border-category-8-edge',
 ];
 
 /** Comes from the name alone, so that a subject has the same colour in most classes. */

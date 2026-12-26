@@ -38,9 +38,9 @@ export function ErrorScreen({
         ) : (
           <div
             aria-hidden="true"
-            className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-ambre-50"
+            className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-negative-soft"
           >
-            <TriangleAlert className="h-6 w-6 text-ambre-500" />
+            <TriangleAlert className="h-6 w-6 text-negative" />
           </div>
         )}
         <h1 className="mb-2 text-lg font-semibold text-navy-900">{title}</h1>

@@ -53,7 +53,7 @@ export interface StatusLook {
   color: string;
 }
 
-const WAITING = colors.ambre[700];
+const WAITING = colors.gold[700];
 const OVER = colors.ink[500];
 
 /** The word and the colour of a status; grey for one that is newer than this version of the app. */

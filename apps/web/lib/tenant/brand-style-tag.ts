@@ -4,8 +4,8 @@ import { DEFAULT_BRAND, type TenantBrand, hexToHslTriplet } from '@ecole-saas/sh
 // hex value instead would miss the rounding, and with it a contrast close to the limit.
 const WHITE = '0 0% 100%';
 const BLACK = '0 0% 0%';
-/** `--paper-50`, the darkest of the light surfaces a link is written on. */
-const PAGE_BACKGROUND = '60 19% 95%';
+/** `--surface-sunken`, the darkest of the light surfaces a link is written on. */
+const PAGE_BACKGROUND = '43.6 28.2% 92.4%';
 /** Above the 4.5 of WCAG, because chips write the colour on a 10% tint of itself. */
 const LINK_CONTRAST = 5;
 

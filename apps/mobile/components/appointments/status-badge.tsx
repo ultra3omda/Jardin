@@ -1,15 +1,15 @@
 import { useTranslation } from 'react-i18next';
 import { Text } from 'react-native';
 
-import { colors, radius } from '@klasso/ui-mobile';
+import { colors, radius, statusColors } from '@klasso/ui-mobile';
 import type { AppointmentStatus } from '@/lib/api/appointments';
 
 const TINTS: Record<AppointmentStatus, string> = {
-  REQUESTED: colors.gold[50],
-  CONFIRMED: colors.status.success100,
-  CANCELLED: colors.ambre[50],
-  COMPLETED: colors.status.info100,
-  NO_SHOW: colors.line,
+  REQUESTED: statusColors.info.bg,
+  CONFIRMED: statusColors.positive.bg,
+  CANCELLED: statusColors.neutral.bg,
+  COMPLETED: statusColors.neutral.bg,
+  NO_SHOW: statusColors.caution.bg,
 };
 
 /** Where an appointment stands: the word says it, the tint only helps to find it. */

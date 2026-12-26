@@ -35,7 +35,7 @@ export function ClassTimetable({ schoolClass, canManage }: Props) {
     <Section title={t('title')} form={canManage ? form : undefined}>
       {isAdding && <LessonForm schoolClass={schoolClass} onDone={() => setIsAdding(false)} />}
       {orphans > 0 && (
-        <p className="rounded-md border border-ambre-300 bg-accent px-3 py-2 text-sm text-accent-foreground">
+        <p className="rounded-md border border-caution-dot/40 bg-caution-soft px-3 py-2 text-sm text-accent-foreground">
           {t('reassignCount', { count: orphans })}
         </p>
       )}

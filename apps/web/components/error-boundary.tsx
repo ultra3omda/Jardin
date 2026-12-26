@@ -45,11 +45,11 @@ export class ErrorBoundary extends React.Component<Props, State> {
       <div className="flex min-h-[320px] items-center justify-center p-6">
         <div className="w-full max-w-md rounded-xl border border-paper-100 bg-white p-8 shadow-sm text-center">
           <div
-            className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-ambre-50"
+            className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-negative-soft"
             aria-hidden="true"
           >
             <svg
-              className="h-6 w-6 text-ambre-500"
+              className="h-6 w-6 text-negative"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -63,9 +63,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
             </svg>
           </div>
 
-          <h2 className="mb-2 text-lg font-semibold text-navy-900">
-            Une erreur est survenue
-          </h2>
+          <h2 className="mb-2 text-lg font-semibold text-navy-900">Une erreur est survenue</h2>
 
           {this.state.error?.message && (
             <p className="mb-6 text-sm text-ink-500 font-mono break-words">

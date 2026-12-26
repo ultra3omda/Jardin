@@ -36,7 +36,7 @@ export function WelcomePanel() {
         <ul className="space-y-3 text-sm text-white/90">
           {POINTS.map(([point, Icon]) => (
             <li key={point} className="flex items-center gap-3">
-              <Icon className="h-5 w-5 shrink-0 text-ambre-500" aria-hidden="true" />
+              <Icon className="h-5 w-5 shrink-0 text-spark" aria-hidden="true" />
               {t(`points.${point}`)}
             </li>
           ))}

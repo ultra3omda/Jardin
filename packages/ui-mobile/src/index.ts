@@ -1,4 +1,4 @@
-export { colors, type ColorTokens } from './tokens/colors';
+export { colors, semantic, statusColors, type ColorTokens, type StatusRole } from './tokens/colors';
 export { contrastRatio, readable, readableOn, tintOf } from './tokens/contrast';
 export { ThemeProvider, useTheme, buildTheme, DEFAULT_THEME, type Theme } from './theme';
 export { UiTextsProvider, useUiTexts, type UiTexts } from './texts';

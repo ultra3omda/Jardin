@@ -66,7 +66,7 @@ export function StudentFilePanels({ student }: { student: StudentFile }) {
         />
       </Card>
       {student.medicalNotes && (
-        <section className="rounded-lg border-2 border-ambre-300 bg-accent p-6 text-accent-foreground">
+        <section className="rounded-lg border-2 border-caution-dot/40 bg-caution-soft p-6 text-accent-foreground">
           <h2 className="mb-2 text-lg font-semibold">{t('medicalNotes')}</h2>
           <WrittenText className="text-sm">{student.medicalNotes}</WrittenText>
         </section>
