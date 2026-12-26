@@ -1,14 +1,18 @@
 import type { ComponentProps, JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Text, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
-import { Button, EmptyState, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
+import { Button, EmptyState, ErrorState, Skeleton, Text } from '@klasso/ui-mobile';
 import type { PagedList } from '@/lib/api/use-paged-list';
 import { useRefreshControl } from '@/lib/use-refresh-control';
+import { Coming } from './coming';
 import { SearchField } from './search-field';
 
 /** Keeps the last entry above the floating button. */
 const ROOM_FOR_BUTTON = 96;
+/** A card of two or three lines, where the entries will be. */
+const ENTRY_HEIGHT = 72;
+const PLACEHOLDERS = [0, 1, 2];
 
 interface SearchableListProps<T> {
   list: PagedList<T>;
@@ -68,11 +72,11 @@ function NoEntry<T>({
   const { t } = useTranslation();
   if (list.isLoading) {
     return (
-      <View style={{ gap: 10 }} accessibilityRole="progressbar">
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} height={72} radius={radius.lg} />
+      <Coming label={t('common.loading')} gap={10}>
+        {PLACEHOLDERS.map((placeholder) => (
+          <Skeleton key={placeholder} height={ENTRY_HEIGHT} shape="block" />
         ))}
-      </View>
+      </Coming>
     );
   }
   if (list.isError) return <ErrorState message={loadError} onRetry={() => void list.refetch()} />;
@@ -92,7 +96,7 @@ export function ListCount<T>({ list, counted }: Pick<SearchableListProps<T>, 'li
   const { items, total } = list;
   if (total === 0) return null;
   return (
-    <Text accessibilityLiveRegion="polite" style={{ fontSize: 12, color: colors.ink[500] }}>
+    <Text variant="hint" tone="muted" accessibilityLiveRegion="polite">
       {items.length < total
         ? t('common.shownOf', { shown: items.length, total: counted(total) })
         : counted(total)}
@@ -107,7 +111,7 @@ export function MoreEntries<T>({ list }: { list: PagedList<T> }) {
   return (
     <View style={{ gap: 8 }}>
       {list.isMoreMissing ? (
-        <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.ink[700] }}>
+        <Text variant="hint" tone="negative" accessibilityRole="alert">
           {t('common.moreNotLoaded')}
         </Text>
       ) : null}

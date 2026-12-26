@@ -49,13 +49,10 @@ function AppTabs() {
   // Register the device push token and handle incoming/ tapped notifications
   // for the authenticated session.
   usePushNotifications();
-  // Somebody whose bar has no room for these finds them under « Plus »: a bar leads back. The
-  // list of notifications still writes its own title.
+  // Somebody whose bar has no room for these finds them under « Plus »: a bar leads back, with
+  // the name of the page.
   const profile = useTabOrPageHeader('profile', t('shell.tabs.profile'));
-  const bell = {
-    ...useTabOrPageHeader('notifications', t('shell.notifications')),
-    headerTitle: () => null,
-  };
+  const bell = useTabOrPageHeader('notifications', t('shell.notifications'));
   const headOf = (name: string) =>
     name === 'profile' ? profile : name === 'notifications' ? bell : undefined;
 

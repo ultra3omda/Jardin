@@ -31,5 +31,7 @@
   "notSent": "Message not sent. {{reason}}",
   "nobodyReads": "{{name}} is no longer at the school: nobody would read your message.",
   "writeToSomebodyElse": "Write to somebody else",
-  "write": "Write"
+  "write": "Write",
+  "seen": "Seen",
+  "sent": "Sent"
 }

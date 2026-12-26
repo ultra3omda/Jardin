@@ -1,8 +1,14 @@
+import { RADIUS_PX, TOUCH_TARGET_PX } from '@ecole-saas/shared';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Platform, Pressable, Text, TextInput, View } from 'react-native';
-import { colors, radius, useTheme } from '@klasso/ui-mobile';
+import { ActivityIndicator, Platform, TextInput, View } from 'react-native';
+
+import { ICON_SIZE, Icon, Notice, Tap, semantic, textVariants, useTheme } from '@klasso/ui-mobile';
 import { useSendMessage } from '@/lib/api/messaging';
 import { useDraft } from '@/lib/messaging/use-draft';
+
+/** Five lines or so: beyond, the field scrolls and the thread keeps its room. */
+const TALLEST_FIELD = 132;
+const { fontFamily, fontSize, lineHeight } = textVariants.body;
 
 /** Writes in a conversation. The text is only erased once the API has it. */
 export function Composer({
@@ -13,11 +19,9 @@ export function Composer({
   onSend: () => void;
 }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const draft = useDraft(conversationId);
   const { send, isSending, error } = useSendMessage(conversationId, draft.forget);
   const body = draft.text.trim();
-  const isDisabled = isSending || !body;
 
   function submit() {
     onSend();
@@ -27,67 +31,86 @@ export function Composer({
   return (
     <View
       style={{
+        gap: 8,
         padding: 12,
         paddingBottom: Platform.OS === 'ios' ? 24 : 12,
-        backgroundColor: colors.surface,
+        backgroundColor: semantic.card,
         borderTopWidth: 1,
-        borderTopColor: colors.line,
+        borderTopColor: semantic.hairline,
       }}
     >
       {error ? (
-        <Text
-          accessibilityRole="alert"
-          style={{ color: colors.danger, fontSize: 13, marginBottom: 8 }}
-        >
+        <Notice role="negative" accessibilityRole="alert">
           {t('conversations.notSent', { reason: error.message })}
-        </Text>
+        </Notice>
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
         <TextInput
           value={draft.text}
           onChangeText={draft.write}
           placeholder={t('conversations.yourMessage')}
-          placeholderTextColor={colors.ink[500]}
+          placeholderTextColor={semantic.textMuted}
           multiline
           accessibilityLabel={t('conversations.yourMessage')}
           style={{
             flex: 1,
-            maxHeight: 110,
-            minHeight: 42,
+            minHeight: TOUCH_TARGET_PX.mobile,
+            maxHeight: TALLEST_FIELD,
             borderWidth: 1,
-            borderColor: colors.line,
-            borderRadius: radius.lg,
+            borderColor: semantic.control,
+            borderRadius: RADIUS_PX.control,
             paddingHorizontal: 12,
-            paddingTop: 10,
-            paddingBottom: 10,
-            fontSize: 15,
-            color: colors.ink[900],
-            backgroundColor: colors.paper[50],
+            paddingVertical: 11,
+            fontFamily,
+            fontSize,
+            lineHeight,
+            color: semantic.text,
+            backgroundColor: semantic.card,
           }}
         />
-        <Pressable
-          onPress={submit}
-          disabled={isDisabled}
-          accessibilityRole="button"
-          accessibilityLabel={t('conversations.send')}
-          aria-busy={isSending}
-          style={{
-            width: 46,
-            height: 46,
-            borderRadius: 23,
-            backgroundColor: theme.primary,
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: isDisabled ? 0.5 : 1,
-          }}
-        >
-          {isSending ? (
-            <ActivityIndicator color={theme.onPrimary} />
-          ) : (
-            <Text style={{ color: theme.onPrimary, fontWeight: '800', fontSize: 18 }}>↑</Text>
-          )}
-        </Pressable>
+        <SendButton isSending={isSending} isEmpty={!body} onPress={submit} />
       </View>
     </View>
+  );
+}
+
+interface SendButtonProps {
+  isSending: boolean;
+  /** Nothing is written yet: there is nothing to send. */
+  isEmpty: boolean;
+  onPress: () => void;
+}
+
+/** The one filled button of a conversation. Without a text it says so by its colour. */
+function SendButton({ isSending, isEmpty, onPress }: SendButtonProps) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const isFilled = isSending || !isEmpty;
+  return (
+    <Tap
+      onPress={onPress}
+      disabled={isSending || isEmpty}
+      feedback="selection"
+      tint="none"
+      accessibilityLabel={t('conversations.send')}
+      // `aria-busy` rather than `accessibilityState`, which the web build ignores.
+      aria-busy={isSending}
+      style={({ pressed }) => ({
+        borderRadius: RADIUS_PX.pill,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: !isFilled ? semantic.sunken : pressed ? theme.primaryDark : theme.primary,
+      })}
+    >
+      {isSending ? (
+        <ActivityIndicator size="small" color={theme.onPrimary} />
+      ) : (
+        <Icon
+          name="send"
+          size={ICON_SIZE.button}
+          color={isFilled ? theme.onPrimary : semantic.textDisabled}
+        />
+      )}
+    </Tap>
   );
 }
