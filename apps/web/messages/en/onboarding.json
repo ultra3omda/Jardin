@@ -16,5 +16,8 @@
   "logoLater": "You can go on without a logo and add it later.",
   "submit": "Open my application",
   "saving": "Saving…",
-  "loadFailed": "The setup could not be opened"
+  "loadFailed": "The setup could not be opened",
+  "readyTitle": "Your school is ready",
+  "readyText": "Everything is in place. You can start.",
+  "open": "Open Klasso"
 }

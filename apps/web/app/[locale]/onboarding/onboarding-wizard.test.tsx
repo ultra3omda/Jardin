@@ -75,6 +75,11 @@ describe('the setup of a new school', () => {
     await userEvent.type(await nameField(), ' de Sousse');
     await userEvent.click(await button(T.submit));
 
+    // The school is saved: it is said first, and the application opens when the director asks.
+    expect(await screen.findByRole('heading', { name: T.readyTitle })).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+    await userEvent.click(await button(T.open));
+
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/dashboard'));
     // The colours were left as they were: the school goes on following those of Klasso.
     expect(sent(api)).toEqual([{ name: 'École des Oliviers de Sousse' }]);

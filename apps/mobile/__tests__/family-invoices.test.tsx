@@ -60,6 +60,7 @@ it('adds what is left to pay for all the children, a part-paid invoice for its r
   expect(screen.shows(`Reste à payer : ${inFrench(299.9)}`)).toBe(true);
   expect(screen.shows(`${inFrench(600.1)} payés sur ${inFrench(900)}`)).toBe(true);
   expect(screen.shows("réglez auprès de l'établissement")).toBe(true);
+  expect(screen.shows('Tout est réglé')).toBe(false);
 });
 
 it('says for which child each invoice is, and what was received, in Arabic', async () => {
@@ -88,6 +89,7 @@ it('asks for nothing once everything is paid', async () => {
 
   expect(screen.shows('Reste à payer')).toBe(false);
   expect(screen.shows("réglez auprès de l'établissement")).toBe(false);
+  expect(screen.shows('Tout est réglé')).toBe(true);
   expect(screen.shows('Payée')).toBe(true);
 });
 

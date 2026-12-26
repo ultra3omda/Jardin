@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { PageLoader, SessionGate } from '@/components/auth/session-gate';
 import { ErrorScreen } from '@/components/errors/error-screen';
 import { Button } from '@/components/ui/button';
+import { Illustration } from '@/components/ui/illustration';
 import { useRouter } from '@/i18n/routing';
 import { getOnboardingStatus, type OnboardingStatus } from '@/lib/api/onboarding';
 import { useErrorMessage } from '@/lib/api/use-error-message';
@@ -33,6 +34,7 @@ function Onboarding() {
   const isDirector = useAuthStore((s) => s.user?.role === 'SCHOOL_ADMIN');
   const [status, setStatus] = useState<OnboardingStatus | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
+  const [isSaved, setSaved] = useState(false);
 
   const load = useCallback(() => {
     setFailure(null);
@@ -50,6 +52,7 @@ function Onboarding() {
 
   if (failure) return <LoadFailure failure={failure} onRetry={load} />;
   if (isNotNeeded || !status) return <PageLoader />;
+  if (isSaved) return <SchoolReady onOpen={enterApp} />;
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-paper-50 px-4 py-10">
@@ -60,9 +63,31 @@ function Onboarding() {
           </h1>
           <p className="text-sm text-muted-foreground">{t('intro')}</p>
         </header>
-        <SchoolForm status={status} onSaved={enterApp} />
+        <SchoolForm status={status} onSaved={() => setSaved(true)} />
       </div>
       <SignOutButton />
+    </main>
+  );
+}
+
+/** The school is saved: said with its picture, before the app opens on an empty dashboard. */
+function SchoolReady({ onOpen }: { onOpen: () => void }) {
+  const t = useTranslations('onboarding');
+  return (
+    <main className="flex min-h-screen flex-col items-center justify-center bg-paper-50 px-4 py-10">
+      <div
+        role="status"
+        className="flex w-full max-w-md flex-col items-center gap-4 rounded-2xl border bg-white p-6 text-center shadow-sm sm:p-8"
+      >
+        <Illustration name="ecole-prete" width={200} />
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-navy-900">
+          {t('readyTitle')}
+        </h1>
+        <p className="text-sm text-muted-foreground">{t('readyText')}</p>
+        <Button onClick={onOpen} className="mt-2 w-full sm:w-auto">
+          {t('open')}
+        </Button>
+      </div>
     </main>
   );
 }

@@ -3,6 +3,8 @@
   "notLoaded": "No se han podido cargar las facturas.",
   "none": "No hay facturas",
   "nothingDue": "No tienes nada pendiente de pago.",
+  "allPaid": "Todo está pagado",
+  "allPaidText": "No tienes ninguna factura pendiente.",
   "balance": "Por pagar",
   "due": "Vencimiento: {{day}}",
   "payAtSchool": "El pago en línea aún no está disponible: paga en el centro.",

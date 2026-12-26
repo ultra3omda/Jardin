@@ -15,5 +15,8 @@
     "orange": "Orange",
     "slate": "Slate"
   },
-  "submit": "Open my application"
+  "submit": "Open my application",
+  "readyTitle": "Your school is ready",
+  "readyText": "Everything is in place. You can start.",
+  "open": "Open Klasso"
 }
