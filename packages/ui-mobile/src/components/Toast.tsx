@@ -148,7 +148,7 @@ function ToastBar({ toast, onGone }: { toast: Shown; onGone: () => void }) {
 
   useEffect(() => {
     // Android reads a live region when it appears: saying it too would read the message twice.
-    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(message);
+    if (Platform.OS !== 'android') AccessibilityInfo.announceForAccessibility(message);
   }, [message]);
 
   const rise = presence.interpolate({ inputRange: [0, 1], outputRange: [RISE, 0] });
