@@ -14,6 +14,7 @@ import { useMyChildren } from '@/lib/api/parent';
 import { searchStudents, useStudentDirectory } from '@/lib/api/student-directory';
 import { useAuthStore } from '@/lib/auth/store';
 import { useRefreshControl } from '@/lib/use-refresh-control';
+import { SPOTS } from '@/lib/illustrations';
 
 type StudentList = 'current' | 'archived';
 
@@ -153,7 +154,7 @@ function NoStudent({ search, isArchive }: { search: string; isArchive: boolean }
   }
   return (
     <EmptyState
-      icon="people-outline"
+      {...(isArchive ? { icon: 'people-outline' } : { picture: SPOTS['aucun-eleve'] })}
       title={isArchive ? t('students.noneArchived') : t('students.none')}
     />
   );

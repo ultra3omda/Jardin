@@ -6,6 +6,7 @@ import { MenuCard } from '@/components/canteen/menu-card';
 import { CardSkeleton } from '@/components/ui/card-skeleton';
 import { MoreEntries } from '@/components/ui/searchable-list';
 import { useCanteenMenus } from '@/lib/api/canteen';
+import { SPOTS } from '@/lib/illustrations';
 
 /** The menus of the canteen, as parents read them. */
 export function CanteenSection() {
@@ -26,7 +27,7 @@ export function CanteenSection() {
   if (list.total === 0) {
     return (
       <EmptyState
-        icon="restaurant-outline"
+        picture={SPOTS['menu-a-venir']}
         title={t('canteen.noMenu')}
         description={t('canteen.menusToCome')}
       />

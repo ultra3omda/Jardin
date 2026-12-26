@@ -7,6 +7,7 @@ import { PagedCards } from '@/components/school-life/paged-cards';
 import { StatusChip } from '@/components/school-life/status-chip';
 import { useHomeworkList, type Homework } from '@/lib/api/homework';
 import { formatDay } from '@/lib/api/school-day';
+import { SPOTS } from '@/lib/illustrations';
 
 export default function HomeworkListScreen() {
   const { t } = useTranslation();
@@ -19,7 +20,7 @@ export default function HomeworkListScreen() {
           keyOf={({ id }) => id}
           failure={t('homework.notLoaded')}
           empty={{
-            icon: 'reader-outline',
+            picture: SPOTS['aucun-devoir'],
             title: t('homework.none'),
             description: t('homework.giveFirst'),
           }}

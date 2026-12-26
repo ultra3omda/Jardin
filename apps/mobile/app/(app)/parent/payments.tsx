@@ -8,6 +8,7 @@ import { useMyInvoices } from '@/lib/api/parent';
 import { sumOutstanding } from '@/lib/billing/outstanding';
 import { formatAmount } from '@/lib/school/money';
 import { useRefreshControl } from '@/lib/use-refresh-control';
+import { SPOTS } from '@/lib/illustrations';
 
 /** What a family has paid and still has to pay, for all its children. */
 export default function ParentPaymentsScreen() {
@@ -28,7 +29,7 @@ export default function ParentPaymentsScreen() {
         <ErrorState message={t('payments.notLoaded')} onRetry={() => void refetch()} />
       ) : data.items.length === 0 ? (
         <EmptyState
-          icon="card-outline"
+          picture={SPOTS['aucune-facture']}
           title={t('payments.none')}
           description={t('payments.nothingDue')}
         />

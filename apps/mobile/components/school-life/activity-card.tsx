@@ -10,13 +10,26 @@ import {
   activityCategoryLabel,
   openActivityReport,
   type Activity,
+  type ActivityCategory,
   type ActivityReport,
 } from '@/lib/api/activities';
 import { savesDocuments } from '@/lib/api/documents';
+import { SCENES, type SceneName } from '@/lib/illustrations';
 import { formatMoment, useSchoolTimeZone } from '@/lib/api/school-day';
 import { StatusChip } from './status-chip';
 
 const THUMB_SIZE = 72;
+const CARD_PADDING = 14;
+/** Width over height of the pictures of the categories. */
+const BANNER_SHAPE = 1600 / 905;
+
+/** The picture drawn for a category. One that has none shows its coloured name alone. */
+const CATEGORY_PICTURES: Partial<Record<ActivityCategory, SceneName>> = {
+  ART: 'activite-art',
+  MUSIC: 'activite-musique',
+  SPORT: 'activite-sport',
+  OUTING: 'activite-sortie',
+};
 
 interface ActivityCardProps {
   activity: Activity;
@@ -36,6 +49,7 @@ export function ActivityCard({ activity, actions }: ActivityCardProps) {
     durationMin ? t('activities.minutes', { minutes: durationMin }) : null,
     t('activities.participantCount', { count: participantCount }),
   ];
+  const picture = CATEGORY_PICTURES[category];
   return (
     <View
       style={{
@@ -43,43 +57,55 @@ export function ActivityCard({ activity, actions }: ActivityCardProps) {
         borderRadius: radius.lg,
         borderWidth: 1,
         borderColor: colors.line,
-        padding: 14,
         marginBottom: 12,
+        overflow: 'hidden',
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <StatusChip
-          label={activityCategoryLabel(category)}
-          color={activityCategoryColor(category)}
+      {picture ? (
+        <Image
+          source={SCENES[picture]}
+          resizeMode="cover"
+          accessible={false}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+          style={{ width: '100%', aspectRatio: BANNER_SHAPE }}
         />
-        <View style={{ flex: 1, alignItems: 'flex-end' }}>
-          <Text style={{ fontSize: 12, color: colors.ink[500] }}>{date}</Text>
+      ) : null}
+      <View style={{ padding: CARD_PADDING }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <StatusChip
+            label={activityCategoryLabel(category)}
+            color={activityCategoryColor(category)}
+          />
+          <View style={{ flex: 1, alignItems: 'flex-end' }}>
+            <Text style={{ fontSize: 12, color: colors.ink[500] }}>{date}</Text>
+          </View>
         </View>
+
+        <Text
+          accessibilityRole="header"
+          style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900], marginTop: 8 }}
+        >
+          {name}
+        </Text>
+        <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 4 }}>
+          {facts.filter(Boolean).join(' · ')}
+        </Text>
+        {location ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
+            <Ionicons name="location-outline" size={13} color={colors.ink[500]} />
+            <Text style={{ fontSize: 12, color: colors.ink[500] }}>{location}</Text>
+          </View>
+        ) : null}
+        {description ? (
+          <WrittenText style={{ fontSize: 13, color: colors.ink[700], marginTop: 6, lineHeight: 18 }}>
+            {description}
+          </WrittenText>
+        ) : null}
+
+        {report ? <Report activity={activity} report={report} /> : null}
+        {actions}
       </View>
-
-      <Text
-        accessibilityRole="header"
-        style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900], marginTop: 8 }}
-      >
-        {name}
-      </Text>
-      <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 4 }}>
-        {facts.filter(Boolean).join(' · ')}
-      </Text>
-      {location ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
-          <Ionicons name="location-outline" size={13} color={colors.ink[500]} />
-          <Text style={{ fontSize: 12, color: colors.ink[500] }}>{location}</Text>
-        </View>
-      ) : null}
-      {description ? (
-        <WrittenText style={{ fontSize: 13, color: colors.ink[700], marginTop: 6, lineHeight: 18 }}>
-          {description}
-        </WrittenText>
-      ) : null}
-
-      {report ? <Report activity={activity} report={report} /> : null}
-      {actions}
     </View>
   );
 }

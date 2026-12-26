@@ -26,6 +26,7 @@ import { clockTimeIn, formatDay, useSchoolTimeZone } from '@/lib/api/school-day'
 import { listOf } from '@/lib/i18n/punctuation';
 import { useRefreshControl } from '@/lib/use-refresh-control';
 import { useScreenFocus } from '@/lib/use-screen-focus';
+import { SPOTS } from '@/lib/illustrations';
 
 const AVATAR_COLORS = ['#f2683f', '#60a5fa', '#34d399', '#f87171', '#a78bfa', '#fb923c', '#38bdf8', '#4ade80'];
 
@@ -199,7 +200,7 @@ export default function MessagesScreen() {
         </View>
       ) : data.items.length === 0 ? (
         <EmptyState
-          icon="chatbubbles-outline"
+          picture={SPOTS['aucun-message']}
           title={t('conversations.none')}
           description={t('conversations.noneText')}
         />
