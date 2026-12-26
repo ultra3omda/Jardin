@@ -9,6 +9,7 @@ import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider, ToastProvider } from '@klasso/ui-mobile';
+import { ArabicFaces } from '@/components/ui/arabic-faces';
 import { SECTION_PAGES } from '@/components/ui/page-header';
 import { PageDirection } from '@/components/ui/page-direction';
 import { TranslatedUi } from '@/components/ui/translated-ui';
@@ -28,7 +29,8 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 
 export default function RootLayout() {
   // V7 brand typography — Fraunces (display) + Public Sans (body). The keys
-  // here are the family names referenced by the `fonts` design token.
+  // here are the family names referenced by the `fonts` design token. The Arabic
+  // faces are not here: nothing waits for them, see <ArabicFaces>.
   const [fontsLoaded, fontError] = useFonts({
     'Fraunces-SemiBold': require('../assets/fonts/Fraunces-SemiBold.ttf'),
     'Fraunces-Bold': require('../assets/fonts/Fraunces-Bold.ttf'),
@@ -73,11 +75,13 @@ function ThemedApp() {
   return (
     <ThemeProvider value={theme}>
       <TranslatedUi>
-        <PageDirection>
-          <ToastProvider bottomOffset={bottomBar}>
-            <Stack screenOptions={SECTION_PAGES} />
-          </ToastProvider>
-        </PageDirection>
+        <ArabicFaces>
+          <PageDirection>
+            <ToastProvider bottomOffset={bottomBar}>
+              <Stack screenOptions={SECTION_PAGES} />
+            </ToastProvider>
+          </PageDirection>
+        </ArabicFaces>
       </TranslatedUi>
       <StatusBar style="auto" />
     </ThemeProvider>
