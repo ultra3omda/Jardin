@@ -10,6 +10,7 @@ import { StyleSheet, type TextStyle } from 'react-native';
 import { ArabicFacesProvider, Text, arabicFonts } from '@klasso/ui-mobile';
 import { ARABIC_FONT_FILES, useArabicFonts } from '@/lib/arabic-fonts';
 import { setAppLanguage } from '@/lib/i18n';
+import { fontFiles, holdFontFiles } from '@/lib/test-utils/font-files';
 import { render, type Screen } from '@/lib/test-utils/render';
 
 jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory-secure-store'));
@@ -17,20 +18,7 @@ jest.mock('expo-font', () => ({ loadAsync: jest.fn() }));
 
 const fetchFiles = jest.mocked(loadAsync);
 
-/** What the files do once asked for: nothing until the test says so. */
-let arrive: () => void;
-let fail: (error: Error) => void;
-
-beforeEach(() => {
-  fetchFiles.mockReset();
-  fetchFiles.mockImplementation(
-    () =>
-      new Promise<void>((resolve, reject) => {
-        arrive = resolve;
-        fail = reject;
-      }),
-  );
-});
+beforeEach(holdFontFiles);
 
 afterEach(async () => {
   jest.restoreAllMocks();
@@ -101,7 +89,7 @@ describe('an app that starts in Arabic', () => {
   it('switches to the Arabic face when they arrive, and leaves the Latin text alone', async () => {
     const screen = await openPage();
 
-    await screen.run(() => arrive());
+    await screen.run(() => fontFiles.arrive());
 
     expect(styleOf(screen, ARABIC_WORD)).toMatchObject(BY_ITS_FACE);
     expect(styleOf(screen, ARABIC_WORD).fontWeight).toBeUndefined();
@@ -112,24 +100,12 @@ describe('an app that starts in Arabic', () => {
     const said = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     const screen = await openPage();
 
-    await screen.run(() => fail(new Error('offline')));
+    await screen.run(() => fontFiles.fail(new Error('offline')));
 
     expect(screen.shows(ARABIC_WORD)).toBe(true);
     expect(styleOf(screen, ARABIC_WORD).fontFamily).toBeUndefined();
     expect(styleOf(screen, ARABIC_WORD)).toMatchObject(BY_THE_PHONE);
     expect(said).toHaveBeenCalledWith('[klasso] arabic fonts (Error: offline)');
-  });
-
-  it('does not ask again in the same visit for files that did not come', async () => {
-    jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    const screen = await openPage();
-    await screen.run(() => fail(new Error('offline')));
-
-    await switchTo(screen, 'fr');
-    await switchTo(screen, 'ar');
-
-    expect(fetchFiles).toHaveBeenCalledTimes(1);
-    expect(styleOf(screen, ARABIC_WORD).fontFamily).toBeUndefined();
   });
 });
 
@@ -143,7 +119,7 @@ describe('somebody who changes the language', () => {
     expect(fetchFiles).toHaveBeenCalledTimes(1);
     expect(styleOf(screen, ARABIC_WORD).fontFamily).toBeUndefined();
 
-    await screen.run(() => arrive());
+    await screen.run(() => fontFiles.arrive());
 
     expect(styleOf(screen, ARABIC_WORD)).toMatchObject(BY_ITS_FACE);
   });
@@ -151,7 +127,7 @@ describe('somebody who changes the language', () => {
   it('gets the font of the phone back for Arabic letters when leaving Arabic', async () => {
     await setAppLanguage('ar');
     const screen = await openPage();
-    await screen.run(() => arrive());
+    await screen.run(() => fontFiles.arrive());
 
     await switchTo(screen, 'fr');
 
@@ -162,7 +138,7 @@ describe('somebody who changes the language', () => {
   it('finds the Arabic faces at once when coming back to Arabic, without a second fetch', async () => {
     await setAppLanguage('ar');
     const screen = await openPage();
-    await screen.run(() => arrive());
+    await screen.run(() => fontFiles.arrive());
     await switchTo(screen, 'fr');
 
     await switchTo(screen, 'ar');
@@ -176,7 +152,7 @@ describe('somebody who changes the language', () => {
     const screen = await openPage();
     await switchTo(screen, 'fr');
 
-    await screen.run(() => arrive());
+    await screen.run(() => fontFiles.arrive());
 
     expect(styleOf(screen, ARABIC_WORD).fontFamily).toBeUndefined();
   });

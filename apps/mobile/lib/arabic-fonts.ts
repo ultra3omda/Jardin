@@ -9,7 +9,7 @@ import { IBMPlexSansArabic_600SemiBold } from '@expo-google-fonts/ibm-plex-sans-
 import { MarkaziText_600SemiBold } from '@expo-google-fonts/markazi-text/600SemiBold';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { arabicFonts } from '@klasso/ui-mobile';
 
@@ -41,6 +41,22 @@ async function fetchArabicFonts(): Promise<boolean> {
   }
 }
 
+/**
+ * Calls back when a file that did not come may come now: the app is on the screen again, or the
+ * browser says that the network has returned (a phone has no such event).
+ */
+function onReturn(callback: () => void): () => void {
+  const subscription = AppState.addEventListener('change', (state) => {
+    if (state === 'active') callback();
+  });
+  if (Platform.OS !== 'web') return () => subscription.remove();
+  globalThis.addEventListener('online', callback);
+  return () => {
+    subscription.remove();
+    globalThis.removeEventListener('online', callback);
+  };
+}
+
 /** Where the Arabic faces are, for the frame of the app. */
 export interface ArabicFonts {
   /** Arabic letters can be written with them: the app is in Arabic and the files have arrived. */
@@ -51,8 +67,8 @@ export interface ArabicFonts {
 
 /**
  * Fetches the Arabic faces when the app starts in Arabic, along with the Latin ones, or when
- * somebody chooses it. They are asked for once; a file that did not come is not asked for again
- * before the app is opened again.
+ * somebody chooses it. When they did not come, they are asked for once more each time the app is in
+ * Arabic again or comes back to the screen, or the network of a browser returns; never twice at once.
  *
  * A phone has the files inside the app: when it starts in Arabic, its first page waits for them,
  * so that nobody sees the texts change face and size at each launch. It opens without them when
@@ -62,19 +78,24 @@ export interface ArabicFonts {
 export function useArabicFonts(): ArabicFonts {
   const { i18n } = useTranslation();
   const isArabic = i18n.language === ARABIC;
-  const wereAsked = useRef(false);
+  const areOnTheirWay = useRef(false);
   const [areThere, setThere] = useState(false);
   // The language is known before the first drawing: `lib/i18n` reads it while the app loads.
   const [areAwaited, setAwaited] = useState(isArabic && Platform.OS !== 'web');
 
   useEffect(() => {
-    if (!isArabic || wereAsked.current) return;
-    wereAsked.current = true;
-    void fetchArabicFonts().then((haveCome) => {
+    if (!isArabic || areThere) return;
+    const ask = async () => {
+      if (areOnTheirWay.current) return;
+      areOnTheirWay.current = true;
+      const haveCome = await fetchArabicFonts();
+      areOnTheirWay.current = false;
       setThere(haveCome);
       setAwaited(false);
-    });
-  }, [isArabic]);
+    };
+    void ask();
+    return onReturn(() => void ask());
+  }, [isArabic, areThere]);
 
   useEffect(() => {
     if (!areAwaited) return;

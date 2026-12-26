@@ -11,6 +11,8 @@ import { Text, useFace } from '@klasso/ui-mobile';
 import RootLayout from '@/app/_layout';
 import { FONT_WAIT_LIMIT_MS } from '@/lib/arabic-fonts';
 import { setAppLanguage } from '@/lib/i18n';
+import { closeBrowserWindow, openBrowserWindow } from '@/lib/test-utils/browser-events';
+import { fontFiles, holdFontFiles } from '@/lib/test-utils/font-files';
 import { render, useFakeClock, type Screen } from '@/lib/test-utils/render';
 
 jest.mock('../global.css', () => ({}));
@@ -21,8 +23,9 @@ jest.mock('expo-splash-screen', () => ({
   hideAsync: jest.fn(() => Promise.resolve()),
 }));
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
-jest.mock('react-native-safe-area-context', () =>
-  jest.requireActual<{ default: object }>('react-native-safe-area-context/jest/mock').default,
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual<{ default: object }>('react-native-safe-area-context/jest/mock').default,
 );
 jest.mock('expo-router', () => ({
   ...jest.requireActual('@/lib/test-utils/expo-router-mock'),
@@ -43,9 +46,6 @@ const fetchFiles = jest.mocked(loadAsync);
 const PHONES = ['ios', 'android'] as const;
 const EVERYWHERE = [...PHONES, 'web'] as const;
 
-/** What the Arabic files do once asked for: nothing until the test says so. */
-let arrive: () => void;
-let fail: (error: Error) => void;
 let takeAwayThePictureOfThePage: jest.Mock;
 
 const LATIN_ON_THEIR_WAY: ReturnType<typeof useFonts> = [false, null];
@@ -76,13 +76,8 @@ beforeEach(() => {
     configurable: true,
   });
   useLatinFonts.mockReset().mockReturnValue(LATIN_THERE);
-  fetchFiles.mockReset().mockImplementation(
-    () =>
-      new Promise<void>((resolve, reject) => {
-        arrive = resolve;
-        fail = reject;
-      }),
-  );
+  holdFontFiles();
+  openBrowserWindow();
   jest.mocked(SplashScreen.hideAsync).mockClear();
 });
 
@@ -91,6 +86,7 @@ afterEach(async () => {
   jest.restoreAllMocks();
   await setAppLanguage('fr');
   Reflect.deleteProperty(globalThis, 'document');
+  closeBrowserWindow();
 });
 
 describe.each(['fr', 'en', 'es'] as const)('an app that starts in « %s »', (language) => {
@@ -114,16 +110,19 @@ describe('an app that starts in Arabic', () => {
     await setAppLanguage('ar');
   });
 
-  it.each(EVERYWHERE)('asks for the Arabic files along with the Latin ones (%s)', async (system) => {
-    startOn(system);
-    useLatinFonts.mockReturnValue(LATIN_ON_THEIR_WAY);
+  it.each(EVERYWHERE)(
+    'asks for the Arabic files along with the Latin ones (%s)',
+    async (system) => {
+      startOn(system);
+      useLatinFonts.mockReturnValue(LATIN_ON_THEIR_WAY);
 
-    const screen = await render(<RootLayout />);
+      const screen = await render(<RootLayout />);
 
-    expect(fetchFiles).toHaveBeenCalledTimes(1);
-    expect(screen.shows(ARABIC_WORD)).toBe(false);
-    expect(hasOpened()).toBe(false);
-  });
+      expect(fetchFiles).toHaveBeenCalledTimes(1);
+      expect(screen.shows(ARABIC_WORD)).toBe(false);
+      expect(hasOpened()).toBe(false);
+    },
+  );
 
   it('opens in a browser without waiting for them', async () => {
     startOn('web');
@@ -143,7 +142,7 @@ describe('an app that starts in Arabic', () => {
       expect(screen.shows(ARABIC_WORD)).toBe(false);
       expect(hasOpened()).toBe(false);
 
-      await screen.run(() => arrive());
+      await screen.run(() => fontFiles.arrive());
 
       expect(hasOpened()).toBe(true);
       expect(familyOn(screen)).toBe('IBMPlexSansArabic-Regular');
@@ -154,7 +153,7 @@ describe('an app that starts in Arabic', () => {
       useLatinFonts.mockReturnValue(LATIN_ON_THEIR_WAY);
       const screen = await render(<RootLayout />);
 
-      await screen.run(() => arrive());
+      await screen.run(() => fontFiles.arrive());
 
       expect(screen.shows(ARABIC_WORD)).toBe(false);
       expect(hasOpened()).toBe(false);
@@ -164,7 +163,7 @@ describe('an app that starts in Arabic', () => {
       jest.spyOn(console, 'error').mockImplementation(() => undefined);
       const screen = await render(<RootLayout />);
 
-      await screen.run(() => fail(new Error('no such asset')));
+      await screen.run(() => fontFiles.fail(new Error('no such asset')));
 
       expect(hasOpened()).toBe(true);
       expect(familyOn(screen)).toBeUndefined();
@@ -175,7 +174,7 @@ describe('an app that starts in Arabic', () => {
       useLatinFonts.mockReturnValue([false, new Error('no such asset')]);
       const screen = await render(<RootLayout />);
 
-      await screen.run(() => fail(new Error('no such asset')));
+      await screen.run(() => fontFiles.fail(new Error('no such asset')));
 
       expect(screen.shows(ARABIC_WORD)).toBe(true);
       expect(hasOpened()).toBe(true);
@@ -190,7 +189,7 @@ describe('an app that starts in Arabic', () => {
       expect(hasOpened()).toBe(true);
       expect(familyOn(screen)).toBeUndefined();
 
-      await screen.run(() => arrive());
+      await screen.run(() => fontFiles.arrive());
       expect(familyOn(screen)).toBe('IBMPlexSansArabic-Regular');
     });
   });
