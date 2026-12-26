@@ -40,7 +40,7 @@ function OpenIncidents() {
   if (data.total === 0) return <NothingYet>{t('incidents.none')}</NothingYet>;
   return (
     <>
-      <ul className="space-y-2">
+      <ul className="divide-y divide-hairline">
         {data.items.map((incident) => (
           <Incident key={incident.id} {...incident} />
         ))}
@@ -63,11 +63,11 @@ function Incident({ type, description, location, occurredAt }: SecurityIncident)
     moment(occurredAt),
   ].filter((fact) => fact !== null);
   return (
-    <li className="rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2">
-      <p dir="auto" className="line-clamp-2 break-words text-sm font-medium text-ink-900">
+    <li className="py-3 first:pt-0">
+      <p dir="auto" className="line-clamp-2 break-words text-base font-medium text-foreground">
         {description}
       </p>
-      <p className="text-xs text-ink-500">{list(facts)}</p>
+      <p className="text-sm text-muted-foreground">{list(facts)}</p>
     </li>
   );
 }

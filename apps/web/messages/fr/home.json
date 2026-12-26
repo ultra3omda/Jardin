@@ -80,7 +80,8 @@
     "amountLate": "{count, plural, one {{amount}, dont {count} en retard} other {{amount}, dont {count} en retard}}",
     "absences": "{count, plural, one {{count} absence ou retard aujourd'hui} other {{count} absences ou retards aujourd'hui}}",
     "viewAbsences": "Voir les absences et les retards du jour",
-    "markAbsences": "Pointer les absences et les retards du jour"
+    "markAbsences": "Pointer les absences et les retards du jour",
+    "familyTitle": "À faire"
   },
   "absences": {
     "title": "Absences du jour",
@@ -126,5 +127,6 @@
   "children": {
     "notLoaded": "Impossible de charger la liste de vos enfants.",
     "none": "Aucun enfant n'est rattaché à votre compte. Demandez à l'établissement de le faire."
-  }
+  },
+  "more": "Tout le reste"
 }

@@ -1,0 +1,61 @@
+import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { dashboardOf } from '@/lib/dashboard/config';
+import { wordsFor } from '@/lib/dashboard/__tests__/words';
+
+import { MoreLinks, Shortcuts } from '../quick-action';
+
+vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
+
+const { t } = wordsFor('PRIMARY_SCHOOL');
+const actionsOf = (role: 'SCHOOL_ADMIN' | 'TEACHER' | 'PARENT') =>
+  dashboardOf(role, 'PRIMARY_SCHOOL')?.actions ?? [];
+
+describe('The shortcuts of the first screen', () => {
+  it('are outline buttons that lead somewhere, not cards', () => {
+    render(<Shortcuts actions={actionsOf('SCHOOL_ADMIN')} t={t} />);
+
+    const shortcuts = within(screen.getByRole('navigation', { name: 'Raccourcis' }));
+    expect(shortcuts.getByRole('link', { name: 'Ajouter un élève' })).toHaveAttribute(
+      'href',
+      '/students/new',
+    );
+    for (const link of shortcuts.getAllByRole('link')) {
+      expect(link).toHaveClass('border-control', 'h-11');
+      expect(link).not.toHaveClass('bg-primary');
+    }
+  });
+
+  it('open the roll call of a teacher in one press: the first, and the only filled button', () => {
+    render(<Shortcuts actions={actionsOf('TEACHER')} t={t} isRoomy />);
+
+    const [first, ...others] = screen.getAllByRole('link');
+    expect(first).toHaveAccessibleName("Faire l'appel");
+    expect(first).toHaveAttribute('href', '/absences');
+    expect(first).toHaveClass('bg-primary');
+    for (const other of others) expect(other).not.toHaveClass('bg-primary');
+  });
+
+  it('are lines of 56 pixels with a text of 16 for who holds a phone in one hand', () => {
+    render(<Shortcuts actions={actionsOf('TEACHER')} t={t} isRoomy />);
+
+    for (const link of screen.getAllByRole('link')) expect(link).toHaveClass('h-14', 'text-base');
+  });
+});
+
+describe('Everything else, for a parent', () => {
+  it('is a plain list of links, each a line of 64 pixels', () => {
+    render(<MoreLinks actions={actionsOf('PARENT')} t={t} />);
+
+    const more = within(screen.getByRole('navigation', { name: 'Tout le reste' }));
+    expect(more.getByRole('link', { name: 'Emploi du temps' })).toHaveAttribute(
+      'href',
+      '/schedule',
+    );
+    for (const link of more.getAllByRole('link')) {
+      expect(link).toHaveClass('min-h-16');
+      expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    }
+  });
+});

@@ -119,6 +119,92 @@ describe('when the figures cannot be read', () => {
   });
 });
 
+/** Whether `first` is read before `second` on the page. */
+const comesBefore = (first: Element, second: Element) =>
+  Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+describe('each role opens on what concerns it', () => {
+  it('the direction reads what is to be handled, then the figures, then the shortcuts', async () => {
+    openAs('SCHOOL_ADMIN', 'PRIMARY_SCHOOL', { overview: FULL_DAY });
+    const toDo = await panel("À traiter aujourd'hui");
+    const shortcuts = screen.getByRole('navigation', { name: 'Raccourcis' });
+
+    expect(comesBefore(toDo, card('Élèves'))).toBe(true);
+    expect(comesBefore(card('Élèves'), shortcuts)).toBe(true);
+    expect(comesBefore(shortcuts, await panel('Absences du jour'))).toBe(true);
+    // No filled button here: what is to be handled opens with outlines.
+    expect(document.querySelector('a.bg-primary, button.bg-primary')).toBeNull();
+  });
+
+  it('the direction reads the name of its school beside the day', async () => {
+    openAs('SCHOOL_ADMIN', 'PRIMARY_SCHOOL', { overview: FULL_DAY });
+    await screen.findByText('Élèves');
+
+    expect(screen.getByText('mercredi 23 décembre 2026').parentElement).toHaveTextContent(
+      'mercredi 23 décembre 2026 · École du test',
+    );
+  });
+
+  it('a teacher reaches the roll call first, in one press, before any figure', async () => {
+    openAs('TEACHER', 'PRIMARY_SCHOOL', { overview: FULL_DAY });
+    await screen.findByText('Mes élèves');
+    const shortcuts = within(screen.getByRole('navigation', { name: 'Raccourcis' }));
+    const [first] = shortcuts.getAllByRole('link');
+
+    expect(first).toHaveAccessibleName("Faire l'appel");
+    expect(first).toHaveAttribute('href', '/absences');
+    expect(comesBefore(first as HTMLElement, card('Mes élèves'))).toBe(true);
+    expect(document.querySelectorAll('a.bg-primary, button.bg-primary')).toHaveLength(1);
+  });
+
+  it('a parent of a nursery reads the day of their child before anything about money', async () => {
+    openAs('PARENT', 'KINDERGARTEN', {
+      overview: FULL_DAY,
+      routes: {
+        'GET /api/students/my-children': () => [child('s1', 'Sami')],
+        'GET /api/journal': () => ({
+          items: [journalOf('s1', 'Sami Gharbi', { meals: 'Un peu', mood: 'UPSET' })],
+          total: 1,
+        }),
+      },
+    });
+    const day = await screen.findByRole('article', { name: 'Sami Gharbi' });
+    const toPay = await panel('À faire');
+
+    expect(within(day).getByRole('list', { name: 'Fil du jour' })).toBeInTheDocument();
+    expect(within(day).getByRole('img', { name: 'Repas : 1 sur 4' })).toBeInTheDocument();
+    expect(comesBefore(day, toPay)).toBe(true);
+    expect(comesBefore(toPay, screen.getByRole('navigation', { name: 'Tout le reste' }))).toBe(
+      true,
+    );
+    expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+
+  it('a parent with nothing to do is not shown an empty list of things to do', async () => {
+    openAs('PARENT', 'PRIMARY_SCHOOL', { overview: { totalStudents: 1 } });
+    await panel('Dernières notes');
+
+    expect(screen.queryByRole('region', { name: /À faire|À traiter/ })).not.toBeInTheDocument();
+    // How many children they have is no news to them: it is a title, not a figure.
+    expect(screen.getAllByText('Mes enfants')).toEqual([
+      screen.getByRole('heading', { name: 'Mes enfants' }),
+    ]);
+  });
+
+  it('a parent of a primary school reads of their children, then of their marks, then of money', async () => {
+    openAs('PARENT', 'PRIMARY_SCHOOL', {
+      overview: FULL_DAY,
+      routes: { 'GET /api/students/my-children': () => [child('s1', 'Sami')] },
+    });
+    const children = await panel('Mes enfants');
+    const marks = await panel('Dernières notes');
+
+    expect(comesBefore(children, marks)).toBe(true);
+    expect(comesBefore(marks, await panel('À faire'))).toBe(true);
+    expect(comesBefore(marks, card('Reste à payer'))).toBe(true);
+  });
+});
+
 describe('the direction of a primary school', () => {
   it('reads figures that say what they count, each leading to its list', async () => {
     openAs('SCHOOL_ADMIN', 'PRIMARY_SCHOOL', { overview: FULL_DAY });
@@ -167,6 +253,15 @@ describe('the direction of a primary school', () => {
     const absences = await panel('Absences du jour');
 
     expect(absences).toHaveTextContent('et 3 autres');
+    // A count by status, each with its shape and its word, then the names.
+    const absent = within(absences).getByText('Absents').closest('[data-status]');
+    expect(absent).toHaveAttribute('data-status', 'negative');
+    expect(absent).toHaveTextContent(/^Absents\s*9$/);
+    expect(absent?.querySelector('svg')).toHaveClass('lucide-triangle-alert');
+    expect(within(absences).getAllByText('Absent')[0]?.closest('[data-status]')).toHaveAttribute(
+      'data-status',
+      'negative',
+    );
     expect(within(absences).getByRole('link', { name: 'Voir les absences' })).toHaveAttribute(
       'href',
       '/absences',
@@ -323,7 +418,7 @@ describe('a parent of a nursery', () => {
       await screen.findByRole('heading', { level: 1, name: "Sami aujourd'hui" }),
     ).toBeInTheDocument();
     const day = await screen.findByRole('article', { name: 'Sami Gharbi' });
-    expect(day).toHaveTextContent('La moitié');
+    expect(day).toHaveTextContent('A mangé la moitié');
     expect(day).toHaveTextContent('1 h 30');
     expect(day).toHaveTextContent('Joyeux');
     expect(day).toHaveTextContent('Belle journée.');
@@ -385,13 +480,14 @@ describe('a parent of a primary school', () => {
     expect(await panel('Dernières notes')).toHaveTextContent('12,50/20');
   });
 
-  it('tells a good mark from a failing one by its colour', async () => {
+  it('writes a mark in ink, good or failing: never in red or green', async () => {
     const mark = { studentName: 'Sami Gharbi', subject: 'Français', maxScore: 20, date: '' };
     const recentGrades = [17.5, 6].map((score) => ({ ...mark, score }));
     openAs('PARENT', 'PRIMARY_SCHOOL', { overview: { recentGrades } });
     const marks = within(await panel('Dernières notes'));
 
-    expect(marks.getByText('17,50/20').className).not.toBe(marks.getByText('6,00/20').className);
+    expect(marks.getByText('6,00/20')).toHaveClass('text-foreground', 'tabular-nums');
+    expect(marks.getByText('17,50/20').className).toBe(marks.getByText('6,00/20').className);
   });
 
   it('is told what to do when no child is linked to their account', async () => {

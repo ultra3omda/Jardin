@@ -80,7 +80,8 @@
     "amountLate": "{count, plural, zero {{amount}} one {{amount}، منها فاتورة واحدة متأخرة} two {{amount}، منها فاتورتان متأخرتان} few {{amount}، منها {count} فواتير متأخرة} many {{amount}، منها {count} فاتورة متأخرة} other {{amount}، منها {count} فاتورة متأخرة}}",
     "absences": "{count, plural, zero {لا غياب ولا تأخير اليوم} one {غياب أو تأخير واحد اليوم} two {غيابان أو تأخيران اليوم} few {{count} غيابات أو تأخيرات اليوم} many {{count} غيابًا أو تأخيرًا اليوم} other {{count} غياب أو تأخير اليوم}}",
     "viewAbsences": "عرض غيابات اليوم وتأخيراته",
-    "markAbsences": "تسجيل غيابات اليوم وتأخيراته"
+    "markAbsences": "تسجيل غيابات اليوم وتأخيراته",
+    "familyTitle": "ما عليكم فعله"
   },
   "absences": {
     "title": "غيابات اليوم",
@@ -126,5 +127,6 @@
   "children": {
     "notLoaded": "تعذّر تحميل قائمة أبنائك.",
     "none": "لا يوجد أي طفل مرتبط بحسابك. اطلب من المؤسسة ربطه."
-  }
+  },
+  "more": "كل ما تبقّى"
 }
