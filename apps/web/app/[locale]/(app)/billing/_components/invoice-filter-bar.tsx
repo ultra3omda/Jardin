@@ -2,17 +2,16 @@
 
 import { useTranslations } from 'next-intl';
 
-import { DayFilter } from '@/components/crud/day-filter';
 import { FilterSelect } from '@/components/crud/filter-select';
+import { PeriodFilter } from '@/components/crud/period-filter';
 import { ClassOptions } from '@/components/students/class-options';
 import { Button } from '@/components/ui/button';
-import { SELECT_CLASS } from '@/components/ui/field-styles';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import type { InvoiceFilters } from '@/lib/api/billing';
 import { useClasses } from '@/lib/api/classes';
 import { INVOICE_FILTERS, type InvoiceFilter } from '@/lib/billing/invoice-filters';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
-import { cn } from '@/lib/utils';
 
 /** The longest text the API searches for. */
 const LONGEST_SEARCH = 100;
@@ -26,7 +25,10 @@ interface Props {
   onClear?: () => void;
 }
 
-/** What narrows the invoices. It stays in place while the list answers. */
+/**
+ * What narrows the invoices, on one line: the search, the state, the class, then the period of
+ * the due dates in a single field. It stays in place while the list answers.
+ */
 export function InvoiceFilterBar({ typed, onType, filters, onChange, onClear }: Props) {
   const t = useSchoolTexts('invoices');
   const tFields = useTranslations('fields');
@@ -36,7 +38,7 @@ export function InvoiceFilterBar({ typed, onType, filters, onChange, onClear }: 
   ) as Record<InvoiceFilter, string>;
 
   return (
-    <div className="flex flex-wrap items-end gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       <Input
         type="search"
         aria-label={t('search')}
@@ -44,7 +46,8 @@ export function InvoiceFilterBar({ typed, onType, filters, onChange, onClear }: 
         maxLength={LONGEST_SEARCH}
         value={typed}
         onChange={(event) => onType(event.target.value)}
-        className="sm:w-80"
+        // Takes the room the other filters leave on the line, so that the four hold on one.
+        className="basis-full sm:max-w-80 sm:flex-1 sm:basis-44"
       />
       <FilterSelect
         label={tFields('status')}
@@ -54,12 +57,11 @@ export function InvoiceFilterBar({ typed, onType, filters, onChange, onClear }: 
         onChange={(status) => onChange({ status })}
       />
       <ClassFilter value={filters.classId} onChange={(classId) => onChange({ classId })} />
-      <DayFilter
-        label={t('dueFrom')}
-        value={filters.from}
-        onChange={(from) => onChange({ from })}
+      <PeriodFilter
+        label={t('dueDate')}
+        from={{ label: t('dueFrom'), value: filters.from, onChange: (from) => onChange({ from }) }}
+        to={{ label: t('dueTo'), value: filters.to, onChange: (to) => onChange({ to }) }}
       />
-      <DayFilter label={t('dueTo')} value={filters.to} onChange={(to) => onChange({ to })} />
       {onClear && (
         <Button type="button" variant="ghost" onClick={onClear}>
           {t('clearFilters')}
@@ -79,14 +81,16 @@ function ClassFilter({ value = '', onChange }: FilterProps) {
   const tFields = useSchoolTexts('fields');
   const { data: classes = [] } = useClasses();
   return (
-    <select
+    <Select
       aria-label={tFields('class')}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className={cn(SELECT_CLASS, 'w-auto')}
+      // As wide as its longest choice, beside the other filters.
+      className="w-auto"
+      boxClassName="w-fit max-w-full"
     >
       <option value="">{t('allClasses')}</option>
       <ClassOptions classes={classes} />
-    </select>
+    </Select>
   );
 }

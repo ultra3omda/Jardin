@@ -1,21 +1,30 @@
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Card, colors } from '@klasso/ui-mobile';
+import { Card, Text } from '@klasso/ui-mobile';
+
+interface FormCardProps {
+  title: string;
+  /** What has to be known before the form is filled in. */
+  help?: string;
+  children: ReactNode;
+}
 
 /** A form of the cash desk, under its title. */
-export function FormCard({ title, children }: { title: string; children: ReactNode }) {
+export function FormCard({ title, help, children }: FormCardProps) {
   return (
-    <View style={{ marginTop: 24 }}>
-      <Card>
-        <Text
-          accessibilityRole="header"
-          style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900], marginBottom: 12 }}
-        >
+    <Card style={{ marginTop: 24 }}>
+      <View style={{ gap: 4, marginBottom: 12 }}>
+        <Text variant="cardTitle" accessibilityRole="header">
           {title}
         </Text>
-        {children}
-      </Card>
-    </View>
+        {help ? (
+          <Text variant="hint" tone="muted">
+            {help}
+          </Text>
+        ) : null}
+      </View>
+      {children}
+    </Card>
   );
 }

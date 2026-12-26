@@ -3,12 +3,12 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { DayFilter } from '@/components/crud/day-filter';
 import { ListPagination } from '@/components/crud/list-pagination';
+import { PeriodFilter } from '@/components/crud/period-filter';
 import { QuestionModal } from '@/components/crud/question-modal';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { Button } from '@/components/ui/button';
-import { SELECT_CLASS } from '@/components/ui/field-styles';
+import { Select } from '@/components/ui/select';
 import {
   deleteExpense,
   EXPENSES_KEY,
@@ -20,7 +20,6 @@ import {
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useFormats } from '@/lib/i18n/use-formats';
-import { cn } from '@/lib/utils';
 
 import { CreateExpenseModal } from './create-expense-modal';
 import { EditExpenseModal } from './edit-expense-modal';
@@ -78,7 +77,7 @@ export function ExpensesClient() {
           <div aria-busy={list.isStale} className="space-y-4">
             <p className="flex items-baseline gap-2 text-sm">
               {t('total')}
-              <span className="text-lg font-semibold tabular-nums text-navy-900">
+              <span className="text-lg font-semibold tabular-nums text-foreground">
                 {money(list.answer?.totalAmount ?? 0)}
               </span>
             </p>
@@ -100,11 +99,7 @@ export function ExpensesClient() {
 
       {isCreating && <CreateExpenseModal onClose={() => setIsCreating(false)} />}
       {toEdit && (
-        <EditExpenseModal
-          expense={toEdit}
-          mayDelete={mayDelete}
-          onClose={() => setToEdit(null)}
-        />
+        <EditExpenseModal expense={toEdit} mayDelete={mayDelete} onClose={() => setToEdit(null)} />
       )}
       {toDelete && <DeleteExpense expense={toDelete} onClose={() => setToDelete(null)} />}
     </>
@@ -120,14 +115,17 @@ interface FilterBarProps {
 
 function ExpenseFilterBar({ filters, onChange, onClear }: FilterBarProps) {
   const t = useTranslations('expenses');
+  const tFields = useTranslations('fields');
   const { data: suppliers = [] } = useSuppliers();
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <select
+    <div className="flex flex-wrap items-center gap-3">
+      <Select
         aria-label={t('supplier')}
         value={filters.supplierId ?? ''}
         onChange={(event) => onChange({ supplierId: event.target.value })}
-        className={cn(SELECT_CLASS, 'w-auto')}
+        // As wide as its longest choice, beside the period.
+        className="w-auto"
+        boxClassName="w-fit max-w-full"
       >
         <option value="">{t('allSuppliers')}</option>
         {suppliers.map(({ id, name }) => (
@@ -135,9 +133,12 @@ function ExpenseFilterBar({ filters, onChange, onClear }: FilterBarProps) {
             {name}
           </option>
         ))}
-      </select>
-      <DayFilter label={t('from')} value={filters.from} onChange={(from) => onChange({ from })} />
-      <DayFilter label={t('to')} value={filters.to} onChange={(to) => onChange({ to })} />
+      </Select>
+      <PeriodFilter
+        label={tFields('date')}
+        from={{ label: t('from'), value: filters.from, onChange: (from) => onChange({ from }) }}
+        to={{ label: t('to'), value: filters.to, onChange: (to) => onChange({ to }) }}
+      />
       {onClear && (
         <Button type="button" variant="ghost" onClick={onClear}>
           {t('clearFilters')}

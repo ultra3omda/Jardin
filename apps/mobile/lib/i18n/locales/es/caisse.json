@@ -31,6 +31,7 @@
   "notAdded": "El movimiento no se ha añadido.",
   "maybeAdded": "No sabemos si el movimiento se ha añadido. Antes de volver a intentarlo, mira la lista de movimientos.",
   "close": "Cerrar la caja",
+  "closeWarning": "Una vez cerrada la caja, no se le puede añadir ningún movimiento ni corregir el importe contado.",
   "counted": "Importe contado",
   "countedHint": "Escribe el total del dinero contado realmente en la caja.",
   "note": "Nota",

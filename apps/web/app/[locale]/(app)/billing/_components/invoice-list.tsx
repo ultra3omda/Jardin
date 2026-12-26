@@ -5,9 +5,9 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { ListPagination } from '@/components/crud/list-pagination';
+import { WaitingList } from '@/components/crud/resource-list-page';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
-import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { BILLING_KEY, listInvoices, type Invoice, type InvoiceFilters } from '@/lib/api/billing';
 import type { InvoiceFilter } from '@/lib/billing/invoice-filters';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
@@ -44,24 +44,25 @@ export function InvoiceList({ firstFilter = '' }: { firstFilter?: InvoiceFilter 
         onChange={(change) => narrow({ ...filters, ...change })}
         onClear={isNarrowed ? clear : undefined}
       />
-      {list.isLoading ? (
-        <TableSkeleton rows={6} cols={6} />
-      ) : list.isError ? (
-        <ErrorRetry message={t('notLoaded')} onRetry={list.refetch} />
-      ) : list.total === 0 ? (
-        <NoInvoice filters={filters} isSearching={list.search !== ''} />
-      ) : (
-        <div aria-busy={list.isStale} className="space-y-4">
-          <InvoiceTable invoices={list.items} onReceive={setToReceive} />
-          <ListPagination
-            page={list.page}
-            pageSize={list.pageSize}
-            total={list.total}
-            counted={t('count', { count: list.total })}
-            onPage={list.onPage}
-          />
-        </div>
-      )}
+      {/* A quick answer shows no skeleton; one that has appeared stays long enough to be seen. */}
+      <WaitingList isLoading={list.isLoading} rows={6} cols={6}>
+        {list.isError ? (
+          <ErrorRetry message={t('notLoaded')} onRetry={list.refetch} />
+        ) : list.total === 0 ? (
+          <NoInvoice filters={filters} isSearching={list.search !== ''} />
+        ) : (
+          <div aria-busy={list.isStale} className="space-y-4">
+            <InvoiceTable invoices={list.items} onReceive={setToReceive} />
+            <ListPagination
+              page={list.page}
+              pageSize={list.pageSize}
+              total={list.total}
+              counted={t('count', { count: list.total })}
+              onPage={list.onPage}
+            />
+          </div>
+        )}
+      </WaitingList>
       {toReceive && <RecordPaymentModal invoice={toReceive} onClose={() => setToReceive(null)} />}
     </section>
   );

@@ -118,25 +118,29 @@ describe('The homework given by a teacher', () => {
     expect(row.getByText('Français')).toBeTruthy();
     expect(row.getByText('22/10/2026')).toBeTruthy();
     expect(row.getByText('Pas encore suivi')).toBeTruthy();
-    // The row is the way to what was handed in: no link at its end repeats it.
-    expect(row.queryByRole('link')).toBeNull();
+    // The title is the one link to what was handed in: no « Voir » link at its end repeats it.
+    expect(row.getAllByRole('link')).toHaveLength(1);
     expect(screen.getByText('60 devoirs')).toBeTruthy();
 
     await press('Suivant');
     await waitFor(() => expect(requested.at(-1)).toMatch(/[?&]page=2(&|$)/));
   });
 
-  it('opens what was handed in by a click anywhere on its row, or by Enter', async () => {
+  it('opens what was handed in by a click anywhere on its row, or by the link of its title', async () => {
     openSchool();
     renderScreen(<HomeworkPage />);
     const row = await screen.findByRole('row', { name: /Lecture/ });
 
     await userEvent.click(within(row).getByText('Français'));
     expect(router.push).toHaveBeenLastCalledWith('/homework/h1');
+    expect(router.push).toHaveBeenCalledTimes(1);
 
-    row.focus();
-    await userEvent.keyboard('{Enter}');
-    expect(router.push).toHaveBeenCalledTimes(2);
+    // The one stop of the row for the keyboard, and what a screen reader finds.
+    expect(within(row).getByRole('link', { name: 'Lecture' })).toHaveAttribute(
+      'href',
+      '/homework/h1',
+    );
+    expect(row).not.toHaveAttribute('tabindex');
   });
 
   it('keeps the buttons of a row to themselves: correcting opens the form, not the page', async () => {

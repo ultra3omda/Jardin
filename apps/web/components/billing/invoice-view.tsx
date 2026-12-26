@@ -11,7 +11,6 @@ import type { Invoice, InvoicePayment } from '@/lib/api/billing';
 import { useInvoiceNumber } from '@/lib/billing/use-invoice-number';
 import { useFormats } from '@/lib/i18n/use-formats';
 
-import { Figures } from './figures';
 import { InvoiceStatusBadge } from './invoice-status-badge';
 import { PaymentHistory } from './payment-history';
 
@@ -38,21 +37,22 @@ export function InvoiceView({ invoice, back, actions, onUndo }: Props) {
         title={t('invoiceNumber', { number: numberOf(invoice) })}
         description={list(forWhom)}
         actions={actions}
+        // Room for the number on one line: the buttons go under it sooner than they cut it.
+        className="[&>div:first-child]:basis-80"
       />
       <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-        <InvoiceStatusBadge status={status} isOverdue={invoice.isOverdue} />
+        <InvoiceStatusBadge status={status} isOverdue={invoice.isOverdue} size="md" />
         <span>{t('createdOn', { day: dayOf(invoice.createdAt) })}</span>
       </div>
 
       {status === 'CANCELLED' ? (
         <p className="text-sm">{t('isCancelled')}</p>
       ) : (
-        <Figures
-          label={t('amount')}
-          figures={[
+        <Account
+          left={money(invoice.balance, currency)}
+          facts={[
             { label: t('amount'), value: money(invoice.amount, currency) },
             { label: t('paid'), value: money(invoice.paidAmount, currency) },
-            { label: t('left'), value: money(invoice.balance, currency) },
             { label: t('dueDate'), value: day(invoice.dueDate) },
           ]}
         />
@@ -73,10 +73,40 @@ export function InvoiceView({ invoice, back, actions, onUndo }: Props) {
   );
 }
 
+interface AccountProps {
+  /** What is left to pay, already written as an amount. */
+  left: string;
+  facts: { label: string; value: string }[];
+}
+
+/**
+ * Where the invoice stands: what is left to pay first and large, then what it comes from. On the
+ * paper between two hairlines, not in cards: these are figures to read, not things to open.
+ */
+function Account({ left, facts }: AccountProps) {
+  const t = useTranslations('invoices');
+  return (
+    <div role="group" aria-label={t('amount')}>
+      <dl className="flex flex-wrap items-end gap-x-10 gap-y-4 border-y border-hairline py-4">
+        <div>
+          <dt className="text-sm text-muted-foreground">{t('left')}</dt>
+          <dd className="mt-1 text-3xl font-semibold tabular-nums text-foreground">{left}</dd>
+        </div>
+        {facts.map(({ label, value }) => (
+          <div key={label}>
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd className="mt-1 text-base font-medium tabular-nums text-foreground">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-3">
-      <h2 className="text-lg font-semibold text-navy-900">{title}</h2>
+      <h2 className="text-lg font-semibold text-foreground">{title}</h2>
       {children}
     </section>
   );

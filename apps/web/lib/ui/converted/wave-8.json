@@ -1,0 +1,16 @@
+[
+  "app/[locale]/(app)/billing",
+  "app/[locale]/(app)/payments",
+  "app/[locale]/(app)/caisse",
+  "app/[locale]/(app)/depenses",
+  "app/[locale]/(app)/fournisseurs",
+  "app/[locale]/(app)/frais",
+  "components/billing",
+  "components/till",
+  "components/crud/form-fields.tsx",
+  "components/crud/period-filter.tsx",
+  "components/crud/question-modal.tsx",
+  "components/crud/explained-choices.tsx",
+  "components/crud/write-failed.tsx",
+  "components/crud/not-saved.tsx"
+]

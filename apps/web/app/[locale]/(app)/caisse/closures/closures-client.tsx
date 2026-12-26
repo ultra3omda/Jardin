@@ -5,8 +5,7 @@ import { useTranslations } from 'next-intl';
 import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { TillGap } from '@/components/till/till-gap';
-import { Button } from '@/components/ui/button';
-import { Link } from '@/i18n/routing';
+import { RowLink } from '@/components/ui/data-table';
 import { CLOSURES_KEY, listClosures, type Closure } from '@/lib/api/cash-register';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -14,7 +13,6 @@ import { useFormats } from '@/lib/i18n/use-formats';
 /** Every till that was closed, the latest first: what it should have held, and what it held. */
 export function ClosuresClient() {
   const t = useTranslations('caisse');
-  const tCommon = useTranslations('common');
   const list = usePagedList(CLOSURES_KEY, listClosures);
   return (
     <SearchableList
@@ -35,7 +33,6 @@ export function ClosuresClient() {
           { name: t('expected'), isNumber: true },
           { name: t('counted'), isNumber: true },
           { name: t('difference'), isNumber: true },
-          { name: tCommon('actions'), isActions: true },
         ]}
       >
         {list.items.map((closure) => (
@@ -55,23 +52,17 @@ function ClosureRow({ closure }: { closure: Closure }) {
   const known = (amount: number | null) => (amount === null ? t('unknown') : money(amount));
 
   return (
-    <DataRow>
-      <DataCell className="whitespace-nowrap">{closed}</DataCell>
+    // A click anywhere on the row opens the closure, with the movements of its day; its day is the
+    // link that the keyboard and a screen reader find.
+    <DataRow href={`/caisse/closures/${id}`}>
+      <DataCell className="whitespace-nowrap">
+        <RowLink label={tCommon('labelled', { label: t('view'), value: closed })}>{closed}</RowLink>
+      </DataCell>
       <DataCell>{closedByName ?? t('unknown')}</DataCell>
       <DataCell isNumber>{known(expectedAmount)}</DataCell>
       <DataCell isNumber>{known(countedAmount)}</DataCell>
       <DataCell isNumber>
         <TillGap variance={variance} />
-      </DataCell>
-      <DataCell className="text-end">
-        <Button asChild variant="outline" size="sm">
-          <Link
-            href={`/caisse/closures/${id}`}
-            aria-label={tCommon('labelled', { label: t('view'), value: closed })}
-          >
-            {t('view')}
-          </Link>
-        </Button>
       </DataCell>
     </DataRow>
   );

@@ -79,7 +79,7 @@ function Account({ invoice: { amount, paidAmount, balance, currency } }: { invoi
   const t = useTranslations('invoices');
   const { money } = useFormats();
   return (
-    <dl className="space-y-1 rounded-lg bg-paper-50 p-3 text-sm">
+    <dl className="space-y-1 rounded-md bg-sunken p-3 text-sm">
       <Sum label={t('invoice')} value={money(amount, currency)} />
       <Sum label={t('paid')} value={money(paidAmount, currency)} />
       <Sum label={t('left')} value={money(balance, currency)} />

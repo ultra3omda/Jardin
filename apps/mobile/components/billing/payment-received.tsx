@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { Text } from '@klasso/ui-mobile';
 import { numberOf } from '@/lib/billing/invoice-words';
 import type { Received } from '@/lib/billing/receive-payment';
 import { formatAmount } from '@/lib/school/money';
@@ -25,11 +25,9 @@ export function PaymentReceived({ invoice, payment, isCountedOnce }: Received) {
   ].filter((text): text is string => Boolean(text));
   return (
     <View style={{ gap: 12, paddingBottom: 8 }}>
-      <View accessibilityRole="alert" style={{ gap: 6 }}>
+      <View accessibilityRole="alert" style={{ gap: 8 }}>
         {news.map((text) => (
-          <Text key={text} style={{ fontSize: 14, lineHeight: 21, color: colors.ink[900] }}>
-            {text}
-          </Text>
+          <Text key={text}>{text}</Text>
         ))}
       </View>
       {payment ? <ReceiptButton invoice={invoice} payment={payment} /> : null}

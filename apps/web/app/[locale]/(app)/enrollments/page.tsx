@@ -7,7 +7,7 @@ import { ListPagination } from '@/components/crud/list-pagination';
 import { StudentAvatar } from '@/components/students/student-avatar';
 import { ActiveFilters, ClassFilter, StudentSearch } from '@/components/students/student-filters';
 import { useStudentPages, type StudentPages } from '@/components/students/use-student-pages';
-import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import { RowLink, Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { PageHeader } from '@/components/ui/page-header';
@@ -104,7 +104,9 @@ function EnrollmentsTable({ students }: { students: StudentSummary[] }) {
             <Td>
               <span className="flex items-center gap-3 font-medium text-foreground">
                 <StudentAvatar student={s} />
-                {s.firstName} {s.lastName}
+                <RowLink>
+                  {s.firstName} {s.lastName}
+                </RowLink>
               </span>
             </Td>
             <Td className="text-muted-foreground">{s.classroom || t('withoutClass')}</Td>

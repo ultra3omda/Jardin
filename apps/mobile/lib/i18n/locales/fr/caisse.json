@@ -31,6 +31,7 @@
   "notAdded": "Le mouvement n'est pas ajouté.",
   "maybeAdded": "Nous ne savons pas si le mouvement est ajouté. Avant de recommencer, regardez la liste des mouvements.",
   "close": "Clôturer la caisse",
+  "closeWarning": "Une fois la caisse clôturée, plus aucun mouvement ne peut y être ajouté et le montant compté ne peut plus être corrigé.",
   "counted": "Montant compté",
   "countedHint": "Tapez le total de l'argent réellement compté en caisse.",
   "note": "Note",

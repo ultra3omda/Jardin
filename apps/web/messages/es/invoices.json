@@ -21,15 +21,15 @@
   "dueTo": "Vence hasta",
   "clearFilters": "Borrar los filtros",
   "filter": {
-    "UNPAID": "Por pagar",
-    "PENDING": "Pendientes",
+    "UNPAID": "No pagadas del todo",
+    "PENDING": "Pendientes de pago",
     "PARTIAL": "Pagadas en parte",
     "OVERDUE": "Vencidas",
     "PAID": "Pagadas",
     "CANCELLED": "Anuladas"
   },
   "status": {
-    "PENDING": "Pendiente",
+    "PENDING": "Pendiente de pago",
     "PARTIAL": "Pagada en parte",
     "PAID": "Pagada",
     "OVERDUE": "Vencida",
@@ -124,5 +124,11 @@
   "maybeCreated": "No sabemos si la factura se ha creado. Antes de volver a intentarlo, mira la lista de facturas.",
   "quantityAndPrice": "{quantity} × {price}",
   "notesForParents": "La familia las lee en la factura.",
-  "notesForDirection": "Solo las ve la dirección, no la familia."
+  "notesForDirection": "Solo las ve la dirección, no la familia.",
+  "showLate": "{count, plural, one {ya vencida, mostrarla en la lista} other {ya vencidas, mostrarlas en la lista}}",
+  "youOwe": "Debes <amount>{left}</amount>.",
+  "youOweLate": "Debes <amount>{left}</amount>, de los cuales <amount>{late}</amount> están vencidos ({count, plural, one {vencimiento: {day}} other {primer vencimiento: {day}}}).",
+  "paidSoFar": "Ya pagado: <amount>{paid}</amount>",
+  "alreadyPaid": "{count, plural, one {Ya pagada} other {Ya pagadas}} ({count})",
+  "outOf": "de {total}"
 }

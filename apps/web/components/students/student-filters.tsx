@@ -12,9 +12,6 @@ import { useClasses } from '@/lib/api/classes';
 import { WITHOUT_CLASS } from '@/lib/api/students';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
-/** The look of a filter written by hand: the fee pages still use it, until their own wave. */
-export const FILTER = 'h-10 rounded-md border border-input bg-background px-3 text-sm';
-
 /** The width of a filter in the line: all of it on a phone, its own beyond. */
 export const FILTER_BOX = 'w-full sm:w-auto';
 

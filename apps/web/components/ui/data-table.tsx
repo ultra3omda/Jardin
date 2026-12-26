@@ -1,17 +1,19 @@
 'use client';
 
 import { useLocale } from 'next-intl';
-import type {
-  HTMLAttributes,
-  KeyboardEvent,
-  MouseEvent,
-  ReactNode,
-  TdHTMLAttributes,
-  ThHTMLAttributes,
+import {
+  createContext,
+  useContext,
+  type HTMLAttributes,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  type TdHTMLAttributes,
+  type ThHTMLAttributes,
 } from 'react';
 
 import { WideTable } from '@/components/ui/wide-table';
-import { getPathname, useRouter } from '@/i18n/routing';
+import { getPathname, Link, useRouter } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
 
 /** `MouseEvent.button` of the wheel: on a link, it opens another tab. */
@@ -45,7 +47,9 @@ interface TableProps {
  *     <TableBody>
  *       {invoices.map((invoice) => (
  *         <Tr key={invoice.id} href={`/billing/${invoice.id}`}>
- *           <Td>{invoice.family}</Td>
+ *           <Td>
+ *             <RowLink>{invoice.family}</RowLink>
+ *           </Td>
  *           <Td isNumber>{money(invoice.amount)}</Td>
  *         </Tr>
  *       ))}
@@ -108,11 +112,21 @@ interface TrProps extends HTMLAttributes<HTMLTableRowElement> {
   onOpen?: () => void;
 }
 
+/** The page a row leads to, for the link that stands in the row. */
+const RowPage = createContext<string | undefined>(undefined);
+
 /**
- * A row. With `href` or `onOpen` the whole row opens, by a click anywhere on it or by Enter once
- * the Tab key has reached it; there is no « See » link at its end. Its own buttons and links keep
- * their job, and somebody who selects a name to copy it opens nothing. A row that leads to a page
- * opens it in another tab for a click with Ctrl, ⌘ or Shift, or of the middle button, as a link.
+ * A row. With `href` or `onOpen` the whole row opens by a click anywhere on it; there is no
+ * « See » link at its end. Its own buttons and links keep their job, and somebody who selects a
+ * name to copy it opens nothing.
+ *
+ * A row that leads to a page (`href`) is a convenience for the pointer: it opens the page in
+ * another tab for a click with Ctrl, ⌘ or Shift, or of the middle button, as a link does. The way
+ * in for the keyboard and for a screen reader is the `RowLink` of its name cell: one stop for the
+ * Tab key, one thing read out, and the menu of the browser on it. The row itself is not a stop.
+ *
+ * A row that opens a panel (`onOpen`) is the button itself: Tab reaches it, Enter and the space
+ * bar open it, and the page that uses it gives it its name (`aria-label`).
  */
 export function Tr({ href, onOpen, ...props }: TrProps) {
   if (!(href ?? onOpen)) return <tr {...props} />;
@@ -160,32 +174,68 @@ function OpeningTr({ href, onOpen, className, onClick, onAuxClick, onKeyDown, ..
 
   function keyPressed(event: KeyboardEvent<HTMLTableRowElement>) {
     onKeyDown?.(event);
-    // Enter on a button of the row is for that button.
-    if (event.target !== event.currentTarget) return;
-    // A row that leads to a page answers Enter, as a link does; one that opens a panel answers
-    // the space bar too, as a button does.
-    if (event.key === 'Enter') {
+    // Only a row that opens a panel is reached by the keyboard; Enter on one of its buttons is
+    // for that button.
+    if (!onOpen || event.target !== event.currentTarget) return;
+    if (event.key === 'Enter' || event.key === ' ') {
       // What it opens may take the focus at once: the same press must not reach its button.
-      if (onOpen) event.preventDefault();
-      open();
-    } else if (event.key === ' ' && onOpen) {
       event.preventDefault();
       open();
     }
   }
 
   return (
-    <tr
-      tabIndex={0}
-      onClick={clicked}
-      onAuxClick={auxClicked}
-      onKeyDown={keyPressed}
+    <RowPage.Provider value={page}>
+      <tr
+        // A row that leads to a page is no stop: its `RowLink` is.
+        tabIndex={onOpen ? 0 : undefined}
+        onClick={clicked}
+        onAuxClick={auxClicked}
+        onKeyDown={keyPressed}
+        className={cn(
+          'cursor-pointer hover:bg-accent',
+          onOpen
+            ? 'focus-visible:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
+            : // The row shows where the keyboard is, while the ring is on its link.
+              'has-[a:focus-visible]:bg-accent',
+          className,
+        )}
+        {...props}
+      />
+    </RowPage.Provider>
+  );
+}
+
+interface RowLinkProps {
+  /**
+   * What opens, when the words of the cell do not say it by themselves: « Voir : 2026-000104 ».
+   * It holds the words of the cell, so that who speaks to the screen can say what is read on it.
+   */
+  label?: string;
+  className?: string;
+  /** What names the row: the number of an invoice, the name of a pupil. */
+  children: ReactNode;
+}
+
+/**
+ * The link of a row that leads to a page, in the cell that names the row. It goes where the row
+ * goes (`href` of its `Tr`), keeps the look of the words it holds, and is underlined under the
+ * pointer and ringed under the keyboard. Out of such a row it is plain text.
+ */
+export function RowLink({ label, className, children }: RowLinkProps) {
+  const page = useContext(RowPage);
+  if (!page) return <>{children}</>;
+  return (
+    <Link
+      href={page}
+      aria-label={label}
       className={cn(
-        'cursor-pointer hover:bg-accent focus-visible:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+        'rounded-sm underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         className,
       )}
-      {...props}
-    />
+    >
+      {children}
+    </Link>
   );
 }
 

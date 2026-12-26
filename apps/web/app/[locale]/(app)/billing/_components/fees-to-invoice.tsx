@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { wayTo } from '@/components/ui/elsewhere';
+import { Notice } from '@/components/ui/notice';
 import { useUnpaid, type UnpaidInstalment } from '@/lib/api/fees';
 import { withQuery } from '@/lib/api/query-string';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -29,16 +30,13 @@ export function FeesToInvoice({ studentId }: { studentId: string }) {
     when: lateOnes.length === 0 ? 'upcoming' : undefined,
   });
   return (
-    <p
-      role="status"
-      className="rounded-md border border-caution-dot/40 bg-caution-soft px-4 py-3 text-sm text-accent-foreground"
-    >
+    <Notice role="caution">
       {t.rich('feesToInvoice', {
         name: toInvoice[0].studentName,
         count: toInvoice.length,
         amount: money(toInvoice.reduce((sum, { amount }) => sum + amount, 0)),
         link: wayTo(list),
       })}
-    </p>
+    </Notice>
   );
 }

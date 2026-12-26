@@ -61,7 +61,7 @@ it('scrolls inside its frame when the screen is too narrow for it', async () => 
   );
 });
 
-it('opens a school by a click anywhere on its row, and by Enter from the keyboard', async () => {
+it('opens a school by a click anywhere on its row, and by the link of its name', async () => {
   fakeSchoolRoutes({
     'GET /api/admin/tenants': () => [
       aSchool({ id: 'a', name: 'Alpha' }),
@@ -75,9 +75,12 @@ it('opens a school by a click anywhere on its row, and by Enter from the keyboar
   await user.click(within(rowOf('Alpha')).getByText("Jardin d'enfants"));
   expect(router.push).toHaveBeenLastCalledWith('/admin/tenants/a');
 
-  rowOf('Beta').focus();
-  await user.keyboard('{Enter}');
-  expect(router.push).toHaveBeenLastCalledWith('/admin/tenants/b');
+  // The name is the one stop of the row for the keyboard: the row is not a second one.
+  expect(within(rowOf('Beta')).getByRole('link', { name: 'Beta' })).toHaveAttribute(
+    'href',
+    '/admin/tenants/b',
+  );
+  expect(rowOf('Beta')).not.toHaveAttribute('tabindex');
   expect(screen.queryByRole('link', { name: /^Voir/ })).not.toBeInTheDocument();
 });
 

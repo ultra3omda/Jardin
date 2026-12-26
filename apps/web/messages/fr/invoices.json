@@ -21,15 +21,15 @@
   "dueTo": "Échéance jusqu'au",
   "clearFilters": "Effacer les filtres",
   "filter": {
-    "UNPAID": "À payer",
-    "PENDING": "En attente",
+    "UNPAID": "Pas entièrement payées",
+    "PENDING": "À régler",
     "PARTIAL": "Payées en partie",
     "OVERDUE": "En retard",
     "PAID": "Payées",
     "CANCELLED": "Annulées"
   },
   "status": {
-    "PENDING": "En attente",
+    "PENDING": "À régler",
     "PARTIAL": "Payée en partie",
     "PAID": "Payée",
     "OVERDUE": "En retard",
@@ -124,5 +124,11 @@
   "maybeCreated": "Nous ne savons pas si la facture est créée. Avant de recommencer, regardez la liste des factures.",
   "quantityAndPrice": "{quantity} × {price}",
   "notesForParents": "Les parents les lisent sur la facture.",
-  "notesForDirection": "Seule la direction les voit, pas les parents."
+  "notesForDirection": "Seule la direction les voit, pas les parents.",
+  "showLate": "{count, plural, one {en retard, l'afficher dans la liste} other {en retard, les afficher dans la liste}}",
+  "youOwe": "Vous devez <amount>{left}</amount>.",
+  "youOweLate": "Vous devez <amount>{left}</amount>, dont <amount>{late}</amount> en retard ({count, plural, one {échéance du {day}} other {première échéance le {day}}}).",
+  "paidSoFar": "Déjà payé : <amount>{paid}</amount>",
+  "alreadyPaid": "{count, plural, one {Déjà payée} other {Déjà payées}} ({count})",
+  "outOf": "sur {total}"
 }

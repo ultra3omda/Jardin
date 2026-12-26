@@ -1,7 +1,6 @@
 import { Link, type LinkProps } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, Text } from 'react-native';
-import { Notice as SharedNotice, Text as SharedText, colors, fonts } from '@klasso/ui-mobile';
+import { Notice as SharedNotice, Tap, Text } from '@klasso/ui-mobile';
 
 /** The meaning each tone has among those of the design system. */
 const TONES = { error: 'negative', info: 'info', success: 'positive' } as const;
@@ -29,9 +28,9 @@ export function Notice({ tone, text, children }: NoticeProps) {
 /** One more sentence of a notice, after what the one before leads to. */
 export function NoticeText({ tone, text }: NoticeTextProps) {
   return (
-    <SharedText variant="hint" tone={TONES[tone]}>
+    <Text variant="hint" tone={TONES[tone]}>
       {text}
-    </SharedText>
+    </Text>
   );
 }
 
@@ -48,22 +47,16 @@ interface NoticeLinkProps extends Pick<LinkProps, 'href' | 'withAnchor'> {
 export function NoticeLink({ text, onPress, ...link }: NoticeLinkProps) {
   return (
     <Link {...link} asChild>
-      <Pressable
+      <Tap
         accessibilityRole="link"
         onPress={onPress}
-        style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}
+        tint="none"
+        style={{ alignSelf: 'flex-start', justifyContent: 'center' }}
       >
-        <Text
-          style={{
-            fontSize: 14,
-            fontFamily: fonts.bodySemibold,
-            color: colors.ink[900],
-            textDecorationLine: 'underline',
-          }}
-        >
+        <Text variant="hintStrong" style={{ textDecorationLine: 'underline' }}>
           {text}
         </Text>
-      </Pressable>
+      </Tap>
     </Link>
   );
 }

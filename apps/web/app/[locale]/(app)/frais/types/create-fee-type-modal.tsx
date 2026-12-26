@@ -8,9 +8,9 @@ import { FormField } from '@/components/crud/form-page';
 import { WriteFailed } from '@/components/crud/write-failed';
 import { AmountInput } from '@/components/ui/amount-input';
 import { Button } from '@/components/ui/button';
-import { SELECT_CLASS } from '@/components/ui/field-styles';
 import { Input } from '@/components/ui/input';
 import { Modal, ModalActions } from '@/components/ui/modal';
+import { Select } from '@/components/ui/select';
 import { useClasses } from '@/lib/api/classes';
 import {
   createFeeType,
@@ -129,13 +129,13 @@ function NameAndAmount({ form, isKnown }: { form: FeeTypeForm; isKnown: boolean 
       </FormField>
       {!isKnown && (
         <FormField label={t('recurrence')}>
-          <select className={SELECT_CLASS} {...form.register('recurrence')}>
+          <Select {...form.register('recurrence')}>
             {FEE_RECURRENCES.map((recurrence) => (
               <option key={recurrence} value={recurrence}>
                 {t(`recurrences.${recurrence}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </FormField>
       )}
       <Controller
@@ -165,33 +165,32 @@ function YearLevelAndCategory({ form }: { form: FeeTypeForm }) {
   return (
     <>
       <FormField label={tField('schoolYear')}>
-        <select
-          className={SELECT_CLASS}
+        <Select
           // The classes of the other year have levels of their own.
           {...form.register('schoolYear', { onChange: () => form.setValue('level', '') })}
         >
           <option value={current}>{tClasses('currentYear', { year: current })}</option>
           <option value={next}>{tClasses('nextYear', { year: next })}</option>
-        </select>
+        </Select>
       </FormField>
       <FormField label={tField('level')} hint={t('levelHint')}>
-        <select className={SELECT_CLASS} {...form.register('level')}>
+        <Select {...form.register('level')}>
           <option value="">{t('everyLevel')}</option>
           {levelsOf(classes, form.watch('schoolYear')).map((level) => (
             <option key={level} value={level}>
               {level}
             </option>
           ))}
-        </select>
+        </Select>
       </FormField>
       <FormField label={tField('category')}>
-        <select className={SELECT_CLASS} {...form.register('category')}>
+        <Select {...form.register('category')}>
           {FEE_CATEGORIES.map((category) => (
             <option key={category} value={category}>
               {t(`categories.${category}`)}
             </option>
           ))}
-        </select>
+        </Select>
       </FormField>
     </>
   );

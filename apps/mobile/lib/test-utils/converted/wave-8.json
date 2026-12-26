@@ -1,0 +1,12 @@
+[
+  "app/(app)/manage/caisse.tsx",
+  "app/(app)/manage/finance.tsx",
+  "app/(app)/manage/unpaid.tsx",
+  "app/(app)/parent/payments.tsx",
+  "components/billing",
+  "components/caisse",
+  "components/ui/amount-field.tsx",
+  "components/ui/notice.tsx",
+  "components/ui/reserved.tsx",
+  "components/ui/sheet-buttons.tsx"
+]

@@ -2,8 +2,8 @@
 
 import type { ReactNode } from 'react';
 
-import { StateBadge } from '@/components/billing/state-badge';
 import { DataCell } from '@/components/crud/data-table';
+import { StatusChip } from '@/components/ui/status-chip';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { cn } from '@/lib/utils';
 
@@ -19,9 +19,13 @@ interface NameProps {
 export function NameCell({ name, detail, state }: NameProps) {
   return (
     <DataCell>
-      <p className="font-medium text-navy-900">{name}</p>
+      <p className="font-medium text-foreground">{name}</p>
       {detail && <p className="text-muted-foreground">{detail}</p>}
-      {state && <StateBadge tone="over">{state}</StateBadge>}
+      {state && (
+        <StatusChip role="neutral" className="mt-1">
+          {state}
+        </StatusChip>
+      )}
     </DataCell>
   );
 }

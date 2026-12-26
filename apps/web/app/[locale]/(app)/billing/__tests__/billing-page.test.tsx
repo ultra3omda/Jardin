@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { invoice, pageOf, partPaid, settled, totals } from '@/lib/api/__tests__/fake-invoices';
+import { router } from '@/lib/api/__tests__/fake-navigation';
 import { closeSchool, fakeSchoolApi, refuse, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
@@ -47,8 +48,18 @@ describe('the invoices of a school', () => {
     expect(awaited).toHaveTextContent('CP A');
     expect(awaited).toHaveTextContent('31/10/2026');
     expect(within(awaited!).getAllByText(/^350,500\sTND$/)).toHaveLength(2);
-    expect(awaited).toHaveTextContent('En attente');
+    expect(awaited).toHaveTextContent('À régler');
     expect(within(late!).getByText(/^250,500\sTND$/)).toBeInTheDocument();
+  });
+
+  it('without a number say so in the name of their link too, with what they are for', async () => {
+    open({ '/api/billing/invoices': () => pageOf([invoice({ number: null })]) });
+
+    const [row] = await rows();
+    const link = within(row!).getByRole('link', {
+      name: 'Voir : Sans numéro, Scolarité d’octobre',
+    });
+    expect(link).toHaveTextContent('Sans numéro');
   });
 
   it('show both that one is late and that a part of it is paid', async () => {
@@ -147,8 +158,57 @@ describe('the invoices of a school', () => {
       'href',
       '/billing/inv-1',
     );
+    // The link is the number of the invoice, the one stop of the row for the keyboard: the row
+    // itself is not a second one, and a click anywhere on it opens the same page.
+    expect(within(awaited!).getByRole('link')).toHaveTextContent('2026-000123');
+    expect(within(awaited!).getByRole('link')).toHaveAccessibleName('Voir : 2026-000123');
+    expect(awaited).not.toHaveAttribute('tabindex');
+    expect(within(paid!).getByRole('link', { name: 'Voir : 2026-000124' })).toHaveAttribute(
+      'href',
+      '/billing/inv-2',
+    );
+    router.push.mockClear();
+    await userEvent.click(within(awaited!).getByText('Yasmine Ben Ali'));
+    expect(router.push.mock.calls).toEqual([['/billing/inv-1']]);
+
     expect(within(awaited!).getByRole('button', { name: /^Encaisser/ })).toBeInTheDocument();
     expect(within(paid!).queryByRole('button', { name: /^Encaisser/ })).toBeNull();
+  });
+
+  it('keep « Encaisser » a button of its own: it records a payment and opens no page', async () => {
+    open();
+    const [awaited] = await rows();
+    router.push.mockClear();
+
+    await userEvent.click(within(awaited!).getByRole('button', { name: /^Encaisser/ }));
+
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Encaisser un paiement');
+    expect(router.push).not.toHaveBeenCalled();
+    // One action on a row, and only where something is left to pay.
+    expect(within(awaited!).getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('show each state with the shape and the colour of what it means', async () => {
+    open({
+      '/api/billing/invoices': () =>
+        pageOf([
+          invoice(),
+          partPaid({ id: 'inv-2' }),
+          settled({ id: 'inv-3' }),
+          invoice({ id: 'inv-4', status: 'CANCELLED', balance: 0 }),
+        ]),
+    });
+
+    const [awaited, late, paid, cancelled] = await rows();
+    const meaningOf = (row: HTMLElement | undefined, word: string) =>
+      within(row!).getByText(word).getAttribute('data-status');
+    expect(meaningOf(awaited, 'À régler')).toBe('info');
+    expect(meaningOf(late, 'Payée en partie')).toBe('caution');
+    expect(meaningOf(late, 'En retard')).toBe('negative');
+    expect(meaningOf(paid, 'Payée')).toBe('positive');
+    expect(meaningOf(cancelled, 'Annulée')).toBe('neutral');
+    // A shape goes with each word: the colour never speaks alone.
+    expect(within(late!).getByText('En retard').querySelector('svg')).not.toBeNull();
   });
 
   it('say what to do when nothing matches', async () => {
@@ -186,6 +246,36 @@ describe('the totals above the invoices', () => {
     expect(await within(figures).findByText(/^1\s450,500\sTND$/)).toBeInTheDocument();
     expect(figures).toHaveTextContent('En retard');
     expect(figures).toHaveTextContent('2 factures');
+  });
+
+  it('lead to the late invoices, and to them alone, from the figure of what is late', async () => {
+    const requested = open();
+    const figures = await screen.findByRole('group', { name: 'Totaux des factures' });
+    await userEvent.type(screen.getByRole('searchbox'), 'ben');
+    await waitFor(() => expect(lastSearch(requested)).toMatchObject({ search: 'ben' }));
+
+    await userEvent.click(
+      within(figures).getByRole('button', {
+        name: '2 factures en retard, les afficher dans la liste',
+      }),
+    );
+
+    // The list adds up to the figure: nothing else narrows it any more.
+    await waitFor(() =>
+      expect(lastSearch(requested)).toEqual({ status: 'OVERDUE', page: '1', pageSize: '25' }),
+    );
+    expect(screen.getByLabelText('Statut')).toHaveValue('OVERDUE');
+    expect(screen.getByRole('searchbox')).toHaveValue('');
+    // The other figures have no list that adds up to them: they are only read.
+    expect(within(figures).getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('ask for nothing when no invoice is late', async () => {
+    open({ '/api/billing/stats': () => totals({ totalOverdue: 0, overdueCount: 0 }) });
+
+    const figures = await screen.findByRole('group', { name: 'Totaux des factures' });
+    expect(within(figures).queryByRole('button')).toBeNull();
+    expect(figures.querySelector('svg')).toBeNull();
   });
 
   it('are not zeros when they could not be loaded', async () => {

@@ -47,7 +47,7 @@ dernière relance. Action : « Relancer ».
 demande confirmation et dit ce qui ne pourra plus être changé.
 
 **Parent (`parent/payments`, `/payments`).** En tête, une phrase : « Vous devez 597,000 TND, dont 260,000
-en retard depuis le 5 décembre. » Puis les factures en lignes de 64 px : objet, échéance, reste à payer,
+en retard (échéance du 5 décembre). » Puis les factures en lignes de 64 px : objet, échéance, reste à payer,
 pastille. La ligne ouvre la facture, où se trouvent « Payer » (quand le paiement en ligne est ouvert) et
 « Télécharger la facture ». Les factures payées sont repliées sous « Déjà payées ».
 

@@ -74,6 +74,26 @@ describe('What each pupil owes', () => {
     expect(row.getByText(/^Avance déduite : 50,000.TND$/)).toBeInTheDocument();
   });
 
+  it.each([
+    ['DUE', 'À payer', 'info'],
+    ['PARTIAL', 'Payé en partie', 'caution'],
+    ['PAID', 'Payé', 'positive'],
+    ['CANCELLED', 'Retiré', 'neutral'],
+  ] as const)(
+    'shows the state %s with the shape of what it means',
+    async (status, word, meaning) => {
+      open(() => [{ ...OWED, status, studentLeft: true }]);
+
+      const row = await rowOf(/Lina/);
+
+      const state = row.getByText(word);
+      expect(state).toHaveAttribute('data-status', meaning);
+      expect(state.querySelector('svg')).not.toBeNull();
+      // What is out of the ordinary about the pupil is said, and calls for nothing.
+      expect(row.getByText('Ancien élève')).toHaveAttribute('data-status', 'neutral');
+    },
+  );
+
   it('tells a scholarship from a fee that is paid', async () => {
     open(() => [{ ...OWED, status: 'PAID', totalAmount: 0, balance: 0, installments: [] }]);
 

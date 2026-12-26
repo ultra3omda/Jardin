@@ -39,6 +39,7 @@
   "maybeAdded": "We do not know whether the movement was added. Before trying again, look at the list of movements.",
   "close": "Close the cash desk",
   "closeText": "Count the money in the cash desk, then enter the total.",
+  "closeFinal": "A closed till cannot be opened again: its movements and the amount counted no longer change.",
   "counted": "Amount counted",
   "balanced": "The count is right",
   "over": "Surplus: {amount}",

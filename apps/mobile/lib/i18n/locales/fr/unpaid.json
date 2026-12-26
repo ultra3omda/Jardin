@@ -42,6 +42,10 @@
   "tooMany": "Seules les {{shown}} échéances les plus anciennes sont affichées. Les autres sont sur le site.",
   "leftOf": "{{left}} à payer sur {{amount}}",
   "gone": "A quitté l'établissement",
+  "state": {
+    "OVERDUE": "En retard",
+    "PENDING": "À régler"
+  },
   "selectAll": "Tout sélectionner",
   "outOfReach": "{{count}} enfant : rien n'arrive à ses parents, ni SMS, ni e-mail, ni notification. Ils ne verront ce rappel qu'en ouvrant Klasso. Corrigez leur adresse e-mail sur le site web, dans « Parents », puis relancez-les, ou prévenez-les vous-même.",
   "outOfReach_plural": "{{count}} enfants : rien n'arrive à leurs parents, ni SMS, ni e-mail, ni notification. Ils ne verront ce rappel qu'en ouvrant Klasso. Corrigez leur adresse e-mail sur le site web, dans « Parents », puis relancez-les, ou prévenez-les vous-même.",

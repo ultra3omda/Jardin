@@ -2,28 +2,28 @@
 
 import { useTranslations } from 'next-intl';
 
-import type { Invoice, InvoiceStatus } from '@/lib/api/billing';
+import { StatusChip, type StatusChipProps } from '@/components/ui/status-chip';
+import type { Invoice } from '@/lib/api/billing';
 
-import { StateBadge, type StateTone } from './state-badge';
+interface Props extends Pick<Invoice, 'status' | 'isOverdue'> {
+  /** `md` alone at the top of the page of an invoice. */
+  size?: StatusChipProps['size'];
+}
 
-const TONES: Record<InvoiceStatus | 'OVERDUE', StateTone> = {
-  PENDING: 'waiting',
-  PARTIAL: 'partly',
-  PAID: 'paid',
-  OVERDUE: 'late',
-  CANCELLED: 'over',
-};
-
-/** Where an invoice stands. One that is late and paid in part says both: they call for different words. */
-export function InvoiceStatusBadge({ status, isOverdue }: Pick<Invoice, 'status' | 'isOverdue'>) {
+/**
+ * Where an invoice stands, with the shape and the colour of what it means (`STATUS_ROLE.invoice`).
+ * One that is late and paid in part says both: they call for different words. « Late » is not a
+ * state that is kept: it comes with the invoice, computed by the API for the day it is.
+ */
+export function InvoiceStatusBadge({ status, isOverdue, size }: Props) {
   const t = useTranslations('invoices.status');
   const said = isOverdue && status === 'PENDING' ? [] : [status];
   return (
     <span className="inline-flex flex-wrap gap-1">
       {[...said, ...(isOverdue ? (['OVERDUE'] as const) : [])].map((state) => (
-        <StateBadge key={state} tone={TONES[state]}>
+        <StatusChip key={state} domain="invoice" value={state} size={size}>
           {t(state)}
-        </StateBadge>
+        </StatusChip>
       ))}
     </span>
   );

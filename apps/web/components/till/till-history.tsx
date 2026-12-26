@@ -27,7 +27,7 @@ export function TillHistory({ till }: { till: OpenTill | Closure }) {
             : t('closedOn', { moment: moment(closedAt) })}
         </p>
       )}
-      {notes && <WrittenText className="max-w-prose text-navy-900">{notes}</WrittenText>}
+      {notes && <WrittenText className="max-w-prose text-foreground">{notes}</WrittenText>}
     </div>
   );
 }

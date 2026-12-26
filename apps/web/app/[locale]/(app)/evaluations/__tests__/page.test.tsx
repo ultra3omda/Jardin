@@ -142,22 +142,25 @@ describe('the list of evaluations', () => {
     fakeGradebook(school([dictation()]));
     const user = await openPage();
 
-    await user.click(await screen.findByText('Dictée 4'));
+    const row = await screen.findByRole('row', { name: /Dictée 4/ });
+    await user.click(within(row).getByText('CP-A'));
 
     expect(router.push).toHaveBeenCalledWith(MARKS_OF_DICTATION);
     // The row is the way in: no link at its end repeats it.
     expect(screen.queryByRole('link', { name: /Notes/ })).not.toBeInTheDocument();
   });
 
-  it('leads there with Enter too, once the Tab key has reached the row', async () => {
+  it('leads there by the link of its title too, the one stop of the row for the keyboard', async () => {
     fakeGradebook(school([dictation()]));
-    const user = await openPage();
+    await openPage();
     const row = await screen.findByRole('row', { name: /Dictée 4/ });
 
-    row.focus();
-    await user.keyboard('{Enter}');
-
-    expect(router.push).toHaveBeenCalledWith(MARKS_OF_DICTATION);
+    expect(within(row).getByRole('link', { name: 'Dictée 4' })).toHaveAttribute(
+      'href',
+      MARKS_OF_DICTATION,
+    );
+    expect(within(row).getAllByRole('link')).toHaveLength(1);
+    expect(row).not.toHaveAttribute('tabindex');
   });
 
   it('keeps the buttons of a row to themselves: correcting does not open the marks', async () => {
@@ -192,8 +195,13 @@ describe('the list of evaluations', () => {
     expect(row.getByText('Clôturée')).toHaveAttribute('data-status', 'neutral');
     expect(row.queryByRole('button')).not.toBeInTheDocument();
 
-    await user.click(row.getByText('Dictée 4'));
+    // Its marks stay one click away, by the row or by the link of its title.
+    await user.click(row.getByText('CP-A'));
     expect(router.push).toHaveBeenCalledWith('/classes/c1/grades?period=t1&evaluation=e1');
+    expect(row.getByRole('link', { name: 'Dictée 4' })).toHaveAttribute(
+      'href',
+      '/classes/c1/grades?period=t1&evaluation=e1',
+    );
   });
 
   it('invites to create the first one when the year has none, with the button that does it', async () => {

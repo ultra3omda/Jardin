@@ -22,6 +22,9 @@ export const ICON_GLYPHS = {
   forward: 'chevron-forward-outline',
   'chevron-down': 'chevron-down-outline',
   'chevron-up': 'chevron-up-outline',
+  // What comes in and what goes out: the money of a cash desk.
+  'arrow-down': 'arrow-down-outline',
+  'arrow-up': 'arrow-up-outline',
   more: 'ellipsis-horizontal-outline',
   grid: 'grid-outline',
   external: 'open-outline',

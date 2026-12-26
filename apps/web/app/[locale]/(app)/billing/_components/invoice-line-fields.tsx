@@ -156,7 +156,7 @@ function Total() {
   return (
     <p className="flex items-baseline gap-2 text-sm">
       {t('total')}
-      <output className="text-base font-semibold tabular-nums text-navy-900">
+      <output className="text-base font-semibold tabular-nums text-foreground">
         {money(totalOf(lines))}
       </output>
     </p>

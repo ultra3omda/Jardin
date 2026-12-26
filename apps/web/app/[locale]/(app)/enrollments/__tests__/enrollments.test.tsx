@@ -117,19 +117,22 @@ describe('Enrolments', () => {
     expect(screen.queryByText('Aucun élève')).not.toBeInTheDocument();
   });
 
-  it('opens the file of a pupil by a click on the line, or by Enter', async () => {
+  it('opens the file of a pupil by a click on the line, or by the link of their name', async () => {
     bigSchool();
     const user = await openPage();
     const line = screen.getByRole('row', { name: /Lina Nom0/ });
 
-    await user.click(within(line).getByText('Lina Nom0'));
+    await user.click(within(line).getByText('CP-A'));
     expect(router.push).toHaveBeenLastCalledWith('/students/s0');
 
-    screen.getByRole('row', { name: /Lina Nom1 / }).focus();
-    await user.keyboard('{Enter}');
-    expect(router.push).toHaveBeenLastCalledWith('/students/s1');
-    // The line itself is the way in: no link stands at its end.
-    expect(within(line).queryByRole('link')).not.toBeInTheDocument();
+    // The name is the one link of the line, for the keyboard and for a screen reader: the line
+    // itself is not a second stop, and no « Voir » link stands at its end.
+    expect(within(line).getByRole('link', { name: 'Lina Nom0' })).toHaveAttribute(
+      'href',
+      '/students/s0',
+    );
+    expect(within(line).getAllByRole('link')).toHaveLength(1);
+    expect(line).not.toHaveAttribute('tabindex');
   });
 
   it('offers to clear a search that finds nobody', async () => {

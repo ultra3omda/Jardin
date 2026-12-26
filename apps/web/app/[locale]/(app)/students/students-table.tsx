@@ -13,7 +13,7 @@ import type { InputHTMLAttributes } from 'react';
 
 import { StudentAvatar } from '@/components/students/student-avatar';
 import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import { RowLink, Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
 import { StatusChip } from '@/components/ui/status-chip';
 import type { StudentSummary } from '@/lib/api/students';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -120,7 +120,7 @@ function StudentRow({
           <StudentAvatar student={student} />
           <div className="min-w-0">
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-foreground">
-              {name}
+              <RowLink>{name}</RowLink>
               {student.status === 'ALUMNI' && (
                 <StatusChip domain="student" value={student.status}>
                   {t('former')}
