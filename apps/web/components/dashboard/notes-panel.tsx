@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import { MarkInInk } from '@/components/grades/mark-in-ink';
+import { GradeInInk } from '@/components/grades/grade-in-ink';
 import type { DashboardRecentGrade } from '@/lib/api/dashboard';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
@@ -62,7 +62,7 @@ function Grade({ studentName, subject, score, maxScore, date }: DashboardRecentG
         {subject}
       </div>
       <div role="cell">
-        <MarkInInk value={outOf20} outOf={OUT_OF} />
+        <GradeInInk className="text-base" value={outOf20} outOf={OUT_OF} />
       </div>
       {/* Already written by the API: reading it again as a date breaks on Safari. */}
       <div role="cell" className="tabular-nums text-muted-foreground">

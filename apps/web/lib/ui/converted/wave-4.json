@@ -1,7 +1,7 @@
 [
   "components/dashboard",
   "components/journal",
-  "components/grades/mark-in-ink.tsx",
+  "components/grades/grade-in-ink.tsx",
   "components/crud/daily-log-form.tsx",
   "lib/dashboard",
   "app/[locale]/(app)/dashboard",
