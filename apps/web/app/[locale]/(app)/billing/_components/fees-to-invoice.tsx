@@ -31,7 +31,7 @@ export function FeesToInvoice({ studentId }: { studentId: string }) {
   return (
     <p
       role="status"
-      className="rounded-md border border-ambre-300 bg-accent px-4 py-3 text-sm text-accent-foreground"
+      className="rounded-md border border-caution-dot/40 bg-caution-soft px-4 py-3 text-sm text-accent-foreground"
     >
       {t.rich('feesToInvoice', {
         name: toInvoice[0].studentName,

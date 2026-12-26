@@ -155,6 +155,8 @@ const TEXT_PAIRS: Pair[] = [
   ['by hand: grey text', 'new', 'text-slate-600', 'bg-slate-50'],
   ['by hand: text on a dark block', 'new', 'text-slate-200', 'bg-slate-900'],
   ['by hand: coloured text on a card', 'new', 'text-green-600', 'bg-white'],
+  ['V8: a category', 'new', 'text-category-4-ink', 'bg-category-4'],
+  ['V8: a warning note', 'new', 'text-accent-foreground', 'bg-caution-soft'],
 ];
 
 const CONTROL_PAIRS: Pair[] = [
@@ -165,6 +167,7 @@ const CONTROL_PAIRS: Pair[] = [
   ['focus ring of the dashboard cards', 'no colour', 'ring-ambre-400', 'bg-paper-50'],
   ['delete icon in a table', '2.62', 'text-destructive/70', 'bg-white'],
   ['V8: field border on the page', 'new', 'border-control', 'bg-page'],
+  ['V8: the book drawn on the mark of Klasso', 'new', 'text-white', 'bg-spark'],
   ['V8: dot of a status', 'new', 'bg-positive-dot', 'bg-white'],
   ['V8: dot of a status to watch', 'new', 'bg-caution-dot', 'bg-white'],
   ['V8: dot of a status, on the page', 'new', 'bg-info-dot', 'bg-page'],
@@ -192,7 +195,7 @@ function measureOrZero(...pair: Parameters<typeof measure>): number {
 
 describe('colour classes', () => {
   const FAMILIES =
-    'navy|ambre|ink|paper|terracotta|ochre|olive|teal-deep|rose-dust|surface|primary|secondary|destructive|muted|accent|card|popover|page|sunken|night|on-night|hairline|control|spark|positive|caution|negative|info|rest|neutral';
+    'navy|ambre|ink|paper|terracotta|ochre|olive|teal-deep|rose-dust|surface|primary|secondary|destructive|muted|accent|card|popover|page|sunken|night|on-night|hairline|control|spark|positive|caution|negative|info|rest|neutral|category';
   const COLOUR_CLASS = new RegExp(
     `(?<=[\\s"'\`:])(?:bg|text|border|ring|from|to|via|fill|stroke|divide|decoration|accent|outline|placeholder)-(?:${FAMILIES})(?:-[a-z0-9]+)*(?:/\\d+)?(?=[\\s"'\`])`,
     'g',

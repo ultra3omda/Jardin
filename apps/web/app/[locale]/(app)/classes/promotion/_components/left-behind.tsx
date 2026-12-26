@@ -24,7 +24,7 @@ export function LeftBehind({ pupils, toYear }: Props) {
   return (
     <section
       aria-labelledby={id}
-      className="space-y-3 rounded-md border border-ambre-300 bg-accent px-4 py-3 text-sm text-accent-foreground"
+      className="space-y-3 rounded-md border border-caution-dot/40 bg-caution-soft px-4 py-3 text-sm text-accent-foreground"
     >
       <h3 id={id} className="font-semibold">
         {t('leftBehind', { count: pupils.length, year: toYear })}

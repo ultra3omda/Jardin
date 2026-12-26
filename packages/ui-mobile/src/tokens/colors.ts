@@ -96,6 +96,14 @@ export const colors = {
     600: '#6b5ab6',
     700: '#5a4aa3',
   },
+  /** For a screen that is not converted yet and has to say « needs an action ». */
+  red: {
+    50: '#fce8e5',
+    100: '#f4c4bf',
+    500: '#d6453a',
+    600: '#b3261e',
+    700: '#b3261e',
+  },
   paper: {
     50: '#f8f6f1',
     100: '#f1eee6',

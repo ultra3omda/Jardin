@@ -132,8 +132,8 @@ export function ArchiveNotice({ student, canRestore }: ArchiveNoticeProps) {
         padding: 14,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.ambre[100],
-        backgroundColor: colors.ambre[50],
+        borderColor: colors.gold[100],
+        backgroundColor: colors.gold[50],
       }}
     >
       <Text style={{ fontSize: 14, fontFamily: fonts.body, color: colors.ink[900] }}>

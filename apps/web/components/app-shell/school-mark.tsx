@@ -24,7 +24,7 @@ export function SchoolMark({ logoUrl }: { logoUrl: string | null }) {
     );
   }
   return (
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-ambre-500 to-ambre-600 text-white shadow-md">
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-spark text-white shadow-md">
       <BookOpenText className="h-5 w-5" aria-hidden="true" />
     </span>
   );

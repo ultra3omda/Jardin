@@ -21,9 +21,9 @@ export function ErrorScreen({ title, text, children, role, className }: ErrorScr
       <div className="w-full max-w-md rounded-xl border border-paper-100 bg-white p-8 text-center shadow-sm">
         <div
           aria-hidden="true"
-          className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-ambre-50"
+          className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-negative-soft"
         >
-          <TriangleAlert className="h-6 w-6 text-ambre-500" />
+          <TriangleAlert className="h-6 w-6 text-negative" />
         </div>
         <h1 className="mb-2 text-lg font-semibold text-navy-900">{title}</h1>
         <p className="mb-6 text-sm text-ink-500">{text}</p>
