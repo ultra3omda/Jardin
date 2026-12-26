@@ -14,7 +14,7 @@ export interface PageHeaderProps {
   /** Page title — rendered as the single <h1>. */
   title: string;
   /** One sentence of help under the title. */
-  description?: string;
+  description?: ReactNode;
   /** Actions at the end of the line (main button, filters…). */
   actions?: ReactNode;
   className?: string;

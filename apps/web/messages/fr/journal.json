@@ -23,7 +23,7 @@
     "CALM": "Calme",
     "TIRED": "Fatigué",
     "UPSET": "Contrarié",
-    "SICK": "Malade"
+    "SICK": "Souffrant"
   },
   "usual": {
     "ateAll": "Tout mangé",
@@ -65,5 +65,26 @@
   "ofWholeClass": "{schoolType, select, kindergarten {tout le groupe} other {toute la classe}}",
   "eachChild": "Enfant par enfant",
   "fillEmpty": "Remplir les cases vides",
-  "fillEmptyHint": "Ce qui est déjà rempli ne change pas, et les absents sont laissés de côté."
+  "fillEmptyHint": "Ce qui est déjà rempli ne change pas, et les absents sont laissés de côté.",
+  "thread": {
+    "title": "Fil du jour",
+    "presence": "Présence",
+    "note": "Mot de l'équipe",
+    "mealGauge": "Repas : {filled} sur {total}",
+    "napBar": "Durée de la sieste : {duration}",
+    "meals": {
+      "ateAll": "A tout mangé",
+      "ateHalf": "A mangé la moitié",
+      "ateLittle": "A mangé un peu",
+      "ateNothing": "N'a pas mangé"
+    },
+    "naps": {
+      "noNap": "N'a pas dormi",
+      "halfHour": "A dormi 30 min",
+      "oneHour": "A dormi 1 h",
+      "oneHourHalf": "A dormi 1 h 30",
+      "twoHours": "A dormi 2 h",
+      "longer": "A dormi plus de 2 h"
+    }
+  }
 }

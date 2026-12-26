@@ -21,8 +21,10 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { TEXTAREA_CLASS } from '@/components/ui/field-styles';
 import { Input } from '@/components/ui/input';
 import { ModalActions } from '@/components/ui/modal';
+import { Select } from '@/components/ui/select';
 import { listJournal, type DailyLog, type JournalWriting } from '@/lib/api/journal';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -35,9 +37,6 @@ import {
   type DailyLogValues,
 } from '@/lib/validation/journal.schemas';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
-
-const FIELD_CLASS =
-  'flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 export interface DailyLogFormProps {
   /** The entry to correct. Left out, the form writes about the child and the day chosen in it. */
@@ -115,7 +114,7 @@ export function DailyLogForm({
     <Form {...form}>
       <form noValidate onSubmit={form.handleSubmit(submit)} className="space-y-4">
         {entry ? (
-          <p className="text-sm text-ink-700">
+          <p className="text-sm text-muted-foreground">
             {t('entryOf', { name: entry.studentName, day: longDay(entry.date) })}
           </p>
         ) : (
@@ -133,7 +132,7 @@ export function DailyLogForm({
           onSending={setSendingPhoto}
         />
         {errors.root && (
-          <p role="alert" className="text-sm font-medium text-destructive">
+          <p role="alert" className="text-sm font-medium text-negative">
             {errors.root.message}
           </p>
         )}
@@ -204,7 +203,7 @@ function WhoAndWhen({
           </FormItem>
         )}
       />
-      <p role="status" className="text-sm text-ink-700">
+      <p role="status" className="text-sm text-muted-foreground">
         {existing && t('completing', { name: existing.studentName })}
       </p>
     </>
@@ -221,14 +220,14 @@ function MoodField({ control, usual }: { control: DailyLogControl; usual: UsualA
         <FormItem>
           <FormLabel>{t('fields.mood')}</FormLabel>
           <FormControl>
-            <select className={`${FIELD_CLASS} h-10`} {...field}>
+            <Select {...field}>
               <option value="">—</option>
               {[...usual].map(([mood, words]) => (
                 <option key={mood} value={mood}>
                   {words}
                 </option>
               ))}
-            </select>
+            </Select>
           </FormControl>
           <FormMessage />
         </FormItem>
@@ -261,7 +260,7 @@ function TextField({
           <FormLabel>{label}</FormLabel>
           <FormControl>
             {isLong ? (
-              <textarea rows={3} className={FIELD_CLASS} {...field} />
+              <textarea rows={3} className={TEXTAREA_CLASS} {...field} />
             ) : (
               <Input list={usual && listId} autoComplete="off" {...field} />
             )}

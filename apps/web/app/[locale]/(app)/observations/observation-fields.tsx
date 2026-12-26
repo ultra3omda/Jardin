@@ -11,14 +11,13 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { TEXTAREA_CLASS } from '@/components/ui/field-styles';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import {
   OBSERVATION_CATEGORIES,
   type ObservationValues,
 } from '@/lib/validation/observations.schemas';
-
-export const FIELD_CLASS =
-  'flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 /** What an observation says: the same fields when it is written and when it is corrected. */
 export function ObservationFields() {
@@ -34,13 +33,13 @@ export function ObservationFields() {
           <FormItem>
             <FormLabel>{tField('category')}</FormLabel>
             <FormControl>
-              <select className={FIELD_CLASS} {...field}>
+              <Select {...field}>
                 {OBSERVATION_CATEGORIES.map((category) => (
                   <option key={category} value={category}>
                     {t(`categories.${category}`)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -68,7 +67,7 @@ export function ObservationFields() {
             <FormControl>
               <textarea
                 rows={4}
-                className={FIELD_CLASS}
+                className={TEXTAREA_CLASS}
                 placeholder={t('textExample')}
                 {...field}
               />
@@ -82,14 +81,14 @@ export function ObservationFields() {
         name="visibleToParent"
         render={({ field: { value, onChange, ...field } }) => (
           <FormItem>
-            <div className="flex items-center gap-2">
+            <div className="flex min-h-11 items-center gap-3">
               <FormControl>
                 <input
                   {...field}
                   type="checkbox"
                   checked={value}
                   onChange={(event) => onChange(event.target.checked)}
-                  className="h-4 w-4 rounded border-input"
+                  className="h-5 w-5 shrink-0 rounded-sm border-control accent-primary"
                 />
               </FormControl>
               <FormLabel>{t('visible')}</FormLabel>

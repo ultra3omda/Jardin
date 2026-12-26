@@ -3,18 +3,15 @@ import {
   BookOpen,
   Bus,
   Calendar,
-  Camera,
   ClipboardList,
   CreditCard,
   FileText,
-  GraduationCap,
   Mail,
   Megaphone,
   PlusCircle,
   ShieldAlert,
   Sparkles,
   Stethoscope,
-  Users,
   Utensils,
 } from 'lucide-react';
 import type { Messages } from 'next-intl';
@@ -22,14 +19,11 @@ import type { Messages } from 'next-intl';
 import type { TenantType, UserRole } from '@/lib/auth/types';
 import type { FigureId } from './figures';
 
-export type KpiVariant = 'blue' | 'green' | 'orange' | 'amber' | 'pink' | 'purple';
-
+/** A figure of the band: a name, a number and a note, without an icon or a colour of its own. */
 export interface KpiConfig {
-  /** What the card counts. Its name is in `home.figures`. */
+  /** What it counts. Its name is in `home.figures`. */
   figure: FigureId;
-  variant: KpiVariant;
-  icon: LucideIcon;
-  /** The page that lists what the card counts. */
+  /** The page that lists what it counts. */
   href?: string;
 }
 
@@ -38,6 +32,8 @@ export interface ActionConfig {
   label: keyof Messages['home']['actions'];
   href: string;
   icon: LucideIcon;
+  /** The one thing this role comes to do: the only filled button of the screen. */
+  isMain?: boolean;
 }
 
 /** What is told under the figures. The announcements stand next to it, for everyone. */
@@ -60,20 +56,18 @@ const ANNOUNCE: ActionConfig = { label: 'announce', href: '/announcements', icon
 const INVOICES: ActionConfig = { label: 'invoices', href: '/payments', icon: CreditCard };
 const REPORT_CARDS: ActionConfig = { label: 'reportCards', href: '/bulletins', icon: FileText };
 
-const PHOTOS: KpiConfig = { figure: 'photos', variant: 'amber', icon: Camera, href: '/journal' };
-const CHILDREN_PRESENT: KpiConfig = {
-  figure: 'present',
-  variant: 'green',
-  icon: ClipboardList,
-  href: '/absences',
-};
+/** The gesture a teacher makes most: it opens in one press, before anything else. */
+const CALL_THE_REGISTER: ActionConfig = { ...REGISTER, isMain: true };
+
+const PHOTOS: KpiConfig = { figure: 'photos', href: '/journal' };
+const CHILDREN_PRESENT: KpiConfig = { figure: 'present', href: '/absences' };
 
 const DIRECTION_OF_A_PRIMARY: DashboardConfig = {
   kpis: [
-    { figure: 'pupils', variant: 'blue', icon: Users, href: '/students' },
-    { figure: 'attendance', variant: 'green', icon: ClipboardList, href: '/absences' },
-    { figure: 'overdueInvoices', variant: 'orange', icon: CreditCard, href: LATE_INVOICES },
-    { figure: 'average', variant: 'amber', icon: GraduationCap, href: '/notes' },
+    { figure: 'pupils', href: '/students' },
+    { figure: 'attendance', href: '/absences' },
+    { figure: 'overdueInvoices', href: LATE_INVOICES },
+    { figure: 'average', href: '/notes' },
   ],
   actions: [
     REGISTER,
@@ -86,9 +80,9 @@ const DIRECTION_OF_A_PRIMARY: DashboardConfig = {
 
 const DIRECTION_OF_A_NURSERY: DashboardConfig = {
   kpis: [
-    { figure: 'pupils', variant: 'pink', icon: Users, href: '/students' },
+    { figure: 'pupils', href: '/students' },
     CHILDREN_PRESENT,
-    { figure: 'journal', variant: 'blue', icon: BookOpen, href: '/journal' },
+    { figure: 'journal', href: '/journal' },
     PHOTOS,
   ],
   actions: [JOURNAL, ACTIVITIES, REGISTER, ANNOUNCE],
@@ -97,13 +91,13 @@ const DIRECTION_OF_A_NURSERY: DashboardConfig = {
 
 const TEACHER_OF_A_PRIMARY: DashboardConfig = {
   kpis: [
-    { figure: 'ownPupils', variant: 'blue', icon: Users, href: '/students' },
-    { figure: 'testsToGrade', variant: 'orange', icon: BookOpen, href: '/evaluations' },
-    { figure: 'lessons', variant: 'green', icon: Calendar, href: '/schedule' },
+    { figure: 'ownPupils', href: '/students' },
+    { figure: 'testsToGrade', href: '/evaluations' },
+    { figure: 'lessons', href: '/schedule' },
   ],
   actions: [
+    CALL_THE_REGISTER,
     { label: 'evaluations', href: '/evaluations', icon: PlusCircle },
-    REGISTER,
     MESSAGES,
     REPORT_CARDS,
   ],
@@ -111,20 +105,16 @@ const TEACHER_OF_A_PRIMARY: DashboardConfig = {
 };
 
 const EDUCATOR: DashboardConfig = {
-  kpis: [
-    { figure: 'ownPupils', variant: 'pink', icon: Users, href: '/students' },
-    CHILDREN_PRESENT,
-    PHOTOS,
-  ],
-  actions: [JOURNAL, ACTIVITIES, REGISTER, MESSAGES],
+  kpis: [{ figure: 'ownPupils', href: '/students' }, CHILDREN_PRESENT, PHOTOS],
+  actions: [CALL_THE_REGISTER, JOURNAL, ACTIVITIES, MESSAGES],
   panels: ['journal'],
 };
 
 const PARENT_OF_A_PUPIL: DashboardConfig = {
+  // How many children a parent has is no news to them: it is not counted here.
   kpis: [
-    { figure: 'children', variant: 'pink', icon: Users },
-    { figure: 'newGrades', variant: 'amber', icon: BookOpen, href: '/notes' },
-    { figure: 'amountDue', variant: 'orange', icon: CreditCard, href: '/payments' },
+    { figure: 'newGrades', href: '/notes' },
+    { figure: 'amountDue', href: '/payments' },
   ],
   actions: [
     REPORT_CARDS,
@@ -137,9 +127,9 @@ const PARENT_OF_A_PUPIL: DashboardConfig = {
 
 const PARENT_OF_A_NURSERY: DashboardConfig = {
   kpis: [
-    { figure: 'childAttendance', variant: 'green', icon: ClipboardList, href: '/absences' },
+    { figure: 'childAttendance', href: '/absences' },
     PHOTOS,
-    { figure: 'activities', variant: 'pink', icon: Sparkles, href: '/activities' },
+    { figure: 'activities', href: '/activities' },
   ],
   actions: [JOURNAL, ACTIVITIES, MESSAGES, INVOICES],
   panels: ['journal'],
@@ -147,9 +137,9 @@ const PARENT_OF_A_NURSERY: DashboardConfig = {
 
 const STAFF: DashboardConfig = {
   kpis: [
-    { figure: 'meals', variant: 'blue', icon: Utensils, href: '/canteen/reservations' },
-    { figure: 'buses', variant: 'orange', icon: Bus, href: '/transport' },
-    { figure: 'infirmary', variant: 'green', icon: Stethoscope, href: '/health' },
+    { figure: 'meals', href: '/canteen/reservations' },
+    { figure: 'buses', href: '/transport' },
+    { figure: 'infirmary', href: '/health' },
   ],
   actions: [
     { label: 'canteen', href: '/canteen', icon: Utensils },

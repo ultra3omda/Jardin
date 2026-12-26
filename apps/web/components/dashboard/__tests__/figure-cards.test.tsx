@@ -24,12 +24,12 @@ describe('what a parent has left to pay', () => {
     openForParent({ amountDue: 1234567.89 });
 
     expect(card(/^Reste à payer/).getByText(/^1\s234\s567,890$/)).toHaveClass('text-lg');
-    expect(card(/^Nouvelles notes/).getByText('3')).toHaveClass('text-3xl');
+    expect(card(/^Nouvelles notes/).getByText('3')).toHaveClass('text-2xl');
   });
 
   it('is written as a count when it is nothing', () => {
     openForParent({ pendingPayments: 0, amountDue: 0, overduePayments: 0 });
 
-    expect(card(/^Reste à payer/).getByText('0')).toHaveClass('text-3xl');
+    expect(card(/^Reste à payer/).getByText('0')).toHaveClass('text-2xl');
   });
 });

@@ -1,17 +1,19 @@
 'use client';
 
 import { MEAL_TEXTS, NAP_TEXTS } from '@ecole-saas/shared';
+import { Frown, Laugh, Meh, Smile, Thermometer, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 
 import type { ChildMood } from '@/lib/api/journal';
 
-export const MOODS: Record<ChildMood, { emoji: string; tone: string }> = {
-  HAPPY: { emoji: '😄', tone: 'bg-green-100 text-green-800' },
-  CALM: { emoji: '🙂', tone: 'bg-blue-100 text-blue-800' },
-  TIRED: { emoji: '😴', tone: 'bg-slate-100 text-slate-700' },
-  UPSET: { emoji: '😔', tone: 'bg-orange-100 text-orange-800' },
-  SICK: { emoji: '🤒', tone: 'bg-red-100 text-red-800' },
+/** The face drawn for each mood. It goes with its word: an emoji changes from a phone to the next. */
+export const MOOD_ICONS: Record<ChildMood, LucideIcon> = {
+  HAPPY: Laugh,
+  CALM: Smile,
+  TIRED: Meh,
+  UPSET: Frown,
+  SICK: Thermometer,
 };
 
 export type UsualField = 'meals' | 'nap' | 'mood';
@@ -31,9 +33,7 @@ export function useUsualAnswers(): Record<UsualField, UsualAnswers> {
     () => ({
       meals: new Map(entriesOf(MEAL_TEXTS).map(([meal, name]) => [meal, t(`usual.${name}`)])),
       nap: new Map(entriesOf(NAP_TEXTS).map(([nap, name]) => [nap, t(`usual.${name}`)])),
-      mood: new Map(
-        entriesOf(MOODS).map(([mood, { emoji }]) => [mood, `${emoji} ${t(`moods.${mood}`)}`]),
-      ),
+      mood: new Map(entriesOf(MOOD_ICONS).map(([mood]) => [mood, t(`moods.${mood}`)])),
     }),
     [t],
   );

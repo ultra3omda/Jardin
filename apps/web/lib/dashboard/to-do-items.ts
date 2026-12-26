@@ -1,5 +1,3 @@
-import { UserX, Wallet } from 'lucide-react';
-
 import type { ToDoItem } from '@/components/dashboard/to-do-panel';
 import type { DashboardOverview } from '@/lib/api/dashboard';
 import type { UserRole } from '@/lib/auth/types';
@@ -36,7 +34,6 @@ function lateInvoices(
   return [
     {
       id: 'late-invoices',
-      icon: Wallet,
       label: t('toDo.lateInvoices', { count: overduePayments }),
       detail: t('notes.toCollect', { amount: formats.money(overdueAmount ?? 0) }),
       href: LATE_INVOICES,
@@ -56,7 +53,6 @@ function invoicesToPay(
   return [
     {
       id: 'invoices-to-pay',
-      icon: Wallet,
       label: t('toDo.invoicesToPay', { count: pendingPayments }),
       detail: overduePayments ? t('toDo.amountLate', { amount, count: overduePayments }) : amount,
       href: '/payments',
@@ -78,7 +74,6 @@ function absences(
   return [
     {
       id: 'absences',
-      icon: UserX,
       label: t('toDo.absences', { count }),
       href: '/absences',
       ...open,
