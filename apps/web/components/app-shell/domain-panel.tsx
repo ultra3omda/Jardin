@@ -1,5 +1,8 @@
 import { Link } from '@/i18n/routing';
 import type { NavSection } from '@/lib/nav/use-menu';
+import { cn } from '@/lib/utils';
+
+import { FOCUS_ON_NIGHT, HOVER_ON_NIGHT } from './on-night';
 
 interface Props {
   section: NavSection | undefined;
@@ -13,7 +16,7 @@ export function DomainPanel({ section, currentHref, onNavigate }: Props) {
   if (!section) return null;
   return (
     <nav aria-label={section.label} className="min-w-0 flex-1 overflow-y-auto px-2 py-3">
-      <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wide text-navy-500">
+      <p className="px-3 pb-2 pt-1 text-sm font-semibold leading-5 text-on-night-muted">
         {section.label}
       </p>
       {section.items.map((item) => {
@@ -25,11 +28,13 @@ export function DomainPanel({ section, currentHref, onNavigate }: Props) {
             href={item.href}
             onClick={onNavigate}
             aria-current={active ? 'page' : undefined}
-            className={`flex items-start gap-2.5 rounded-md px-3 py-2 text-sm leading-snug ${
-              active ? 'bg-navy-800 text-white' : 'text-[#c8cdd6] hover:bg-white/5 hover:text-white'
-            }`}
+            className={cn(
+              'flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm leading-5 text-on-night',
+              FOCUS_ON_NIGHT,
+              active ? 'bg-night-active font-semibold' : HOVER_ON_NIGHT,
+            )}
           >
-            <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 break-words">{item.label}</span>
           </Link>
         );

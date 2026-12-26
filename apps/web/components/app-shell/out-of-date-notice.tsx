@@ -10,7 +10,7 @@ import { useFormats } from '@/lib/i18n/use-formats';
 import { cn } from '@/lib/utils';
 
 const STRIP =
-  'sticky top-0 z-20 flex items-start gap-2 border-b border-ambre-200 bg-ambre-50 px-4 py-2 text-sm text-ink-700 sm:items-center sm:px-6';
+  'sticky top-0 z-20 flex items-start gap-3 border-b border-hairline bg-caution-soft px-4 py-2 text-sm text-foreground sm:items-center sm:px-6 lg:px-8';
 
 /** Tells the page how much of its top is taken: what sticks there too goes below the notice. */
 function useMeasuredHeight() {
@@ -48,7 +48,7 @@ export function OutOfDateNotice() {
   return (
     <div ref={ref} className={cn(since !== null && STRIP)}>
       {since !== null && (
-        <CloudOff className="mt-0.5 h-4 w-4 shrink-0 text-ambre-600 sm:mt-0" aria-hidden="true" />
+        <CloudOff className="h-5 w-5 shrink-0 text-caution" aria-hidden="true" />
       )}
       {/* Always in the page, so that a screen reader says what comes into it. */}
       <p role="status">{since !== null && sentence(new Date(since).toISOString())}</p>

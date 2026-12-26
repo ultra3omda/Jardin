@@ -133,6 +133,12 @@ const TEXT_PAIRS: Pair[] = [
   ['V8: side menu', 'new', 'text-on-night', 'bg-night'],
   ['V8: side menu, section', 'new', 'text-on-night-muted', 'bg-night'],
   ['V8: side menu, chosen entry', 'new', 'text-on-night', 'bg-night-active'],
+  ['V8: side menu, entry under the pointer', 'new', 'text-on-night', 'bg-night-active/50', 'bg-night'],
+  ['V8: link on the page', 'new', 'text-primary', 'bg-page'],
+  ['V8: initials in the top bar', 'new', 'text-primary', 'bg-primary/10', 'bg-page'],
+  ['V8: counter of what is not read', 'new', 'text-primary-foreground', 'bg-primary'],
+  ['V8: page that was not read again', 'new', 'text-foreground', 'bg-caution-soft'],
+  ['V8: mark of a step that went well', 'new', 'text-positive', 'bg-page'],
   ['V8: status done', 'new', 'text-positive', 'bg-positive-soft'],
   ['V8: status to watch', 'new', 'text-caution', 'bg-caution-soft'],
   ['V8: status needs an action', 'new', 'text-negative', 'bg-negative-soft'],
@@ -173,7 +179,7 @@ const CONTROL_PAIRS: Pair[] = [
   ['focus ring of the dashboard cards', 'no colour', 'ring-ambre-400', 'bg-paper-50'],
   ['delete icon in a table', '2.62', 'text-destructive/70', 'bg-white'],
   ['V8: field border on the page', 'new', 'border-control', 'bg-page'],
-  ['V8: the book drawn on the mark of Klasso', 'new', 'text-white', 'bg-spark'],
+  ['V8: the book drawn on the mark of Klasso', 'new', 'text-card', 'bg-spark'],
   ['V8: dot of a status', 'new', 'bg-positive-dot', 'bg-white'],
   ['V8: dot of a status to watch', 'new', 'bg-caution-dot', 'bg-white'],
   ['V8: dot of a status, on the page', 'new', 'bg-info-dot', 'bg-page'],
@@ -182,6 +188,9 @@ const CONTROL_PAIRS: Pair[] = [
   ['V8: shape of a failure in a toast', 'new', 'text-negative-dot', 'bg-night'],
   ['V8: shape of a note in a toast', 'new', 'text-info-dot', 'bg-night'],
   ['V8: focus of the close button of a toast', 'new', 'ring-on-night', 'bg-night'],
+  ['V8: focus of the chosen entry of the menu', 'new', 'ring-on-night', 'bg-night-active'],
+  ['V8: outline of the search of the top bar', 'new', 'border-control', 'bg-page'],
+  ['V8: close button of the demo notice', 'new', 'text-info', 'bg-info-soft'],
 ];
 
 describe.each([
