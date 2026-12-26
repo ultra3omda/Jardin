@@ -51,7 +51,7 @@ export function LogoField({ onSent }: { onSent: (url: string) => void }) {
           accept={ACCEPTED_TYPES}
           onChange={(event) => void send(event)}
           disabled={state === 'sending'}
-          className="block w-full text-sm"
+          className="block w-full text-sm text-muted-foreground file:me-3 file:h-11 file:cursor-pointer file:rounded-md file:border file:border-solid file:border-control file:bg-card file:px-4 file:text-sm file:font-semibold file:text-foreground hover:file:bg-sunken disabled:file:cursor-not-allowed disabled:file:border-hairline disabled:file:bg-sunken disabled:file:text-disabled"
         />
       </FormField>
       <p role="status" className="mt-1 text-sm text-muted-foreground">
