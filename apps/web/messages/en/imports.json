@@ -37,5 +37,11 @@
     "save": "Download these passwords",
     "file": "Accounts - {list}"
   },
-  "none": "Your account cannot import any list."
+  "none": "Your account cannot import any list.",
+  "steps": {
+    "label": "Steps of the import",
+    "choose": "Choose the file",
+    "check": "Check",
+    "confirm": "Confirm"
+  }
 }

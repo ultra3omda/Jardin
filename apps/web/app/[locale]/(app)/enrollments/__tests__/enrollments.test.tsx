@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
+import { router } from '@/lib/api/__tests__/fake-navigation';
 import { fakeSchoolRoutes, frenchTab, refuseWith } from '@/lib/api/__tests__/fake-school-routes';
 import EnrollmentsPage from '../page';
 
@@ -97,10 +98,10 @@ describe('Enrolments', () => {
     const user = await openPage();
 
     await user.click(screen.getByRole('button', { name: /Suivant/ }));
-    expect(await screen.findByText('Nom25 Lina')).toBeInTheDocument();
+    expect(await screen.findByText('Lina Nom25')).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Filtrer par classe'), 'c7');
 
-    expect(await screen.findByText('Nom0 Lina')).toBeInTheDocument();
+    expect(await screen.findByText('Lina Nom0')).toBeInTheDocument();
   });
 
   it('goes back a page when the one on screen is gone', async () => {
@@ -112,15 +113,36 @@ describe('Enrolments', () => {
     // The second one is asked for no longer than an instant: only the whole list can be waited for.
     const asked = () => sent.flatMap(({ query }) => query.get('page') ?? []);
     await waitFor(() => expect(asked()).toEqual(['1', '2', '1']));
-    expect(screen.getByText('Nom0 Lina')).toBeInTheDocument();
+    expect(screen.getByText('Lina Nom0')).toBeInTheDocument();
     expect(screen.queryByText('Aucun élève')).not.toBeInTheDocument();
   });
 
-  it('opens the file of a pupil', async () => {
+  it('opens the file of a pupil by a click on the line, or by Enter', async () => {
     bigSchool();
-    await openPage();
+    const user = await openPage();
+    const line = screen.getByRole('row', { name: /Lina Nom0/ });
 
-    expect(screen.getByRole('link', { name: 'Nom0 Lina' })).toHaveAttribute('href', '/students/s0');
+    await user.click(within(line).getByText('Lina Nom0'));
+    expect(router.push).toHaveBeenLastCalledWith('/students/s0');
+
+    screen.getByRole('row', { name: /Lina Nom1 / }).focus();
+    await user.keyboard('{Enter}');
+    expect(router.push).toHaveBeenLastCalledWith('/students/s1');
+    // The line itself is the way in: no link stands at its end.
+    expect(within(line).queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('offers to clear a search that finds nobody', async () => {
+    const sent = bigSchool({ gone: 1 });
+    const user = userEvent.setup();
+    render(<EnrollmentsPage />, { wrapper: frenchTab() });
+
+    await user.type(await screen.findByLabelText('Rechercher un élève'), 'zzz');
+    expect(await screen.findByText('Aucun élève pour « zzz ».')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Effacer la recherche' }));
+
+    expect(screen.getByLabelText('Rechercher un élève')).toHaveValue('');
+    await waitFor(() => expect(sent.at(-1)?.query.get('search')).toBeNull());
   });
 
   it('offers to try again when the list could not be loaded', async () => {

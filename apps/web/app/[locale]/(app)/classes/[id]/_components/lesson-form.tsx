@@ -9,7 +9,9 @@ import { z } from 'zod';
 import { NoSubjectHint } from '@/components/classes/no-subject-hint';
 import { FormField } from '@/components/crud/form-page';
 import { Button } from '@/components/ui/button';
+import { Surface } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { createTimeSlot, type NewTimeSlot, type SchoolClass } from '@/lib/api/classes';
 import { ApiError } from '@/lib/api/http';
 import { useErrorMessage } from '@/lib/api/use-error-message';
@@ -21,7 +23,7 @@ import { useIsKindergarten } from '@/lib/school/use-is-kindergarten';
 import { say } from '@/lib/validation/say';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
-import { SELECT, SubjectOptions, TeacherOptions, WhenReady } from './class-choices';
+import { SubjectOptions, TeacherOptions, WhenReady } from './class-choices';
 import { useClassChoices, type ClassChoices } from './use-class-choices';
 
 /** From Monday to Sunday. */
@@ -94,66 +96,64 @@ function Fields({ classId, choices, onDone }: FieldsProps) {
   const isRoomTaken = add.error instanceof ApiError && add.error.code === ROOM_TAKEN;
 
   return (
-    <form
-      noValidate
-      onSubmit={submit()}
-      className="grid gap-4 rounded-lg border bg-card p-4 sm:grid-cols-2 lg:grid-cols-3"
-    >
-      <FormField label={tField('day')}>
-        <select className={SELECT} {...register('dayOfWeek')}>
-          {WEEK.map((dayOfWeek) => (
-            <option key={dayOfWeek} value={dayOfWeek}>
-              {weekdayTitle(dayOfWeek)}
-            </option>
-          ))}
-        </select>
-      </FormField>
-      <FormField label={tField('start')} error={errors.periodStart?.message}>
-        <Input type="time" required {...register('periodStart')} />
-      </FormField>
-      <FormField label={tField('end')} error={errors.periodEnd?.message}>
-        <Input type="time" required {...register('periodEnd')} />
-      </FormField>
-      <SubjectField
-        subjects={choices.subjects}
-        error={errors.subject?.message}
-        field={register('subject')}
-      />
-      <FormField label={tField('teacher')}>
-        <select className={SELECT} {...register('teacherUserId')}>
-          <option value="">{t('nobodyYet')}</option>
-          <TeacherOptions teachers={choices.teachers} />
-        </select>
-      </FormField>
-      <FormField label={tField('room')} error={errors.room?.message}>
-        <Input maxLength={MAX_ROOM_LENGTH} placeholder={t('roomExample')} {...register('room')} />
-      </FormField>
-      <div className="space-y-3 sm:col-span-full">
-        {choices.subjects.length === 0 && !isKindergarten && (
-          <NoSubjectHint>{tClasses('noSubject')}</NoSubjectHint>
-        )}
-        {add.error && (
-          <p role="alert" className="text-sm text-destructive">
-            {errorText(add.error)}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={add.isPending}>
-            {add.isPending ? tCommon('adding') : t('addLesson')}
-          </Button>
-          {isRoomTaken && (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={add.isPending}
-              onClick={submit({ allowRoomConflict: true })}
-            >
-              {t('shareRoom')}
-            </Button>
+    <Surface asChild className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <form noValidate onSubmit={submit()}>
+        <FormField label={tField('day')}>
+          <Select {...register('dayOfWeek')}>
+            {WEEK.map((dayOfWeek) => (
+              <option key={dayOfWeek} value={dayOfWeek}>
+                {weekdayTitle(dayOfWeek)}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+        <FormField label={tField('start')} error={errors.periodStart?.message}>
+          <Input type="time" required {...register('periodStart')} />
+        </FormField>
+        <FormField label={tField('end')} error={errors.periodEnd?.message}>
+          <Input type="time" required {...register('periodEnd')} />
+        </FormField>
+        <SubjectField
+          subjects={choices.subjects}
+          error={errors.subject?.message}
+          field={register('subject')}
+        />
+        <FormField label={tField('teacher')}>
+          <Select {...register('teacherUserId')}>
+            <option value="">{t('nobodyYet')}</option>
+            <TeacherOptions teachers={choices.teachers} />
+          </Select>
+        </FormField>
+        <FormField label={tField('room')} error={errors.room?.message}>
+          <Input maxLength={MAX_ROOM_LENGTH} placeholder={t('roomExample')} {...register('room')} />
+        </FormField>
+        <div className="space-y-3 sm:col-span-full">
+          {choices.subjects.length === 0 && !isKindergarten && (
+            <NoSubjectHint>{tClasses('noSubject')}</NoSubjectHint>
           )}
+          {add.error && (
+            <p role="alert" className="text-sm text-negative">
+              {errorText(add.error)}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" loading={add.isPending}>
+              {t('addLesson')}
+            </Button>
+            {isRoomTaken && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={add.isPending}
+                onClick={submit({ allowRoomConflict: true })}
+              >
+                {t('shareRoom')}
+              </Button>
+            )}
+          </div>
         </div>
-      </div>
-    </form>
+      </form>
+    </Surface>
   );
 }
 
@@ -172,10 +172,10 @@ function SubjectField({ subjects, field, error }: SubjectFieldProps) {
   if (!isKindergarten) {
     return (
       <FormField label={tField('subject')} error={error}>
-        <select required className={SELECT} {...field}>
+        <Select required {...field}>
           <option value="">{tCommon('choose')}</option>
           <SubjectOptions subjects={subjects} />
-        </select>
+        </Select>
       </FormField>
     );
   }

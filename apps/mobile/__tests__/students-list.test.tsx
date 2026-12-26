@@ -74,7 +74,7 @@ describe('List of pupils', () => {
 
     for (const typed of ['a', 'al', 'ali', 'ali zou']) await type('Rechercher un élève', typed);
 
-    expect(texts()).toEqual(expect.arrayContaining(['1 élève sur 600', 'Zouari Ali', 'CM2-B']));
+    expect(texts()).toEqual(expect.arrayContaining(['1 élève sur 600', 'Ali Zouari', 'CM2-B']));
     expect(calls).toHaveLength(1);
   });
 
@@ -115,7 +115,44 @@ describe('List of pupils', () => {
 
     isDown = false;
     await press('Réessayer');
-    expect(texts()).toContain('Zouari Ali');
+    expect(texts()).toContain('Ali Zouari');
+  });
+});
+
+describe('A list with nobody to show', () => {
+  it('offers to clear a search that finds nothing', async () => {
+    fakeSchoolApi(pupilRoutes(LARGE_SCHOOL.slice(-1)));
+    await openList();
+    await type('Rechercher un élève', 'karim');
+    expect(texts()).toContain('Aucun résultat pour « karim »');
+
+    await press('Effacer la recherche');
+
+    expect(texts()).toContain('Ali Zouari');
+    expect(buttonNames()).not.toContain('Effacer la recherche');
+  });
+
+  it('shows the direction of a school without a pupil how to fill it', async () => {
+    fakeSchoolApi(pupilRoutes([]));
+    await openList();
+    expect(texts()).toEqual(
+      expect.arrayContaining(['Aucun élève', 'Importez votre liste, ou ajoutez le premier.']),
+    );
+    expect(buttonNames()).toContain('Ajouter un élève');
+
+    await press('Importer un fichier');
+
+    expect(router.push).toHaveBeenCalledWith('/(app)/manage/imports');
+  });
+
+  it.each(['TEACHER', 'STAFF'] as const)('offers a %s nothing they cannot do', async (role) => {
+    signIn(role);
+    fakeSchoolApi(pupilRoutes([]));
+    await openList();
+
+    expect(texts()).toContain('Aucun élève');
+    expect(texts()).not.toContain('Importez votre liste, ou ajoutez le premier.');
+    expect(buttonNames()).not.toContain('Importer un fichier');
   });
 });
 
@@ -166,8 +203,8 @@ describe('Archived pupils', () => {
 
     await press('Archivés');
 
-    expect(texts()).toEqual(expect.arrayContaining(['Zouari Ali', '1 élève']));
-    expect(texts()).not.toContain('Trabelsi Lina');
+    expect(texts()).toEqual(expect.arrayContaining(['Ali Zouari', '1 élève']));
+    expect(texts()).not.toContain('Lina Trabelsi');
     await touch('Ali Zouari, CP-A');
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/(app)/students/[id]',
@@ -183,7 +220,7 @@ describe('Archived pupils', () => {
     await press('Archivés');
     await type('Rechercher un élève', 'zou');
 
-    expect(texts()).toEqual(expect.arrayContaining(['1 élève sur 151', 'Zouari Ali']));
+    expect(texts()).toEqual(expect.arrayContaining(['1 élève sur 151', 'Ali Zouari']));
   });
 
   it('are said to be none when there is none', async () => {

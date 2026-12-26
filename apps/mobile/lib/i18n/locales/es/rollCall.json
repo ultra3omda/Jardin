@@ -9,12 +9,20 @@
   },
   "presentCount": "{{count}} presente",
   "presentCount_plural": "{{count}} presentes",
+  "lateCount": "{{count}} retraso",
+  "lateCount_plural": "{{count}} retrasos",
+  "absentCount": "{{count}} ausente",
+  "absentCount_plural": "{{count}} ausentes",
+  "excusedCount": "{{count}} justificado",
+  "excusedCount_plural": "{{count}} justificados",
   "neverSaved": "Aún no se ha guardado la lista.",
   "notMarked": "Alumnos aún sin marcar: {{number}}.",
   "lastSaved": "Último guardado: {{at}}, por {{by}}.",
   "notLoaded": "No se ha podido cargar la lista de esta clase.",
   "notSaved": "La lista no se ha guardado. {{reason}}",
   "save": "Guardar la lista",
+  "update": "Actualizar la lista",
+  "saved": "Lista guardada",
   "leaveQuestion": "¿Cambiar de día sin guardar la lista?",
   "leave": "Cambiar sin guardar",
   "markedIn": "{{status}}, marcado en {{name}} ({{year}})",
@@ -30,5 +38,7 @@
     "see": "Ver la lista",
     "of": "Ver la lista de {{name}}"
   },
-  "notMarkedYet": "Aún sin marcar"
+  "notMarkedYet": "Aún sin marcar",
+  "chooseStatus": "Abre los cuatro estados.",
+  "next": "Toca para pasar a «{{status}}»."
 }

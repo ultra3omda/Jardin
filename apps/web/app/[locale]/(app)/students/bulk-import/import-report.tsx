@@ -48,7 +48,7 @@ export function ImportReport({ report, isImporting, onImport }: Props) {
       }))}
     >
       {isDone && (
-        <Button asChild size="sm">
+        <Button asChild>
           <Link href="/students">{t('seeList')}</Link>
         </Button>
       )}

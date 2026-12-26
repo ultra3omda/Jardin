@@ -8,8 +8,6 @@ import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import type { ClassChoices } from './use-class-choices';
 
-export const SELECT = 'h-10 w-full rounded-md border border-input bg-background px-3 text-sm';
-
 /** Shows a form once there is something to choose from, never with lists that failed to load. */
 export function WhenReady({ choices, children }: { choices: ClassChoices; children: ReactNode }) {
   const t = useSchoolTexts('classes');
@@ -31,6 +29,7 @@ export function TeacherOptions({ teachers }: Pick<ClassChoices, 'teachers'>) {
   );
 }
 
+/** A list of the browser takes no icon: a subject keeps the picture its school chose for it. */
 export function SubjectOptions({ subjects }: Pick<ClassChoices, 'subjects'>) {
   return (
     <>

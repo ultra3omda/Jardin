@@ -9,6 +9,8 @@ import { z } from 'zod';
 import { NoSubjectHint } from '@/components/classes/no-subject-hint';
 import { FormField } from '@/components/crud/form-page';
 import { Button } from '@/components/ui/button';
+import { Surface } from '@/components/ui/card';
+import { Select } from '@/components/ui/select';
 import { Link } from '@/i18n/routing';
 import { assignTeacher, type NewClassTeacher, type SchoolClass } from '@/lib/api/classes';
 import { useErrorMessage } from '@/lib/api/use-error-message';
@@ -18,7 +20,7 @@ import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useIsKindergarten } from '@/lib/school/use-is-kindergarten';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
-import { SELECT, SubjectOptions, TeacherOptions, WhenReady } from './class-choices';
+import { SubjectOptions, TeacherOptions, WhenReady } from './class-choices';
 import { useClassChoices, type ClassChoices } from './use-class-choices';
 
 const assignmentSchema = z.object({
@@ -45,7 +47,10 @@ export function AssignTeacherForm({ schoolClass, onDone }: Props) {
       ) : (
         <p className="text-sm text-muted-foreground">
           {t('noTeacherAccount')}{' '}
-          <Link href={'/teachers' as Route} className="font-medium text-primary hover:underline">
+          <Link
+            href={'/teachers' as Route}
+            className="font-semibold text-primary underline underline-offset-2"
+          >
             {t('openAccount')}
           </Link>
         </p>
@@ -73,49 +78,50 @@ function Fields({ classId, choices, onDone }: FieldsProps) {
   });
 
   return (
-    <form
-      noValidate
-      onSubmit={handleSubmit(({ subject, ...values }) =>
-        assign.mutate({ ...values, ...(subject && { subject }) }),
-      )}
-      className="grid gap-4 rounded-lg border bg-card p-4 sm:grid-cols-2"
-    >
-      <FormField label={tField('teacher')} error={formState.errors.teacherUserId?.message}>
-        <select required className={SELECT} {...register('teacherUserId')}>
-          <option value="">{tCommon('choose')}</option>
-          <TeacherOptions teachers={choices.teachers} />
-        </select>
-      </FormField>
-      {!isKindergarten && (
-        <FormField label={tField('subject')}>
-          <select className={SELECT} {...register('subject')}>
-            <option value="">{tField('allSubjects')}</option>
-            <SubjectOptions subjects={choices.subjects} />
-          </select>
+    <Surface asChild className="grid gap-4 sm:grid-cols-2">
+      <form
+        noValidate
+        onSubmit={handleSubmit(({ subject, ...values }) =>
+          assign.mutate({ ...values, ...(subject && { subject }) }),
+        )}
+      >
+        <FormField label={tField('teacher')} error={formState.errors.teacherUserId?.message}>
+          <Select required {...register('teacherUserId')}>
+            <option value="">{tCommon('choose')}</option>
+            <TeacherOptions teachers={choices.teachers} />
+          </Select>
         </FormField>
-      )}
-      <div className="space-y-3 sm:col-span-full">
-        {choices.subjects.length === 0 && !isKindergarten && (
-          <NoSubjectHint>{t('noSubject')}</NoSubjectHint>
+        {!isKindergarten && (
+          <FormField label={tField('subject')}>
+            <Select {...register('subject')}>
+              <option value="">{tField('allSubjects')}</option>
+              <SubjectOptions subjects={choices.subjects} />
+            </Select>
+          </FormField>
         )}
-        <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            className="h-4 w-4 accent-primary"
-            {...register('isMainTeacher')}
-          />
-          {t('mainTeacher')}
-        </label>
-        {assign.error && (
-          <p role="alert" className="text-sm text-destructive">
-            {errorText(assign.error)}
-          </p>
-        )}
-        <Button type="submit" disabled={assign.isPending}>
-          {tCommon(assign.isPending ? 'adding' : 'add')}
-        </Button>
-      </div>
-    </form>
+        <div className="space-y-3 sm:col-span-full">
+          {choices.subjects.length === 0 && !isKindergarten && (
+            <NoSubjectHint>{t('noSubject')}</NoSubjectHint>
+          )}
+          <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm text-foreground">
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-primary"
+              {...register('isMainTeacher')}
+            />
+            {t('mainTeacher')}
+          </label>
+          {assign.error && (
+            <p role="alert" className="text-sm text-negative">
+              {errorText(assign.error)}
+            </p>
+          )}
+          <Button type="submit" loading={assign.isPending}>
+            {tCommon('add')}
+          </Button>
+        </div>
+      </form>
+    </Surface>
   );
 }
 

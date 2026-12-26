@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import { cn } from '@/lib/utils';
+import { Select } from '@/components/ui/select';
 
 interface Props {
   years: readonly string[];
@@ -16,17 +16,18 @@ export function YearSelect({ years, value, onChange, className }: Props) {
   const t = useTranslations('fields');
   const choices = years.includes(value) ? years : [value, ...years];
   return (
-    <select
+    <Select
       aria-label={t('schoolYear')}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className={cn('h-10 rounded-md border border-input bg-background px-3 text-sm', className)}
+      boxClassName="w-auto"
+      className={className}
     >
       {choices.map((year) => (
         <option key={year} value={year}>
           {year}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }

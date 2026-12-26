@@ -1,9 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, Text } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { ICON_SIZE, Icon, Tap, Text, useTheme } from '@klasso/ui-mobile';
 import { Refusal } from '@/components/ui/refusal';
 import { useOpenConversation } from '@/lib/messaging/use-open-conversation';
 
@@ -16,6 +15,7 @@ interface WriteLinkProps {
 /** Leads from somebody's name to the conversation with them, opened when there was none. */
 export function WriteLink({ to, name }: WriteLinkProps) {
   const { t } = useTranslation();
+  const theme = useTheme();
   const { open, opening, error } = useOpenConversation();
   const isOpening = opening !== null;
 
@@ -27,37 +27,26 @@ export function WriteLink({ to, name }: WriteLinkProps) {
 
   return (
     <>
-      <Pressable
-        accessibilityRole="button"
+      <Tap
         accessibilityLabel={t('conversations.writeTo', { name })}
         aria-busy={isOpening}
         disabled={isOpening}
         onPress={write}
-        hitSlop={8}
-        style={{
-          alignSelf: 'flex-start',
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 6,
-          minHeight: 32,
-        }}
+        tint="none"
+        style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8 }}
       >
-        {isOpening ? (
-          <ActivityIndicator size={14} color={colors.teal[700]} />
-        ) : (
-          <Ionicons name="chatbubble-outline" size={14} color={colors.teal[700]} />
-        )}
-        <Text
-          style={{
-            fontSize: 13,
-            fontWeight: '600',
-            color: colors.teal[700],
-            textDecorationLine: 'underline',
-          }}
-        >
+        {/* The wheel takes the place of the icon, in a button that is waiting: never in a page. */}
+        <View style={{ width: ICON_SIZE.text, alignItems: 'center' }}>
+          {isOpening ? (
+            <ActivityIndicator size="small" color={theme.primaryText} />
+          ) : (
+            <Icon name="message" tone="action" />
+          )}
+        </View>
+        <Text variant="hintStrong" tone="action" style={{ textDecorationLine: 'underline' }}>
           {t('conversations.write')}
         </Text>
-      </Pressable>
+      </Tap>
       <Refusal error={error} />
     </>
   );

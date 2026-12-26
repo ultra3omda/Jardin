@@ -9,7 +9,8 @@ import type { ReactNode } from 'react';
 import { StatusIcon } from '@/components/ui/status-icon';
 import { cn } from '@/lib/utils';
 
-const SOFT: Record<StatusRole, string> = {
+/** The pale look of each meaning, for what shows a status without being a chip: a segment, a dot. */
+export const STATUS_SOFT_CLASS: Record<StatusRole, string> = {
   positive: 'bg-positive-soft text-positive',
   caution: 'bg-caution-soft text-caution',
   negative: 'bg-negative-soft text-negative',
@@ -49,7 +50,7 @@ export function StatusMark({ role, className }: { role: StatusRole; className?: 
       aria-hidden="true"
       className={cn(
         'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
-        SOFT[role],
+        STATUS_SOFT_CLASS[role],
         className,
       )}
     >
@@ -93,7 +94,7 @@ export function StatusChip(props: StatusChipProps) {
       className={cn(
         'inline-flex items-center whitespace-nowrap rounded-full font-semibold',
         SIZE[size],
-        isFilled ? FILLED[role] : SOFT[role],
+        isFilled ? FILLED[role] : STATUS_SOFT_CLASS[role],
         className,
       )}
     >

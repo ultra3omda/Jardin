@@ -10,7 +10,7 @@ import { CreateStudentForm } from './create-student-form';
 export default function NewStudentPage() {
   const t = useSchoolTexts('students');
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="max-w-3xl space-y-6">
       <PageHeader title={t('new')} description={t('newIntro')} />
       <DirectionOnly refusal={t('newRefused')}>
         <CreateStudentForm />

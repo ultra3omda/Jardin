@@ -1,8 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
+import { TOUCH_TARGET_PX } from '@ecole-saas/shared';
 import { useTranslation } from 'react-i18next';
-import { Text } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { Icon, Text } from '@klasso/ui-mobile';
 import { OutsideLink } from './outside-link';
 
 /** Everything that people write around the digits of a number. */
@@ -15,19 +14,19 @@ export function PhoneLink({ number }: { number: string }) {
     <OutsideLink
       address={`tel:${number.replace(NOT_DIALLED, '')}`}
       accessibilityLabel={t('common.callNumber', { number })}
-      hitSlop={8}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32 }}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        minHeight: TOUCH_TARGET_PX.mobile,
+      }}
     >
-      <Ionicons name="call-outline" size={14} color={colors.teal[700]} />
+      <Icon name="phone" tone="action" />
       {/* Written from left to right in Arabic too, or its groups of digits change places. */}
       <Text
-        style={{
-          fontSize: 13,
-          fontWeight: '600',
-          color: colors.teal[700],
-          writingDirection: 'ltr',
-          textDecorationLine: 'underline',
-        }}
+        variant="hintStrong"
+        tone="action"
+        style={{ writingDirection: 'ltr', textDecorationLine: 'underline' }}
       >
         {number}
       </Text>

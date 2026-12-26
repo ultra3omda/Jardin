@@ -2,28 +2,36 @@ import { formatDateTimeIn, isoDateIn } from '@ecole-saas/shared';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { Button, ConfirmDialog, EmptyState, ErrorState, colors } from '@klasso/ui-mobile';
+import { ConfirmDialog, EmptyState, ErrorState, Text, semantic } from '@klasso/ui-mobile';
+import { RollCallRow, pupilName } from '@/components/attendance/roll-call-row';
+import { SaveBar } from '@/components/attendance/save-bar';
+import { StatusChoices } from '@/components/attendance/status-choices';
+import { RowSkeletons } from '@/components/lists/row-skeletons';
+import { DayField } from '@/components/school-life/day-field';
+import { LeaveQuestion } from '@/components/ui/leave-question';
 import {
   useRollCall,
   type AttendanceSheet,
+  type AttendanceStatus,
   type RollCallState,
   type SheetLine,
 } from '@/lib/api/attendance';
-import { DayField } from '@/components/school-life/day-field';
-import { RollCallLine } from '@/components/school-life/roll-call-line';
-import { LeaveQuestion } from '@/components/ui/leave-question';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
 import i18n, { currentLanguage } from '@/lib/i18n';
+import { listOf } from '@/lib/i18n/punctuation';
 import { useTakesRollCall } from '@/lib/school/roll-call';
+import { useRefreshControl } from '@/lib/use-refresh-control';
+
+/** A teacher's row (MASTER.md § 3). */
+const ROW_HEIGHT = 56;
 
 /**
  * The roll call of a class for a day. Whoever takes it marks the missing ones: the others are
  * there. The rest of the team reads what is recorded.
  */
 export default function AttendanceScreen() {
-  const { t } = useTranslation();
   const { id: classId } = useLocalSearchParams<{ id: string }>();
   const timeZone = useSchoolTimeZone();
   const [chosenDate, setChosenDate] = useState<string | null>(null);
@@ -35,6 +43,8 @@ export default function AttendanceScreen() {
   const { sheet, unsavedCount, isSaving } = rollCall;
   const takesIt = useTakesRollCall();
   const statusOf = takesIt ? rollCall.statusOf : recordedStatus;
+  const refreshControl = useRefreshControl(rollCall.reload);
+  const hasPupils = sheet !== undefined && sheet.lines.length > 0;
 
   function moveTo(day: string) {
     setChosenDate(day);
@@ -42,38 +52,60 @@ export default function AttendanceScreen() {
   }
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
-      contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
-    >
-      <Text style={{ fontSize: 20, fontWeight: '700', color: colors.ink[900] }}>
-        {sheet?.className ?? t('fields.class')}
-      </Text>
-      <Text style={{ fontSize: 13, color: colors.ink[500], marginBottom: 16 }}>
-        {sheet ? countsOf(sheet, statusOf) : ' '}
-      </Text>
+    <View style={{ flex: 1, backgroundColor: semantic.page }}>
+      <ScrollView
+        contentContainerStyle={{ padding: 16, paddingBottom: 24 }}
+        // Not while it is being saved: what is read then may be the sheet of before the save.
+        refreshControl={isSaving ? undefined : refreshControl}
+      >
+        <Head sheet={sheet} statusOf={statusOf} timeZone={timeZone} />
 
-      <DayField
-        day={date}
-        latest={today}
-        onDay={(day) => (unsavedCount > 0 ? setPendingDate(day) : moveTo(day))}
-        disabled={isSaving}
-      />
+        <DayField
+          day={date}
+          latest={today}
+          onDay={(day) => (unsavedCount > 0 ? setPendingDate(day) : moveTo(day))}
+          disabled={isSaving}
+        />
 
-      <Sheet rollCall={rollCall} statusOf={statusOf} takesIt={takesIt} timeZone={timeZone} />
+        <Sheet rollCall={rollCall} statusOf={statusOf} takesIt={takesIt} />
+      </ScrollView>
 
-      <ConfirmDialog
-        visible={pendingDate !== null}
-        title={t('rollCall.leaveQuestion')}
-        message={t('common.unsavedLost', { count: unsavedCount })}
-        confirmLabel={t('rollCall.leave')}
-        cancelLabel={t('common.stay')}
-        destructive
-        onConfirm={() => pendingDate && moveTo(pendingDate)}
-        onCancel={() => setPendingDate(null)}
+      {takesIt && hasPupils ? (
+        <SaveBar rollCall={rollCall} isRecorded={sheet.lastSaved !== null} />
+      ) : null}
+
+      <DayQuestion
+        isAsked={pendingDate !== null}
+        unsavedCount={unsavedCount}
+        onLeave={() => pendingDate && moveTo(pendingDate)}
+        onStay={() => setPendingDate(null)}
       />
       <LeaveQuestion isUnsaved={unsavedCount > 0} isSaving={isSaving} />
-    </ScrollView>
+    </View>
+  );
+}
+
+interface DayQuestionProps {
+  isAsked: boolean;
+  unsavedCount: number;
+  onLeave: () => void;
+  onStay: () => void;
+}
+
+/** Asked before another day replaces marks that are not saved. */
+function DayQuestion({ isAsked, unsavedCount, onLeave, onStay }: DayQuestionProps) {
+  const { t } = useTranslation();
+  return (
+    <ConfirmDialog
+      visible={isAsked}
+      title={t('rollCall.leaveQuestion')}
+      message={t('common.unsavedLost', { count: unsavedCount })}
+      confirmLabel={t('rollCall.leave')}
+      cancelLabel={t('common.stay')}
+      destructive
+      onConfirm={onLeave}
+      onCancel={onStay}
+    />
   );
 }
 
@@ -81,22 +113,59 @@ type StatusOf = (line: SheetLine) => SheetLine['status'];
 
 const recordedStatus: StatusOf = ({ status }) => status;
 
+/** Those who are not simply there, each with the text that counts them. */
+const EXCEPTIONS = [
+  ['LATE', 'rollCall.lateCount'],
+  ['ABSENT', 'rollCall.absentCount'],
+  ['EXCUSED', 'rollCall.excusedCount'],
+] as const satisfies readonly (readonly [AttendanceStatus, string])[];
+
+/** "18 élèves · 16 présents, 1 retard, 1 absent": the class in one sentence. */
 function countsOf({ lines }: AttendanceSheet, statusOf: StatusOf): string {
-  const present = lines.filter((line) => statusOf(line) === 'PRESENT').length;
+  const countOf = (status: AttendanceStatus) =>
+    lines.filter((line) => statusOf(line) === status).length;
+  const exceptions = EXCEPTIONS.filter(([status]) => countOf(status) > 0).map(([status, text]) =>
+    i18n.t(text, { count: countOf(status) }),
+  );
   return [
     i18n.t('students.count', { count: lines.length }),
-    i18n.t('rollCall.presentCount', { count: present }),
+    listOf([i18n.t('rollCall.presentCount', { count: countOf('PRESENT') }), ...exceptions]),
   ].join(' · ');
 }
 
-/** Says at any moment whether what is on the screen is stored. */
-function stateOf(sheet: AttendanceSheet, unsavedCount: number, timeZone: string): string {
+interface HeadProps {
+  sheet: AttendanceSheet | undefined;
+  statusOf: StatusOf;
+  timeZone: string;
+}
+
+/** The class, how many are there, and what is stored of that day: all of it before the list. */
+function Head({ sheet, statusOf, timeZone }: HeadProps) {
+  const { t } = useTranslation();
+  return (
+    <View style={{ marginBottom: 16 }}>
+      <Text variant="section" accessibilityRole="header">
+        {sheet?.className ?? t('fields.class')}
+      </Text>
+      <Text variant="hint" tone="muted">
+        {sheet ? countsOf(sheet, statusOf) : ' '}
+      </Text>
+      {sheet && sheet.lines.length > 0 ? (
+        <Text variant="hint" tone="muted">
+          {recordOf(sheet, timeZone)}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** What is stored of that day: nothing yet, who is not marked, who saved it last and when. */
+function recordOf(sheet: AttendanceSheet, timeZone: string): string {
   const missing = sheet.lines.filter((line) => line.status === null).length;
   if (missing === sheet.lines.length) return i18n.t('rollCall.neverSaved');
 
   const sentences = missing > 0 ? [i18n.t('rollCall.notMarked', { number: missing })] : [];
-  if (unsavedCount > 0) sentences.push(i18n.t('common.unsaved', { count: unsavedCount }));
-  else if (sheet.lastSaved) {
+  if (sheet.lastSaved) {
     const at = formatDateTimeIn(timeZone, new Date(sheet.lastSaved.at), currentLanguage());
     sentences.push(i18n.t('rollCall.lastSaved', { at, by: sheet.lastSaved.by }));
   }
@@ -108,15 +177,15 @@ interface SheetProps {
   statusOf: StatusOf;
   /** Left to read only for the others. */
   takesIt: boolean;
-  timeZone: string;
 }
 
-function Sheet({ rollCall, statusOf, takesIt, timeZone }: SheetProps) {
+function Sheet({ rollCall, statusOf, takesIt }: SheetProps) {
   const { t } = useTranslation();
-  const { sheet, isLoading, reload, mark } = rollCall;
-  const { unsavedCount, save, isSaving, saveError } = rollCall;
+  const { sheet, isLoading, reload, mark, isSaving } = rollCall;
+  /** The pupil whose four statuses are open. */
+  const [choosingFor, setChoosingFor] = useState<string | null>(null);
 
-  if (isLoading) return <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />;
+  if (isLoading) return <RowSkeletons rowHeight={ROW_HEIGHT} />;
   if (!sheet) {
     return <ErrorState message={t('rollCall.notLoaded')} onRetry={() => void reload()} />;
   }
@@ -124,33 +193,27 @@ function Sheet({ rollCall, statusOf, takesIt, timeZone }: SheetProps) {
     return <EmptyState icon="people-outline" title={t('students.noneInClass')} />;
   }
 
+  const chosen = sheet.lines.find(({ studentId }) => studentId === choosingFor);
   return (
-    <View style={{ marginTop: 8 }}>
+    <View style={{ gap: 8 }}>
       {sheet.lines.map((line) => (
-        <RollCallLine
+        <RollCallRow
           key={line.studentId}
           line={line}
           status={statusOf(line)}
           onMark={takesIt ? (status) => mark(line, status) : undefined}
+          onChoices={takesIt ? () => setChoosingFor(line.studentId) : undefined}
           isSaving={isSaving}
         />
       ))}
-
-      {saveError ? (
-        <Text
-          accessibilityRole="alert"
-          style={{ color: colors.danger, fontWeight: '600', marginVertical: 8 }}
-        >
-          {t('rollCall.notSaved', { reason: saveError.message })}
-        </Text>
+      {chosen ? (
+        <StatusChoices
+          name={pupilName(chosen)}
+          chosen={statusOf(chosen) ?? 'PRESENT'}
+          onChoose={(status) => mark(chosen, status)}
+          onClose={() => setChoosingFor(null)}
+        />
       ) : null}
-      <Text
-        accessibilityLiveRegion="polite"
-        style={{ color: colors.ink[500], fontSize: 13, marginBottom: 12 }}
-      >
-        {stateOf(sheet, unsavedCount, timeZone)}
-      </Text>
-      {takesIt ? <Button label={t('rollCall.save')} onPress={save} loading={isSaving} /> : null}
     </View>
   );
 }
