@@ -1,13 +1,10 @@
 import { Link, type LinkProps } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import { colors, fonts, radius } from '@klasso/ui-mobile';
+import { Pressable, Text } from 'react-native';
+import { Notice as SharedNotice, Text as SharedText, colors, fonts } from '@klasso/ui-mobile';
 
-const TONES = {
-  error: { background: '#fee2e2', text: '#991b1b' },
-  info: { background: colors.status.info100, text: colors.status.info500 },
-  success: { background: colors.status.success100, text: colors.success },
-} as const;
+/** The meaning each tone has among those of the design system. */
+const TONES = { error: 'negative', info: 'info', success: 'positive' } as const;
 
 interface NoticeTextProps {
   tone: keyof typeof TONES;
@@ -22,20 +19,19 @@ interface NoticeProps extends NoticeTextProps {
 /** What the person has to know before going on; read out as soon as it appears. */
 export function Notice({ tone, text, children }: NoticeProps) {
   return (
-    <View
-      accessibilityRole="alert"
-      style={{ backgroundColor: TONES[tone].background, borderRadius: radius.md, padding: 12 }}
-    >
+    <SharedNotice role={TONES[tone]} accessibilityRole="alert">
       <NoticeText tone={tone} text={text} />
       {children}
-    </View>
+    </SharedNotice>
   );
 }
 
 /** One more sentence of a notice, after what the one before leads to. */
 export function NoticeText({ tone, text }: NoticeTextProps) {
   return (
-    <Text style={{ color: TONES[tone].text, fontSize: 13, fontFamily: fonts.body }}>{text}</Text>
+    <SharedText variant="hint" tone={TONES[tone]}>
+      {text}
+    </SharedText>
   );
 }
 

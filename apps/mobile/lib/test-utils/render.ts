@@ -15,8 +15,14 @@ function isHost(node: ReactTestInstance): node is HostNode {
   return typeof node.type === 'string';
 }
 
+/** A drawing that only repeats the word next to it: a screen reader skips it, and so do we. */
+function isUnseen(node: ReactTestInstance): boolean {
+  return node.props['aria-hidden'] === true || node.props.accessibilityElementsHidden === true;
+}
+
 function textOf(node: ReactTestInstance | string): string {
-  return typeof node === 'string' ? node : node.children.map(textOf).join('');
+  if (typeof node === 'string') return node;
+  return isUnseen(node) ? '' : node.children.map(textOf).join('');
 }
 
 function nameOf(node: ReactTestInstance): string {
@@ -98,7 +104,8 @@ export async function render(element: ReactElement): Promise<Screen> {
 
   const hosts = (predicate: (node: HostNode) => boolean) =>
     mounted.root.findAll((node) => isHost(node) && predicate(node)) as HostNode[];
-  const texts = () => hosts((node) => node.type === 'Text' && !hasTextAncestor(node)).map(textOf);
+  const texts = () =>
+    hosts((node) => node.type === 'Text' && !isUnseen(node) && !hasTextAncestor(node)).map(textOf);
   const allByRole = (role: string, name?: string) =>
     hosts(
       (node) =>
