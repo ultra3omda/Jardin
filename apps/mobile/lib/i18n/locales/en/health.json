@@ -50,9 +50,7 @@
     "none": "No vaccinations",
     "noneText": "Recorded vaccinations will appear here.",
     "earlier": "Show earlier vaccinations",
-    "nextBooster": "Next booster",
-    "done": "Done",
-    "boosterDue": "Booster to plan"
+    "nextBooster": "Next booster"
   },
   "family": {
     "none": "No health records",

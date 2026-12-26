@@ -30,7 +30,7 @@
   "version": "Klasso, version {{version}}",
   "security": "Sécurité",
   "sensitive": "Zone sensible",
-  "sensitiveHelp": "Supprimer votre compte est définitif : vous ne pourrez plus entrer dans Klasso.",
+  "sensitiveHelp": "Votre compte est fermé aussitôt et vous ne pouvez pas le rouvrir vous-même : seule la direction de votre établissement le peut.",
   "mailsIn": "Vos e-mails et vos notifications arrivent en {{language}}.",
   "receiveSo": "Les recevoir dans cette langue",
   "password": {
