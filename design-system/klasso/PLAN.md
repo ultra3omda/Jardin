@@ -56,7 +56,8 @@ jusqu'à la dernière vague, pour qu'une vue se convertisse sans casser ses vois
 | La couleur d'une école devient illisible sur le nouveau papier | `brandOf` et `buildTheme` restent ; essai avec les deux écoles de démonstration et des couleurs extrêmes |
 | Une habitude change (onglets, appel) et déroute une école | Vagues 3 et 5 annoncées aux écoles avant la production ; message préparé |
 | Les illustrations ne sont pas cohérentes entre elles | Même début de consigne, même planche de personnages, contrôle image par image |
-| Le style kawaii paraît enfantin sur les écrans de la direction | Image de 120 px au plus dans les états vides de travail (`MASTER.md` § 9) ; les icônes restent au trait |
+| Le style kawaii paraît enfantin sur les écrans de la direction | L'image accompagne le titre et le bouton sans les remplacer (`MASTER.md` § 9) ; les icônes restent au trait |
+| Deux chantiers touchent les mêmes écrans (images et films d'un côté, refonte de l'autre) | Se remettre à jour sur `fatma` avant chaque fusion ; ce qui y est déjà fait foi |
 | Une bibliothèque du mobile casse la compilation | Essai d'`expo export` et d'une compilation EAS avant fusion |
 | La refonte retarde la mise en production des finances | Décision 8 : les sortir avant |
 

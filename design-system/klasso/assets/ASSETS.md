@@ -6,8 +6,8 @@
 >
 > Il renvoie à `../MASTER.md`, le système de design V8 « Liaison », qui est encore une proposition.
 >
-> **État au 26 décembre 2026** : les 34 illustrations sont faites, dans le style kawaii (`kawaii/`).
-> Aucune animation dans ce style. Aucune image n'est encore dans l'application.
+> **État au 26 décembre 2026** : les 34 illustrations et quatre films sont faits, dans le style kawaii, et
+> sont dans l'application (ADR 0019).
 
 ## 1. Style commun
 
@@ -142,10 +142,12 @@ Toutes sont faites. Les fichiers portent le nom de la première colonne, en `.we
 | `scene-classe` | L'enseignante devant le tableau vert, des enfants qui lèvent la main à leurs pupitres |
 | `scene-famille` | Une maman et son enfant, main dans la main, passent le portail en fin de journée |
 
-## 4. Les six animations
+## 4. Les films
 
-Klasso bouge très peu (`../MASTER.md` § 8). Six illustrations s'animent, **pas une de plus**, là où
-l'utilisateur regarde sans rien avoir à faire. **Aucune n'est faite dans le style kawaii.**
+Klasso bouge très peu (`../MASTER.md` § 8). **Quatre films sont faits et dans l'application** (ADR 0019) :
+les trois écrans des premiers pas et la tête du site public. Les deux petites animations « dans le code »
+du tableau (`anim-lancement`, `anim-tout-est-lu`) ne sont pas faites et rien ne les prévoit ; elles restent
+ici pour mémoire. Ce que les quatre films ont de particulier est dans `kawaii/journal.md`.
 
 | Fichier | Part de l'image | Où | Ce qui bouge | Technique |
 |---|---|---|---|---|
