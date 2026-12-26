@@ -86,19 +86,19 @@ export const MANAGE_ENTRIES: Record<Tool, ToolEntry> = {
     roles: DIRECTION,
     schools: HAS_PUPILS_MARKED,
   },
-  // The direction has a tab for them.
+  // Nobody has a tab for them.
   marks: {
     icon: 'ribbon-outline',
     color: '#22c55e',
     domain: 'pedagogie',
-    roles: ['TEACHER'],
+    roles: CLASSROOM,
     schools: HAS_PUPILS_MARKED,
   },
   // The teachers have a tab for it.
   journal: { icon: 'reader-outline', color: '#f59e0b', domain: 'pedagogie', roles: DIRECTION },
   observations: { icon: 'eye-outline', color: '#671bf0', domain: 'pedagogie', roles: CLASSROOM },
-  // The direction and the teachers have a tab for it.
-  rollCall: { icon: 'checkbox-outline', color: '#22c55e', domain: 'vieEcole', roles: ['STAFF'] },
+  // The teachers have a tab for it.
+  rollCall: { icon: 'checkbox-outline', color: '#22c55e', domain: 'vieEcole', roles: OFFICE },
   canteen: { icon: 'restaurant-outline', color: '#f59e0b', domain: 'vieEcole', roles: OFFICE },
   activities: {
     icon: 'color-palette-outline',

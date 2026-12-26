@@ -1,4 +1,7 @@
-/** The top of a section: its title, and the way back for those who have no tab for it. */
+/**
+ * The top of a section: its title, written in the page for those whose tab it is, and the bar that
+ * leads back for those who came from « Plus », their tools or a shortcut.
+ */
 jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory-secure-store'));
 jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-mock'));
 jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
@@ -61,7 +64,10 @@ describe('The way back', () => {
     ['TEACHER', 'the pupils', StudentsScreen],
     ['TEACHER', 'the marks', PedagogyScreen],
     ['PARENT', 'the marks', PedagogyScreen],
+    ['PARENT', 'their children', StudentsScreen],
     ['SCHOOL_ADMIN', 'the journal', SchoolLifeScreen],
+    ['SCHOOL_ADMIN', 'the roll call', ClassesScreen],
+    ['SCHOOL_ADMIN', 'the marks', PedagogyScreen],
   ] as const)('brings %s back to the tools from %s', async (role, _what, Page) => {
     const screen = await openAs(role, Page);
 
@@ -73,9 +79,7 @@ describe('The way back', () => {
 
   it.each([
     ['SCHOOL_ADMIN', 'the pupils', StudentsScreen],
-    ['PARENT', 'their children', StudentsScreen],
     ['TEACHER', 'their classes', ClassesScreen],
-    ['SCHOOL_ADMIN', 'the marks', PedagogyScreen],
     ['TEACHER', 'the journal', SchoolLifeScreen],
     ['PARENT', 'the journal', SchoolLifeScreen],
     ['STAFF', 'the messages', MessagesScreen],

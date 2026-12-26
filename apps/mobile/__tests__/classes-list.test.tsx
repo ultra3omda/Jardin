@@ -73,7 +73,8 @@ describe('The classes', () => {
       </SafeAreaProvider>,
     );
 
-    expect(buttonNames()).toEqual(['Retour', "Voir l'appel de CP-A"]);
+    // The way back is one button, made of two components that both take the press.
+    expect([...new Set(buttonNames())]).toEqual(['Retour', "Voir l'appel de CP-A"]);
     expect(texts()).toContain("Voir l'appel");
   });
 });
