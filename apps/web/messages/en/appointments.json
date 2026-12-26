@@ -27,8 +27,8 @@
   },
   "done": {
     "CONFIRMED": "Appointment confirmed.",
-    "COMPLETED": "Appointment completed.",
-    "NO_SHOW": "Absence noted."
+    "COMPLETED": "Noted: appointment past.",
+    "NO_SHOW": "Noted: did not come."
   },
   "cancelQuestion": "Cancel this appointment?",
   "when": "{day}, {hours}",
@@ -81,7 +81,7 @@
   "messageHint": "Read by {name} and by the school management.",
   "booked": "Appointment booked. You will be told when it is confirmed.",
   "answers": {
-    "COMPLETED": "Completed",
+    "COMPLETED": "Past",
     "NO_SHOW": "Did not come"
   },
   "nonePlanned": "No appointments planned",
