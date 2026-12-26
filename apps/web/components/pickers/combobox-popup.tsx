@@ -73,9 +73,9 @@ export function ComboboxPopup({ id, value, list, onChoose, onClose }: ComboboxPo
     <div
       ref={popupRef}
       id={id}
-      className="absolute z-50 mt-1 w-full rounded-md border bg-white shadow-lg"
+      className="absolute z-50 mt-1 w-full overflow-hidden rounded-lg border border-hairline bg-card text-foreground shadow-floating"
     >
-      <div className="flex items-center gap-2 border-b px-3 py-2">
+      <div className="flex min-h-11 items-center gap-2 border-b border-hairline px-3">
         <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         <input
           ref={searchRef}
@@ -94,7 +94,7 @@ export function ComboboxPopup({ id, value, list, onChoose, onClose }: ComboboxPo
           }}
           onKeyDown={onKeyDown}
           placeholder={`${searchLabel}…`}
-          className="w-full bg-transparent text-sm outline-none"
+          className="w-full bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground sm:text-sm"
         />
       </div>
       <div className={message ? 'px-3 py-2 text-sm text-muted-foreground' : 'sr-only'}>
@@ -102,7 +102,7 @@ export function ComboboxPopup({ id, value, list, onChoose, onClose }: ComboboxPo
         {onRetry && message ? (
           <button
             type="button"
-            className="font-medium text-navy-900 underline"
+            className="font-semibold text-primary underline underline-offset-2"
             onClick={() => {
               // The button goes away with the failure: do not leave the focus on it.
               searchRef.current?.focus();
@@ -154,14 +154,14 @@ function ComboboxOptions({ id, value, options, active, onChoose }: ComboboxOptio
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => onChoose(option.value)}
           className={cn(
-            'flex cursor-pointer items-center justify-between px-3 py-2 text-start text-sm hover:bg-muted/60',
-            index === active && 'bg-muted',
+            'flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-start text-sm hover:bg-accent',
+            index === active && 'bg-accent',
           )}
         >
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-            <span className="font-medium text-navy-900">{option.label}</span>{' '}
+            <span className="font-medium text-foreground">{option.label}</span>{' '}
             {option.hint ? (
-              <span className="text-xs text-muted-foreground">{option.hint}</span>
+              <span className="text-sm text-muted-foreground">{option.hint}</span>
             ) : null}
           </span>
           {option.value === value ? (

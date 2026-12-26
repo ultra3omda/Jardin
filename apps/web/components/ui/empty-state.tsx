@@ -36,6 +36,8 @@ interface EmptyStateTexts {
   description?: string;
   /** The button that fills the state (link or click handler). */
   action?: Action;
+  /** Another way to fill it, quieter: « Importer un fichier » beside « Nouvel élève ». */
+  secondaryAction?: Action;
   className?: string;
 }
 
@@ -59,6 +61,7 @@ export function EmptyState({
   title,
   description,
   action,
+  secondaryAction,
   className,
 }: EmptyStateProps) {
   return (
@@ -85,16 +88,24 @@ export function EmptyState({
 
       {description && <p className="max-w-[22rem] text-sm text-muted-foreground">{description}</p>}
 
-      {action &&
-        (isHrefAction(action) ? (
-          <Button asChild variant="default">
-            <Link href={action.href}>{action.label}</Link>
-          </Button>
-        ) : (
-          <Button variant="default" onClick={action.onClick}>
-            {action.label}
-          </Button>
-        ))}
+      {(action || secondaryAction) && (
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {action && <ActionButton action={action} variant="default" />}
+          {secondaryAction && <ActionButton action={secondaryAction} variant="outline" />}
+        </div>
+      )}
     </div>
+  );
+}
+
+function ActionButton({ action, variant }: { action: Action; variant: 'default' | 'outline' }) {
+  return isHrefAction(action) ? (
+    <Button asChild variant={variant}>
+      <Link href={action.href}>{action.label}</Link>
+    </Button>
+  ) : (
+    <Button variant={variant} onClick={action.onClick}>
+      {action.label}
+    </Button>
   );
 }

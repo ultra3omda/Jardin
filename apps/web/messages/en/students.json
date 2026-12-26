@@ -140,5 +140,6 @@
     "notLoaded": "The enrolments could not be loaded.",
     "count": "{schoolType, select, kindergarten {{count, plural, one {{count} child enrolled} other {{count} children enrolled}}} other {{count, plural, one {{count} student enrolled} other {{count} students enrolled}}}}"
   },
-  "photo": "Photo"
+  "photo": "Photo",
+  "activeFilters": "Filters applied"
 }
