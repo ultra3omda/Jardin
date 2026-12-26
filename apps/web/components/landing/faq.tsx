@@ -22,12 +22,12 @@ export function Faq() {
 
   return (
     <Section id="faq">
-      <div className="mx-auto max-w-3xl">
-        <div className="text-center">
+      <div className="grid gap-10 lg:grid-cols-[2fr_3fr] lg:gap-16">
+        <div>
           <h2 className={SECTION_TITLE}>{t('title')}</h2>
           <p className={SECTION_INTRO}>{t('subtitle')}</p>
         </div>
-        <div className="mt-12 divide-y divide-hairline border-y border-hairline">
+        <div className="divide-y divide-hairline border-y border-hairline">
           {QUESTIONS.map((key) => (
             <details key={key} className="group">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-5 text-lg font-semibold text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">

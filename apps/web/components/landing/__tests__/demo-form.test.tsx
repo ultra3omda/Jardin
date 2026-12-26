@@ -6,7 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Locale } from '@/i18n';
 import { receive } from '@/lib/test-utils/from-server';
-import { LOCALES, MESSAGES, inLocale, latinWords, renderInLocale } from '@/lib/test-utils/render-in-locale';
+import {
+  LOCALES,
+  MESSAGES,
+  inLocale,
+  latinWords,
+  renderInLocale,
+} from '@/lib/test-utils/render-in-locale';
 
 const widget = vi.hoisted(() => ({
   props: null as TurnstileProps | null,

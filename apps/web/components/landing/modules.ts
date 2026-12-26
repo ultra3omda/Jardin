@@ -1,37 +1,19 @@
-import {
-  Bus,
-  ClipboardCheck,
-  GraduationCap,
-  Heart,
-  IdCard,
-  MessagesSquare,
-  NotebookPen,
-  Receipt,
-  Smile,
-  Stethoscope,
-  Users,
-  Utensils,
-  type LucideIcon,
-} from 'lucide-react';
 import type { Messages } from 'next-intl';
 
-type ModuleName = keyof Messages['landing']['modules']['items'];
+type Texts = Messages['landing']['modules'];
+type ModuleName = keyof Texts['items'];
+type GroupName = keyof Texts['groups'];
 
 /**
- * What a school can use today. Each entry stands for screens that exist in the back office
- * (`lib/nav/menu.ts`): add one here only once its screens are live.
+ * What a school can use today, by the moment or the person it serves. Each entry stands for
+ * screens that exist in the back office (`lib/nav/menu.ts`): add one here only once its screens
+ * are live.
  */
-export const MODULES: ReadonlyArray<{ key: ModuleName; icon: LucideIcon }> = [
-  { key: 'students', icon: Users },
-  { key: 'attendance', icon: ClipboardCheck },
-  { key: 'grades', icon: GraduationCap },
-  { key: 'homework', icon: NotebookPen },
-  { key: 'journal', icon: Smile },
-  { key: 'parents', icon: Heart },
-  { key: 'messages', icon: MessagesSquare },
-  { key: 'finance', icon: Receipt },
-  { key: 'canteen', icon: Utensils },
-  { key: 'transport', icon: Bus },
-  { key: 'health', icon: Stethoscope },
-  { key: 'staff', icon: IdCard },
+export const MODULE_GROUPS: ReadonlyArray<{ name: GroupName; modules: readonly ModuleName[] }> = [
+  { name: 'classroom', modules: ['attendance', 'grades', 'homework'] },
+  { name: 'day', modules: ['canteen', 'transport', 'health'] },
+  { name: 'families', modules: ['parents', 'journal', 'messages'] },
+  { name: 'office', modules: ['students', 'finance', 'staff'] },
 ];
+
+export const MODULE_COUNT = MODULE_GROUPS.flatMap(({ modules }) => modules).length;

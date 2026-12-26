@@ -77,6 +77,7 @@ Le projet est en **phase GTM/consolidation** — bien au-delà de la roadmap ini
 
 ### Prochaines étapes probables (à confirmer avec l'utilisateur)
 - **En préprod depuis le 2026-12-26, à mettre en production sur accord explicite** : refonte V8 « Liaison » (ADR 0020, `design-system/klasso/`), les neuf vagues (PR #256, #261, #265, #267 à #272 et la suivante) — socle de couleurs, composants communs, menu et entrée, accueils et fil du jour, appel et élèves, messages et notes, vie scolaire et paramètres, factures et paiements (l'affichage seul), console et site public. Les anciens noms de couleurs (`navy-*`, `ambre-*`, `slate-*`…) n'existent plus : une classe qui les emploie ne peint rien, et un test la refuse. Elle est entrée dans `fatma` après l'accord donné pour la PR #262, qui s'arrête juste avant elle
+- **Avec elle, relecture par la direction artistique (2026-12-27, ADR 0021)** : la page publique passe de quatorze blocs à huit et montre les vrais écrans de Klasso ; dans l'application, le menu perd sa colonne vide sur l'accueil, le profil, la langue et la sortie passent sous le nom de la personne, et chaque accueil d'une école commence par un bonjour. Les écrans montrés sur la page publique (`apps/web/public/captures/`) sont des photographies de l'application : les refaire quand l'appel, le journal, les messages ou l'accueil de la direction changent
 - **Refonte V8, à essayer sur un vrai téléphone** : icônes Lucide (`lucide-react-native`, `react-native-svg`), vibrations (`expo-haptics`) et polices arabes embarquées sont dans l'application ; ce sont des bibliothèques natives, elles demandent une nouvelle version pour les stores, comme les films ci-dessous
 - **Films de l'application sur les téléphones** : `expo-video` est une bibliothèque native, ils n'arrivent qu'avec une nouvelle version pour les stores ; rien n'a encore été vérifié sur un vrai téléphone
 - **Test lent élucidé le 2026-12-26** : `school-boundaries.e2e-spec.ts` dépassait 20 s quand PostgreSQL venait de compter des tables qu'un fichier de tests précédent avait vidées ; il choisissait alors un plan de 90 s. Le fichier demande maintenant un `ANALYZE` après avoir créé ses écoles. L'étape « What was slow in the database » de `ci.yml` (`apps/api/test/support/slow-statements.sh`) n'a plus de raison d'être : à retirer sur accord
@@ -87,7 +88,7 @@ Le projet est en **phase GTM/consolidation** — bien au-delà de la roadmap ini
 ### Sources de vérité
 - **`docs/roadmap.md`** — roadmap master + décisions lockées D1-D27. ⚠️ Historique tenu à jour jusqu'au 2026-05-27 seulement ; pour l'état réel après cette date, faire foi à `gh pr list --state merged` (PR #79 → #138 : tracks T2a-T2d, GTM, parent app, SDK 54).
 - **`docs/languages.md`** — où s'écrit chaque texte, ton et vocabulaire des quatre langues (fr/en/es/ar)
-- **`docs/adr/`** — 19 ADRs (auth, white-label, mobile, messaging, EDT, bulletins, design system, admin SaaS, onboarding commercial, liens vers les documents, illustrations…)
+- **`docs/adr/`** — 21 ADRs (auth, white-label, mobile, messaging, EDT, bulletins, design system, admin SaaS, onboarding commercial, liens vers les documents, illustrations…)
 - **`docs/architecture.md`**, **`docs/GUIDE_UTILISATION.md`**, **`docs/deploy/`**, **`docs/operations/`**, **`docs/payments/clictopay-recette.md`**, **`docs/notifications/orange-sms.md`**
 
 ---

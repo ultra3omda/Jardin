@@ -5,21 +5,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CookieConsent } from '@/components/CookieConsent';
 
-import { Benefits } from '../benefits';
-import { CtaFinal } from '../cta-final';
-import { DashboardMockup } from '../dashboard-mockup';
 import { DemoForm } from '../demo-form';
 import { Faq } from '../faq';
 import { Footer } from '../footer';
 import { Hero } from '../hero';
 import { ModulesGrid } from '../modules-grid';
 import { Pricing } from '../pricing';
-import { SchoolLife } from '../school-life';
+import { SchoolDay } from '../school-day';
 import { SchoolSegments } from '../school-segments';
-import { Stats } from '../stats';
 import { TopNav } from '../top-nav';
 import { Trust } from '../trust';
-import { inLocale, latinWords, LOCALES, MESSAGES, renderInLocale } from '@/lib/test-utils/render-in-locale';
+import {
+  inLocale,
+  latinWords,
+  LOCALES,
+  MESSAGES,
+  renderInLocale,
+} from '@/lib/test-utils/render-in-locale';
 
 vi.mock('@/i18n/routing', () => ({
   Link: ({ children, locale: _locale, ...props }: { children: ReactNode; locale?: string }) => (
@@ -73,12 +75,8 @@ describe('texts of the public site', () => {
 
   it.each(LOCALES)('%s announces as many modules as it lists', (locale) => {
     renderInLocale(<ModulesGrid />, locale);
-    const count = screen.getAllByRole('heading', { level: 3 }).length;
+    const count = screen.getAllByRole('heading', { level: 4 }).length;
     expect(screen.getByText(new RegExp(`\\b${count}\\b`))).toBeInTheDocument();
-    cleanup();
-
-    renderInLocale(<Stats />, locale);
-    expect(screen.getByText(String(count))).toBeInTheDocument();
     cleanup();
 
     renderInLocale(<Pricing />, locale);
@@ -89,16 +87,12 @@ describe('texts of the public site', () => {
 const SECTIONS: [name: string, section: ReactElement][] = [
   ['menu', <TopNav key="menu" />],
   ['hero', <Hero key="hero" />],
-  ['figures', <Stats key="figures" />],
   ['types of school', <SchoolSegments key="types" />],
-  ['a day at school', <SchoolLife key="day" />],
-  ['reasons', <Benefits key="reasons" />],
-  ['dashboard example', <DashboardMockup key="dashboard" />],
+  ['a day at school', <SchoolDay key="day" />],
   ['modules', <ModulesGrid key="modules" />],
   ['data', <Trust key="data" />],
   ['prices', <Pricing key="prices" />],
   ['questions', <Faq key="questions" />],
-  ['last call', <CtaFinal key="call" />],
   ['demo form', <DemoForm key="form" />],
   ['footer', <Footer key="footer" />],
   ['cookie notice', <CookieConsent key="cookies" />],
@@ -131,7 +125,7 @@ describe('Arabic site', () => {
 describe('actions', () => {
   it.each(LOCALES)('%s asks for a demo with the same words everywhere', (locale) => {
     const name = MESSAGES[locale].landing.demoForm.title;
-    for (const section of [<TopNav key="menu" />, <Hero key="hero" />, <CtaFinal key="call" />]) {
+    for (const section of [<TopNav key="menu" />, <Hero key="hero" />, <Pricing key="prices" />]) {
       const { container } = renderInLocale(section, locale);
       const links = within(container).getAllByRole('link', { name });
       expect(links[0]).toHaveAttribute('href', '#demo-form');

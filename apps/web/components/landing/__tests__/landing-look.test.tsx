@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { LOCALES, MESSAGES, renderInLocale } from '@/lib/test-utils/render-in-locale';
 
-import { CtaFinal } from '../cta-final';
 import { Hero } from '../hero';
 import { Pricing } from '../pricing';
 import { TopNav } from '../top-nav';
@@ -52,18 +51,11 @@ describe('the public site has one filled button per screen', () => {
     },
   );
 
-  it('fills the button of the plan most schools take, and outlines the two others', () => {
+  it('asks once among the prices, with an outlined button: the form is just below', () => {
     renderInLocale(<Pricing />, 'fr');
 
     const asks = screen.getAllByRole('link', { name: MESSAGES.fr.landing.pricing.cta });
-    expect(asks.map(isFilled)).toEqual([false, true, false]);
-    expect(screen.getByText(MESSAGES.fr.landing.pricing.featuredLabel)).toBeVisible();
-  });
-
-  it('fills one of the two buttons of the last call', () => {
-    renderInLocale(<CtaFinal />, 'fr');
-
-    expect(screen.getAllByRole('link').map(isFilled)).toEqual([true, false]);
+    expect(asks.map(isFilled)).toEqual([false]);
   });
 });
 
@@ -74,6 +66,14 @@ describe('the movement of the public site', () => {
     expect(container.querySelectorAll('.landing-arrival')).toHaveLength(1);
     expect(container.querySelector('.landing-arrival video')).not.toBeNull();
     expect(container.innerHTML).not.toMatch(/opacity:\s*0|animate-/);
+  });
+
+  it('cuts the door in the shape that the page defines', () => {
+    const { container } = renderInLocale(<Hero />, 'fr');
+    const [, shape] =
+      /clip-path: url\('#([\w-]+)'\)/.exec(rules('components/landing/landing.css')) ?? [];
+
+    expect(container.querySelector('clipPath')?.id).toBe(shape);
   });
 
   it('is written in the style sheet of the public pages, and silent for those who asked for less', () => {

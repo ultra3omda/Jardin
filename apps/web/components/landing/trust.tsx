@@ -1,41 +1,32 @@
 import { useTranslations } from 'next-intl';
-import { DatabaseBackup, KeyRound, Server, Shield, type LucideIcon } from 'lucide-react';
 
-import { Section } from './atoms/section';
+import { cn } from '@/lib/utils';
+
 import { SECTION_TITLE } from './section-heading';
 
-interface Item {
-  key: 'isolation' | 'access' | 'hosting' | 'backups';
-  icon: LucideIcon;
-}
+const ITEMS = ['isolation', 'access', 'hosting', 'backups'] as const;
 
-const ITEMS: ReadonlyArray<Item> = [
-  { key: 'isolation', icon: Shield },
-  { key: 'access', icon: KeyRound },
-  { key: 'hosting', icon: Server },
-  { key: 'backups', icon: DatabaseBackup },
-];
-
+/**
+ * Where the data of a school is, and who sees it. The one dark band of the page, on the night
+ * surface of the menu of the application: the question on which a school decides.
+ */
 export function Trust() {
   const t = useTranslations('landing.trust');
   return (
-    <Section className="border-t border-hairline">
-      <h2 className={`text-center ${SECTION_TITLE}`}>{t('title')}</h2>
-      <div className="mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-        {ITEMS.map(({ key, icon: Icon }) => (
-          <div key={key} className="flex flex-col">
-            <div className="flex h-11 w-11 items-center justify-center rounded-md bg-sunken text-foreground">
-              <Icon className="h-5 w-5" aria-hidden />
+    <section className="bg-night py-16 text-on-night sm:py-24">
+      <div className="container mx-auto grid gap-10 px-4 sm:px-6 lg:grid-cols-[2fr_3fr] lg:gap-16 lg:px-8">
+        <h2 className={cn(SECTION_TITLE, 'text-balance text-on-night')}>{t('title')}</h2>
+        <dl className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+          {ITEMS.map((key) => (
+            <div key={key}>
+              <dt className="text-lg font-semibold">{t(`items.${key}.title`)}</dt>
+              <dd className="mt-2 leading-relaxed text-on-night-muted">
+                {t(`items.${key}.description`)}
+              </dd>
             </div>
-            <h3 className="mt-5 text-lg font-semibold text-foreground">
-              {t(`items.${key}.title`)}
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              {t(`items.${key}.description`)}
-            </p>
-          </div>
-        ))}
+          ))}
+        </dl>
       </div>
-    </Section>
+    </section>
   );
 }

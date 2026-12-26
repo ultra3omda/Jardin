@@ -5,46 +5,43 @@
 **Pour qui.** Une directrice ou un directeur d'école qui découvre Klasso, souvent sur téléphone, en français
 ou en arabe. La page doit donner envie de demander une démonstration.
 
-## Aujourd'hui
-
-- Une page de douze sections (`app/[locale]/page.tsx`, `components/landing/`), avec ses propres jetons
-  (`--paper`, `--terracotta` qui est un turquoise, `--ochre`), ses animations (`float`, `glow-pulse`,
-  `reveal` à chaque section) et une maquette d'écran dessinée en `div` (`hero-mockup.tsx`, 13 couleurs en
-  dur) qui montre l'ancienne interface.
-- Aucune photo, aucune illustration ; `landing/hero.svg` n'est référencé nulle part.
-- Quatre pages légales et une page d'erreur 404.
-
 ## Disposition
 
-Le site public garde son ton éditorial (ADR 0008) et **reprend les jetons de l'application** : même papier,
-même encre, même turquoise, mêmes polices. Ici seulement, Fraunces monte à 48 px et plus.
+Huit sections, sur les jetons de l'application (ADR 0021). Le texte part toujours du bord de lecture : rien
+n'est centré.
 
-- **Tête de page** : une phrase, un bouton plein (« Demander une démonstration »), un lien (« Essayer sans
-  compte »). À côté : **une vraie capture du fil du jour** sur un téléphone, pas une maquette en `div`.
-- **Trois lecteurs** : direction, enseignant, parent. Pour chacun, une capture réelle et trois phrases.
-- **Les modules** : une liste sobre, groupée comme le menu.
-- **Preuves** : chiffres vrais ou rien. Pas de logos inventés, pas d'avis inventés.
-- **Tarifs** : colonnes comparables, prix en dinars.
-- **Pied de page** : liens légaux, langue, contact.
+1. **Tête de page** : « Toute l'école dans un seul cahier », la signature « L'école à l'ère numérique » dans
+   les deux langues du pays, un bouton plein (« Demander une démo »), un lien vers la journée d'école. À côté,
+   **la porte** : un arc en fer à cheval, turquoise, où passe le film `scene-famille`, et devant elle un
+   téléphone avec le journal d'un enfant.
+2. **Une journée d'école** (`#day`) : le matin l'enseignant, dans la journée la direction, le soir le parent.
+   Pour chacun, deux phrases et **son vrai écran**.
+3. **Pour qui** (`#segments`) : jardin d'enfants, école primaire, établissement mixte.
+4. **Les modules** (`#features`) : un sommaire en quatre groupes, sans icône.
+5. **Tarifs** (`#pricing`) : le prix de l'école du visiteur d'abord, à régler avec un curseur, puis les trois
+   formules. Les prix sont écrits dans les textes ; un test les compare à ceux du calcul (`tiers.ts`).
+6. **Les données** : la seule bande sombre de la page.
+7. **Questions** (`#faq`).
+8. **Demander une démo** (`#demo-form`) : à côté du formulaire, ce qui se passe ensuite, en trois étapes.
 
-Douze sections, c'est trop : huit au plus.
+La porte est la seule forme de la page qui ne soit pas un rectangle : ne pas la répéter ailleurs.
+
+## Captures
+
+Les écrans montrés sont photographiés dans Klasso, dans chaque langue, avec une école de démonstration
+(`public/captures/`, `lib/illustrations/captures.ts`). On les refait quand ces écrans changent. Jamais les
+données d'une vraie école. Un dessin se lit de gauche à droite dans toutes les langues : le téléphone posé
+dessus garde son côté, là où il ne cache personne.
 
 ## Mouvement
 
-Un seul moment : à l'arrivée, la capture du téléphone monte de 16 px en 320 ms. Plus de flottement
-perpétuel, plus de halo qui pulse, plus d'apparition à chaque section.
-Les animations propres à cette page quittent `globals.css` pour `components/landing/landing.css`.
-
-## Illustration
-
-Trois scènes : `scene-direction`, `scene-classe`, `scene-famille`. Format large, mêmes règles que
-`MASTER.md` § 9. L'image de partage (`share.png`) est refaite avec la nouvelle identité.
+Un seul moment : à l'arrivée, la porte monte de 16 px en 320 ms. Le film garde son bouton d'arrêt, et ne
+démarre pas seul pour qui a demandé moins de mouvement.
 
 ## États
 
 - 404 : illustration `page-introuvable`, « Cette page n'existe pas, ou plus. », « Revenir à l'accueil ».
-- Formulaire de démonstration : erreurs sous les champs ; réussite : « Merci. Nous vous rappelons sous
-  deux jours ouvrés. » si ce délai est bien tenu, sinon sans délai.
+- Formulaire de démonstration : erreurs sous les champs ; réussite sans délai promis.
 
 ## C'est fini quand
 
