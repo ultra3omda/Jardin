@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { haptic } from '@klasso/ui-mobile';
 import {
   HR_KEY,
   createContract,
@@ -82,6 +83,7 @@ export function useContractForm(contract: EmploymentContract | null, onSaved: ()
     mutationFn: (input: ContractInput) =>
       contract ? updateContract(contract.id, changesOf(contract, input)) : createContract(input),
     onSuccess: () => {
+      haptic('success');
       void queryClient.invalidateQueries({ queryKey: HR_KEY });
       onSaved();
     },

@@ -62,6 +62,8 @@
   "mealsToCook": "{{count}} repas : {{diets}}",
   "mealsToCook_plural": "{{count}} repas : {{diets}}",
   "allCancelled": "Aucun repas à préparer : ils sont tous annulés.",
+  "servedOf": "{{count}} servi sur {{total}}",
+  "servedOf_plural": "{{count}} servis sur {{total}}",
   "menuNotLoaded": "Impossible de charger le menu de ce jour.",
   "noMenuThatDay": "Aucun menu pour ce jour : les allergies des enfants ne sont comparées à aucun plat.",
   "dayMealsNotLoaded": "Impossible de charger les repas.",

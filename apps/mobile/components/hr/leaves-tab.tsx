@@ -1,22 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Fab, Picker, colors } from '@klasso/ui-mobile';
+import { Fab, Picker, Text, haptic } from '@klasso/ui-mobile';
 import { SearchableList } from '@/components/ui/searchable-list';
 import { useLeaves, type LeaveRequest, type LeaveStatus } from '@/lib/api/hr';
 import { useAuthStore } from '@/lib/auth/store';
 import { listOf } from '@/lib/i18n/punctuation';
 import { EntryCard } from './entry-card';
-import {
-  LEAVE_COLORS,
-  LEAVE_STATUSES,
-  LEAVE_TYPES,
-  lookOf,
-  nameOf,
-  namesOf,
-  optionsOf,
-} from './labels';
+import { LEAVE_STATUSES, LEAVE_TYPES, lookOf, nameOf, namesOf, optionsOf } from './labels';
 import { LeaveQuestions, type LeaveDecision, type LeaveQuestion } from './leave-questions';
 import { LeaveSheetForStaff } from './leave-sheet';
 import { Remark } from './remark';
@@ -31,6 +23,12 @@ export function LeavesTab() {
   const list = useLeaves(status || undefined);
   const [isRequesting, setRequesting] = useState(false);
   const [question, setQuestion] = useState<LeaveQuestion | null>(null);
+
+  function ask(asked: LeaveQuestion) {
+    // A request that is taken back leaves the list: the hand is warned as the question opens.
+    if (asked.decision === 'cancel') haptic('warning');
+    setQuestion(asked);
+  }
 
   return (
     <View style={{ flex: 1 }}>
@@ -47,7 +45,7 @@ export function LeavesTab() {
         }}
         loadError={t('hr.leave.notLoaded')}
         renderItem={(leave) => (
-          <LeaveCard leave={leave} onDecide={(decision) => setQuestion({ decision, leave })} />
+          <LeaveCard leave={leave} onDecide={(decision) => ask({ decision, leave })} />
         )}
       >
         <Picker
@@ -92,7 +90,7 @@ function LeaveCard({ leave, onDecide }: LeaveCardProps) {
   return (
     <EntryCard
       title={whoseEntry(leave)}
-      status={lookOf(LEAVE_STATUSES, LEAVE_COLORS, status)}
+      status={lookOf(LEAVE_STATUSES, 'leave', status)}
       lines={[listOf([nameOf(LEAVE_TYPES, type), daysOffCounted(leave)])]}
       name={listOf([leave.employeeName, daysOff(leave)])}
       actions={possible?.map((decision) => ({
@@ -104,7 +102,7 @@ function LeaveCard({ leave, onDecide }: LeaveCardProps) {
       <Remark label={t('hr.reason')} text={reason} />
       <Remark label={t('hr.leave.answer')} text={reviewNote} />
       {isMine && status === 'PENDING' ? (
-        <Text style={{ fontSize: 13, lineHeight: 19, color: colors.ink[500] }}>
+        <Text variant="hint" tone="muted">
           {t('hr.leave.someoneElse')}
         </Text>
       ) : null}

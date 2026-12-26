@@ -18,7 +18,8 @@ import { useSchoolTimeZone } from '@/lib/api/school-day';
 import { listOf } from '@/lib/i18n/punctuation';
 import { ContractSheet } from './contract-sheet';
 import { EntryCard } from './entry-card';
-import { CONTRACT_COLORS, CONTRACT_STANDINGS, CONTRACT_TYPES, lookOf, nameOf } from './labels';
+import { CONTRACT_TYPES, nameOf, standingLook } from './labels';
+import { recorded } from './recorded';
 import { Remark } from './remark';
 import { contractDays, labelledAmount, standingOf, whoseEntry } from './texts';
 
@@ -66,7 +67,7 @@ function ContractCard({ contract, onAsk }: ContractCardProps) {
   return (
     <EntryCard
       title={whoseEntry(contract)}
-      status={lookOf(CONTRACT_STANDINGS, CONTRACT_COLORS, standing)}
+      status={standingLook(standing)}
       lines={[
         listOf(which),
         labelledAmount(t('hr.contracts.baseSalary'), baseSalary, currency),
@@ -103,7 +104,7 @@ function Dialogs({ question, onClose }: { question: Question; onClose: () => voi
         title={t('hr.contracts.endQuestion')}
         message={t('hr.contracts.endText', { name })}
         confirmLabel={t('hr.contracts.end')}
-        act={() => endContract(id)}
+        act={() => recorded(endContract(id))}
         outdates={HR_KEY}
         notDone={t('hr.contracts.notEnded')}
         onClose={onClose}

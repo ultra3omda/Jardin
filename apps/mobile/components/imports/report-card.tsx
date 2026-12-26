@@ -1,8 +1,8 @@
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, Card, colors, fonts } from '@klasso/ui-mobile';
+import { Button, Card, Text } from '@klasso/ui-mobile';
 import type { ImportResult } from '@/lib/api/imports';
 import { listOf } from '@/lib/i18n/punctuation';
 
@@ -21,10 +21,7 @@ export function ReportCard({ report, isImporting, onImport }: ReportCardProps) {
   return (
     <Card>
       <View accessibilityLiveRegion="polite">
-        <Text
-          accessibilityRole="header"
-          style={{ fontSize: 18, fontFamily: fonts.display, color: colors.ink[900] }}
-        >
+        <Text variant="section" accessibilityRole="header">
           {isDone ? t('imports.done', { count: imported }) : listOf(whatIsInIt(report, t))}
         </Text>
         {isDone ? null : <Line>{adviceOn(report, t)}</Line>}
@@ -33,7 +30,7 @@ export function ReportCard({ report, isImporting, onImport }: ReportCardProps) {
         <Line>{t('imports.ignored', { columns: listOf(ignoredColumns) })}</Line>
       ) : null}
       {canImport ? (
-        <View style={{ marginTop: 14 }}>
+        <View style={{ marginTop: 16 }}>
           <Button
             label={t('imports.confirm', { count: toImport })}
             loading={isImporting}
@@ -47,15 +44,7 @@ export function ReportCard({ report, isImporting, onImport }: ReportCardProps) {
 
 function Line({ children }: { children: string }) {
   return (
-    <Text
-      style={{
-        fontSize: 13,
-        lineHeight: 19,
-        fontFamily: fonts.body,
-        color: colors.ink[500],
-        marginTop: 6,
-      }}
-    >
+    <Text variant="hint" tone="muted" style={{ marginTop: 8 }}>
       {children}
     </Text>
   );

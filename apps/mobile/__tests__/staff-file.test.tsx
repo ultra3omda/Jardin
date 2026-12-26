@@ -24,6 +24,12 @@ import { itIs } from './support/today';
 
 jest.setTimeout(RENDER_TIMEOUT_MS);
 
+/**
+ * What can be pressed, each once: a button of the design system is found at each of its layers
+ * (`Tap`, then the `Pressable` it draws), under the same name.
+ */
+const offeredOnce = () => [...new Set(buttonNames())];
+
 type Routes = Parameters<typeof fakeSchoolApi>[0];
 
 function openWith(routes: Routes, tab?: string) {
@@ -101,7 +107,7 @@ describe('the contracts', () => {
 
     const standings = texts().filter((text) => /^(En cours|Terminé|À venir)$/.test(text));
     expect(standings).toEqual(['En cours', 'Terminé', 'À venir']);
-    expect(buttonNames().filter((name) => name.startsWith('Clôturer : '))).toEqual([
+    expect(offeredOnce().filter((name) => name.startsWith('Clôturer : '))).toEqual([
       'Clôturer : Sonia Ayari, CDI, du 01/09/2026 au 23/12/2026',
     ]);
   });
@@ -345,7 +351,7 @@ describe('the leave of the staff', () => {
       expect.arrayContaining(['ON_HOLD', 'TRAINING, du 04/01/2027 au 06/01/2027 (3 jours)']),
     );
     expect(buttonNames().filter((name) => name.includes('Sonia'))).toEqual([]);
-    expect(buttonNames().filter((name) => name.includes('Karim'))).toHaveLength(3);
+    expect(offeredOnce().filter((name) => name.includes('Karim'))).toHaveLength(3);
   });
 
   it('can be narrowed to what waits for an answer', async () => {

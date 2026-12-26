@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors, fonts, radius } from '@klasso/ui-mobile';
-import { StatusChip } from '@/components/school-life/status-chip';
+import { Card, StatusChip, Text, type StatusRole } from '@klasso/ui-mobile';
 import type { ImportRemark, ImportResult } from '@/lib/api/imports';
 
 type Verdict = 'error' | 'notice' | 'leftAside';
@@ -11,10 +10,11 @@ export interface LineSaid extends ImportRemark {
   verdict: Verdict;
 }
 
-const COLOR: Record<Verdict, string> = {
-  error: colors.danger,
-  notice: colors.status.info500,
-  leftAside: colors.ink[500],
+/** A line to correct needs an action, a remark is something to know, a line left aside has no follow-up. */
+const MEANING: Record<Verdict, StatusRole> = {
+  error: 'negative',
+  notice: 'info',
+  leftAside: 'neutral',
 };
 
 /** The lines to correct first, then the others, as they come in the file. */
@@ -28,34 +28,14 @@ export function linesOf({ errors, notices, skipped = [] }: ImportResult): LineSa
 export function LineRemark({ line: { row, message, verdict } }: { line: LineSaid }) {
   const { t } = useTranslation();
   return (
-    <View
-      style={{
-        backgroundColor: colors.surface,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.line,
-        padding: 12,
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text
-          style={{ flex: 1, fontSize: 14, fontFamily: fonts.bodySemibold, color: colors.ink[900] }}
-        >
+    <Card style={{ gap: 4 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+        <Text variant="hintStrong" style={{ flexGrow: 1 }}>
           {t('imports.lineNumber', { row })}
         </Text>
-        <StatusChip label={t(`imports.verdicts.${verdict}`)} color={COLOR[verdict]} />
+        <StatusChip role={MEANING[verdict]} label={t(`imports.verdicts.${verdict}`)} />
       </View>
-      <Text
-        style={{
-          fontSize: 13,
-          lineHeight: 19,
-          fontFamily: fonts.body,
-          color: colors.ink[700],
-          marginTop: 4,
-        }}
-      >
-        {message}
-      </Text>
-    </View>
+      <Text variant="hint">{message}</Text>
+    </Card>
   );
 }

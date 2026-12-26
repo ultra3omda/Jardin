@@ -29,6 +29,8 @@
   "signOutQuestion": "¿Seguro que quieres cerrar sesión?",
   "version": "Klasso, versión {{version}}",
   "security": "Seguridad",
+  "sensitive": "Zona sensible",
+  "sensitiveHelp": "Eliminar tu cuenta es definitivo: ya no podrás entrar en Klasso.",
   "mailsIn": "Tus correos y notificaciones llegan en {{language}}.",
   "receiveSo": "Recibirlos en este idioma",
   "password": {

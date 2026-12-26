@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
-import { EmptyState, ErrorState, colors, radius } from '@klasso/ui-mobile';
+import { Card, EmptyState, ErrorState, Skeleton, Text } from '@klasso/ui-mobile';
 import { SearchField } from '@/components/ui/search-field';
 import { LIVE_DATA_STALE_MS } from '@/lib/api/live-data';
 import {
@@ -18,6 +18,7 @@ import {
   type StudentDirectoryEntry,
 } from '@/lib/api/student-directory';
 import i18n from '@/lib/i18n';
+import { useRefreshControl } from '@/lib/use-refresh-control';
 import { MealPlanSheet } from './meal-plan-sheet';
 
 /** Régimes alimentaires (1/élève) — gestion admin/personnel sur mobile. */
@@ -30,22 +31,25 @@ export function MealPlansSection() {
     staleTime: LIVE_DATA_STALE_MS,
   });
 
+  const reload = () => Promise.all([studentsQuery.refetch(), plansQuery.refetch()]);
   // Both or nothing: without the diets, every pupil would read "Régime non défini".
   if (studentsQuery.data && plansQuery.data) {
-    return <Diets students={studentsQuery.data} plans={plansQuery.data} />;
+    return <Diets students={studentsQuery.data} plans={plansQuery.data} onRefresh={reload} />;
   }
   if (studentsQuery.isFetching || plansQuery.isFetching) {
-    return <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />;
+    return (
+      <View
+        style={{ gap: 12 }}
+        accessibilityRole="progressbar"
+        accessibilityLabel={t('common.loading')}
+      >
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} height={72} shape="block" />
+        ))}
+      </View>
+    );
   }
-  return (
-    <ErrorState
-      message={t('canteen.dietsNotLoaded')}
-      onRetry={() => {
-        void studentsQuery.refetch();
-        void plansQuery.refetch();
-      }}
-    />
-  );
+  return <ErrorState message={t('canteen.dietsNotLoaded')} onRetry={() => void reload()} />;
 }
 
 function countLabel(found: number, total: number): string {
@@ -53,8 +57,15 @@ function countLabel(found: number, total: number): string {
   return found === total ? shown : i18n.t('common.shownOf', { shown, total });
 }
 
-function Diets({ students, plans }: { students: StudentDirectoryEntry[]; plans: MealPlan[] }) {
+interface DietsProps {
+  students: StudentDirectoryEntry[];
+  plans: MealPlan[];
+  onRefresh: () => Promise<unknown>;
+}
+
+function Diets({ students, plans, onRefresh }: DietsProps) {
   const { t } = useTranslation();
+  const refreshControl = useRefreshControl(onRefresh);
   const [typed, setTyped] = useState('');
   const [editing, setEditing] = useState<{
     student: StudentDirectoryEntry;
@@ -80,15 +91,13 @@ function Diets({ students, plans }: { students: StudentDirectoryEntry[]; plans: 
         data={rows}
         keyExtractor={({ student }) => student.id}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: 24 }}
+        refreshControl={refreshControl}
+        contentContainerStyle={{ paddingBottom: 32 }}
         ListHeaderComponent={
           <View style={{ gap: 8, marginBottom: 12 }}>
             <SearchField label={t('students.search')} value={typed} onChange={setTyped} />
             {rows.length > 0 ? (
-              <Text
-                accessibilityLiveRegion="polite"
-                style={{ fontSize: 12, color: colors.ink[500] }}
-              >
+              <Text variant="hint" tone="muted" accessibilityLiveRegion="polite">
                 {countLabel(rows.length, students.length)}
               </Text>
             ) : null}
@@ -120,26 +129,15 @@ function DietRow({
   const { t } = useTranslation();
   const diet = plan ? t(`canteen.regimes.${plan.regime}`) : t('canteen.dietUnknown');
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={{
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.line,
-        padding: 14,
-        marginBottom: 10,
-      }}
-    >
-      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>
+    <Card onPress={onPress} style={{ marginBottom: 12 }}>
+      <Text variant="cardTitle">
         {student.firstName} {student.lastName}
       </Text>
-      <Text style={{ fontSize: 13, color: plan ? colors.ink[700] : colors.ink[500], marginTop: 4 }}>
+      <Text variant="hint" tone={plan ? 'default' : 'muted'}>
         {plan?.allergies
           ? t('canteen.dietAndAllergies', { diet, allergies: plan.allergies })
           : diet}
       </Text>
-    </Pressable>
+    </Card>
   );
 }

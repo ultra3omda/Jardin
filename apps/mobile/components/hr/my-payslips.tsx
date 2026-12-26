@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { FormSheet, colors } from '@klasso/ui-mobile';
+import { FormSheet, Text } from '@klasso/ui-mobile';
 import { SearchableList } from '@/components/ui/searchable-list';
 import { usePayslips } from '@/lib/api/hr';
 import { asTitle } from '@/lib/i18n/punctuation';
 import { EntryCard } from './entry-card';
-import { PAYSLIP_COLORS, PAYSLIP_STATUSES, lookOf } from './labels';
+import { PAYSLIP_STATUSES, lookOf } from './labels';
 import { PayslipDetails } from './payslip-details';
 import { DownloadPayslip, PayslipFrame } from './payslip-frame';
 import { labelledAmount, monthText } from './texts';
@@ -31,14 +31,14 @@ export function MyPayslips() {
         renderItem={({ id, period, status, netSalary, currency }) => (
           <EntryCard
             title={asTitle(monthText(period))}
-            status={lookOf(PAYSLIP_STATUSES, PAYSLIP_COLORS, status)}
+            status={lookOf(PAYSLIP_STATUSES, 'payslip', status)}
             lines={[labelledAmount(t('hr.payslips.net'), netSalary, currency)]}
             name={monthText(period)}
-            actions={[{ label: t('hr.payslips.open'), onPress: () => setOpenId(id) }]}
+            open={{ label: t('hr.payslips.open'), onPress: () => setOpenId(id) }}
           />
         )}
       >
-        <Text style={{ fontSize: 13, lineHeight: 19, color: colors.ink[700] }}>
+        <Text variant="hint" tone="muted">
           {t('hr.own.payslips.intro')}
         </Text>
       </SearchableList>

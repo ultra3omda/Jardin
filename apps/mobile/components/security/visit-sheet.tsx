@@ -1,9 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text } from 'react-native';
 
-import { FormField, FormSheet, colors } from '@klasso/ui-mobile';
+import { FormField, FormSheet, Text, haptic } from '@klasso/ui-mobile';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import { VISITOR_LOGS_KEY, createVisitorLog } from '@/lib/api/security';
 import { useSendOnce } from '@/lib/api/use-send-once';
@@ -26,6 +25,7 @@ export function VisitSheet({ onClose }: { onClose: () => void }) {
     mutationFn: createVisitorLog,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: VISITOR_LOGS_KEY });
+      haptic('success');
       onClose();
     },
   });
@@ -81,7 +81,9 @@ export function VisitSheet({ onClose }: { onClose: () => void }) {
         maxLength={MAX_BADGE_LENGTH}
         placeholder={t('fields.optional')}
       />
-      <Text style={{ fontSize: 12, color: colors.ink[500] }}>{t('security.timeIsNow')}</Text>
+      <Text variant="hint" tone="muted">
+        {t('security.timeIsNow')}
+      </Text>
     </FormSheet>
   );
 }

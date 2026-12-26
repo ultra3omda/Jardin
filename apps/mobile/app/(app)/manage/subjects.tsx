@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { EmptyState, ErrorState, Fab, colors } from '@klasso/ui-mobile';
+import { EmptyState, ErrorState, Fab, Skeleton, semantic } from '@klasso/ui-mobile';
 import { SubjectCard } from '@/components/subjects/subject-card';
 import { SubjectSheet } from '@/components/subjects/subject-sheet';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
@@ -13,6 +13,12 @@ import {
   useSubjects,
   type Subject,
 } from '@/lib/api/subjects';
+import { useRefreshControl } from '@/lib/use-refresh-control';
+
+/** Keeps the last subject above the floating button. */
+const ROOM_FOR_BUTTON = 96;
+/** A subject on its way: its name, and what can be done with it. */
+const CARD_HEIGHT = 96;
 
 /** What is open over the list. */
 type Task = { kind: 'write'; subject: Subject | null } | { kind: 'remove'; subject: Subject };
@@ -23,12 +29,24 @@ export default function ManageSubjectsScreen() {
   const { data, isLoading, refetch } = useSubjects();
   const [task, setTask] = useState<Task | null>(null);
   const close = () => setTask(null);
+  const refreshControl = useRefreshControl(refetch);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 96 }}>
+    <View style={{ flex: 1, backgroundColor: semantic.page }}>
+      <ScrollView
+        refreshControl={refreshControl}
+        contentContainerStyle={{ padding: 16, paddingBottom: ROOM_FOR_BUTTON }}
+      >
         {isLoading ? (
-          <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />
+          <View
+            accessibilityRole="progressbar"
+            accessibilityLabel={t('common.loading')}
+            style={{ gap: 12 }}
+          >
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} height={CARD_HEIGHT} shape="block" />
+            ))}
+          </View>
         ) : !data ? (
           <ErrorState message={t('fields.subjectsNotLoaded')} onRetry={() => void refetch()} />
         ) : data.items.length === 0 ? (

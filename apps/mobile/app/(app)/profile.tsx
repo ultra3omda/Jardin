@@ -1,26 +1,24 @@
+import Constants from 'expo-constants';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Constants from 'expo-constants';
-import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps } from 'react';
-import type { TenantBrand } from '@ecole-saas/shared';
-import { whose } from '@ecole-saas/shared';
-import { Button, ConfirmDialog, colors, fonts, useTheme } from '@klasso/ui-mobile';
-import { useAuthStore } from '@/lib/auth/store';
-import { logout } from '@/lib/api/auth';
-import { LanguageSwitcher } from '@/components/language-switcher';
-import { SectionCard } from '@/components/profile/section-card';
-import { SecurityCard } from '@/components/profile/security-card';
-import { LegalLinks } from '@/components/ui/legal-links';
 
-type IoniconName = ComponentProps<typeof Ionicons>['name'];
+import { Button, ConfirmDialog, Text, semantic } from '@klasso/ui-mobile';
+import { LanguageSwitcher } from '@/components/language-switcher';
+import { Identity } from '@/components/profile/identity';
+import { SchoolBlock } from '@/components/profile/school-block';
+import { SecuritySections } from '@/components/profile/security-sections';
+import { LegalLinks } from '@/components/ui/legal-links';
+import { PaperSection } from '@/components/ui/paper-section';
+import { logout } from '@/lib/api/auth';
+import { useAuthStore } from '@/lib/auth/store';
+
+const PAGE_MARGIN = 16;
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const theme = useTheme();
   const user = useAuthStore((s) => s.user);
   const tenant = useAuthStore((s) => s.tenant);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -35,173 +33,53 @@ export default function ProfileScreen() {
   }
 
   // Always set here (see SessionGate). SUPER_ADMIN / COMMERCIAL have no tenant —
-  // the establishment card is simply hidden for them.
+  // the establishment section is simply hidden for them.
   if (!user) return null;
 
-  const initials = `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase() || 'K';
-  const logoUrl = (tenant?.brand as Partial<TenantBrand> | null)?.logoUrl ?? null;
   const appVersion = Constants.expoConfig?.version ?? '—';
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
-      contentContainerStyle={{ padding: 24, paddingTop: insets.top + 16, gap: 16 }}
+      style={{ flex: 1, backgroundColor: semantic.page }}
+      contentContainerStyle={{
+        padding: PAGE_MARGIN,
+        paddingTop: insets.top + PAGE_MARGIN,
+        paddingBottom: 32,
+      }}
     >
-      {/* Identity header — avatar in the establishment's accent colour */}
-      <View style={{ alignItems: 'center', paddingVertical: 12 }}>
-        <View
-          style={{
-            width: 88,
-            height: 88,
-            borderRadius: 44,
-            backgroundColor: theme.primary,
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginBottom: 14,
-            borderWidth: 4,
-            borderColor: colors.surface,
-            shadowColor: colors.ink[900],
-            shadowOpacity: 0.18,
-            shadowRadius: 12,
-            shadowOffset: { width: 0, height: 5 },
-            elevation: 5,
-          }}
-        >
-          <Text style={{ color: theme.onPrimary, fontSize: 30, fontFamily: fonts.displayBold }}>
-            {initials}
-          </Text>
-        </View>
-        <Text
-          style={{ fontSize: 24, fontFamily: fonts.displayBold, color: colors.ink[900] }}
-          accessibilityRole="header"
-        >
-          {user.firstName} {user.lastName}
-        </Text>
-        {/* Role chip in the tenant accent */}
-        <View
-          style={{
-            marginTop: 8,
-            paddingHorizontal: 12,
-            paddingVertical: 5,
-            borderRadius: 999,
-            backgroundColor: theme.primaryTint,
-          }}
-        >
-          <Text
-            style={{
-              fontSize: 13,
-              fontFamily: fonts.bodyBold,
-              color: theme.primaryText,
-            }}
-          >
-            {t(`profile.roles.${user.role}`)}
-          </Text>
-        </View>
+      <View style={{ gap: 24 }}>
+        <Identity user={user} school={tenant} />
+
+        <PaperSection title={t('profile.account')}>
+          <Detail label={t('profile.email')} value={user.email} />
+          <Detail label={t('profile.firstName')} value={user.firstName} />
+          <Detail label={t('profile.lastName')} value={user.lastName} />
+        </PaperSection>
+
         {tenant ? (
-          <Text
-            style={{ fontSize: 13, color: colors.ink[500], marginTop: 8, fontFamily: fonts.body }}
-          >
-            {tenant.name}
-          </Text>
+          <PaperSection title={t('profile.school')}>
+            <SchoolBlock school={tenant} />
+          </PaperSection>
         ) : null}
+
+        <PaperSection title={t('profile.language')}>
+          <LanguageSwitcher />
+        </PaperSection>
+
+        <SecuritySections />
+
+        <View style={{ gap: 12, paddingTop: 8 }}>
+          <Button
+            label={t('shell.signOut')}
+            variant="secondary"
+            onPress={() => setConfirmOpen(true)}
+          />
+          <LegalLinks />
+          <Text variant="hint" tone="muted" style={{ textAlign: 'center' }}>
+            {t('profile.version', { version: appVersion })}
+          </Text>
+        </View>
       </View>
-
-      {/* Account card */}
-      <SectionCard icon="person-circle-outline" title={t('profile.account')}>
-        <InfoRow icon="mail-outline" label={t('profile.email')} value={user.email} />
-        <InfoRow icon="person-outline" label={t('profile.firstName')} value={user.firstName} />
-        <InfoRow icon="people-outline" label={t('profile.lastName')} value={user.lastName} />
-        <InfoRow
-          icon="shield-checkmark-outline"
-          label={t('profile.role')}
-          value={t(`profile.roles.${user.role}`)}
-        />
-      </SectionCard>
-
-      {/* Establishment card — hidden for tenant-less roles (super-admin). */}
-      {tenant ? (
-        <SectionCard icon="business-outline" title={t('profile.school')}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            {logoUrl ? (
-              <Image
-                source={{ uri: logoUrl }}
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 12,
-                  backgroundColor: colors.paper[50],
-                }}
-                accessibilityLabel={t('profile.schoolLogo', whose(tenant.name))}
-              />
-            ) : (
-              <View
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 12,
-                  backgroundColor: theme.primaryTint,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons name="school-outline" size={24} color={theme.primary} />
-              </View>
-            )}
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text
-                style={{ fontSize: 15, fontFamily: fonts.bodySemibold, color: colors.ink[900] }}
-                numberOfLines={1}
-              >
-                {tenant.name}
-              </Text>
-              <Text
-                style={{
-                  fontSize: 12,
-                  color: colors.ink[500],
-                  marginTop: 2,
-                  fontFamily: fonts.body,
-                }}
-              >
-                {t(`profile.schoolTypes.${tenant.type}`)}
-              </Text>
-              <Text
-                style={{
-                  fontSize: 12,
-                  color: colors.ink[500],
-                  marginTop: 2,
-                  fontFamily: fonts.body,
-                }}
-              >
-                {t('profile.schoolCode', { code: tenant.slug })}
-              </Text>
-            </View>
-          </View>
-        </SectionCard>
-      ) : null}
-
-      {/* Language picker */}
-      <SectionCard icon="language-outline" title={t('profile.language')}>
-        <LanguageSwitcher />
-      </SectionCard>
-
-      <SecurityCard />
-
-      {/* Logout — destructive, matches the confirm dialog's red */}
-      <View style={{ marginTop: 8 }}>
-        <Button label={t('shell.signOut')} variant="danger" onPress={() => setConfirmOpen(true)} />
-      </View>
-
-      <LegalLinks />
-      <Text
-        style={{
-          textAlign: 'center',
-          fontSize: 11,
-          color: colors.ink[500],
-          fontFamily: fonts.body,
-        }}
-      >
-        {t('profile.version', { version: appVersion })}
-      </Text>
 
       <ConfirmDialog
         visible={confirmOpen}
@@ -217,24 +95,14 @@ export default function ProfileScreen() {
   );
 }
 
-function InfoRow({ icon, label, value }: { icon: IoniconName; label: string; value: string }) {
+/** One thing the school knows of the account: what it is, then what it holds. */
+function Detail({ label, value }: { label: string; value: string }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <Ionicons name={icon} size={16} color={colors.muted} />
-      <Text style={{ fontSize: 13, color: colors.ink[500], fontFamily: fonts.body }}>{label}</Text>
-      <Text
-        style={{
-          flex: 1,
-          fontSize: 13,
-          color: colors.ink[900],
-          fontFamily: fonts.bodyMedium,
-          textAlign: 'right',
-          marginStart: 8,
-        }}
-        numberOfLines={1}
-      >
-        {value}
+    <View>
+      <Text variant="hint" tone="muted">
+        {label}
       </Text>
+      <Text selectable>{value}</Text>
     </View>
   );
 }

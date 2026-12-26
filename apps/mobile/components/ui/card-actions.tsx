@@ -1,7 +1,8 @@
+import { RADIUS_PX } from '@ecole-saas/shared';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 
-import { Tap, Text, statusColors, useTheme } from '@klasso/ui-mobile';
+import { Tap, Text, type TextTone } from '@klasso/ui-mobile';
 
 interface CardActionsProps {
   /** What the card is about, for a screen reader: "le menu du jeudi 15 octobre". */
@@ -12,24 +13,31 @@ interface CardActionsProps {
   removeLabel?: string;
 }
 
-/** Around the word, so that the finger has its room: the word itself stays at the margin. */
+/** The words start where the text of the card does: the room of a finger goes into its margin. */
 const INSET = 8;
+
+/**
+ * The line of the actions, at the bottom of a card. The room of a finger around each word goes
+ * into the margins of the card: the words stand where its texts do, and as far from its edge.
+ */
+export const CARD_ACTIONS_ROW: ViewStyle = {
+  flexDirection: 'row',
+  flexWrap: 'wrap',
+  gap: 8,
+  marginTop: 4,
+  marginStart: -INSET,
+  marginBottom: -12,
+};
 
 /** What can be done with the entry of a card. */
 export function CardActions({ of, onEdit, onRemove, removeLabel }: CardActionsProps) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const edit = t('common.edit');
   const remove = removeLabel ?? t('common.delete');
   return (
-    <View style={{ flexDirection: 'row', gap: 8, marginStart: -INSET, marginBottom: -INSET }}>
-      <CardAction label={edit} name={`${edit} ${of}`} color={theme.primaryText} onPress={onEdit} />
-      <CardAction
-        label={remove}
-        name={`${remove} ${of}`}
-        color={statusColors.negative.fg}
-        onPress={onRemove}
-      />
+    <View style={CARD_ACTIONS_ROW}>
+      <CardAction label={edit} name={`${edit} ${of}`} onPress={onEdit} />
+      <CardAction label={remove} name={`${remove} ${of}`} tone="negative" onPress={onRemove} />
     </View>
   );
 }
@@ -38,19 +46,26 @@ interface CardActionProps {
   label: string;
   /** What a screen reader says: the action, and the entry it is about. */
   name: string;
-  color: string;
+  /** `negative` for what removes; the colour that acts otherwise. */
+  tone?: TextTone;
   onPress: () => void;
 }
 
-export function CardAction({ label, name, color, onPress }: CardActionProps) {
+const PLACE: ViewStyle = {
+  justifyContent: 'center',
+  paddingHorizontal: INSET,
+  borderRadius: RADIUS_PX.control,
+};
+
+export function CardAction({ label, name, tone = 'action', onPress }: CardActionProps) {
   return (
     <Tap
       onPress={onPress}
       accessibilityLabel={name}
-      tint="sunken"
-      style={{ justifyContent: 'center', paddingHorizontal: INSET, borderRadius: INSET }}
+      tint={tone === 'action' ? 'action' : 'sunken'}
+      style={PLACE}
     >
-      <Text variant="hintStrong" style={{ color }}>
+      <Text variant="hintStrong" tone={tone}>
         {label}
       </Text>
     </Tap>

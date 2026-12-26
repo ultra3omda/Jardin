@@ -1,19 +1,21 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
+  RADIUS_PX,
   changedFields,
   isHexColor,
   onceSaved,
   onlyChanged,
   type TenantBrand,
 } from '@ecole-saas/shared';
-import { Button, FormField, colors, radius } from '@klasso/ui-mobile';
+import { Button, FormField, Notice, haptic, semantic } from '@klasso/ui-mobile';
 import { LeaveQuestion } from '@/components/ui/leave-question';
 import { NotDone } from '@/components/ui/not-done';
+import { PaperSection } from '@/components/ui/paper-section';
 import { useChangeBranding } from '@/lib/api/branding';
-import { SUCCESS_TEXT } from '@/lib/grades/grade-tone';
+import { LookPreview } from './look-preview';
 import { SchoolLogo } from './school-logo';
 
 /** `primaryHover` is not offered: nothing is painted with it. */
@@ -39,6 +41,7 @@ export function SchoolLookForm({ stored }: { stored: TenantBrand }) {
   const isUnsaved = changed.length > 0;
 
   function show(saved: TenantBrand) {
+    haptic('success');
     setOpened(saved);
     setLook((typed) => onceSaved(saved, look, typed));
   }
@@ -50,15 +53,64 @@ export function SchoolLookForm({ stored }: { stored: TenantBrand }) {
   }
 
   return (
-    <View style={{ gap: 16 }}>
-      <Section title={t('settings.logo')}>
+    <View style={{ gap: 24 }}>
+      <PaperSection title={t('settings.logo')} help={t('settings.logoHelp')}>
         <SchoolLogo
           url={look.logoUrl}
           isWaiting={changed.includes('logoUrl')}
           onChange={(logoUrl) => set({ logoUrl })}
         />
-      </Section>
-      <Section title={t('settings.colours')}>
+      </PaperSection>
+      <Colours look={look} isChecked={isChecked} onChange={set} />
+      <PaperSection title={t('settings.preview.title')} help={t('settings.preview.help')}>
+        <LookPreview typed={look.primaryColor} inPlace={opened.primaryColor} />
+      </PaperSection>
+      <SaveLook saving={saving} isUnsaved={isUnsaved} onSave={submit} />
+      <LeaveQuestion isUnsaved={isUnsaved} isSaving={saving.isPending} />
+    </View>
+  );
+}
+
+interface SaveLookProps {
+  saving: Pick<ReturnType<typeof useChangeBranding>, 'error' | 'isSuccess' | 'isPending'>;
+  isUnsaved: boolean;
+  onSave: () => void;
+}
+
+/** The button of the form, under what became of the last save. */
+function SaveLook({ saving, isUnsaved, onSave }: SaveLookProps) {
+  const { t } = useTranslation();
+  return (
+    <View style={{ gap: 12 }}>
+      <NotDone what={t('settings.notSaved')} error={saving.error} />
+      {saving.isSuccess && !isUnsaved ? (
+        <Notice role="positive" accessibilityLiveRegion="polite">
+          {t('settings.saved')}
+        </Notice>
+      ) : null}
+      {/* Nothing to save while nothing changed: the button says so by its colour. */}
+      <Button
+        label={t('common.save')}
+        onPress={onSave}
+        loading={saving.isPending}
+        disabled={!isUnsaved}
+      />
+    </View>
+  );
+}
+
+interface ColoursProps {
+  look: TenantBrand;
+  /** Somebody tried to save: what is not a colour says so. */
+  isChecked: boolean;
+  onChange: (part: Partial<TenantBrand>) => void;
+}
+
+function Colours({ look, isChecked, onChange }: ColoursProps) {
+  const { t } = useTranslation();
+  return (
+    <PaperSection title={t('settings.colours')} help={t('settings.coloursHelp')}>
+      <View>
         {COLOURS.map(({ field, label, hint }) => (
           <ColourField
             key={field}
@@ -66,42 +118,11 @@ export function SchoolLookForm({ stored }: { stored: TenantBrand }) {
             hint={t(hint)}
             value={look[field]}
             error={isChecked && !isHexColor(look[field]) ? t('settings.notColour') : undefined}
-            onChange={(colour) => set({ [field]: colour })}
+            onChange={(colour) => onChange({ [field]: colour })}
           />
         ))}
-      </Section>
-      <NotDone what={t('settings.notSaved')} error={saving.error} />
-      {saving.isSuccess && !isUnsaved ? (
-        <Text accessibilityLiveRegion="polite" style={{ fontSize: 13, color: SUCCESS_TEXT }}>
-          {t('settings.saved')}
-        </Text>
-      ) : null}
-      <Button label={t('common.save')} onPress={submit} loading={saving.isPending} />
-      <LeaveQuestion isUnsaved={isUnsaved} isSaving={saving.isPending} />
-    </View>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View
-      style={{
-        backgroundColor: colors.surface,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.paper[100],
-        padding: 14,
-        gap: 12,
-      }}
-    >
-      <Text
-        accessibilityRole="header"
-        style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}
-      >
-        {title}
-      </Text>
-      {children}
-    </View>
+      </View>
+    </PaperSection>
   );
 }
 
@@ -113,37 +134,37 @@ interface ColourFieldProps {
   onChange: (colour: string) => void;
 }
 
-/** The label of the field and half of what is left beside the sample: it stands on the line. */
-const SAMPLE_TOP = 28;
-const SAMPLE_SIDE = 36;
+const SAMPLE_SIDE = 28;
+/** From the end of the field to the sample: what the text has at its start. */
+const SAMPLE_MARGIN = 10;
 
+/** A colour, typed as its code. Its sample stands inside the field, at its end, whatever its height. */
 function ColourField({ label, hint, value, error, onChange }: ColourFieldProps) {
+  const { t } = useTranslation();
   return (
-    <View style={{ flexDirection: 'row', gap: 10 }}>
-      <View style={{ flex: 1 }}>
-        <FormField
-          label={label}
-          hint={hint}
-          value={value}
-          onChangeText={onChange}
-          error={error}
-          placeholder="#0B7A75"
-          autoCapitalize="none"
-          autoCorrect={false}
-          maxLength={COLOUR_LENGTH}
+    <FormField
+      label={label}
+      hint={hint}
+      value={value}
+      onChangeText={onChange}
+      error={error}
+      placeholder={t('settings.colourExample')}
+      autoCapitalize="none"
+      autoCorrect={false}
+      maxLength={COLOUR_LENGTH}
+      trailing={
+        <View
+          style={{
+            width: SAMPLE_SIDE,
+            height: SAMPLE_SIDE,
+            marginEnd: SAMPLE_MARGIN,
+            borderRadius: RADIUS_PX.mark,
+            borderWidth: 1,
+            borderColor: semantic.hairline,
+            backgroundColor: isHexColor(value) ? value : semantic.sunken,
+          }}
         />
-      </View>
-      <View
-        style={{
-          width: SAMPLE_SIDE,
-          height: SAMPLE_SIDE,
-          marginTop: SAMPLE_TOP,
-          borderRadius: radius.md,
-          borderWidth: 1,
-          borderColor: colors.line,
-          backgroundColor: isHexColor(value) ? value : colors.paper[100],
-        }}
-      />
-    </View>
+      }
+    />
   );
 }

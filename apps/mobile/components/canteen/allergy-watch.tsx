@@ -1,8 +1,6 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
 
-import { colors, radius } from '@klasso/ui-mobile';
+import { Notice, Text } from '@klasso/ui-mobile';
 import type { Meal } from '@/lib/api/canteen';
 import i18n from '@/lib/i18n';
 import { listOf } from '@/lib/i18n/punctuation';
@@ -21,26 +19,10 @@ export function AllergyWatch({ meals }: { meals: Meal[] }) {
   );
   if (toCheck.length === 0) return null;
   return (
-    <View
-      accessibilityRole="alert"
-      style={{
-        gap: 8,
-        padding: 14,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.red[100],
-        backgroundColor: colors.red[50],
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Ionicons name="warning" size={20} color={colors.red[700]} />
-        <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.red[700] }}>
-          {t('canteen.checkFirst')}
-        </Text>
-      </View>
+    <Notice role="negative" title={t('canteen.checkFirst')} accessibilityRole="alert">
       {toCheck.map((meal) => (
-        <Text key={meal.id} style={{ fontSize: 13, color: colors.ink[900] }}>
-          <Text style={{ fontWeight: '700' }}>
+        <Text key={meal.id} variant="hint" style={{ marginTop: 4 }}>
+          <Text variant="hintStrong">
             {t('common.colon', {
               label: meal.className ? `${meal.studentName} (${meal.className})` : meal.studentName,
             })}
@@ -51,7 +33,9 @@ export function AllergyWatch({ meals }: { meals: Meal[] }) {
           })}
         </Text>
       ))}
-      <Text style={{ fontSize: 12, color: colors.ink[700] }}>{t('canteen.notAll')}</Text>
-    </View>
+      <Text variant="hint" tone="muted" style={{ marginTop: 8 }}>
+        {t('canteen.notAll')}
+      </Text>
+    </Notice>
   );
 }

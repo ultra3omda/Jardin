@@ -1,6 +1,7 @@
+import type { StatusDomain } from '@ecole-saas/shared';
 import type { ParseKeys } from 'i18next';
 
-import { colors, type PickerOption } from '@klasso/ui-mobile';
+import type { PickerOption, StatusChipProps } from '@klasso/ui-mobile';
 import type {
   ContractType,
   LeaveStatus,
@@ -8,7 +9,6 @@ import type {
   PayslipLineKind,
   PayslipStatus,
 } from '@/lib/api/hr';
-import { PROBLEM_TEXT, SUCCESS_TEXT } from '@/lib/grades/grade-tone';
 import i18n from '@/lib/i18n';
 import type { ContractStanding } from './texts';
 
@@ -47,23 +47,20 @@ export const LINE_KINDS = {
   DEDUCTION: 'hr.lineKinds.DEDUCTION',
 } as const satisfies Record<PayslipLineKind, Text>;
 
-/** A status as a chip shows it. */
-export interface StatusLook {
-  label: string;
-  color: string;
-}
+/** A status as `StatusChip` shows it: its word, and where it stands among the six meanings. */
+export type StatusLook = StatusChipProps;
 
-const WAITING = colors.gold[700];
-const OVER = colors.ink[500];
-
-/** The word and the colour of a status; grey for one that is newer than this version of the app. */
+/**
+ * The word of a status, and the domain whose table gives its meaning (`status-roles.ts` of
+ * @ecole-saas/shared). One that is newer than this version of the app shows its code, without a
+ * colour.
+ */
 export function lookOf<Code extends string>(
   names: Record<Code, Text>,
-  tints: Record<Code, string>,
+  domain: StatusDomain,
   code: Code,
 ): StatusLook {
-  const tint: string | undefined = tints[code];
-  return { label: nameOf(names, code), color: tint ?? OVER };
+  return { label: nameOf(names, code), domain, value: code };
 }
 
 export const CONTRACT_STANDINGS = {
@@ -72,11 +69,15 @@ export const CONTRACT_STANDINGS = {
   OVER: 'hr.standings.OVER',
 } as const satisfies Record<ContractStanding, Text>;
 
-export const CONTRACT_COLORS: Record<ContractStanding, string> = {
-  COMING: WAITING,
-  RUNNING: SUCCESS_TEXT,
-  OVER,
-};
+/**
+ * Where a contract stands is worked out from its days: one that runs or is over is shown as the
+ * state the database keeps for it, one that has not started is something planned.
+ */
+export function standingLook(standing: ContractStanding): StatusLook {
+  const label = nameOf(CONTRACT_STANDINGS, standing);
+  if (standing === 'COMING') return { label, role: 'info' };
+  return { label, domain: 'contract', value: standing === 'RUNNING' ? 'ACTIVE' : 'ENDED' };
+}
 
 export const LEAVE_STATUSES = {
   PENDING: 'hr.leaveStatuses.PENDING',
@@ -85,24 +86,11 @@ export const LEAVE_STATUSES = {
   CANCELLED: 'hr.leaveStatuses.CANCELLED',
 } as const satisfies Record<LeaveStatus, Text>;
 
-export const LEAVE_COLORS: Record<LeaveStatus, string> = {
-  PENDING: WAITING,
-  APPROVED: SUCCESS_TEXT,
-  REJECTED: PROBLEM_TEXT,
-  CANCELLED: OVER,
-};
-
 export const PAYSLIP_STATUSES = {
   DRAFT: 'hr.payslipStatuses.DRAFT',
   ISSUED: 'hr.payslipStatuses.ISSUED',
   CANCELLED: 'hr.payslipStatuses.CANCELLED',
 } as const satisfies Record<PayslipStatus, Text>;
-
-export const PAYSLIP_COLORS: Record<PayslipStatus, string> = {
-  DRAFT: WAITING,
-  ISSUED: SUCCESS_TEXT,
-  CANCELLED: OVER,
-};
 
 /** The choices of a `Picker`, in the order they are written above. */
 export function optionsOf(labels: Record<string, string>): PickerOption[] {
