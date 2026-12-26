@@ -88,8 +88,8 @@ function SchoolPage({ school }: { school: TenantSummary }) {
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 text-sm font-medium">{children}</dd>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-sm font-semibold tabular-nums text-foreground">{children}</dd>
     </div>
   );
 }

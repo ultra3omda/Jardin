@@ -1,9 +1,10 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useId, type ReactNode } from 'react';
 
+import { FigureBand, FigureBandLoading } from '@/components/admin/figure-band';
 import { languageTitle } from '@/components/admin/language-title';
+import { NothingYet, Panel } from '@/components/dashboard/panel';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { PageHeader } from '@/components/ui/page-header';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
@@ -19,17 +20,19 @@ import { useResource } from '@/lib/hooks/use-resource';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
-const TALLEST_BAR_PX = 120;
+import { BarLine } from './bar-line';
 
 const SCHOOL_TYPES = ['KINDERGARTEN', 'PRIMARY_SCHOOL', 'MIXED'] as const;
 const ROLES = ['SCHOOL_ADMIN', 'TEACHER', 'STAFF', 'PARENT'] as const;
+/** The figures of the revenue, for the shape shown while they are read. */
+const REVENUE_FIGURES = 3;
 
 export default function AdminAnalyticsPage() {
   const t = useTranslations('platform.analytics');
   const { data, isError, refetch } = useResource<Analytics>(['admin', 'analytics'], getAnalytics);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader title={t('title')} description={t('intro')} />
       {data ? (
         <Breakdown analytics={data} />
@@ -58,7 +61,7 @@ function Breakdown({ analytics }: { analytics: Analytics }) {
   const roleName = (code: string) => (isOneOf(ROLES, code) ? tFields(`roles.${code}`) : code);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid gap-x-8 gap-y-8 lg:grid-cols-2">
       <Growth rows={analytics.tenantGrowth} />
       <Bars title={t('byType')} rows={analytics.tenantsByType} nameOf={typeName} />
       <Bars
@@ -71,24 +74,6 @@ function Breakdown({ analytics }: { analytics: Analytics }) {
   );
 }
 
-/** One subject of the page, under its title. */
-function Panel({ title, children }: { title: string; children: ReactNode }) {
-  const id = useId();
-  return (
-    <section aria-labelledby={id} className="rounded-lg border p-4">
-      <h2 id={id} className="mb-3 text-sm font-semibold">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-function NothingYet() {
-  const t = useTranslations('platform.analytics');
-  return <p className="text-sm text-muted-foreground">{t('none')}</p>;
-}
-
 interface BarsProps {
   title: string;
   rows: CategoryCount[];
@@ -97,27 +82,17 @@ interface BarsProps {
 
 /** The share of each kind, the longest bar being the most common one. */
 function Bars({ title, rows, nameOf }: BarsProps) {
+  const t = useTranslations('platform.analytics');
   const { number } = useFormats();
   const max = Math.max(...rows.map(({ count }) => count));
   return (
     <Panel title={title}>
       {rows.length === 0 ? (
-        <NothingYet />
+        <NothingYet>{t('none')}</NothingYet>
       ) : (
-        <ul className="space-y-2">
+        <ul className="space-y-3">
           {rows.map(({ label, count }) => (
-            <li key={label}>
-              <div className="flex justify-between text-sm">
-                <span>{nameOf(label)}</span>
-                <span className="text-muted-foreground">{number(count)}</span>
-              </div>
-              <div className="mt-1 h-2 rounded-full bg-muted">
-                <div
-                  className="h-2 rounded-full bg-primary"
-                  style={{ width: `${(count / max) * 100}%` }}
-                />
-              </div>
-            </li>
+            <BarLine key={label} name={nameOf(label)} value={number(count)} share={count / max} />
           ))}
         </ul>
       )}
@@ -128,37 +103,24 @@ function Bars({ title, rows, nameOf }: BarsProps) {
 /** One bar a month, that a screen reader hears as « mars 2026 : 2 établissements ». */
 function Growth({ rows }: { rows: GrowthPoint[] }) {
   const t = useTranslations('platform.analytics');
-  const { day } = useFormats();
+  const { day, number } = useFormats();
   const max = Math.max(...rows.map(({ cumulativeTenants }) => cumulativeTenants));
   return (
     <Panel title={t('growth')}>
       {rows.length === 0 ? (
-        <NothingYet />
+        <NothingYet>{t('none')}</NothingYet>
       ) : (
-        <ol aria-label={t('growthByMonth')} className="relative flex gap-2 overflow-x-auto">
+        <ol aria-label={t('growthByMonth')} className="space-y-3">
           {rows.map(({ month, cumulativeTenants: count }) => {
-            const monthName = (length: 'long' | 'short') =>
-              day(`${month}-01`, { month: length, year: 'numeric' });
-            const inWords = t('schoolsIn', { month: monthName('long'), count });
+            const monthName = day(`${month}-01`, { month: 'long', year: 'numeric' });
             return (
-              <li key={month} className="flex-1 text-center">
-                <span className="sr-only">{inWords}</span>
-                {/* The same room for all: the bars stand on one line, whatever the names under them. */}
-                <div
-                  aria-hidden="true"
-                  className="flex items-end"
-                  style={{ height: TALLEST_BAR_PX }}
-                >
-                  <div
-                    title={inWords}
-                    className="w-full rounded-t bg-primary"
-                    style={{ height: `${(count / max) * 100}%` }}
-                  />
-                </div>
-                <span aria-hidden="true" className="mt-1 block text-xs text-muted-foreground">
-                  {monthName('short')}
-                </span>
-              </li>
+              <BarLine
+                key={month}
+                name={monthName}
+                value={number(count)}
+                share={count / max}
+                said={t('schoolsIn', { month: monthName, count })}
+              />
             );
           })}
         </ol>
@@ -174,25 +136,18 @@ function Revenue() {
   return (
     <Panel title={t('title')}>
       {data ? (
-        <dl className="grid gap-4 sm:grid-cols-3">
-          <Figure label={t('monthly')} value={money(data.mrr, data.currency)} />
-          <Figure label={t('yearly')} value={money(data.arr, data.currency)} />
-          <Figure label={t('subscriptions')} value={number(data.activeSubscriptions)} />
-        </dl>
+        <FigureBand
+          figures={[
+            { label: t('monthly'), value: money(data.mrr, data.currency), isAmount: true },
+            { label: t('yearly'), value: money(data.arr, data.currency), isAmount: true },
+            { label: t('subscriptions'), value: number(data.activeSubscriptions) },
+          ]}
+        />
       ) : isError ? (
         <ErrorRetry message={t('notLoaded')} onRetry={refetch} />
       ) : (
-        <p className="text-sm text-muted-foreground">{t('loading')}</p>
+        <FigureBandLoading count={REVENUE_FIGURES} />
       )}
     </Panel>
-  );
-}
-
-function Figure({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="text-2xl font-bold text-navy-900">{value}</dd>
-    </div>
   );
 }

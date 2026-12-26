@@ -11,7 +11,8 @@ import { DirectionBadge, directionState } from '@/components/admin/school-direct
 import { ContractDialog } from '@/components/commercial/contract-dialog';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { Button } from '@/components/ui/button';
-import { WideTable } from '@/components/ui/wide-table';
+import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import { StatusChip } from '@/components/ui/status-chip';
 import { Link } from '@/i18n/routing';
 import {
   listOrganizations,
@@ -20,6 +21,9 @@ import {
 } from '@/lib/api/commercial';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useFormats } from '@/lib/i18n/use-formats';
+
+const NEW_SCHOOL = '/commercial/new';
 
 /** What is being done for a school of the list. */
 interface Task {
@@ -29,9 +33,7 @@ interface Task {
 
 export function CommercialOrgsList() {
   const t = useTranslations('sales');
-  const tSchools = useTranslations('schools');
   const accessToken = useAuthStore((s) => s.accessToken);
-  const queryClient = useQueryClient();
   const [task, setTask] = useState<Task | null>(null);
   const { data, isLoading, isLoadingError, refetch } = useQuery({
     queryKey: ['commercial', 'organizations'],
@@ -39,7 +41,8 @@ export function CommercialOrgsList() {
     enabled: !!accessToken,
   });
   const rows = data ?? [];
-  const close = () => setTask(null);
+  // One filled button on the screen: with no school yet, it stands in the empty page.
+  const isKnownEmpty = data?.length === 0;
 
   return (
     <>
@@ -47,9 +50,11 @@ export function CommercialOrgsList() {
         title={t('title')}
         description={t('intro')}
         action={
-          <Button asChild>
-            <Link href="/commercial/new">{t('new')}</Link>
-          </Button>
+          isKnownEmpty ? undefined : (
+            <Button asChild>
+              <Link href={NEW_SCHOOL}>{t('new')}</Link>
+            </Button>
+          )
         }
         isLoading={isLoading}
         isError={isLoadingError}
@@ -58,27 +63,39 @@ export function CommercialOrgsList() {
         errorMessage={t('notLoaded')}
         emptyTitle={t('none')}
         emptyDescription={t('noneText')}
+        emptyAction={{ label: t('new'), href: NEW_SCHOOL }}
         emptyIllustration="premiere-ecole"
         skeletonCols={5}
       >
         <OrganizationsTable organizations={rows} onTask={setTask} />
       </ResourceListPage>
-      {task?.kind === 'contract' && (
-        <ContractDialog organization={task.organization} onClose={close} />
-      )}
-      {task?.kind === 'invitation' && (
-        <InviteDirectorDialog
-          title={tSchools('invitation.sendAgain')}
-          description={t('checkAddress', whose(task.organization.name))}
-          email={task.organization.invitedEmail}
-          send={(email) =>
-            resendOrganizationInvite(requireToken(accessToken), task.organization.id, email)
-          }
-          onSent={() => void queryClient.invalidateQueries({ queryKey: ['commercial'] })}
-          onClose={close}
-        />
-      )}
+      {task && <TaskDialog task={task} onClose={() => setTask(null)} />}
     </>
+  );
+}
+
+/** The window of what is being done: the contract of a school, or the invitation to send again. */
+function TaskDialog({
+  task: { kind, organization },
+  onClose,
+}: {
+  task: Task;
+  onClose: () => void;
+}) {
+  const t = useTranslations('sales');
+  const tSchools = useTranslations('schools');
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const queryClient = useQueryClient();
+  if (kind === 'contract') return <ContractDialog organization={organization} onClose={onClose} />;
+  return (
+    <InviteDirectorDialog
+      title={tSchools('invitation.sendAgain')}
+      description={t('checkAddress', whose(organization.name))}
+      email={organization.invitedEmail}
+      send={(email) => resendOrganizationInvite(requireToken(accessToken), organization.id, email)}
+      onSent={() => void queryClient.invalidateQueries({ queryKey: ['commercial'] })}
+      onClose={onClose}
+    />
   );
 }
 
@@ -92,24 +109,20 @@ function OrganizationsTable({ organizations, onTask }: OrganizationsTableProps) 
   const tSchools = useTranslations('schools');
   const tCommon = useTranslations('common');
   return (
-    <WideTable label={t('title')} className="divide-y divide-border">
-      <thead className="bg-muted/50">
-        <tr>
-          <Th>{tSchools('school')}</Th>
-          <Th>{t('state')}</Th>
-          <Th>{tSchools('direction.title')}</Th>
-          <Th>{t('contracts')}</Th>
-          <Th>
-            <span className="sr-only">{tCommon('actions')}</span>
-          </Th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-border">
+    <Table label={t('title')}>
+      <TableHead>
+        <Th>{tSchools('school')}</Th>
+        <Th>{t('state')}</Th>
+        <Th>{tSchools('direction.title')}</Th>
+        <Th isNumber>{t('contracts')}</Th>
+        <Th isActions>{tCommon('actions')}</Th>
+      </TableHead>
+      <TableBody>
         {organizations.map((organization) => (
           <OrganizationRow key={organization.id} organization={organization} onTask={onTask} />
         ))}
-      </tbody>
-    </WideTable>
+      </TableBody>
+    </Table>
   );
 }
 
@@ -122,23 +135,30 @@ function OrganizationRow({
 }) {
   const t = useTranslations('sales');
   const tSchools = useTranslations('schools');
+  const { number } = useFormats();
   const { name, slug, status, inviteStatus, onboardingCompleted, contractsCount } = organization;
   // Set up by other means than an invitation, a school has a director as well.
   const isDirected = inviteStatus === 'consumed' || onboardingCompleted;
   return (
-    <tr className="hover:bg-muted/30">
-      <td className="min-w-48 px-4 py-3 text-sm">
-        <span className="block font-medium">{name}</span>
-        <span className="block text-xs text-muted-foreground">
+    <Tr>
+      <Td className="min-w-48 py-2">
+        <span className="block font-semibold text-foreground">{name}</span>
+        <span className="block text-muted-foreground">
           {tSchools.rich('codeIs', { code: slug, ltr })}
         </span>
-      </td>
-      <td className="whitespace-nowrap px-4 py-3 text-sm">{t(`states.${status}`)}</td>
-      <td className="px-4 py-3">
+      </Td>
+      <Td>
+        <StatusChip domain="tenant" value={status}>
+          {t(`states.${status}`)}
+        </StatusChip>
+      </Td>
+      <Td>
         <DirectionBadge state={directionState(isDirected, inviteStatus)} />
-      </td>
-      <td className="px-4 py-3 text-sm">{contractsCount}</td>
-      <td className="px-4 py-3">
+      </Td>
+      <Td isNumber className="text-foreground">
+        {number(contractsCount)}
+      </Td>
+      <Td className="py-1">
         <div className="flex justify-end gap-2">
           {!isDirected && (
             <RowAction
@@ -153,8 +173,8 @@ function OrganizationRow({
             onClick={() => onTask({ kind: 'contract', organization })}
           />
         </div>
-      </td>
-    </tr>
+      </Td>
+    </Tr>
   );
 }
 
@@ -177,13 +197,5 @@ function RowAction({ label, school, onClick }: RowActionProps) {
     >
       {label}
     </Button>
-  );
-}
-
-function Th({ children }: { children: React.ReactNode }) {
-  return (
-    <th scope="col" className="px-4 py-3 text-start text-xs font-semibold text-muted-foreground">
-      {children}
-    </th>
   );
 }

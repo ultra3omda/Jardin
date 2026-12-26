@@ -104,6 +104,22 @@ describe('The schools of an agent', () => {
     }
   });
 
+  it('says in a word where each school stands, with the shape of what it means', async () => {
+    await openPage([
+      anOrganization(),
+      anOrganization({ id: 'b', name: 'Beta', status: 'ACTIVE', onboardingCompleted: true }),
+      anOrganization({ id: 'c', name: 'Gamma', status: 'SUSPENDED' }),
+    ]);
+
+    const chipIn = (school: string, word: string) =>
+      inRow(school).getByText(word).closest('[data-status]');
+    expect(chipIn('Jasmins', 'Pas encore ouverte')).toHaveAttribute('data-status', 'info');
+    expect(chipIn('Beta', 'Ouverte')).toHaveAttribute('data-status', 'positive');
+    const suspended = chipIn('Gamma', 'Suspendue');
+    expect(suspended).toHaveAttribute('data-status', 'negative');
+    expect(suspended?.querySelector('svg')).not.toBeNull();
+  });
+
   it('keeps the hidden words of its buttons inside the frame that scrolls', async () => {
     await openPage([anOrganization()]);
 
@@ -171,5 +187,22 @@ describe('The schools of an agent', () => {
     expect(refusal).toHaveTextContent("L'envoi de fichiers n'est pas disponible pour le moment.");
     expect(shown.mock.contexts).toEqual([refusal]);
     expect(screen.getByRole('dialog')).toHaveTextContent('avenant.pdf');
+  });
+});
+
+describe('An agent who has no school yet', () => {
+  it('is shown the picture of a first school, and the button that registers one', async () => {
+    fakeSchoolRoutes({ [`GET ${LIST}`]: () => [] });
+    render(<CommercialPage />, { wrapper: frenchTab() });
+
+    const nothing = await screen.findByRole('status', { name: 'Aucune organisation' });
+    expect(nothing).toHaveTextContent('Les écoles que vous inscrivez apparaîtront ici.');
+    expect(nothing.querySelector('img')?.getAttribute('src')).toContain('premiere-ecole');
+    expect(within(nothing).getByRole('link', { name: 'Nouvelle organisation' })).toHaveAttribute(
+      'href',
+      '/commercial/new',
+    );
+    // One filled button on the screen.
+    expect(screen.getAllByRole('link', { name: 'Nouvelle organisation' })).toHaveLength(1);
   });
 });

@@ -47,7 +47,12 @@ export function DirectionSection({ school }: { school: TenantSummary }) {
       <p className="text-sm text-muted-foreground">
         {t.rich(situationOf(school, state), { email: school.invitedEmail ?? '', ltr })}
       </p>
-      <Button type="button" variant="outline" onClick={() => setIsInviting(true)}>
+      <Button
+        type="button"
+        variant={state === 'active' ? 'outline' : 'default'}
+        className="w-fit"
+        onClick={() => setIsInviting(true)}
+      >
         {action}
       </Button>
       {isInviting && (

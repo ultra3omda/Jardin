@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { SchoolSection } from '@/components/admin/school-section';
 import { DomainStatusBadge } from '@/components/tenants/domain-status-badge';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { retryTenantDomain, type TenantSummary } from '@/lib/api/admin-tenants';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
@@ -27,7 +28,7 @@ export function OwnAddressSection({ school }: { school: TenantSummary }) {
               target="_blank"
               rel="noreferrer"
               dir="ltr"
-              className="text-sm font-medium text-primary hover:underline"
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
             >
               {customDomain}
               <span className="sr-only"> {tCommon('newTab')}</span>
@@ -63,16 +64,13 @@ function CreateAddress({ school }: { school: TenantSummary }) {
       <Button
         type="button"
         variant="outline"
+        className="w-fit"
         onClick={() => creation.mutate()}
-        disabled={creation.isPending}
+        loading={creation.isPending}
       >
         {t(school.domainStatus === 'FAILED' ? 'createAgain' : 'create')}
       </Button>
-      {creation.error && (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage(creation.error)}
-        </p>
-      )}
+      {creation.error && <Notice role="negative">{errorMessage(creation.error)}</Notice>}
     </>
   );
 }

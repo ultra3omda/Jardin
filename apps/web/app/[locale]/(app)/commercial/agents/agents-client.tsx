@@ -32,7 +32,7 @@ export function AgentsClient() {
       <div className="space-y-8">
         <NewAgentForm />
         <section aria-labelledby={titleId} className="space-y-2">
-          <h2 id={titleId} className="text-lg font-semibold text-navy-900">
+          <h2 id={titleId} className="text-lg font-semibold leading-[1.625rem] text-foreground">
             {t('accounts')}
           </h2>
           <AgentsList />
@@ -70,11 +70,14 @@ function AgentsList() {
   const agents = [...data.filter((a) => a.isActive), ...data.filter((a) => !a.isActive)];
   return (
     <>
-      <ul className="divide-y divide-border rounded-lg border bg-card">
+      <ul className="divide-y divide-hairline rounded-lg border border-hairline bg-card">
         {agents.map((agent) => (
-          <li key={agent.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
+          <li
+            key={agent.id}
+            className="flex min-h-14 flex-wrap items-center gap-3 px-4 py-2 text-sm"
+          >
             <div className="min-w-0 flex-1">
-              <p className="flex flex-wrap items-center gap-2 font-medium">
+              <p className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
                 {nameOf(agent)}
                 {!agent.isActive && <ClosedAccountBadge />}
               </p>

@@ -2,23 +2,16 @@
 
 import { useTranslations } from 'next-intl';
 
+import { StatusChip } from '@/components/ui/status-chip';
+
 export type DomainStatus = 'PROVISIONING' | 'ACTIVE' | 'FAILED' | 'NONE';
 
-const DOMAIN_STATUS_TONE: Record<DomainStatus, string> = {
-  PROVISIONING: 'bg-amber-100 text-amber-800 border-amber-300',
-  ACTIVE: 'bg-emerald-100 text-emerald-800 border-emerald-300',
-  FAILED: 'bg-red-100 text-red-800 border-red-300',
-  NONE: 'bg-slate-100 text-slate-600 border-slate-300',
-};
-
-/** Where the address that belongs to a school alone stands. */
+/** Where the address that belongs to a school alone stands: a shape, a word and a colour. */
 export function DomainStatusBadge({ status }: { status: DomainStatus }) {
   const t = useTranslations('platform.address.states');
   return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${DOMAIN_STATUS_TONE[status]}`}
-    >
-      {status === 'NONE' ? '—' : t(status)}
-    </span>
+    <StatusChip domain="domain" value={status}>
+      {t(status)}
+    </StatusChip>
   );
 }
