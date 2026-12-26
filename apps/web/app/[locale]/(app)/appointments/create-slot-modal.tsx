@@ -6,9 +6,9 @@ import { useForm, type UseFormRegisterReturn } from 'react-hook-form';
 import { FormField } from '@/components/crud/form-page';
 import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
-import { SELECT_CLASS } from '@/components/ui/field-styles';
 import { Input } from '@/components/ui/input';
 import { Modal, ModalActions } from '@/components/ui/modal';
+import { Select } from '@/components/ui/select';
 import { useAppointmentHosts, useAppointmentTypes, useCreateSlot } from '@/lib/api/appointments';
 import { useSchoolClock } from '@/lib/api/school-clock';
 import { useErrorMessage } from '@/lib/api/use-error-message';
@@ -105,7 +105,7 @@ export function CreateSlotModal({ onClose }: { onClose: () => void }): JSX.Eleme
           </FormField>
         </div>
         {create.error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-negative">
             {errorText(create.error)}
           </p>
         )}
@@ -113,8 +113,8 @@ export function CreateSlotModal({ onClose }: { onClose: () => void }): JSX.Eleme
           <Button type="button" variant="outline" onClick={onClose} disabled={create.isPending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={create.isPending}>
-            {create.isPending ? tCommon('saving') : t('createSlot')}
+          <Button type="submit" loading={create.isPending}>
+            {t('createSlot')}
           </Button>
         </ModalActions>
       </form>
@@ -136,14 +136,14 @@ function HostField({
   if (hosts.isError) return <ErrorRetry message={t('teamNotLoaded')} onRetry={hosts.refetch} />;
   return (
     <FormField label={t('withWhom')} error={error}>
-      <select required className={SELECT_CLASS} {...field}>
+      <Select required {...field}>
         <option value="">{hosts.isLoading ? tCommon('loading') : t('choosePerson')}</option>
         {hosts.data?.map((host) => (
           <option key={host.id} value={host.id}>
             {t('nameAndRole', { name: fullName(host), role: roleName(host, tFields) })}
           </option>
         ))}
-      </select>
+      </Select>
     </FormField>
   );
 }

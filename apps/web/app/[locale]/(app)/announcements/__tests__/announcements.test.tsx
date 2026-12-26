@@ -415,3 +415,55 @@ describe('The parents an announcement does not reach', () => {
     expect(screen.queryByText(/adresse e-mail/)).not.toBeInTheDocument();
   });
 });
+
+describe('The list of announcements', () => {
+  it('writes each one on a line: what it is, for whom in plain words, and no colour of its own', async () => {
+    schoolWith([announcement({ kind: 'CIRCULAIRE', attachmentUrl: PDF }), PLANNED]);
+    renderScreen(<AnnouncementsPage />);
+
+    const circular = await card('Kermesse');
+    const readers = circular.getByText('Parents').parentElement!;
+    const kind = circular.getByText('Circulaire').parentElement!;
+
+    // A category is an icon and a word on a sunken ground; only a status has a colour.
+    for (const category of [readers, kind]) {
+      expect(category).toHaveClass('bg-sunken', 'text-muted-foreground');
+      expect(category.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    }
+    expect(readers).toHaveTextContent('Destinataires : Parents');
+    expect((await card('Fermeture exceptionnelle')).getByText('Programmée')).toHaveAttribute(
+      'data-status',
+      'info',
+    );
+  });
+
+  it('offers those who publish to write the first one, with the only filled button', async () => {
+    schoolWith([]);
+    const user = userEvent.setup();
+    renderScreen(<AnnouncementsPage />);
+
+    const empty = await screen.findByRole('status', { name: 'Aucune annonce' });
+    expect(empty.querySelector('img')).toHaveAttribute(
+      'src',
+      expect.stringContaining('aucune-annonce'),
+    );
+    const write = within(empty).getByRole('button', { name: 'Écrire une annonce' });
+    expect(write).toHaveClass('bg-primary');
+    expect(screen.getByRole('button', { name: 'Nouvelle annonce' })).not.toHaveClass('bg-primary');
+
+    await user.click(write);
+
+    expect(screen.getByRole('dialog', { name: 'Nouvelle annonce' })).toBeVisible();
+  });
+
+  it('gives a reader of an empty list nothing to press', async () => {
+    signIn('PARENT');
+    schoolWith([]);
+    renderScreen(<AnnouncementsPage />);
+
+    expect(await screen.findByRole('status', { name: 'Aucune annonce' })).toHaveTextContent(
+      "Les annonces de l'établissement apparaîtront ici.",
+    );
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+});

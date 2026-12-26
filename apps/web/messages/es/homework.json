@@ -4,6 +4,7 @@
   "intro": "{schoolType, select, kindergarten {El trabajo de cada grupo, su fecha de entrega y lo que se ha entregado.} other {El trabajo de cada clase, su fecha de entrega y lo que se ha entregado.}}",
   "familyIntro": "Lo que tienen que hacer tus hijos y para cuándo.",
   "new": "Nuevos deberes",
+  "give": "Poner deberes",
   "editTitle": "Editar los deberes",
   "notLoaded": "No se han podido cargar los deberes.",
   "oneNotLoaded": "No se han podido cargar los deberes.",
@@ -16,10 +17,17 @@
   "moreNotLoaded": "No se ha podido cargar el resto.",
   "due": "Para el {day}",
   "duePassed": "Plazo vencido",
+  "groups": {
+    "later": "Más adelante",
+    "thisWeek": "Esta semana",
+    "tomorrow": "Para mañana",
+    "today": "Para hoy",
+    "past": "Ya pasados"
+  },
   "status": {
     "PENDING": "Por entregar",
     "SUBMITTED": "Entregado",
-    "LATE": "Con retraso"
+    "LATE": "Entregado con retraso"
   },
   "titleExample": "Ejercicios pág. 42",
   "instructions": "Instrucciones",

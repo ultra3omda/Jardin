@@ -23,5 +23,6 @@
   "publish": "Publicar",
   "toBeTold": "Sus destinatarios recibirán el aviso el {{moment}}.",
   "alreadyTold": "Sus destinatarios ya han recibido el aviso: no recibirán otra notificación.",
-  "removeText": "Nadie podrá volver a leerlo. Esta acción no se puede deshacer."
+  "removeText": "Nadie podrá volver a leerlo. Esta acción no se puede deshacer.",
+  "published": "Anuncio publicado."
 }

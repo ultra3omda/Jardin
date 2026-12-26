@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { semantic } from '@klasso/ui-mobile';
 import { Agenda } from '@/components/appointments/agenda';
 import { SegmentedTabs } from '@/components/lists/segmented-tabs';
 import { Reserved } from '@/components/ui/reserved';
@@ -19,7 +19,7 @@ export default function ManageAppointmentsScreen() {
 
   if (isParent) return <Reserved text={t('appointments.onlyTeam')} />;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
+    <View style={{ flex: 1, backgroundColor: semantic.page }}>
       <View style={{ margin: 16, marginBottom: 0 }}>
         <SegmentedTabs
           tabs={PERIODS.map((value) => ({ value, label: t(`appointments.periods.${value}`) }))}

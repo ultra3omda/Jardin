@@ -31,5 +31,7 @@
   "notSent": "Mensaje no enviado. {{reason}}",
   "nobodyReads": "{{name}} ya no está en el centro: nadie leería tu mensaje.",
   "writeToSomebodyElse": "Escribir a otra persona",
-  "write": "Escribir"
+  "write": "Escribir",
+  "seen": "Visto",
+  "sent": "Enviado"
 }

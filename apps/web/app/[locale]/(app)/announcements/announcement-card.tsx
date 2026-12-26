@@ -1,12 +1,13 @@
-import { CalendarClock, FileText } from 'lucide-react';
+import { FileText, Megaphone, Users, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { Button } from '@/components/ui/button';
 import { LongText } from '@/components/ui/long-text';
+import { StatusChip } from '@/components/ui/status-chip';
 import { isPlanned, type Announcement } from '@/lib/api/announcements';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
-import { cn } from '@/lib/utils';
 
 /** Anything else stored there, such as a script, must not open under the reader's click. */
 const WEB_ADDRESS = /^https?:\/\//;
@@ -18,82 +19,94 @@ interface Props {
   onDelete?: () => void;
 }
 
+/**
+ * One announcement, as a line of the list: what it is (a circular has the icon of a document),
+ * its title, the beginning of its text, then who wrote it, when, and for whom in plain words.
+ */
 export function AnnouncementCard({ announcement, onEdit, onDelete }: Props): JSX.Element {
   const t = useSchoolTexts('announcements');
-  const { title, body, attachmentUrl, authorName, publishAt } = announcement;
-  const moment = useFormats().moment(publishAt);
-  const inOrder = (chunks: ReactNode) => (
-    <time dir="auto" dateTime={publishAt}>
-      {chunks}
-    </time>
-  );
+  const { title, body, attachmentUrl, kind } = announcement;
+  const isCircular = kind === 'CIRCULAIRE';
+  const KindIcon = isCircular ? FileText : Megaphone;
   return (
-    <article className="flex flex-col gap-3 rounded-lg border bg-card p-5 shadow-sm">
-      <div className="flex items-start justify-between gap-2">
-        <Badges announcement={announcement} />
+    <article className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 p-4 sm:p-5">
+      <span
+        aria-hidden="true"
+        className="flex h-10 w-10 items-center justify-center rounded-md bg-sunken text-muted-foreground"
+      >
+        <KindIcon className="h-5 w-5" />
+      </span>
+      {/* The buttons come right after the title, as they are read: at the end of its line. */}
+      <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <h2
+            dir="auto"
+            className="min-w-0 break-words text-base font-semibold leading-6 text-foreground"
+          >
+            {title}
+          </h2>
+          {isPlanned(announcement) && <StatusChip role="info">{t('planned')}</StatusChip>}
+        </div>
         {onEdit && onDelete && <Actions title={title} onEdit={onEdit} onDelete={onDelete} />}
       </div>
-      <div className="min-w-0">
-        <h2 dir="auto" className="break-words font-semibold leading-snug text-navy-900">
-          {title}
-        </h2>
-        <LongText text={body} about={title} className="mt-1 text-sm leading-relaxed text-ink-500" />
+      <div className="col-start-2 min-w-0 space-y-2">
+        <LongText text={body} about={title} className="text-base leading-6 text-muted-foreground" />
+        {attachmentUrl && WEB_ADDRESS.test(attachmentUrl) && (
+          <Button asChild variant="outline" className="w-fit">
+            <a
+              href={attachmentUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t('openDocumentOf', { title })}
+            >
+              <FileText className="h-4 w-4" aria-hidden="true" />
+              {t('openDocument')}
+            </a>
+          </Button>
+        )}
+        <Facts announcement={announcement} />
       </div>
-      {attachmentUrl && WEB_ADDRESS.test(attachmentUrl) && (
-        <a
-          href={attachmentUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={t('openDocumentOf', { title })}
-          className="inline-flex w-fit items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium text-navy-900 hover:bg-muted"
-        >
-          <FileText className="h-4 w-4" aria-hidden="true" />
-          {t('openDocument')}
-        </a>
-      )}
-      <p className="flex flex-wrap justify-between gap-x-4 text-xs text-ink-500">
-        <span>{authorName}</span>
-        <span>
-          {isPlanned(announcement)
-            ? t.rich('plannedFor', { moment, when: inOrder })
-            : inOrder(moment)}
-        </span>
-      </p>
     </article>
   );
 }
 
-function Badges({ announcement }: Pick<Props, 'announcement'>): JSX.Element {
+/** Who wrote it and when, then what it is and who reads it: categories, on a sunken ground. */
+function Facts({ announcement }: Pick<Props, 'announcement'>): JSX.Element {
   const t = useSchoolTexts('announcements');
   const tCommon = useTranslations('common');
-  const { audience, kind } = announcement;
+  const { audience, kind, authorName, publishAt } = announcement;
+  const moment = useFormats().moment(publishAt);
+  const inOrder = (chunks: ReactNode) => (
+    <time dir="auto" dateTime={publishAt} className="tabular-nums">
+      {chunks}
+    </time>
+  );
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {isPlanned(announcement) && (
-        <Badge className="bg-ambre-100 text-ambre-700">
-          <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
-          {t('planned')}
-        </Badge>
-      )}
-      <Badge className="bg-navy-50 text-navy-700">
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted-foreground">
+      <span>{authorName}</span>
+      <span>
+        {isPlanned(announcement)
+          ? t.rich('plannedFor', { moment, when: inOrder })
+          : inOrder(moment)}
+      </span>
+      <Category icon={Users}>
         <span className="sr-only">{tCommon('label', { label: t('readers') })} </span>
         <span>{t(`audiences.${audience}`)}</span>
-      </Badge>
+      </Category>
       {kind === 'CIRCULAIRE' && (
-        <Badge className="border border-navy-300 text-navy-700">{t('circular')}</Badge>
+        <Category icon={FileText}>
+          <span>{t('circular')}</span>
+        </Category>
       )}
-    </div>
+    </p>
   );
 }
 
-function Badge({ className, children }: { className: string; children: ReactNode }): JSX.Element {
+/** A category is not a status: an icon and a word, without a colour of its own. */
+function Category({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
-        className,
-      )}
-    >
+    <span className="inline-flex min-h-6 items-center gap-1.5 rounded-full bg-sunken pe-2.5 ps-2 text-xs font-semibold text-muted-foreground">
+      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       {children}
     </span>
   );
@@ -108,23 +121,24 @@ interface ActionsProps {
 function Actions({ title, onEdit, onDelete }: ActionsProps): JSX.Element {
   const t = useTranslations('common');
   return (
-    <div className="flex shrink-0 gap-3 text-sm font-medium">
-      <button
+    <div className="flex shrink-0 gap-1">
+      <Button
         type="button"
+        variant="ghost"
         aria-label={t('labelled', { label: t('edit'), value: title })}
         onClick={onEdit}
-        className="text-ink-700 hover:underline"
       >
         {t('edit')}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
+        variant="ghost"
         aria-label={t('labelled', { label: t('delete'), value: title })}
         onClick={onDelete}
-        className="text-destructive hover:underline"
+        className="text-negative"
       >
         {t('delete')}
-      </button>
+      </Button>
     </div>
   );
 }

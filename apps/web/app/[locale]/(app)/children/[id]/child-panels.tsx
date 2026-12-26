@@ -4,7 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, type ReactNode } from 'react';
 
-import { MarkInInk } from '@/components/grades/mark-in-ink';
+import { GradeInInk } from '@/components/grades/grade-in-ink';
 import { Surface } from '@/components/ui/card';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -100,7 +100,7 @@ export function GradesPanel({ child }: { child: MyChild }) {
       aside={
         grades?.average != null && (
           <p className="text-sm text-muted-foreground">
-            {t('overall')} <MarkInInk value={grades.average} />
+            {t('overall')} <GradeInInk className="text-base" value={grades.average} />
           </p>
         )
       }
@@ -124,7 +124,7 @@ export function GradesPanel({ child }: { child: MyChild }) {
               className="flex min-h-11 items-center justify-between gap-3 py-2 text-base"
             >
               <span className="min-w-0 break-words text-foreground">{subjectName}</span>
-              <MarkInInk value={grade} outOf={outOf} />
+              <GradeInInk className="text-base" value={grade} outOf={outOf} />
             </li>
           ))}
         </ul>

@@ -15,9 +15,7 @@ import {
 } from '@/lib/grades/__tests__/fake-gradebook';
 import BulletinsPage from '../page';
 
-vi.mock('@/i18n/routing', () => ({
-  Link: (props: React.ComponentProps<'a'>) => <a {...props} />,
-}));
+vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
 
 const CLASSES = [
   { id: 'c1', name: 'CP-A', level: 'CP', schoolYear: '2026-2027' },
@@ -120,18 +118,39 @@ describe('the report cards of a class', () => {
 
     const row = async (name: string) => screen.findByRole('row', { name: new RegExp(name) });
     // 23:30 in London, already the next day in Tunis.
-    expect(await row('BEN ALI')).toHaveTextContent('13,20Généré le 20/03/2027');
-    expect(await row('MANSOUR')).toHaveTextContent('13,20À générer');
+    expect(await row('BEN ALI')).toHaveTextContent('13,20Publié20/03/2027');
+    expect(await row('MANSOUR')).toHaveTextContent('13,20Prêt');
     expect(await row('TRABELSI')).toHaveTextContent(
-      'Généré le 20/03/2027Notes modifiées depuis : ce bulletin indique 12,50',
+      'À refaire20/03/2027Notes modifiées depuis : ce bulletin indique 12,50',
     );
-    expect(await row('ZOUARI')).toHaveTextContent('—Aucune note');
+    expect(await row('ZOUARI')).toHaveTextContent('—Sans note');
+  });
+
+  it('tell an issued card from one to issue again: a shape and a word for each state', async () => {
+    fakeGradebook(school());
+    await openClass();
+
+    const meaningOf = async (name: string, word: string) =>
+      (await rowOf(name)).getByText(word).getAttribute('data-status');
+    expect(await meaningOf('BEN ALI', 'Publié')).toBe('positive');
+    expect(await meaningOf('MANSOUR', 'Prêt')).toBe('info');
+    expect(await meaningOf('TRABELSI', 'À refaire')).toBe('caution');
+    expect(await meaningOf('ZOUARI', 'Sans note')).toBe('neutral');
+  });
+
+  it('write an average in ink, whatever it is worth', async () => {
+    fakeGradebook(school(true, [card('s5', 'Gharbi', { average: 4.5 })]));
+    await openClass();
+
+    const low = (await rowOf('GHARBI')).getByRole('cell', { name: '4,50' });
+    expect(low).toHaveClass('text-foreground', 'tabular-nums', 'text-end');
+    expect(low.className).not.toMatch(/negative|caution|positive/);
   });
 
   it.each<[UserRole, string[][]]>([
     [
       'SCHOOL_ADMIN',
-      [['Télécharger'], ['Aperçu', 'Générer'], ['Télécharger', 'Générer à nouveau']],
+      [['Télécharger'], ['Aperçu', 'Publier'], ['Télécharger', 'Publier à nouveau']],
     ],
     ['TEACHER', [['Télécharger'], ['Aperçu'], ['Télécharger']]],
     ['STAFF', [['Télécharger'], [], ['Télécharger']]],
@@ -144,7 +163,7 @@ describe('the report cards of a class', () => {
     expect(await buttonsOf('MANSOUR')).toEqual(ready);
     expect(await buttonsOf('TRABELSI')).toEqual(outdated);
     expect(await buttonsOf('ZOUARI')).toEqual([]);
-    expect(screen.queryAllByRole('button', { name: 'Générer tous' })).toHaveLength(
+    expect(screen.queryAllByRole('button', { name: 'Publier les bulletins de CP-A' })).toHaveLength(
       role === 'SCHOOL_ADMIN' ? 1 : 0,
     );
     expect(screen.getByRole('button', { name: 'Tout télécharger' })).toBeInTheDocument();
@@ -210,6 +229,16 @@ describe('the report cards of a class', () => {
 });
 
 describe('issuing report cards', () => {
+  it('has one word for it: the chip, the buttons and the page say « publier »', async () => {
+    fakeGradebook(school());
+    await openClass();
+
+    await screen.findByRole('button', { name: 'Publier les bulletins de CP-A' });
+
+    expect(screen.getAllByText('Publié').length).toBeGreaterThan(0);
+    expect(document.body).not.toHaveTextContent(/g[ée]n[ée]r/i);
+  });
+
   it('issues all those that are missing in one request, and opens nothing', async () => {
     const openTab = vi.spyOn(window, 'open').mockReturnValue(null);
     const { requested, sent } = fakeGradebook(school(), {
@@ -217,10 +246,10 @@ describe('issuing report cards', () => {
     });
     const user = await openClass();
 
-    await user.click(await screen.findByRole('button', { name: 'Générer tous' }));
+    await user.click(await screen.findByRole('button', { name: 'Publier les bulletins de CP-A' }));
     const question = within(screen.getByRole('dialog'));
     expect(question.getByText(/visible par sa famille/)).toBeInTheDocument();
-    await user.click(question.getByRole('button', { name: 'Générer' }));
+    await user.click(question.getByRole('button', { name: 'Publier' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(sent.map(({ body }) => body)).toEqual([{ classId: 'c1', gradePeriodId: 't2' }]);
@@ -252,8 +281,8 @@ describe('issuing report cards', () => {
     fakeGradebook(school(), { [ISSUE]: refuses(400, 'NO_GRADES_IN_PERIOD') });
     const user = await openClass();
 
-    await user.click((await rowOf('MANSOUR')).getByRole('button', { name: /^Générer/ }));
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Générer' }));
+    await user.click((await rowOf('MANSOUR')).getByRole('button', { name: /^Publier/ }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Publier' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "Cet élève n'a aucune note dans cette période",
@@ -286,6 +315,33 @@ describe('reading a report card', () => {
     ]);
     expect(requested.at(-1)).toBe('/api/bulletins/class-pdf?classId=c1&gradePeriodId=t2');
     expect(openTab).not.toHaveBeenCalled();
+  });
+});
+
+describe('a report card that takes time to be made', () => {
+  it('turns its button until the file is saved, and asks for nothing else meanwhile', async () => {
+    let arrive: (file: unknown) => void = () => undefined;
+    fakeGradebook({
+      ...school(),
+      '/api/bulletins/s1/t2/pdf': () => new Promise((resolve) => (arrive = resolve)),
+    });
+    const user = await openClass();
+    const download = (await rowOf('BEN ALI')).getByRole('button', { name: /Télécharger/ });
+
+    await user.click(download);
+
+    await waitFor(() => expect(download).toHaveAttribute('aria-busy', 'true'));
+    // It keeps its name and its place: only the others are switched off.
+    expect(download).toHaveTextContent('Télécharger');
+    expect(download).toBeEnabled();
+    expect((await rowOf('MANSOUR')).getByRole('button', { name: /Aperçu/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Tout télécharger' })).toBeDisabled();
+
+    await act(async () => arrive('pdf'));
+
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(download).not.toHaveAttribute('aria-busy');
+    expect(screen.getByRole('button', { name: 'Tout télécharger' })).toBeEnabled();
   });
 });
 

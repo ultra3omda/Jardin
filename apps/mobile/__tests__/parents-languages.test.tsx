@@ -395,7 +395,7 @@ describe('the words chosen', () => {
       expect.arrayContaining([
         'Por entregar',
         'Entregado',
-        'Con retraso',
+        'Entregado con retraso',
         'Plazo vencido',
         'Para el jueves, 22 de octubre de 2026',
       ]),

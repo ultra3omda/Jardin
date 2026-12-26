@@ -22,5 +22,6 @@
   "added": "Event added.",
   "removeText": "Nobody will see this event any more. This cannot be undone.",
   "remove": "Delete the event",
-  "removed": "Event deleted."
+  "removed": "Event deleted.",
+  "addOne": "Add an event"
 }

@@ -1,9 +1,9 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Toaster } from '@/components/ui/toaster';
+import { router } from '@/lib/api/__tests__/fake-navigation';
 import { closeSchool, fakeSchoolApi, refuse, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import type { ChildHomework, Homework } from '@/lib/api/homework';
@@ -11,13 +11,7 @@ import type { AuthTenant } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import HomeworkPage from '../page';
 
-vi.mock('@/i18n/routing', () => ({
-  Link: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
-    <a href={href} {...rest}>
-      {children}
-    </a>
-  ),
-}));
+vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
 
 const SHEET = 'https://assets.example.test/homework/t1/sheet.pdf';
 
@@ -107,6 +101,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-14T23:30:00.000Z') });
   useAuthStore.setState({ tenant: { timezone: 'Africa/Tunis' } as AuthTenant });
   signIn('TEACHER');
+  router.push.mockClear();
 });
 
 afterEach(() => {
@@ -123,13 +118,47 @@ describe('The homework given by a teacher', () => {
     expect(row.getByText('Français')).toBeTruthy();
     expect(row.getByText('22/10/2026')).toBeTruthy();
     expect(row.getByText('Pas encore suivi')).toBeTruthy();
-    expect(row.getByRole('link', { name: 'Suivi : Lecture' }).getAttribute('href')).toBe(
-      '/homework/h1',
-    );
+    // The row is the way to what was handed in: no link at its end repeats it.
+    expect(row.queryByRole('link')).toBeNull();
     expect(screen.getByText('60 devoirs')).toBeTruthy();
 
     await press('Suivant');
     await waitFor(() => expect(requested.at(-1)).toMatch(/[?&]page=2(&|$)/));
+  });
+
+  it('opens what was handed in by a click anywhere on its row, or by Enter', async () => {
+    openSchool();
+    renderScreen(<HomeworkPage />);
+    const row = await screen.findByRole('row', { name: /Lecture/ });
+
+    await userEvent.click(within(row).getByText('Français'));
+    expect(router.push).toHaveBeenLastCalledWith('/homework/h1');
+
+    row.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(router.push).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the buttons of a row to themselves: correcting opens the form, not the page', async () => {
+    openSchool();
+    renderScreen(<HomeworkPage />);
+
+    await open('Modifier : Lecture');
+
+    expect(within(screen.getByRole('dialog')).getByLabelText<HTMLInputElement>(/Titre/).value).toBe(
+      'Lecture',
+    );
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('invites to give the first one when there is none, with the button that does it', async () => {
+    openSchool({ items: [] });
+    renderScreen(<HomeworkPage />);
+
+    const nothing = within(await screen.findByRole('status', { name: 'Aucun devoir' }));
+    await userEvent.click(nothing.getByRole('button', { name: 'Donner un devoir' }));
+
+    expect(within(screen.getByRole('dialog')).getByLabelText(/Titre/)).toBeTruthy();
   });
 
   it('is found by class, among the classes of the teacher', async () => {
@@ -370,6 +399,14 @@ describe('The homework a parent reads', () => {
       );
     expect(statuses).toEqual(['À rendre', 'À rendre', 'Échéance passée', 'Rendu', 'À rendre']);
     expect(screen.queryAllByRole('button')).toEqual([]);
+    // A shape and a word in the colour of what they mean; « nothing known » has no colour.
+    const meanings = screen
+      .getAllByRole('article')
+      .map((article) => article.querySelector('[data-status]')?.getAttribute('data-status'));
+    expect(meanings).toEqual(['info', 'info', 'neutral', 'positive', 'info']);
+    // Under what a family looks for, when it is due: the nearest first, what is over last.
+    const groups = screen.getAllByRole('heading', { level: 2 }).map((title) => title.textContent);
+    expect(groups).toEqual(['Plus tard', 'Déjà passés']);
   });
 
   it('goes back to the previous ones, and says when they do not come', async () => {

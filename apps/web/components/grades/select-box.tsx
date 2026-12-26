@@ -1,18 +1,9 @@
-import { forwardRef, type SelectHTMLAttributes } from 'react';
+import { forwardRef } from 'react';
 
-import { cn } from '@/lib/utils';
+import { Select, type SelectProps } from '@/components/ui/select';
 
-/** A list of choices, with the look of `Input`. */
-export const SelectBox = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(
-  ({ className, ...props }, ref) => (
-    <select
-      ref={ref}
-      className={cn(
-        'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
-        className,
-      )}
-      {...props}
-    />
-  ),
-);
+/** A list of choices of the gradebook: the `Select` of the site, under the name its pages know. */
+export const SelectBox = forwardRef<HTMLSelectElement, SelectProps>((props, ref) => (
+  <Select ref={ref} {...props} />
+));
 SelectBox.displayName = 'SelectBox';

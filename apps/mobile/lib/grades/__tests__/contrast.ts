@@ -1,3 +1,5 @@
+import { StyleSheet, type TextStyle } from 'react-native';
+
 import { colors } from '@klasso/ui-mobile';
 
 import type { Screen } from '@/lib/test-utils/render';
@@ -24,5 +26,7 @@ export function contrastOf(screen: Screen, text: string): number {
     ({ type, children }) => type === 'Text' && children.join('').includes(text),
   );
   if (!shown) throw new Error(`No text "${text}" on screen`);
-  return contrast((shown.props.style as { color: string }).color, colors.paper[50]);
+  // A text of the design system has several styles, one over the other.
+  const { color } = StyleSheet.flatten(shown.props.style as TextStyle);
+  return contrast(String(color), colors.paper[50]);
 }

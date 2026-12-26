@@ -22,7 +22,7 @@
     "REQUESTED": "Requested",
     "CONFIRMED": "Confirmed",
     "CANCELLED": "Cancelled",
-    "COMPLETED": "Completed",
+    "COMPLETED": "Past",
     "NO_SHOW": "Did not come"
   },
   "cancelQuestion": "Cancel this appointment?",
@@ -49,5 +49,14 @@
   "noChild": "None in particular",
   "childrenNotLoaded": "The list of your children could not be loaded: name the child in your message.",
   "message": "Message",
-  "messageHint": "Optional. Read by {{name}} and by the school management."
+  "messageHint": "Optional. Read by {{name}} and by the school management.",
+  "answers": {
+    "COMPLETED": "Completed",
+    "NO_SHOW": "Did not come"
+  },
+  "done": {
+    "CONFIRMED": "Appointment confirmed.",
+    "COMPLETED": "Appointment completed.",
+    "NO_SHOW": "Absence noted."
+  }
 }

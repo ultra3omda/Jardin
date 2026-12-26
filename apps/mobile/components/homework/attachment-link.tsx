@@ -1,9 +1,9 @@
+import { TOUCH_TARGET_PX } from '@ecole-saas/shared';
 import { useTranslation } from 'react-i18next';
-import { Text } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { Icon, Text } from '@klasso/ui-mobile';
+import { isWebAddress } from '@/components/school-life/web-address';
 import { OutsideLink } from '@/components/ui/outside-link';
-import { isWebAddress } from './web-address';
 
 /** Opens the file that goes with a homework, when there is one that can be opened. */
 export function AttachmentLink({ address }: { address: string | null | undefined }) {
@@ -13,10 +13,17 @@ export function AttachmentLink({ address }: { address: string | null | undefined
     <OutsideLink
       address={address}
       accessibilityLabel={t('homework.openAttachment')}
-      style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        alignSelf: 'flex-start',
+        gap: 8,
+        minHeight: TOUCH_TARGET_PX.mobile,
+      }}
     >
-      <Text style={{ fontSize: 13, color: colors.action, fontWeight: '600' }}>
-        📎 {t('homework.openAttachment')}
+      <Icon name="attach" tone="action" />
+      <Text variant="hintStrong" tone="action" style={{ textDecorationLine: 'underline' }}>
+        {t('homework.openAttachment')}
       </Text>
     </OutsideLink>
   );

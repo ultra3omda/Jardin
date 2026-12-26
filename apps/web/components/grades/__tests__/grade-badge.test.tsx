@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { GradeBadge } from '../grade-badge';
+import { GradeInInk } from '../grade-in-ink';
 
 describe('GradeBadge', () => {
   it('writes a mark over its scale, as a French reader does', () => {
@@ -13,13 +14,23 @@ describe('GradeBadge', () => {
     expect(screen.getByText('—')).toBeTruthy();
   });
 
-  // The coral of the brand looks red: a passing mark in coral reads as a failure.
-  it.each([
-    [18, 'text-green-800'],
-    [13, 'text-amber-800'],
-    [7, 'text-red-800'],
-  ])('writes %d out of 20 in the colour of what it is worth', (value, colour) => {
+  // A mark is a quantity, not a verdict: a low one in red reads as a failure before it is read.
+  it.each([18, 13, 7])('writes %d out of 20 in ink, whatever it is worth', (value) => {
     render(<GradeBadge value={value} />);
-    expect(screen.getByText(`${value},00/20`)).toHaveClass(colour);
+    const mark = screen.getByText(`${value},00/20`);
+    expect(mark).toHaveClass('text-foreground', 'tabular-nums');
+    expect(mark.className).not.toMatch(/positive|caution|negative|green|amber|red/);
+  });
+});
+
+describe('GradeInInk', () => {
+  it('writes a mark over another scale', () => {
+    render(<GradeInInk value={7.5} outOf={10} />);
+    expect(screen.getByText('7,50/10')).toHaveClass('text-foreground');
+  });
+
+  it('writes the dash of a missing mark paler than a mark', () => {
+    render(<GradeInInk value={null} />);
+    expect(screen.getByText('—')).toHaveClass('text-muted-foreground');
   });
 });

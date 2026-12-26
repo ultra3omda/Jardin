@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { Fab, colors } from '@klasso/ui-mobile';
+import { Fab, semantic } from '@klasso/ui-mobile';
 import { AnnouncementCard } from '@/components/announcements/announcement-card';
 import { AnnouncementSheet } from '@/components/announcements/announcement-sheet';
 import { CardActions } from '@/components/ui/card-actions';
@@ -29,7 +29,7 @@ export default function ManageAnnouncementsScreen() {
   const close = () => setTask(null);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
+    <View style={{ flex: 1, backgroundColor: semantic.page }}>
       <SearchableList
         list={list}
         counted={(count) => t('announcements.count', { count })}

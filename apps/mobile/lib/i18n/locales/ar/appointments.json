@@ -26,8 +26,8 @@
     "REQUESTED": "مطلوب",
     "CONFIRMED": "مؤكَّد",
     "CANCELLED": "ملغى",
-    "COMPLETED": "تمّ",
-    "NO_SHOW": "غياب"
+    "COMPLETED": "انقضى",
+    "NO_SHOW": "غياب عن الموعد"
   },
   "cancelQuestion": "إلغاء هذا الموعد؟",
   "cancelText": "سيُعلَم هذا الشخص، ويمكن لعائلة أخرى حجز الفترة.",
@@ -53,5 +53,14 @@
   "noChild": "لا أحد بالتحديد",
   "childrenNotLoaded": "تعذّر تحميل قائمة أبنائك: اذكر اسم الطفل في رسالتك.",
   "message": "الرسالة",
-  "messageHint": "اختيارية. يطّلع عليها {{name}} والإدارة."
+  "messageHint": "اختيارية. يطّلع عليها {{name}} والإدارة.",
+  "answers": {
+    "COMPLETED": "تمّ",
+    "NO_SHOW": "غياب"
+  },
+  "done": {
+    "CONFIRMED": "تم تأكيد الموعد.",
+    "COMPLETED": "تمّ الموعد.",
+    "NO_SHOW": "سُجّل الغياب."
+  }
 }

@@ -7,9 +7,7 @@ import type { ClassCards, PupilCard } from '@/lib/api/bulletins';
 import { accepts, fakeGradebook, gradebookTab, TERMS } from '@/lib/grades/__tests__/fake-gradebook';
 import { BulletinClient } from '../bulletin-client';
 
-vi.mock('@/i18n/routing', () => ({
-  Link: (props: React.ComponentProps<'a'>) => <a {...props} />,
-}));
+vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
 
 const LINA = { id: 's1', firstName: 'Lina', lastName: 'Ben Ali', classroom: 'CP-A', classId: 'c1' };
 
@@ -50,10 +48,12 @@ describe("the report card of a pupil, from the pupil's page", () => {
     const { requested } = fakeGradebook(school);
     const user = open();
 
-    expect(await screen.findByRole('row', { name: /BEN ALI Lina/ })).toHaveTextContent('À générer');
+    expect(await screen.findByRole('row', { name: /BEN ALI Lina/ })).toHaveTextContent('Prêt');
     expect(screen.getByRole('heading', { name: 'Bulletin de BEN ALI Lina' })).toBeInTheDocument();
     expect(screen.queryByText(/MANSOUR/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Générer tous' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Publier les bulletins de CP-A' }),
+    ).not.toBeInTheDocument();
     expect(screen.getByLabelText('Période')).toHaveValue('t2');
 
     await user.selectOptions(screen.getByLabelText('Période'), 't3');
@@ -68,8 +68,8 @@ describe("the report card of a pupil, from the pupil's page", () => {
     });
     const user = open();
 
-    await user.click(await screen.findByRole('button', { name: /^Générer/ }));
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Générer' }));
+    await user.click(await screen.findByRole('button', { name: /^Publier/ }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Publier' }));
 
     await waitFor(() =>
       expect(sent.map(({ body }) => body)).toEqual([

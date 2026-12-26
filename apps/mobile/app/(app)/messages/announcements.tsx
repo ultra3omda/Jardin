@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { semantic } from '@klasso/ui-mobile';
 import { AnnouncementCard } from '@/components/announcements/announcement-card';
 import { SearchableList } from '@/components/ui/searchable-list';
 import { useAnnouncements } from '@/lib/api/announcements';
@@ -15,7 +15,7 @@ export default function AnnouncementsScreen() {
   const list = useAnnouncements();
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
+    <View style={{ flex: 1, backgroundColor: semantic.page }}>
       <SearchableList
         list={list}
         counted={(count) => t('announcements.count', { count })}

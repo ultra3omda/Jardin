@@ -22,13 +22,13 @@
     "REQUESTED": "Solicitada",
     "CONFIRMED": "Confirmada",
     "CANCELLED": "Cancelada",
-    "COMPLETED": "Terminada",
+    "COMPLETED": "Pasada",
     "NO_SHOW": "No vino"
   },
   "done": {
     "CONFIRMED": "Cita confirmada.",
-    "COMPLETED": "Cita terminada.",
-    "NO_SHOW": "Ausencia anotada."
+    "COMPLETED": "Anotado: cita pasada.",
+    "NO_SHOW": "Anotado: no vino."
   },
   "cancelQuestion": "¿Cancelar esta cita?",
   "when": "{day}, {hours}",
@@ -79,5 +79,12 @@
   "childrenNotLoaded": "No se ha podido cargar la lista de tus hijos: indica el nombre del niño en tu mensaje.",
   "message": "Mensaje",
   "messageHint": "Lo leerán {name} y la dirección.",
-  "booked": "Cita reservada. Te avisaremos cuando se confirme."
+  "booked": "Cita reservada. Te avisaremos cuando se confirme.",
+  "answers": {
+    "COMPLETED": "Pasada",
+    "NO_SHOW": "No vino"
+  },
+  "nonePlanned": "No hay citas previstas",
+  "nonePlannedText": "Tus solicitudes y las respuestas del centro aparecerán aquí.",
+  "ask": "Pedir una cita"
 }

@@ -20,15 +20,6 @@ const COMPONENTS = join(
   'components',
 );
 
-/**
- * Not converted yet, each by the wave that redraws it. A file leaves this list with its last
- * colour code; nothing is added to it.
- */
-const NOT_CONVERTED_YET = [
-  // Wave 6 (pages/emploi-du-temps.md): eight shared tints of subjects, not defined yet.
-  'ScheduleGrid.tsx',
-];
-
 const FILES = readdirSync(COMPONENTS).filter((file) => /\.tsx?$/.test(file));
 const sourceOf = (file: string) => readFileSync(join(COMPONENTS, file), 'utf8');
 
@@ -61,14 +52,8 @@ describe('the shared components', () => {
     expect(FILES).toEqual(expect.arrayContaining(['Button.tsx', 'StatusChip.tsx', 'Toast.tsx']));
   });
 
-  it.each(FILES.filter((file) => !NOT_CONVERTED_YET.includes(file)))(
-    '%s writes no colour of its own',
-    (file) => {
-      expect(coloursOutsideTokens(sourceOf(file))).toEqual([]);
-    },
-  );
-
-  it.each(NOT_CONVERTED_YET)('%s is still to convert: take it off the list once it is', (file) => {
-    expect(coloursOutsideTokens(sourceOf(file))).not.toEqual([]);
+  // Every shared component is converted: the list of those that waited for their wave is gone.
+  it.each(FILES)('%s writes no colour of its own', (file) => {
+    expect(coloursOutsideTokens(sourceOf(file))).toEqual([]);
   });
 });

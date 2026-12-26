@@ -4,6 +4,7 @@
   "intro": "{schoolType, select, kindergarten {The work given to each group, when it is due and what has been handed in.} other {The work given to each class, when it is due and what has been handed in.}}",
   "familyIntro": "What your children have to do, and by when.",
   "new": "New homework",
+  "give": "Give homework",
   "editTitle": "Edit the homework",
   "notLoaded": "The homework could not be loaded.",
   "oneNotLoaded": "The homework could not be loaded.",
@@ -16,10 +17,17 @@
   "moreNotLoaded": "The rest could not be loaded.",
   "due": "Due {day}",
   "duePassed": "Due date passed",
+  "groups": {
+    "later": "Later",
+    "thisWeek": "This week",
+    "tomorrow": "Due tomorrow",
+    "today": "Due today",
+    "past": "Already past"
+  },
   "status": {
     "PENDING": "To hand in",
     "SUBMITTED": "Handed in",
-    "LATE": "Late"
+    "LATE": "Handed in late"
   },
   "titleExample": "Exercises p. 42",
   "instructions": "Instructions",

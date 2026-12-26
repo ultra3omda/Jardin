@@ -16,6 +16,12 @@
   "issuedOn": "Emitido el {day}",
   "toIssue": "Por emitir",
   "noMark": "Sin notas",
+  "status": {
+    "NO_GRADES": "Sin notas",
+    "READY": "Listo",
+    "ISSUED": "Emitido",
+    "OUTDATED": "Por rehacer"
+  },
   "outdated": "Notas modificadas desde entonces: este boletín indica {average}",
   "download": "Descargar",
   "downloadOf": "Descargar el boletín de {name}",
@@ -25,7 +31,7 @@
   "previewOf": "Vista previa del boletín de {name}",
   "issue": "Emitir",
   "issueOf": "Emitir el boletín de {name}",
-  "issueAll": "Emitir todos",
+  "issueAll": "Emitir los boletines de {name}",
   "issueAgain": "Emitir de nuevo",
   "issueAgainOf": "Emitir de nuevo el boletín de {name}",
   "issueQuestion": "¿Emitir el boletín de {name}?",

@@ -4,6 +4,7 @@
   "intro": "{schoolType, select, kindergarten {Le travail donné à chaque groupe, son échéance et ce qui a été rendu.} other {Le travail donné à chaque classe, son échéance et ce qui a été rendu.}}",
   "familyIntro": "Ce que vos enfants ont à faire, et pour quand.",
   "new": "Nouveau devoir",
+  "give": "Donner un devoir",
   "editTitle": "Modifier le devoir",
   "notLoaded": "Impossible de charger les devoirs.",
   "oneNotLoaded": "Impossible de charger le devoir.",
@@ -16,10 +17,17 @@
   "moreNotLoaded": "La suite n'a pas pu être chargée.",
   "due": "Pour le {day}",
   "duePassed": "Échéance passée",
+  "groups": {
+    "later": "Plus tard",
+    "thisWeek": "Cette semaine",
+    "tomorrow": "Pour demain",
+    "today": "Pour aujourd'hui",
+    "past": "Déjà passés"
+  },
   "status": {
     "PENDING": "À rendre",
     "SUBMITTED": "Rendu",
-    "LATE": "En retard"
+    "LATE": "Rendu en retard"
   },
   "titleExample": "Exercices p. 42",
   "instructions": "Consigne",

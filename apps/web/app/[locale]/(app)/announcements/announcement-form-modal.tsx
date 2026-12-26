@@ -5,9 +5,10 @@ import { useForm, type UseFormReturn } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
 import { Button } from '@/components/ui/button';
-import { SELECT_CLASS, TEXTAREA_CLASS } from '@/components/ui/field-styles';
+import { TEXTAREA_CLASS } from '@/components/ui/field-styles';
 import { Input } from '@/components/ui/input';
 import { Modal, ModalActions } from '@/components/ui/modal';
+import { Select } from '@/components/ui/select';
 import {
   ANNOUNCEMENT_AUDIENCES,
   isPlanned,
@@ -113,7 +114,7 @@ export function AnnouncementFormModal(props: Props): JSX.Element {
           </FormField>
         )}
         {save.error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-negative">
             {errorText(save.error)}
           </p>
         )}
@@ -144,19 +145,19 @@ function TextFields({ form }: { form: UseFormReturn<AnnouncementValues> }): JSX.
         <textarea required rows={7} dir="auto" className={TEXTAREA_CLASS} {...register('body')} />
       </FormField>
       <FormField label={t('readers')}>
-        <select className={SELECT_CLASS} {...register('audience')}>
+        <Select {...register('audience')}>
           {ANNOUNCEMENT_AUDIENCES.map((audience) => (
             <option key={audience} value={audience}>
               {t(`audiences.${audience}`)}
             </option>
           ))}
-        </select>
+        </Select>
       </FormField>
       <FormField label={tFields('type')}>
-        <select className={SELECT_CLASS} {...register('kind')}>
+        <Select {...register('kind')}>
           <option value="NEWS">{t('kinds.NEWS')}</option>
           <option value="CIRCULAIRE">{t('kinds.CIRCULAIRE')}</option>
-        </select>
+        </Select>
       </FormField>
     </>
   );

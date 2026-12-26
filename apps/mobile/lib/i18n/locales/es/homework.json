@@ -9,7 +9,7 @@
   "status": {
     "PENDING": "Por entregar",
     "SUBMITTED": "Entregado",
-    "LATE": "Con retraso"
+    "LATE": "Entregado con retraso"
   },
   "openAttachment": "Abrir el archivo adjunto",
   "attachmentNotSent": "El archivo adjunto no se ha enviado. Inténtalo de nuevo.",
@@ -36,5 +36,12 @@
   "attach": "Adjuntar un archivo",
   "attachKinds": "Adjuntar un archivo (PDF, imagen)",
   "detach": "Quitar",
-  "detachFile": "Quitar el archivo adjunto"
+  "detachFile": "Quitar el archivo adjunto",
+  "groups": {
+    "past": "Ya pasados",
+    "today": "Para hoy",
+    "tomorrow": "Para mañana",
+    "thisWeek": "Esta semana",
+    "later": "Más adelante"
+  }
 }

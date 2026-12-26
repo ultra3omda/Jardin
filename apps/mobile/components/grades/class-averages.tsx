@@ -1,9 +1,18 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { EmptyState, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
+import {
+  Card,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+  Text,
+  semantic,
+  useTheme,
+} from '@klasso/ui-mobile';
+import { Coming } from '@/components/ui/coming';
 import {
   useAdminClassPerf,
   useMyClasses,
@@ -11,8 +20,12 @@ import {
   type ClassEvalStats,
   type Term,
 } from '@/lib/api/evaluations';
-import { GRADE_TONES } from '@/lib/grades/grade-tone';
-import { GradeChip } from './grade-chip';
+import { Mark } from './mark';
+
+const PLACEHOLDERS = [0, 1, 2];
+/** A card with the name of a class, a line of details and its gauge. */
+const CARD_HEIGHT = 96;
+const GAUGE_HEIGHT = 4;
 
 /** TEACHER: how far the marks of the term are, for each class and subject in their charge. */
 export function TaughtClasses({ title }: { title: string }) {
@@ -60,11 +73,8 @@ function ClassList<T extends { period: Term }>(props: ClassListProps<T>) {
   }
   if (data) {
     return (
-      <View style={{ gap: 10 }}>
-        <Text
-          accessibilityRole="header"
-          style={{ fontSize: 13, fontWeight: '700', color: colors.ink[500] }}
-        >
+      <View style={{ gap: 12 }}>
+        <Text variant="section" accessibilityRole="header">
           {props.title} · {data[0].period.name}
         </Text>
         {data.map(props.row)}
@@ -82,46 +92,50 @@ function ClassList<T extends { period: Term }>(props: ClassListProps<T>) {
     );
   }
   return (
-    <View
-      style={{ gap: 10 }}
-      accessibilityRole="progressbar"
-      accessibilityLabel={t('evaluations.loadingClasses')}
-    >
-      {[0, 1, 2].map((i) => (
-        <Skeleton key={i} height={80} radius={radius.lg} />
+    <Coming label={t('evaluations.loadingClasses')} gap={12}>
+      {PLACEHOLDERS.map((placeholder) => (
+        <Skeleton key={placeholder} height={CARD_HEIGHT} shape="block" />
       ))}
-    </View>
+    </Coming>
   );
 }
 
 function TaughtClass({ charge }: { charge: ClassEvalStats }) {
   const { t } = useTranslation();
+  const theme = useTheme();
   const { className, subjectName, average, studentCount, doneCount } = charge;
   const percent = studentCount > 0 ? Math.round((doneCount / studentCount) * 100) : 0;
-  const { color } = GRADE_TONES[percent === 100 ? 'good' : 'ok'];
 
   return (
     <ClassCard
       name={className}
       details={`${subjectName} · ${t('students.count', { count: studentCount })}`}
-      average={average === null ? null : <GradeChip value={average} />}
+      average={average === null ? null : <Mark value={average} />}
     >
-      <View
-        style={{
-          marginTop: 10,
-          marginBottom: 4,
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-        }}
-      >
-        <Text style={{ fontSize: 11, color: colors.ink[500] }}>{t('marks.entered')}</Text>
-        <Text style={{ fontSize: 11, fontWeight: '600', color }}>
+      <View style={{ marginTop: 12, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text variant="hint" tone="muted">
+          {t('marks.entered')}
+        </Text>
+        <Text variant="hint">
           {doneCount}/{studentCount} ({percent} %)
         </Text>
       </View>
-      <View style={{ height: 4, borderRadius: 2, backgroundColor: colors.line }}>
+      {/* How far the entry is: a quantity, in the colour that acts. The figures say the rest. */}
+      <View
+        style={{
+          height: GAUGE_HEIGHT,
+          marginTop: 4,
+          borderRadius: GAUGE_HEIGHT,
+          backgroundColor: semantic.sunken,
+        }}
+      >
         <View
-          style={{ height: 4, borderRadius: 2, width: `${percent}%`, backgroundColor: color }}
+          style={{
+            height: GAUGE_HEIGHT,
+            borderRadius: GAUGE_HEIGHT,
+            width: `${percent}%`,
+            backgroundColor: theme.primary,
+          }}
         />
       </View>
     </ClassCard>
@@ -139,13 +153,7 @@ function SchoolClass({ perf }: { perf: AdminClassPerf }) {
     <ClassCard
       name={className}
       details={details.filter(Boolean).join(' · ')}
-      average={
-        overall === null ? (
-          <Text style={{ fontSize: 14, color: colors.ink[500] }}>—</Text>
-        ) : (
-          <GradeChip value={overall} />
-        )
-      }
+      average={overall === null ? <Text tone="muted">—</Text> : <Mark value={overall} />}
     />
   );
 }
@@ -160,24 +168,19 @@ interface ClassCardProps {
 /** Read in one go by a screen reader. */
 function ClassCard({ name, details, average, children }: ClassCardProps) {
   return (
-    <View
-      accessible
-      style={{
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        padding: 14,
-        borderWidth: 1,
-        borderColor: colors.line,
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>{name}</Text>
-          <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 1 }}>{details}</Text>
+    <Card>
+      <View accessible>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <Text variant="cardTitle">{name}</Text>
+            <Text variant="hint" tone="muted">
+              {details}
+            </Text>
+          </View>
+          {average}
         </View>
-        {average}
+        {children}
       </View>
-      {children}
-    </View>
+    </Card>
   );
 }
