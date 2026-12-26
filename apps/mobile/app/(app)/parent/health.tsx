@@ -62,7 +62,7 @@ export default function ParentHealthScreen() {
   );
 }
 
-const ICON = 'medkit-outline';
+const ICON = 'health';
 
 function Visits() {
   const { t } = useTranslation();

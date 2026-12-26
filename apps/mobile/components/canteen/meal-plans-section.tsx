@@ -78,11 +78,7 @@ function Diets({ students, plans, onRefresh }: DietsProps) {
 
   if (students.length === 0) {
     return (
-      <EmptyState
-        icon="people-outline"
-        title={t('students.none')}
-        description={t('students.addFirst')}
-      />
+      <EmptyState icon="users" title={t('students.none')} description={t('students.addFirst')} />
     );
   }
   return (
@@ -105,7 +101,7 @@ function Diets({ students, plans, onRefresh }: DietsProps) {
         }
         ListEmptyComponent={
           <EmptyState
-            icon="search-outline"
+            icon="search"
             title={t('common.noResultFor', { text: typed.trim() })}
             description={t('common.checkSpelling')}
           />

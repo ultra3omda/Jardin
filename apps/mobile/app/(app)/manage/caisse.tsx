@@ -43,11 +43,7 @@ export default function ManageCaisseScreen() {
         ) : session === null ? (
           <OpenCaisseForm />
         ) : isClosed ? (
-          <EmptyState
-            icon="checkmark-done-outline"
-            title={t('caisse.closed')}
-            description={t('caisse.closedText')}
-          />
+          <EmptyState icon="done" title={t('caisse.closed')} description={t('caisse.closedText')} />
         ) : (
           <>
             <SessionSummary session={session} />

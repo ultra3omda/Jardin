@@ -98,7 +98,7 @@ function UnpaidList({ unpaid, isOfOnePupil, refetch }: UnpaidListProps) {
         }
         ListEmptyComponent={
           <EmptyState
-            icon="checkmark-done-outline"
+            icon="done"
             title={t(isOfOnePupil ? 'unpaid.onePupil.none' : 'unpaid.none')}
             description={t(isOfOnePupil ? 'unpaid.onePupil.noneText' : 'unpaid.noneText')}
           />

@@ -1,6 +1,5 @@
-/** The one place that draws an icon: what it means is named, never the font it comes from. */
-import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, type TextStyle } from 'react-native';
+/** The one place that draws an icon: what it means is named, never the library it comes from. */
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 
 import {
   DirectionProvider,
@@ -8,28 +7,56 @@ import {
   ThemeProvider,
   buildTheme,
   statusColors,
+  type IconName,
 } from '@klasso/ui-mobile';
-import { DIRECTIONAL, ICON_GLYPHS } from '@klasso/ui-mobile/src/components/icon-glyphs';
+import { ICON_STROKE } from '@klasso/ui-mobile/src/components/Icon';
+import { DIRECTIONAL, ICON_DRAWINGS } from '@klasso/ui-mobile/src/components/icon-drawings';
+import { iconsIn, type DrawnIcon } from '@/lib/test-utils/drawings';
 import { render, type Screen } from '@/lib/test-utils/render';
 
-const drawing = (screen: Screen) => screen.root.findByType(Ionicons).props;
+const NAMES = Object.keys(ICON_DRAWINGS) as IconName[];
 
-it('draws every name with a drawing that exists', () => {
-  const missing = Object.entries(ICON_GLYPHS).filter(([, glyph]) => !(glyph in Ionicons.glyphMap));
+/** The one icon of the screen, as Lucide is asked for it. */
+function drawing(screen: Screen): DrawnIcon {
+  const [only, ...others] = iconsIn(screen.root);
+  expect(others).toEqual([]);
+  return only;
+}
 
-  expect(missing).toEqual([]);
+/** What the phone is given to draw: the frame of the drawing, then its lines. */
+const HOST_FRAME = 'RNSVGSvgView';
+const hostsOf = (screen: Screen) =>
+  screen.root.findAll(({ type }) => typeof type === 'string' && type.startsWith('RNSVG'));
+
+afterEach(() => jest.restoreAllMocks());
+
+it.each(NAMES)('« %s » has a drawing, in line and never filled', async (name) => {
+  const screen = await render(<Icon name={name} />);
+
+  const [frame, ...lines] = hostsOf(screen);
+  expect(drawing(screen).name).toBe(name);
+  expect(frame.type).toBe(HOST_FRAME);
+  expect(frame.props).toMatchObject({ fill: 'none', strokeWidth: ICON_STROKE });
+  expect(lines.length).toBeGreaterThan(0);
 });
 
-it('draws in outline only, as Lucide will', () => {
-  const filled = Object.values(ICON_GLYPHS).filter((glyph) => !glyph.endsWith('-outline'));
+it('gives each meaning a drawing of its own', () => {
+  expect(new Set(Object.values(ICON_DRAWINGS)).size).toBe(NAMES.length);
+});
 
-  expect(filled).toEqual([]);
+it('has the line of the website: 2 on the grid of 24 where Lucide draws', () => {
+  expect(ICON_STROKE).toBe(2);
 });
 
 it('is 20 wide in a line of text, in ink', async () => {
   const screen = await render(<Icon name="calendar" />);
 
-  expect(drawing(screen)).toMatchObject({ name: 'calendar-outline', size: 20, color: '#14262e' });
+  expect(drawing(screen)).toMatchObject({
+    name: 'calendar',
+    size: 20,
+    color: '#14262e',
+    strokeWidth: ICON_STROKE,
+  });
 });
 
 it('takes a size, a tone or a colour', async () => {
@@ -47,12 +74,36 @@ it('takes a size, a tone or a colour', async () => {
   expect(drawing(coloured).color).toBe(statusColors.negative.fg);
 });
 
-it('is not read out next to the word it repeats', async () => {
+describe.each(['ios', 'android'] as const)('next to the word it repeats, on %s', (phone) => {
+  it('is not read out', async () => {
+    jest.replaceProperty(Platform, 'OS', phone);
+    const screen = await render(<Icon name="check" />);
+
+    expect(screen.allByRole('image')).toHaveLength(0);
+    expect(screen.texts()).toEqual([]);
+    expect(drawing(screen)).toMatchObject({
+      accessible: false,
+      'aria-hidden': true,
+      accessibilityElementsHidden: true,
+      importantForAccessibility: 'no-hide-descendants',
+    });
+  });
+});
+
+it('is hidden from a screen reader in a browser, in the one way a browser knows', async () => {
+  jest.replaceProperty(Platform, 'OS', 'web');
   const screen = await render(<Icon name="check" />);
 
-  expect(screen.allByRole('image')).toHaveLength(0);
-  expect(screen.texts()).toEqual([]);
-  expect(drawing(screen)).toMatchObject({ 'aria-hidden': true, accessibilityElementsHidden: true });
+  const drawn = drawing(screen);
+  expect(drawn['aria-hidden']).toBe(true);
+  // Written as they are on the page, the three others would be attributes no browser reads.
+  expect(Object.keys(drawn)).toEqual(
+    expect.not.arrayContaining([
+      'accessible',
+      'accessibilityElementsHidden',
+      'importantForAccessibility',
+    ]),
+  );
 });
 
 it('is an image with a name when it stands alone', async () => {
@@ -60,11 +111,13 @@ it('is an image with a name when it stands alone', async () => {
 
   expect(screen.allByRole('image', 'Notifications')).toHaveLength(1);
   expect(screen.byRole('image', 'Notifications').props.accessible).toBe(true);
+  // The name is on the frame around it: the drawing itself still says nothing.
+  expect(drawing(screen)['aria-hidden']).toBe(true);
 });
 
 describe('where the page reads from the right', () => {
   const turned = (screen: Screen) =>
-    StyleSheet.flatten<TextStyle>(drawing(screen).style as TextStyle)?.transform;
+    StyleSheet.flatten<ViewStyle>(drawing(screen).style as ViewStyle)?.transform;
 
   it.each(DIRECTIONAL)('turns « %s » over', async (name) => {
     const screen = await render(
@@ -74,6 +127,19 @@ describe('where the page reads from the right', () => {
     );
 
     expect(turned(screen)).toEqual([{ scaleX: -1 }]);
+  });
+
+  it('keeps the place its screen gave to what it turns over', async () => {
+    const screen = await render(
+      <DirectionProvider value>
+        <Icon name="back" style={{ marginTop: 2 }} />
+      </DirectionProvider>,
+    );
+
+    expect(StyleSheet.flatten<ViewStyle>(drawing(screen).style as ViewStyle)).toEqual({
+      marginTop: 2,
+      transform: [{ scaleX: -1 }],
+    });
   });
 
   it('leaves alone what points nowhere', async () => {

@@ -1,7 +1,6 @@
 // Not in the package.json of this package: once there, a fresh install gives the React 19 types
 // of the phone app to the site and the API, which then no longer compile.
 import { matchesSearch } from '@ecole-saas/shared';
-import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { colors } from '../tokens/colors';
@@ -10,6 +9,7 @@ import { useUiTexts } from '../texts';
 import { useTheme } from '../theme';
 import { AboveKeyboard } from './AboveKeyboard';
 import { Choice } from './Choice';
+import { Icon } from './Icon';
 
 export interface PickerOption {
   value: string;
@@ -107,7 +107,7 @@ export function Picker({
         >
           {shown}
         </Text>
-        <Ionicons name="chevron-down" size={18} color={colors.muted} />
+        <Icon name="chevron-down" size={18} color={colors.muted} />
       </Pressable>
 
       {error ? (
@@ -150,7 +150,7 @@ export function Picker({
                 accessibilityLabel={texts.close}
                 hitSlop={8}
               >
-                <Ionicons name="close" size={24} color={colors.ink[500]} />
+                <Icon name="close" size={24} color={colors.ink[500]} />
               </Pressable>
             </View>
 
@@ -166,7 +166,7 @@ export function Picker({
                   paddingHorizontal: 10,
                 }}
               >
-                <Ionicons name="search" size={18} color={colors.muted} />
+                <Icon name="search" size={18} color={colors.muted} />
                 <TextInput
                   value={query}
                   onChangeText={setQuery}
@@ -231,9 +231,7 @@ export function Picker({
                         </Text>
                       ) : null}
                     </View>
-                    {isSel ? (
-                      <Ionicons name="checkmark-circle" size={20} color={colors.action} />
-                    ) : null}
+                    {isSel ? <Icon name="check" size={20} color={colors.action} /> : null}
                   </Choice>
                 );
               }}

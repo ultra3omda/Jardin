@@ -8,7 +8,6 @@ jest.mock(
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 
-import { Ionicons } from '@expo/vector-icons';
 import { semantic } from '@klasso/ui-mobile';
 import type { ReactElement } from 'react';
 import { StyleSheet, type TextStyle } from 'react-native';
@@ -18,6 +17,7 @@ import ManageActivitiesScreen from '@/app/(app)/manage/activities';
 import ParentActivitiesScreen from '@/app/(app)/parent/activities';
 import { endSession, openSession } from '@/lib/auth/session';
 import type { AuthUser } from '@/lib/auth/types';
+import { iconNamesIn } from '@/lib/test-utils/drawings';
 import { installFakeApi, json, type FakeApi } from '@/lib/test-utils/fake-api';
 import { pressTwice } from '@/lib/test-utils/press-twice';
 import { WithQueries } from '@/lib/test-utils/queries';
@@ -282,11 +282,11 @@ describe('recording an activity', () => {
 
 /** Each kind of activity, the word a reader of French sees and the drawing next to it. */
 const KINDS = [
-  ['ART', 'Arts plastiques', 'color-palette-outline'],
-  ['MUSIC', 'Musique', 'musical-notes-outline'],
-  ['SPORT', 'Sport', 'football-outline'],
-  ['OUTING', 'Sortie', 'bus-outline'],
-  ['OTHER', 'Autre', 'sparkles-outline'],
+  ['ART', 'Arts plastiques', 'palette'],
+  ['MUSIC', 'Musique', 'music'],
+  ['SPORT', 'Sport', 'ball'],
+  ['OUTING', 'Sortie', 'bus'],
+  ['OTHER', 'Autre', 'sparkles'],
 ] as const;
 
 /** The colour a word is written in. */
@@ -306,9 +306,7 @@ describe('the activities a parent reads', () => {
     const screen = await open(<ParentActivitiesScreen />, PARENT);
 
     expect(screen.texts()).toEqual(expect.arrayContaining(KINDS.map(([, word]) => word)));
-    expect(
-      screen.root.findAll(({ type }) => type === Ionicons).map(({ props }) => props.name as string),
-    ).toEqual(KINDS.map(([, , drawing]) => drawing));
+    expect(iconNamesIn(screen.root)).toEqual(KINDS.map(([, , drawing]) => drawing));
     expect(KINDS.map(([, word]) => inkOf(screen, word))).toEqual(
       KINDS.map(() => semantic.textMuted),
     );

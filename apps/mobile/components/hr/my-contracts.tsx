@@ -20,7 +20,7 @@ export function MyContracts() {
       list={list}
       counted={(count) => t('hr.contracts.count', { count })}
       empty={{
-        icon: 'document-text-outline',
+        icon: 'document',
         title: t('hr.contracts.none'),
         description: t('hr.own.contract.noneText'),
       }}

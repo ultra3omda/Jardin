@@ -75,7 +75,7 @@ function NothingToList({ list, isFiltered }: { list: EvaluationList; isFiltered:
   if (list.data) {
     return (
       <EmptyState
-        {...(isFiltered ? { icon: 'document-text-outline' } : { picture: SPOTS['aucune-note'] })}
+        {...(isFiltered ? { icon: 'document' } : { picture: SPOTS['aucune-note'] })}
         title={t('evaluations.none')}
         description={isFiltered ? t('evaluations.noneFound') : t('evaluations.createFirst')}
       />

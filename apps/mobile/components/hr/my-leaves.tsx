@@ -34,7 +34,7 @@ export function MyLeaves() {
         list={list}
         counted={(count) => t('hr.leave.count', { count })}
         empty={{
-          icon: 'sunny-outline',
+          icon: 'sun',
           title: t('hr.leave.none'),
           description: t('hr.own.leave.noneText'),
         }}

@@ -32,9 +32,7 @@ export function MarkSheet({ sheet }: { sheet: EvaluationWithGrades }) {
   return (
     <View>
       <SheetHeader sheet={sheet} />
-      {pupils.length === 0 ? (
-        <EmptyState icon="people-outline" title={t('students.noneInClass')} />
-      ) : null}
+      {pupils.length === 0 ? <EmptyState icon="users" title={t('students.noneInClass')} /> : null}
       {rows.map((row) => (
         <MarkLine
           key={row.pupil.id}

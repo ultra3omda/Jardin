@@ -32,7 +32,7 @@ export function IncidentsTab() {
         counted={(count) => t('security.incidentCount', { count })}
         searchLabel={t('security.searchIncident')}
         empty={{
-          icon: 'shield-outline',
+          icon: 'shield',
           title: t('security.noIncident'),
           description: t('security.reportFirst'),
         }}

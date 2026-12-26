@@ -28,11 +28,12 @@ const NOTIFICATION: AppNotification = {
   destination: null,
 };
 
+/** What is painted behind something. The frame of an icon is see-through: it paints nothing. */
 const backgrounds = (screen: Screen) =>
   screen.root
     .findAll((node) => typeof node.type === 'string')
     .map((node) => StyleSheet.flatten(node.props.style as ViewStyle)?.backgroundColor)
-    .filter((color): color is string => typeof color === 'string');
+    .filter((color): color is string => typeof color === 'string' && color !== 'transparent');
 
 describe('a notification', () => {
   it('not read yet has a dot in the colour of the school, on a white card', async () => {

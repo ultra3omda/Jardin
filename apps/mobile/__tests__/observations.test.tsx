@@ -4,7 +4,6 @@ jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-
 jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
-import { Ionicons } from '@expo/vector-icons';
 import { semantic } from '@klasso/ui-mobile';
 import type { ReactElement } from 'react';
 import { Linking, StyleSheet, type TextStyle } from 'react-native';
@@ -13,6 +12,7 @@ import ManageObservationsScreen from '@/app/(app)/manage/observations';
 import ParentObservationsScreen from '@/app/(app)/parent/observations';
 import { endSession, openSession } from '@/lib/auth/session';
 import type { AuthUser } from '@/lib/auth/types';
+import { iconNamesIn } from '@/lib/test-utils/drawings';
 import { installFakeApi, json, type FakeApi } from '@/lib/test-utils/fake-api';
 import { pressTwice } from '@/lib/test-utils/press-twice';
 import { WithQueries } from '@/lib/test-utils/queries';
@@ -100,17 +100,16 @@ afterEach(async () => {
 
 /** Each domain of the school, the word a reader of French sees and the drawing next to it. */
 const DOMAINS = [
-  ['LANGAGE', 'Langage', 'chatbubble-outline'],
-  ['MOTRICITE', 'Motricité', 'walk-outline'],
-  ['SOCIAL', 'Social', 'people-outline'],
-  ['AUTONOMIE', 'Autonomie', 'hand-left-outline'],
-  ['COGNITIF', 'Cognitif', 'bulb-outline'],
-  ['ARTISTIQUE', 'Artistique', 'color-palette-outline'],
-  ['AUTRE', 'Autre', 'eye-outline'],
+  ['LANGAGE', 'Langage', 'message'],
+  ['MOTRICITE', 'Motricité', 'walk'],
+  ['SOCIAL', 'Social', 'users'],
+  ['AUTONOMIE', 'Autonomie', 'hand'],
+  ['COGNITIF', 'Cognitif', 'bulb'],
+  ['ARTISTIQUE', 'Artistique', 'palette'],
+  ['AUTRE', 'Autre', 'eye'],
 ] as const;
 
-const drawings = (screen: Screen) =>
-  screen.root.findAll(({ type }) => type === Ionicons).map(({ props }) => props.name as string);
+const drawings = (screen: Screen) => iconNamesIn(screen.root);
 
 /** The colour a word is written in. */
 function inkOf(screen: Screen, word: string): string | undefined {
@@ -316,9 +315,7 @@ describe('the observations the staff reads', () => {
 
     expect(screen.allByRole('text', 'Visible par les parents')).toHaveLength(1);
     expect(screen.allByRole('text', "Réservée à l'équipe")).toHaveLength(1);
-    expect(drawings(screen)).toEqual(
-      expect.arrayContaining(['checkmark-outline', 'remove-outline']),
-    );
+    expect(drawings(screen)).toEqual(expect.arrayContaining(['check', 'minus']));
   });
 
   it('are changed by their author only', async () => {

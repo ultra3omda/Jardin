@@ -181,16 +181,22 @@ describe('the pulse under the finger', () => {
     };
   }
 
+  /** The one thing these tests ask of Node, whose types the app does not load. */
+  const node = process as unknown as Record<
+    'on' | 'off',
+    (event: 'unhandledRejection', note: (reason: unknown) => void) => void
+  >;
+
   /** Lets a promise nobody waits for be refused, and says whether somebody caught it. */
   async function leftUncaught(act: () => void): Promise<unknown[]> {
     const uncaught: unknown[] = [];
     const note = (reason: unknown) => uncaught.push(reason);
-    process.on('unhandledRejection', note);
+    node.on('unhandledRejection', note);
     try {
       act();
       await new Promise((resolve) => setImmediate(resolve));
     } finally {
-      process.off('unhandledRejection', note);
+      node.off('unhandledRejection', note);
     }
     return uncaught;
   }

@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useState, type ReactNode } from 'react';
 import {
   Keyboard,
@@ -14,6 +13,7 @@ import { colors } from '../tokens/colors';
 import { useUiTexts } from '../texts';
 import { AboveKeyboard } from './AboveKeyboard';
 import { ConfirmDialog } from './ConfirmDialog';
+import { Icon } from './Icon';
 import { SheetQuestion, SheetTyping } from './sheet-question';
 
 interface FormSheetProps {
@@ -142,7 +142,7 @@ function Header({ title, onClose, isBusy }: HeaderProps) {
         accessibilityLabel={close}
         hitSlop={8}
       >
-        <Ionicons name="close" size={24} color={isBusy ? colors.line : colors.ink[500]} />
+        <Icon name="close" size={24} color={isBusy ? colors.line : colors.ink[500]} />
       </Pressable>
     </View>
   );

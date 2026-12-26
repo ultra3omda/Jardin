@@ -31,7 +31,7 @@ export function VisitorsTab() {
         counted={(count) => t('security.visitCount', { count })}
         searchLabel={t('security.searchVisitor')}
         empty={{
-          icon: 'person-outline',
+          icon: 'user',
           title: t('security.noVisitor'),
           description: t('security.addVisitor'),
         }}

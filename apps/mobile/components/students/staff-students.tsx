@@ -117,7 +117,7 @@ function NoStudent({ search, isArchive, canFill, onClear }: NoStudentProps) {
     return (
       <View>
         <EmptyState
-          icon="search-outline"
+          icon="search"
           title={t('common.noResultFor', { text: search })}
           description={t('common.checkSpelling')}
         />
@@ -125,7 +125,7 @@ function NoStudent({ search, isArchive, canFill, onClear }: NoStudentProps) {
       </View>
     );
   }
-  if (isArchive) return <EmptyState icon="people-outline" title={t('students.noneArchived')} />;
+  if (isArchive) return <EmptyState icon="users" title={t('students.noneArchived')} />;
   return (
     <View>
       <EmptyState

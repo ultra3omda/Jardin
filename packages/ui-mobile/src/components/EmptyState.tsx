@@ -1,8 +1,7 @@
 import { Image, View, type ImageSourcePropType } from 'react-native';
 import { semantic } from '../tokens/colors';
 import { Button } from './Button';
-import { LegacyIcon } from './Icon';
-import type { Glyph } from './icon-glyphs';
+import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
 /** Side of the picture of an empty screen, in points. */
@@ -11,8 +10,8 @@ const MEDALLION = 72;
 const SENTENCE_WIDTH = 352;
 
 interface EmptyStateProps {
-  /** The drawing shown without a picture. Still a name of the icon font, until screens give a picture. */
-  icon?: Glyph;
+  /** What the screen is about, drawn when it has no picture. */
+  icon?: IconName;
   /**
    * The picture drawn for this screen. It takes the place of the icon, and says nothing the
    * title does not: a screen reader skips it.
@@ -27,7 +26,7 @@ interface EmptyStateProps {
 
 /** Nothing to show yet: a title, a sentence and, when there is one, the button that fills it. */
 export function EmptyState({
-  icon = 'sparkles-outline',
+  icon = 'sparkles',
   picture,
   title,
   description,
@@ -56,7 +55,7 @@ export function EmptyState({
             justifyContent: 'center',
           }}
         >
-          <LegacyIcon glyph={icon} size={32} tone="muted" />
+          <Icon name={icon} size={32} tone="muted" />
         </View>
       )}
       <Text variant="cardTitle" style={{ textAlign: 'center' }}>

@@ -1,5 +1,4 @@
 /** The head of a screen, a notice, and what a screen shows when it has nothing or failed. */
-import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text as PlainText, type TextStyle, type ViewStyle } from 'react-native';
 
 import {
@@ -12,6 +11,7 @@ import {
   statusColors,
 } from '@klasso/ui-mobile';
 import { Notice as AppNotice, NoticeText } from '@/components/ui/notice';
+import { iconNamesIn, iconsIn } from '@/lib/test-utils/drawings';
 import { render, type Screen } from '@/lib/test-utils/render';
 
 jest.mock('expo-router', () => ({ Link: () => null }));
@@ -22,8 +22,7 @@ const lineOf = (screen: Screen, text: string): TextStyle => {
   );
   return StyleSheet.flatten<TextStyle>(line!.props.style as TextStyle);
 };
-const drawings = (screen: Screen) =>
-  screen.root.findAll((node) => node.type === Ionicons).map(({ props }) => props.name as string);
+const drawings = (screen: Screen) => iconNamesIn(screen.root);
 
 describe('the head of a screen', () => {
   it('writes its title in Fraunces, as the one heading of the screen', async () => {
@@ -82,8 +81,10 @@ describe('the head of a screen', () => {
       </DirectionProvider>,
     );
 
-    const [arrow] = screen.root.findAll((node) => node.type === Ionicons);
-    expect(StyleSheet.flatten(arrow.props.style as TextStyle).transform).toEqual([{ scaleX: -1 }]);
+    const [arrow, ...others] = iconsIn(screen.root);
+    expect(others).toEqual([]);
+    expect(arrow.name).toBe('back');
+    expect(StyleSheet.flatten(arrow.style as ViewStyle).transform).toEqual([{ scaleX: -1 }]);
   });
 });
 
@@ -96,11 +97,11 @@ describe('a notice', () => {
   };
 
   it.each([
-    ['info', 'information-circle-outline'],
-    ['positive', 'checkmark-outline'],
-    ['caution', 'time-outline'],
-    ['negative', 'warning-outline'],
-    ['neutral', 'information-circle-outline'],
+    ['info', 'info'],
+    ['positive', 'check'],
+    ['caution', 'clock'],
+    ['negative', 'alert'],
+    ['neutral', 'info'],
   ] as const)('« %s » has its shape and its soft colour', async (role, glyph) => {
     const screen = await render(
       <Notice role={role} accessibilityRole="alert">
@@ -184,10 +185,10 @@ describe('nothing to show', () => {
     });
   });
 
-  it('keeps the drawing its screen gave by the name of the font', async () => {
-    const screen = await render(<EmptyState title="Aucune annonce" icon="megaphone-outline" />);
+  it('draws what its screen says it is about', async () => {
+    const screen = await render(<EmptyState title="Aucune annonce" icon="megaphone" />);
 
-    expect(drawings(screen)).toEqual(['megaphone-outline']);
+    expect(drawings(screen)).toEqual(['megaphone']);
   });
 
   it('shows a picture of the app in place of the drawing', async () => {
@@ -222,7 +223,7 @@ describe('a failure', () => {
 
     expect(screen.allByRole('alert')).toHaveLength(1);
     expect(screen.texts()).toEqual(['Une erreur est survenue.']);
-    expect(drawings(screen)).toEqual(['warning-outline']);
+    expect(drawings(screen)).toEqual(['alert']);
   });
 
   it('offers to try again', async () => {

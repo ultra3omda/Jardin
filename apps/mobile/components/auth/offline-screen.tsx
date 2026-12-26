@@ -48,7 +48,7 @@ export function OfflineScreen() {
       <View style={{ width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', gap: 8 }}>
         <View accessibilityRole="alert">
           <EmptyState
-            icon="cloud-offline-outline"
+            icon="offline"
             title={t('shell.offline.title')}
             description={t('shell.offline.text')}
           />

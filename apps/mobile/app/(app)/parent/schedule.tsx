@@ -36,7 +36,7 @@ export default function ParentScheduleScreen() {
         <ErrorState message={t('children.notLoaded')} onRetry={() => void refetch()} />
       ) : children.length === 0 ? (
         <EmptyState
-          icon="calendar-outline"
+          icon="calendar"
           title={t('children.none')}
           description={t('children.noneText')}
         />
