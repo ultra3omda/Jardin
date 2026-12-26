@@ -33,9 +33,13 @@ export interface Face {
  * It never asks the phone for a font of its own: where the Arabic faces are missing, the Latin
  * family stays and the phone replaces the letters it does not have, as it always did.
  */
-export function useFace(variant: TextVariant, text?: string): Face {
-  const hasFaces = useArabicFaces();
-  const isArabic = hasFaces && (text === undefined || hasArabic(text));
+export function faceFor(variant: TextVariant, hasArabicFaces: boolean, text?: string): Face {
+  const isArabic = hasArabicFaces && (text === undefined || hasArabic(text));
   const { fontFamily, fontSize, lineHeight } = (isArabic ? arabicTextVariants : textVariants)[variant];
   return { fontFamily, fontSize, lineHeight };
+}
+
+/** `faceFor` for a component, which follows the arrival of the Arabic faces. */
+export function useFace(variant: TextVariant, text?: string): Face {
+  return faceFor(variant, useArabicFaces(), text);
 }

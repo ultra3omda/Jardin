@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View, type ViewStyle } from 'react-native';
 
-import { StatusChip, Text, semantic, textVariants } from '@klasso/ui-mobile';
+import { StatusChip, Text, semantic } from '@klasso/ui-mobile';
 import { PagedCards } from '@/components/school-life/paged-cards';
 import { WrittenText } from '@/components/ui/written-text';
 import { useChildrenAttendance, type RecordedDay } from '@/lib/api/attendance';
@@ -67,7 +67,7 @@ function DayRow({ day: { date, status, studentName, notes } }: { day: RecordedDa
         {studentName}
       </Text>
       {notes ? (
-        <WrittenText style={[textVariants.hint, { color: semantic.text, marginTop: 8 }]}>
+        <WrittenText variant="hint" style={{ marginTop: 8 }}>
           {notes}
         </WrittenText>
       ) : null}

@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import { useMemo } from 'react';
 
-import { ScreenHeader, Text } from '@klasso/ui-mobile';
+import { ScreenHeader, Text, useArabicFaces } from '@klasso/ui-mobile';
 import { useAuthStore } from '@/lib/auth/store';
 import { hasTabFor } from '@/lib/tabs';
 import { pageHeader } from './page-header';
@@ -21,7 +21,8 @@ interface SectionHeadingProps {
 export function SectionHeading({ section, title, subtitle }: SectionHeadingProps) {
   const role = useAuthStore((s) => s.user?.role);
   const hasTab = !role || hasTabFor(role, section);
-  const bar = useMemo(() => pageHeader(title), [title]);
+  const hasArabicFaces = useArabicFaces();
+  const bar = useMemo(() => pageHeader(title, hasArabicFaces), [title, hasArabicFaces]);
   if (hasTab) return <ScreenHeader title={title} help={subtitle} />;
   return (
     <>

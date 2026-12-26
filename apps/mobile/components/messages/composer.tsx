@@ -2,13 +2,23 @@ import { RADIUS_PX, TOUCH_TARGET_PX } from '@ecole-saas/shared';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Platform, TextInput, View } from 'react-native';
 
-import { ICON_SIZE, Icon, Notice, Tap, semantic, textVariants, useTheme } from '@klasso/ui-mobile';
+import {
+  ICON_SIZE,
+  Icon,
+  Notice,
+  Tap,
+  semantic,
+  textVariants,
+  useFace,
+  useTheme,
+} from '@klasso/ui-mobile';
 import { useSendMessage } from '@/lib/api/messaging';
 import { useDraft } from '@/lib/messaging/use-draft';
 
 /** Five lines or so: beyond, the field scrolls and the thread keeps its room. */
 const TALLEST_FIELD = 132;
-const { fontFamily, fontSize, lineHeight } = textVariants.body;
+/** In every language: it is also the line IBM Plex Sans Arabic has by itself at this size. */
+const { lineHeight } = textVariants.body;
 
 /** Writes in a conversation. The text is only erased once the API has it. */
 export function Composer({
@@ -19,6 +29,7 @@ export function Composer({
   onSend: () => void;
 }) {
   const { t } = useTranslation();
+  const { fontFamily, fontSize } = useFace('body');
   const draft = useDraft(conversationId);
   const { send, isSending, error } = useSendMessage(conversationId, draft.forget);
   const body = draft.text.trim();

@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-import { SECTION_PAGES, pageHeader, useSectionTitle } from '@/components/ui/page-header';
+import { SECTION_PAGES, usePageHeader, useSectionTitle } from '@/components/ui/page-header';
 
 /** A file opened by its address (reload, link) has the list behind it. */
 export const unstable_settings = { initialRouteName: 'index' };
@@ -13,6 +13,7 @@ export const unstable_settings = { initialRouteName: 'index' };
  */
 export default function StudentsLayout() {
   const { t } = useTranslation();
+  const pageHeader = usePageHeader();
   return (
     <Stack screenOptions={SECTION_PAGES}>
       <Stack.Screen name="index" options={{ title: useSectionTitle('students') }} />

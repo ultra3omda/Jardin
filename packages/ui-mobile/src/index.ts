@@ -17,7 +17,13 @@ export { haptic, type Haptic } from './lib/haptics';
 export { useReducedMotion } from './lib/use-reduced-motion';
 export { useDelayedFlag } from './lib/use-delayed-flag';
 export { DirectionProvider, useIsRtl } from './lib/direction';
-export { ArabicFacesProvider, useArabicFaces, useFace, type Face } from './lib/arabic-faces';
+export {
+  ArabicFacesProvider,
+  faceFor,
+  useArabicFaces,
+  useFace,
+  type Face,
+} from './lib/arabic-faces';
 
 export { AboveKeyboard } from './components/AboveKeyboard';
 export { Button } from './components/Button';

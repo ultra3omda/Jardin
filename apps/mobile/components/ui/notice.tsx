@@ -1,7 +1,7 @@
 import { Link, type LinkProps } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, Text } from 'react-native';
-import { Notice as SharedNotice, Text as SharedText, colors, fonts } from '@klasso/ui-mobile';
+import { Notice as SharedNotice, Text as SharedText, colors, useFace } from '@klasso/ui-mobile';
 
 /** The meaning each tone has among those of the design system. */
 const TONES = { error: 'negative', info: 'info', success: 'positive' } as const;
@@ -46,6 +46,7 @@ interface NoticeLinkProps extends Pick<LinkProps, 'href' | 'withAnchor'> {
  * is given to the element and not to the link, which would then load the whole app in a browser.
  */
 export function NoticeLink({ text, onPress, ...link }: NoticeLinkProps) {
+  const { fontFamily, fontSize } = useFace('hintStrong', text);
   return (
     <Link {...link} asChild>
       <Pressable
@@ -55,8 +56,8 @@ export function NoticeLink({ text, onPress, ...link }: NoticeLinkProps) {
       >
         <Text
           style={{
-            fontSize: 14,
-            fontFamily: fonts.bodySemibold,
+            fontSize,
+            fontFamily,
             color: colors.ink[900],
             textDecorationLine: 'underline',
           }}

@@ -101,7 +101,7 @@ it('a section is called as its tab is, in the words of the school', async () => 
 describe('The way back', () => {
   /** `canGoBack`: a page of the same section is behind this one. */
   const headerOf = (canGoBack: boolean) => (
-    <View>{pageHeader('Élève').headerLeft({ canGoBack })}</View>
+    <View>{pageHeader('Élève', false).headerLeft({ canGoBack })}</View>
   );
 
   it('is drawn by the system between two pages of a section', async () => {
