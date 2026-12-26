@@ -11,6 +11,7 @@ import { Footer } from '@/components/landing/footer';
 import { Hero } from '@/components/landing/hero';
 import { ModulesGrid } from '@/components/landing/modules-grid';
 import { Pricing } from '@/components/landing/pricing';
+import { SchoolLife } from '@/components/landing/school-life';
 import { SchoolSegments } from '@/components/landing/school-segments';
 import { Stats } from '@/components/landing/stats';
 import { StructuredData } from '@/components/landing/structured-data';
@@ -40,6 +41,7 @@ export default function LandingPage({ params: { locale } }: Props) {
         <Hero />
         <Stats />
         <SchoolSegments />
+        <SchoolLife />
         <Benefits />
         <DashboardMockup />
         <ModulesGrid />

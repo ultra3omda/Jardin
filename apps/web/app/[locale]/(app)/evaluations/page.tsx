@@ -78,7 +78,9 @@ function EvaluationList({ filters, canWrite, onPage, onOpen }: EvaluationListPro
     const isFiltered = Boolean(filters.classId || filters.gradePeriodId || filters.subjectId);
     return (
       <EmptyState
-        icon={<ClipboardList className="h-8 w-8" aria-hidden="true" />}
+        {...(isFiltered
+          ? { icon: <ClipboardList className="h-8 w-8" aria-hidden="true" /> }
+          : { illustration: 'aucune-note' })}
         title={t('none')}
         description={t(isFiltered ? 'noneFound' : 'createFirst')}
       />

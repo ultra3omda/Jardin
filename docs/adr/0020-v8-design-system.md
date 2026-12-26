@@ -1,4 +1,4 @@
-# ADR 0019 — Design system V8 « Liaison »: one identity for the site and the mobile app
+# ADR 0020 — Design system V8 « Liaison »: one identity for the site and the mobile app
 
 **Status:** Accepted
 **Date:** 2026-12-26
@@ -32,9 +32,9 @@ the site, coral in the app). The owner agreed on 26 December 2026.
   the app are checked against it by guard tests.
 - **Fraunces writes the title of a page and nothing else**; Public Sans writes
   the rest, with tabular figures.
-- **Pictures are in the kawaii style**, chosen by the owner on 26 December
-  2026 (`design-system/klasso/assets/ASSETS.md`). Their pastels stay inside the
-  pictures; interface icons stay line icons.
+- **Pictures and films are those of ADR 0019** (kawaii style, chosen by the
+  owner on 26 December 2026). Their pastels stay inside the pictures;
+  interface icons stay line icons.
 
 `design-system/klasso/MASTER.md` is the rule, `pages/<view>.md` the rule of one
 view, `PLAN.md` the order of the waves.

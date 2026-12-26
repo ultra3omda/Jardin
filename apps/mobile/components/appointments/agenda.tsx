@@ -19,6 +19,7 @@ import { useAuthStore } from '@/lib/auth/store';
 import { AppointmentCard } from './appointment-card';
 import { CancelDialog } from './cancel-dialog';
 import { useActionName } from './use-action-name';
+import { SPOTS } from '@/lib/illustrations';
 
 const EMPTY = {
   upcoming: { title: 'appointments.noneUpcoming', text: 'appointments.noneUpcomingText' },
@@ -38,7 +39,7 @@ export function Agenda({ period }: { period: Period }) {
         list={list}
         counted={(count) => t('appointments.count', { count })}
         empty={{
-          icon: 'calendar-clear-outline',
+          picture: SPOTS['aucun-rendez-vous'],
           title: t(EMPTY[period].title),
           description: t(EMPTY[period].text),
         }}

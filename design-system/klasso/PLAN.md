@@ -27,7 +27,7 @@ jusqu'à la dernière vague, pour qu'une vue se convertisse sans casser ses vois
 
 | Vague | Contenu | Fiches | Ce qui change à l'œil |
 |---|---|---|---|
-| 0 | Accord, essai de trois illustrations, ADR 0019 | | Rien |
+| 0 | Accord, essai de trois illustrations, ADR 0020 | | Rien |
 | 1 | **Socle** : jetons partagés, variables du site, jetons du mobile, garde-fous | `MASTER.md` § 4 à 6, 13 | Tout se recolore d'un coup : papier, encre, menu, action |
 | 2 | **Composants** : pastille de statut, carte, liste déroulante, en-tête de tableau, encadré, haut de page, bouton (44 px, chargement), texte et icône du mobile, notification du mobile, appui et vibration, illustration | `MASTER.md` § 7, 8 | Peu : les mêmes écrans, en plus net |
 | 3 | **Coque et entrée** | `navigation`, `authentification`, `premiers-pas` | Menu, onglets, entrée, premiers pas |

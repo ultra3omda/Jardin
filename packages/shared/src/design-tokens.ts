@@ -2,7 +2,7 @@
  * Klasso design system V8 « Liaison » — the one contract of colours and fonts.
  *
  * The site (`apps/web`) and the mobile app (`apps/mobile`, `@klasso/ui-mobile`) share ONE set of
- * values (ADR 0019, design-system/klasso/MASTER.md). Guard tests fail when either drifts:
+ * values (ADR 0020, design-system/klasso/MASTER.md). Guard tests fail when either drifts:
  *   - web:    apps/web/lib/ui/__tests__/design-tokens.test.ts  (Vitest)
  *   - mobile: apps/mobile/lib/__tests__/design-tokens.test.ts  (Jest)
  *

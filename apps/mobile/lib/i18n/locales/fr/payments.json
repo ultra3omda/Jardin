@@ -3,6 +3,8 @@
   "notLoaded": "Impossible de charger les factures.",
   "none": "Aucune facture",
   "nothingDue": "Rien à régler pour le moment.",
+  "allPaid": "Tout est réglé",
+  "allPaidText": "Vous n'avez aucune facture en attente.",
   "balance": "Reste à payer",
   "due": "Échéance : {{day}}",
   "payAtSchool": "Le paiement en ligne n'est pas encore ouvert : réglez auprès de l'établissement.",

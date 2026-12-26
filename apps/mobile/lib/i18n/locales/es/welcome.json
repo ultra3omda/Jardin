@@ -1,0 +1,22 @@
+{
+  "skip": "Omitir",
+  "next": "Siguiente",
+  "start": "Empezar",
+  "step": "Paso {{step}} de {{total}}",
+  "pause": "Pausar la animación",
+  "play": "Reanudar la animación",
+  "slides": {
+    "day": {
+      "title": "El día, contado",
+      "text": "Comidas, siesta, actividades y fotos: el diario del día sigue a cada niño."
+    },
+    "messages": {
+      "title": "El centro y las familias se hablan",
+      "text": "Mensajes, anuncios y citas en un mismo lugar, sin cuaderno que se pierda."
+    },
+    "invoices": {
+      "title": "Cuentas claras",
+      "text": "Las facturas y los pagos están al día, para el centro y para las familias."
+    }
+  }
+}

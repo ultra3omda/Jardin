@@ -41,7 +41,7 @@ const config: Config = {
     },
     extend: {
       colors: {
-        // Families that pages chose by hand, repainted as the six status meanings (ADR 0019).
+        // Families that pages chose by hand, repainted as the six status meanings (ADR 0020).
         ...PALETTE_ALIASES,
         // ── Design system V8 « Liaison »: the names a converted screen uses ──────────────
         page: hexVar('surface-page'),

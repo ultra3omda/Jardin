@@ -15,6 +15,7 @@ import {
 } from '@/lib/api/notifications';
 import { knownScreen, useOpenNotification } from '@/lib/notifications/routes';
 import { useRefreshControl } from '@/lib/use-refresh-control';
+import { SPOTS } from '@/lib/illustrations';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -262,7 +263,7 @@ export default function NotificationsScreen() {
         </View>
       ) : notifications.length === 0 ? (
         <EmptyState
-          icon="notifications-outline"
+          picture={SPOTS['tout-est-lu']}
           title={t('notifications.none')}
           description={t('notifications.noneText')}
         />

@@ -8,6 +8,8 @@ export const STORAGE_KEYS = {
   LANGUAGE: 'klasso_language',
   /** Written as long as this phone, signed out, may still receive the pushes of somebody. */
   PUSHES_LEFT: 'klasso_pushes_left',
+  /** Written once the first steps were shown on this phone. */
+  WELCOME_SEEN: 'klasso_welcome_seen',
 } as const;
 
 /**
@@ -102,4 +104,13 @@ export function getSavedLanguage(): string | null {
     return w?.getItem(STORAGE_KEYS.LANGUAGE) ?? null;
   }
   return SecureStore.getItem(STORAGE_KEYS.LANGUAGE);
+}
+
+/** The first steps were shown on this phone: they are not shown again. */
+export async function saveWelcomeSeen(): Promise<void> {
+  await setItem(STORAGE_KEYS.WELCOME_SEEN, '1');
+}
+
+export async function wasWelcomeSeen(): Promise<boolean> {
+  return (await getItem(STORAGE_KEYS.WELCOME_SEEN)) !== null;
 }

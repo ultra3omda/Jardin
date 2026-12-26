@@ -7,6 +7,7 @@ import { needsOnboarding } from '@/lib/auth/onboarding-gate';
 import { restoreSession } from '@/lib/auth/session';
 import { useAuthStore } from '@/lib/auth/store';
 import { useSessionKeeper } from '@/lib/auth/use-session-keeper';
+import { useWelcomeSeen } from '@/lib/use-welcome-seen';
 import { OfflineScreen } from './offline-screen';
 
 /** After this delay the start-up spinner says what it is waiting for. */
@@ -65,8 +66,17 @@ function RedirectToLogin() {
   const pathname = usePathname();
   const endReason = useAuthStore((s) => s.endReason);
   const hasLeft = endReason !== null && endReason !== 'expired';
+  // The app was opened, nobody was signed in before: maybe for the first time on this phone.
+  if (pathname === '/' && endReason === null) return <FirstPage />;
   if (hasLeft || pathname === '/') return <Redirect href="/(auth)/login" />;
   return <Redirect href={{ pathname: '/(auth)/login', params: { next: pathname } }} />;
+}
+
+/** The first steps the first time the app is opened on a phone, the login every other time. */
+function FirstPage() {
+  const isWelcomeSeen = useWelcomeSeen();
+  if (isWelcomeSeen === undefined) return <StartUpSpinner />;
+  return <Redirect href={isWelcomeSeen ? '/(auth)/login' : '/(auth)/welcome'} />;
 }
 
 function StartUpSpinner() {

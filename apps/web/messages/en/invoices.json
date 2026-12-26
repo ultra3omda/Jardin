@@ -69,6 +69,8 @@
   "payAtSchool": "Online payment is not open yet: please pay at the school.",
   "childrenText": "Your children's invoices, and what you have paid.",
   "nothingDue": "Nothing to pay for now.",
+  "allPaid": "Everything is paid",
+  "allPaidText": "You have no invoice waiting.",
   "receive": "Record a payment",
   "receiveIt": "Record",
   "method": "Payment method",

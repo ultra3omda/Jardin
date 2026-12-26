@@ -14,6 +14,7 @@ import {
   useAnnouncements,
   type Announcement,
 } from '@/lib/api/announcements';
+import { SPOTS } from '@/lib/illustrations';
 
 /** What is open over the list. */
 type Task =
@@ -33,7 +34,7 @@ export default function ManageAnnouncementsScreen() {
         list={list}
         counted={(count) => t('announcements.count', { count })}
         empty={{
-          icon: 'megaphone-outline',
+          picture: SPOTS['aucune-annonce'],
           title: t('announcements.none'),
           description: t('announcements.publishFirst'),
         }}

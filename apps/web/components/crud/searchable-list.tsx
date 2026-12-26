@@ -32,6 +32,7 @@ export function SearchableList<T>({
   emptyTitle,
   emptyDescription,
   emptyAction,
+  emptyIllustration,
   children,
   ...page
 }: SearchableListProps<T>) {
@@ -43,7 +44,8 @@ export function SearchableList<T>({
         emptyDescription: t('checkSpelling'),
         emptyAction: { label: t('clearSearch'), onClick: () => list.onType('') },
       }
-    : { emptyTitle, emptyDescription, emptyAction };
+    : // The picture says that the list is empty, not that a search found nothing.
+      { emptyTitle, emptyDescription, emptyAction, emptyIllustration };
 
   return (
     <ResourceListPage

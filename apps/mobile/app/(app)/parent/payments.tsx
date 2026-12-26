@@ -1,13 +1,17 @@
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, View } from 'react-native';
+import { Image, ScrollView, Text, View } from 'react-native';
 
-import { Card, EmptyState, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
+import { Card, EmptyState, ErrorState, Skeleton, colors, fonts, radius } from '@klasso/ui-mobile';
 import { FamilyInvoice } from '@/components/billing/family-invoice';
 import type { Invoice } from '@/lib/api/billing';
 import { useMyInvoices } from '@/lib/api/parent';
 import { sumOutstanding } from '@/lib/billing/outstanding';
 import { formatAmount } from '@/lib/school/money';
 import { useRefreshControl } from '@/lib/use-refresh-control';
+import { SPOTS } from '@/lib/illustrations';
+
+/** Side of the picture shown when nothing is left to pay, in points. */
+const ALL_PAID_PICTURE_SIDE = 72;
 
 /** What a family has paid and still has to pay, for all its children. */
 export default function ParentPaymentsScreen() {
@@ -28,7 +32,7 @@ export default function ParentPaymentsScreen() {
         <ErrorState message={t('payments.notLoaded')} onRetry={() => void refetch()} />
       ) : data.items.length === 0 ? (
         <EmptyState
-          icon="card-outline"
+          picture={SPOTS['aucune-facture']}
           title={t('payments.none')}
           description={t('payments.nothingDue')}
         />
@@ -55,6 +59,42 @@ function PaymentsSkeleton() {
   );
 }
 
+/** Nothing is left to pay: said before the list of what was paid. */
+function AllPaid() {
+  const { t } = useTranslation();
+  return (
+    <View
+      accessibilityRole="summary"
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        padding: 12,
+        marginBottom: 12,
+        borderRadius: radius.lg,
+        borderWidth: 1,
+        borderColor: colors.line,
+        backgroundColor: colors.white,
+      }}
+    >
+      <Image
+        source={SPOTS['tout-est-regle']}
+        resizeMode="contain"
+        accessible={false}
+        style={{ width: ALL_PAID_PICTURE_SIDE, height: ALL_PAID_PICTURE_SIDE }}
+      />
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: 15, fontFamily: fonts.bodyBold, color: colors.ink[900] }}>
+          {t('payments.allPaid')}
+        </Text>
+        <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 2 }}>
+          {t('payments.allPaidText')}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 function FamilyAccount({ invoices }: { invoices: Invoice[] }) {
   const { t } = useTranslation();
   const due = sumOutstanding(invoices);
@@ -62,7 +102,9 @@ function FamilyAccount({ invoices }: { invoices: Invoice[] }) {
     <>
       {due > 0 ? (
         <Balance due={due} late={sumOutstanding(invoices.filter(({ isOverdue }) => isOverdue))} />
-      ) : null}
+      ) : (
+        <AllPaid />
+      )}
       {invoices.map((invoice) => (
         <FamilyInvoice key={invoice.id} invoice={invoice} />
       ))}

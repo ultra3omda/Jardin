@@ -14,6 +14,7 @@ import {
   useBusRoutes,
   type BusRoute,
 } from '@/lib/api/transport';
+import { SPOTS } from '@/lib/illustrations';
 
 /** Keeps the last line above the floating button. */
 const ROOM_FOR_BUTTON = 96;
@@ -72,7 +73,7 @@ function Lines({ onAssign, onRemove }: LinesProps) {
   if (data.items.length === 0) {
     return (
       <EmptyState
-        icon="bus-outline"
+        picture={SPOTS['transport-arret']}
         title={t('transport.none')}
         description={t('transport.addFirst')}
       />

@@ -2,7 +2,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { Route } from 'next';
 
 import { Link } from '@/i18n/routing';
-import { HeroMockup } from './atoms/hero-mockup';
+import { Film } from '@/components/ui/film';
 
 /**
  * Top of the public site. Nothing that is read waits for a script or an entrance
@@ -116,9 +116,14 @@ export function Hero() {
             </p>
           </div>
 
-          {/* ── Mockup column ── */}
+          {/* ── A family at the gate of the school ── */}
           <div className={locale === 'ar' ? 'md:order-1' : ''}>
-            <HeroMockup />
+            <Film
+              name="scene-famille"
+              pauseLabel={t('scenePause')}
+              playLabel={t('scenePlay')}
+              className="mx-auto max-w-xl rounded-[1.75rem] border border-white/15 shadow-2xl shadow-black/40"
+            />
           </div>
         </div>
       </div>

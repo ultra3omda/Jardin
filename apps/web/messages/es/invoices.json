@@ -69,6 +69,8 @@
   "payAtSchool": "El pago en línea aún no está disponible: paga en el centro.",
   "childrenText": "Las facturas de tus hijos y lo que has pagado.",
   "nothingDue": "No tienes nada pendiente de pago.",
+  "allPaid": "Todo está pagado",
+  "allPaidText": "No tienes ninguna factura pendiente.",
   "receive": "Registrar un pago",
   "receiveIt": "Registrar",
   "method": "Medio de pago",

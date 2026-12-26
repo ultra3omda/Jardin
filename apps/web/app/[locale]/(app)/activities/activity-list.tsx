@@ -4,9 +4,13 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
-import type { Activity } from '@/lib/api/activities';
+import { Illustration } from '@/components/ui/illustration';
+import type { Activity, ActivityCategory } from '@/lib/api/activities';
 import { CATEGORIES } from '@/lib/validation/activities.schemas';
 import { ActivityCard, CATEGORY_LOOKS } from './activity-card';
+
+/** Width of the picture of a category, in pixels. */
+const CATEGORY_PICTURE_WIDTH = 112;
 
 /** What can be opened from the card of an activity. */
 export type ActivityAction = 'read' | 'participants' | 'report' | 'edit' | 'delete';
@@ -53,9 +57,8 @@ export function ActivityList({ activities, canWrite, onOpen }: ActivityListProps
     <div className="space-y-8">
       {categories.map((category) => (
         <section key={category}>
-          <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-navy-900">
-            <span aria-hidden="true">{CATEGORY_LOOKS[category].emoji}</span>{' '}
-            {t(`categories.${category}`)}
+          <h2 className="mb-3 flex items-center gap-3 text-base font-semibold text-navy-900">
+            <CategoryEmblem category={category} /> {t(`categories.${category}`)}
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {activities
@@ -67,5 +70,18 @@ export function ActivityList({ activities, canWrite, onOpen }: ActivityListProps
         </section>
       ))}
     </div>
+  );
+}
+
+/** Before the name of a category: its picture, or its emoji when none was drawn. */
+function CategoryEmblem({ category }: { category: ActivityCategory }) {
+  const { picture, emoji } = CATEGORY_LOOKS[category];
+  if (!picture) return <span aria-hidden="true">{emoji}</span>;
+  return (
+    <Illustration
+      name={picture}
+      width={CATEGORY_PICTURE_WIDTH}
+      className="shrink-0 rounded-lg border border-paper-100"
+    />
   );
 }

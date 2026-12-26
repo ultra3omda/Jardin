@@ -115,6 +115,22 @@ Look here before writing one. A new component must be needed twice.
 
 Icons: lucide-react. Forms: react-hook-form + zod when there is something to check while typing.
 
+### Pictures and films (ADR 0019)
+
+The pictures of Klasso are drawn in one style, kawaii, for `design-system/klasso/assets/ASSETS.md`.
+Nothing else illustrates the product.
+
+- **An empty page** shows the picture drawn for it: `<EmptyState illustration="aucun-message" />` on
+  the site, `<EmptyState picture={SPOTS['aucun-message']} />` in the app. A search or a filter that
+  finds nothing keeps the icon.
+- **Elsewhere on the site**: `<Illustration name width />` (`components/ui/illustration.tsx`); a film
+  is `<Film name pauseLabel playLabel />` (`components/ui/film.tsx`).
+- **In the app**, a film is `<Film name pauseLabel playLabel />` (`apps/mobile/components/ui/film.tsx`):
+  it fills the frame it is given, shows its first frame until it plays, and a press stops it.
+- **A small picture stands on a light background only.** On navy, use a full picture in a frame.
+- The lists are `apps/web/lib/illustrations/catalogue.ts` and `apps/mobile/lib/illustrations.ts`; a
+  file that is not in them, or that is too heavy, fails a test.
+
 ### Mobile (`packages/ui-mobile`, `apps/mobile/components/ui`)
 
 Expo SDK 54, plain React Native styles built on the tokens: NativeWind is configured but not used.
@@ -210,6 +226,8 @@ open, the failure shows inside its dialog, and the form keeps what was typed.
 - Every field has a `<label>`; a placeholder is not one. Its error is tied to it (`aria-describedby`).
 - A table that scrolls sideways can be reached with the keyboard (`tabIndex={0}` and a name).
 - Nothing moves under `prefers-reduced-motion`.
+- A film that loops has a button to stop it, and never starts by itself under `prefers-reduced-motion`.
+- A picture beside a title that says the same thing is decorative (`alt=""`); one that stands alone is described.
 - The page carries its language and its direction (`lang`, `dir`).
 
 ---
@@ -219,6 +237,7 @@ open, the failure shows inside its dialog, and the form keeps what was typed.
 - Lighthouse on a phone ≥ 90 on `/`, `/login`, `/dashboard`.
 - Lists are paginated by the server; a search asks the server, not the page already loaded.
 - Pictures are resized before they are sent, and have a width and a height.
+- A picture of Klasso is shipped at its final size (two widths on the site); a film weighs under 800 KB and downloads only when it plays.
 
 ---
 

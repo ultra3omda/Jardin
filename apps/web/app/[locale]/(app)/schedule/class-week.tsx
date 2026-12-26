@@ -61,7 +61,7 @@ function Week({ classId }: { classId: string }) {
   if (lessons.length === 0) {
     return (
       <EmptyState
-        icon={<CalendarDays className="h-8 w-8" aria-hidden="true" />}
+        illustration="semaine-vide"
         title={t('noLesson')}
         description={t('notFilled', whose(data.name))}
       />

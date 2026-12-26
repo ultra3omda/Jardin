@@ -80,7 +80,9 @@ function NoInvoice({ filters: { status, ...others }, isSearching }: NoInvoicePro
 
   const isNarrowedFurther = isSearching || Object.values(others).some(Boolean);
   if (!isNarrowedFurther && !status) {
-    return <EmptyState icon={icon} title={t('none')} description={t('addFirst')} />;
+    return (
+      <EmptyState illustration="aucune-facture" title={t('none')} description={t('addFirst')} />
+    );
   }
   if (!isNarrowedFurther && status === 'UNPAID') {
     return <EmptyState icon={icon} title={t('noneToCollect')} />;

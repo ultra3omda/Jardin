@@ -5,6 +5,7 @@ import { Text, View } from 'react-native';
 
 import {
   Button,
+  EmptyState,
   FormField,
   ZelligePattern,
   buildTheme,
@@ -20,6 +21,7 @@ import { TextLink } from '@/components/ui/text-link';
 import { logout } from '@/lib/api/auth';
 import { completeOnboarding } from '@/lib/api/onboarding';
 import { useAuthStore } from '@/lib/auth/store';
+import { SPOTS } from '@/lib/illustrations';
 
 const SHORTEST_NAME = 2;
 
@@ -44,11 +46,12 @@ function SetupForm() {
   const [isNameMissing, setNameMissing] = useState(false);
   const patchTenant = useAuthStore((s) => s.patchTenant);
 
+  /** The school as it was saved: said first, opened when the person asks. */
+  const [saved, setSaved] = useState<SchoolIdentity | null>(null);
+
   const opening = useMutation({
     mutationFn: (school: SchoolIdentity) => completeOnboarding(school),
-    // SessionGate opens the app as soon as the school is set up.
-    onSuccess: (_, school) =>
-      patchTenant({ ...school, onboardingCompleted: true, status: 'ACTIVE' }),
+    onSuccess: (_, school) => setSaved(school),
   });
 
   function submit() {
@@ -59,6 +62,14 @@ function SetupForm() {
     opening.mutate({ name: typed, ...(colour ? { brand: { primaryColor: colour } } : {}) });
   }
 
+  if (saved) {
+    return (
+      <SchoolReady
+        // SessionGate opens the app as soon as the school is set up.
+        onOpen={() => patchTenant({ ...saved, onboardingCompleted: true, status: 'ACTIVE' })}
+      />
+    );
+  }
   return (
     <FormScreen contentContainerStyle={{ flexGrow: 1 }}>
       <SetupHeader colour={colour} />
@@ -86,6 +97,30 @@ function SetupForm() {
         <TextLink label={t('shell.signOut')} onPress={() => void logout()} />
       </View>
     </FormScreen>
+  );
+}
+
+/** The school is saved: said with its picture, before the app opens on an empty home page. */
+function SchoolReady({ onOpen }: { onOpen: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <View
+      style={{
+        flex: 1,
+        justifyContent: 'center',
+        padding: 24,
+        backgroundColor: colors.paper[50],
+      }}
+    >
+      <View accessibilityLiveRegion="polite">
+        <EmptyState
+          picture={SPOTS['ecole-prete']}
+          title={t('setup.readyTitle')}
+          description={t('setup.readyText')}
+        />
+      </View>
+      <Button label={t('setup.open')} onPress={onOpen} />
+    </View>
   );
 }
 

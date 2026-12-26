@@ -1,6 +1,5 @@
 'use client';
 
-import { UtensilsCrossed } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -88,7 +87,7 @@ export function DishesClient() {
         <ErrorRetry message={t('dishesNotLoaded')} onRetry={refetch} />
       ) : !data || data.length === 0 ? (
         <EmptyState
-          icon={<UtensilsCrossed className="h-8 w-8" />}
+          illustration="cantine-service"
           title={t('noDish')}
           action={{ label: t('firstDish'), onClick: () => setCreateOpen(true) }}
         />

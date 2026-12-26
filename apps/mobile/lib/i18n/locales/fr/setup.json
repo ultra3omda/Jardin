@@ -15,5 +15,8 @@
     "orange": "Orange",
     "slate": "Ardoise"
   },
-  "submit": "Ouvrir mon application"
+  "submit": "Ouvrir mon application",
+  "readyTitle": "Votre établissement est prêt",
+  "readyText": "Tout est en place. Vous pouvez commencer.",
+  "open": "Ouvrir Klasso"
 }
