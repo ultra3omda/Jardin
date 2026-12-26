@@ -1,7 +1,8 @@
 # Jeu kawaii — journal
 
-Le 26 décembre 2026, l'utilisateur a écarté le dessin à plat (`../lot/`), puis choisi le style kawaii
-« pour tout » après deux essais (`../essai-realiste/`, `../essai-kawaii/`). Ce dossier contient les
+Le 26 décembre 2026, l'utilisateur a écarté le dessin à plat (`lot/`), puis choisi le style kawaii
+« pour tout » après deux essais (`essai-realiste/`, `essai-kawaii/`). Ces dossiers d'essais ont été
+retirés le même jour, sur accord ; ils restent lisibles au commit `e452eeac`. Ce dossier contient les
 34 illustrations du cahier des charges refaites dans ce style, plus la planche des personnages.
 
 `../ASSETS.md` décrit encore l'ancien style : son paragraphe de style (§ 1), ses règles d'animation (§ 4)
@@ -100,4 +101,5 @@ Les formats vidéo du modèle (3:4, 4:3) ne sont pas ceux des images (4:5, 3:2) 
 plus étroite que son image.
 
 Les deux petits visuels (`anim-lancement`, `anim-tout-est-lu`) s'animent dans le code, sans génération.
-L'essai en 3D, écarté, est dans `../essai-realiste/anim-cantine-3d.mp4` (28 crédits).
+L'essai en 3D, écarté (28 crédits), était `essai-realiste/anim-cantine-3d.mp4` : retiré avec les autres
+essais, lisible au commit `e452eeac`.

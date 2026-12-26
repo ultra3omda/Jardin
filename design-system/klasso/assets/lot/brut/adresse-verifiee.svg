@@ -1,9 +1,0 @@
-<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">
-  <title>Closed envelope with a coral seal</title>
-  <g id="envelope" stroke="#14262E" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="202" y="310" width="620" height="404" rx="48" fill="#FFFFFF" />
-    <path d="M216 699 446 496Q512 446 578 496L808 699Q795 714 774 714H250Q229 714 216 699Z" fill="#BFE0DD" />
-    <path d="M205 350 469 548Q512 580 555 548L819 350Q814 310 774 310H250Q210 310 205 350Z" fill="#F8F6F1" />
-    <circle cx="512" cy="548" r="55" fill="#F2683F" />
-  </g>
-</svg>

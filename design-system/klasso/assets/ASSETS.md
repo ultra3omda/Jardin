@@ -68,7 +68,7 @@ dessins, pas des mots : l'image sert dans quatre langues.
 
 ## 2. Ce que les essais ont appris
 
-| Essai | Dossier | Verdict |
+| Essai | Dossier (retiré, sauf `kawaii/`) | Verdict |
 |---|---|---|
 | Dessin à plat, en SVG (Recraft V4.1) | `essai/`, `lot/` | **Écarté.** Trait trop fin, personnages froids, dégradés et fichiers lourds sur les scènes |
 | Rendu réaliste : photo, peinture, 3D | `essai-realiste/` | **Écarté** |
@@ -190,9 +190,9 @@ Dans l'application : l'animation ne joue que si l'écran est visible ; avec « r
 
 Dans cet ordre :
 
-1. **Trier la branche.** Les essais écartés (`essai/`, `essai-realiste/`, `essai-kawaii/`, `lot/`,
-   `clean-svg.py`) ne vont pas plus loin que la branche de travail : les retirer, sur accord, avant toute
-   fusion.
+1. ~~**Trier la branche.**~~ Fait le 26 décembre 2026, sur accord : les essais écartés (`essai/`,
+   `essai-realiste/`, `essai-kawaii/`, `lot/`, `clean-svg.py`) sont retirés. Ils restent lisibles, avec
+   le journal du dessin à plat (`lot/journal.md`), au commit `e452eeac` de cette branche.
 2. **Réduire les images pour l'application** (§ 6, tailles et poids).
 3. **Une seule vidéo d'essai** : `anim-accueil-journee`. Afficher son prix avant, la montrer après, puis
    **s'arrêter et attendre un accord** avant les trois autres.
@@ -242,7 +242,7 @@ sans son, 800 Ko au plus.
 | `kawaii/<fichier>.webp` | Les 34 illustrations, `entree-portail-haut` et la planche `personnages` |
 | `kawaii/journal.md` | Consignes, contrôle image par image, reprises |
 | `kawaii/animations/<fichier>.mp4` | Les vidéos, quand il y en aura |
-| `essai/`, `essai-realiste/`, `essai-kawaii/`, `lot/`, `clean-svg.py` | Les essais écartés (§ 5, point 1) |
+| commit `e452eeac` | Les essais écartés, retirés depuis (§ 5, point 1) |
 
 Les originaux, plus grands, restent sur le compte de génération.
 
