@@ -101,3 +101,23 @@ Trois rendus de la même scène de cantine, enfants de face, pour que l'utilisat
 veut dire pour lui. Modèle choisi par Higgsfield (`auto` → Nano Banana 3), 4:5, 2k, 0,75 crédit l'image,
 soit 2,25 crédits. Fichiers réduits à 1400 px dans `../essai-realiste/` :
 `cantine-photo.jpg`, `cantine-peinture.jpg`, `cantine-3d.jpg`.
+
+## Suite de l'essai réaliste
+
+L'utilisateur a retenu le rendu 3D de film d'animation. Quatre images de plus dans ce style, avec
+`cantine-3d` comme référence (Nano Banana 3, 0,75 crédit l'image, soit 3 crédits), dans `../essai-realiste/` :
+`classe-3d.jpg`, `famille-3d.jpg`, `messages-3d.jpg` (3:2 ou 4:5, 2k) et `cloche-3d.jpg` (1:1, 1k).
+Personnages, lumière et décor cohérents d'une image à l'autre ; aucun texte.
+
+Animation d'essai, prix annoncé avant : `../essai-realiste/anim-cantine-3d.mp4`, Seedance 2.6, départ et
+arrivée sur `cantine-3d`, 4 s, 834 × 1112, 24 images par seconde, sans son, 0,7 Mo, 28 crédits.
+Un modèle moins cher existe (Seedance 2.0 rapide, 10 crédits pour la même durée), pas encore essayé.
+Aucune autre animation sans accord.
+
+## Essai kawaii
+
+À la demande de l'utilisateur, les cinq mêmes sujets en style kawaii avec GPT Image 2.6
+(1,75 crédit en 2k, 1 crédit en 1k, soit 8 crédits), dans `../essai-kawaii/` :
+`cantine-kawaii.jpg`, `classe-kawaii.jpg`, `famille-kawaii.jpg`, `messages-kawaii.jpg`, `cloche-kawaii.jpg`.
+À savoir : le générateur a ajouté de lui-même un drapeau tunisien sur `famille-kawaii` et
+`messages-kawaii`, et un minaret au loin sur `classe-kawaii`.
