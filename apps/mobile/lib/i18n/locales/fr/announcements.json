@@ -23,5 +23,6 @@
   "publish": "Publier",
   "toBeTold": "Ses destinataires seront prévenus le {{moment}}.",
   "alreadyTold": "Ses destinataires ont déjà été prévenus : ils ne recevront pas de nouvelle notification.",
-  "removeText": "Plus personne ne pourra la lire. Cette action est irréversible."
+  "removeText": "Plus personne ne pourra la lire. Cette action est irréversible.",
+  "published": "Annonce publiée."
 }

@@ -1,12 +1,15 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
-
-import { ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
+import { ErrorState, Skeleton } from '@klasso/ui-mobile';
 import { MarkSheet } from '@/components/grades/mark-sheet';
+import { Coming } from '@/components/ui/coming';
 import { FormScreen } from '@/components/ui/form-screen';
 import { useEvaluationDetail } from '@/lib/api/evaluations';
 import { useRefreshControl } from '@/lib/use-refresh-control';
+
+const PLACEHOLDERS = [0, 1, 2, 3, 4];
+/** The line of a pupil (MASTER.md § 3). */
+const ROW_HEIGHT = 56;
 
 /** Saisie des notes d'une évaluation (admin + enseignant). */
 export default function GradeEntryScreen() {
@@ -17,7 +20,7 @@ export default function GradeEntryScreen() {
 
   return (
     <FormScreen
-      contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
+      contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
       keyboardDismissMode="on-drag"
       refreshControl={refreshControl}
     >
@@ -31,15 +34,11 @@ export default function GradeEntryScreen() {
           }}
         />
       ) : (
-        <View
-          style={{ gap: 8 }}
-          accessibilityRole="progressbar"
-          accessibilityLabel={t('marks.loading')}
-        >
-          {[0, 1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} height={56} radius={radius.lg} />
+        <Coming label={t('marks.loading')}>
+          {PLACEHOLDERS.map((placeholder) => (
+            <Skeleton key={placeholder} height={ROW_HEIGHT} shape="block" />
           ))}
-        </View>
+        </Coming>
       )}
     </FormScreen>
   );

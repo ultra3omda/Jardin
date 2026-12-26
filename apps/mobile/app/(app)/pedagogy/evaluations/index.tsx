@@ -1,15 +1,21 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Text, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
-import { Button, EmptyState, ErrorState, Fab, Skeleton, colors, radius } from '@klasso/ui-mobile';
+import { Button, EmptyState, ErrorState, Fab, Skeleton, Text, semantic } from '@klasso/ui-mobile';
 import { EvaluationCard } from '@/components/grades/evaluation-card';
 import { EvaluationFilterBar } from '@/components/grades/evaluation-filters';
+import { Coming } from '@/components/ui/coming';
 import { useEvaluations, type EvaluationFilters } from '@/lib/api/evaluations';
-import { PROBLEM_TEXT } from '@/lib/grades/grade-tone';
 import { useRefreshControl } from '@/lib/use-refresh-control';
 import { SPOTS } from '@/lib/illustrations';
+
+/** Keeps the last evaluation above the floating button. */
+const ROOM_FOR_BUTTON = 96;
+/** A title and two lines of details. */
+const CARD_HEIGHT = 96;
+const PLACEHOLDERS = [0, 1, 2, 3];
 
 /** Liste des évaluations (admin + enseignant) : toucher pour les notes, + pour en créer une. */
 export default function EvaluationsListScreen() {
@@ -20,17 +26,17 @@ export default function EvaluationsListScreen() {
   const total = list.data?.total ?? 0;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
+    <View style={{ flex: 1, backgroundColor: semantic.page }}>
       <FlatList
         data={list.data?.items ?? []}
         keyExtractor={({ id }) => id}
-        contentContainerStyle={{ padding: 20, paddingBottom: 96 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: ROOM_FOR_BUTTON }}
         refreshControl={refreshControl}
         ListHeaderComponent={
           <>
             <EvaluationFilterBar filters={filters} onChange={setFilters} />
             {total > 0 ? (
-              <Text style={{ fontSize: 12, color: colors.ink[500], marginBottom: 10 }}>
+              <Text variant="hint" tone="muted" style={{ marginBottom: 12 }}>
                 {t('evaluations.count', { count: total })}
               </Text>
             ) : null}
@@ -69,9 +75,7 @@ function NothingToList({ list, isFiltered }: { list: EvaluationList; isFiltered:
   if (list.data) {
     return (
       <EmptyState
-        {...(isFiltered
-          ? { icon: 'document-text-outline' }
-          : { picture: SPOTS['aucune-note'] })}
+        {...(isFiltered ? { icon: 'document-text-outline' } : { picture: SPOTS['aucune-note'] })}
         title={t('evaluations.none')}
         description={isFiltered ? t('evaluations.noneFound') : t('evaluations.createFirst')}
       />
@@ -88,15 +92,11 @@ function NothingToList({ list, isFiltered }: { list: EvaluationList; isFiltered:
     );
   }
   return (
-    <View
-      style={{ gap: 10 }}
-      accessibilityRole="progressbar"
-      accessibilityLabel={t('evaluations.loading')}
-    >
-      {[0, 1, 2, 3].map((i) => (
-        <Skeleton key={i} height={76} radius={radius.lg} />
+    <Coming label={t('evaluations.loading')} gap={12}>
+      {PLACEHOLDERS.map((placeholder) => (
+        <Skeleton key={placeholder} height={CARD_HEIGHT} shape="block" />
       ))}
-    </View>
+    </Coming>
   );
 }
 
@@ -104,11 +104,13 @@ function OlderEvaluations({ list }: { list: EvaluationList }) {
   const { t } = useTranslation();
   if (!list.hasNextPage) return null;
   return (
-    <>
+    <View style={{ gap: 8 }}>
       {list.isFetchNextPageError ? (
         <Text
+          variant="hint"
+          tone="negative"
           accessibilityRole="alert"
-          style={{ fontSize: 13, color: PROBLEM_TEXT, textAlign: 'center' }}
+          style={{ textAlign: 'center' }}
         >
           {t('common.moreNotLoaded')}
         </Text>
@@ -119,6 +121,6 @@ function OlderEvaluations({ list }: { list: EvaluationList }) {
         onPress={() => void list.fetchNextPage()}
         loading={list.isFetchingNextPage}
       />
-    </>
+    </View>
   );
 }

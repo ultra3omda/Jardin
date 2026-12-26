@@ -1,13 +1,22 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, View, type ViewStyle } from 'react-native';
 
-import { colors, radius } from '@klasso/ui-mobile';
-import { Refusal } from '@/components/ui/refusal';
+import { Card, Notice, Text, semantic, useTheme } from '@klasso/ui-mobile';
+import { PersonMark } from '@/components/messages/person-mark';
 import { SearchableList } from '@/components/ui/searchable-list';
 import { describeContact, fullNameOf, useContacts, type Contact } from '@/lib/api/messaging';
 import { listOf } from '@/lib/i18n/punctuation';
 import { useOpenConversation } from '@/lib/messaging/use-open-conversation';
+
+const ROW: ViewStyle = {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 12,
+  minHeight: 64,
+  paddingVertical: 12,
+  marginBottom: 8,
+};
 
 /**
  * Chooses whom to write to, then opens the conversation. The school says who may
@@ -29,10 +38,12 @@ export default function NewConversationScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
+    <View style={{ flex: 1, backgroundColor: semantic.page }}>
       {error ? (
-        <View style={{ paddingHorizontal: 16 }}>
-          <Refusal error={error} />
+        <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
+          <Notice role="negative" accessibilityRole="alert">
+            {error.message}
+          </Notice>
         </View>
       ) : null}
       <SearchableList
@@ -67,32 +78,24 @@ function ContactRow({
   onPress: () => void;
 }) {
   const { t } = useTranslation();
+  const theme = useTheme();
   const name = fullNameOf(contact);
   const about = describeContact(contact);
   return (
-    <Pressable
+    <Card
       onPress={onPress}
-      accessibilityRole="button"
       accessibilityLabel={listOf([t('conversations.writeTo', { name }), about])}
-      aria-busy={isOpening}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        minHeight: 56,
-        padding: 14,
-        marginBottom: 8,
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.line,
-      }}
+      style={ROW}
     >
+      <PersonMark firstName={contact.firstName} lastName={contact.lastName} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontSize: 15, fontWeight: '600', color: colors.ink[900] }}>{name}</Text>
-        <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 2 }}>{about}</Text>
+        <Text variant="cardTitle">{name}</Text>
+        <Text variant="hint" tone="muted">
+          {about}
+        </Text>
       </View>
-      {isOpening ? <ActivityIndicator color={colors.ambre[500]} /> : null}
-    </Pressable>
+      {/* The row is the button: its wheel turns while the conversation opens. */}
+      {isOpening ? <ActivityIndicator size="small" color={theme.primaryText} /> : null}
+    </Card>
   );
 }

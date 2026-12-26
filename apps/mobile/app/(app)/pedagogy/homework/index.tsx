@@ -1,20 +1,37 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { Fab, colors, radius } from '@klasso/ui-mobile';
+import { isoDateIn } from '@ecole-saas/shared';
+import { Card, Fab, Icon, StatusChip, Text, semantic } from '@klasso/ui-mobile';
+import { DueHeading } from '@/components/homework/due-heading';
 import { PagedCards } from '@/components/school-life/paged-cards';
-import { StatusChip } from '@/components/school-life/status-chip';
 import { useHomeworkList, type Homework } from '@/lib/api/homework';
-import { formatDay } from '@/lib/api/school-day';
+import { formatDay, useSchoolTimeZone } from '@/lib/api/school-day';
+import { dueHeadings } from '@/lib/homework/due-groups';
 import { SPOTS } from '@/lib/illustrations';
+import { useRefreshControl } from '@/lib/use-refresh-control';
+
+/** Keeps the last homework above the floating button. */
+const ROOM_FOR_BUTTON = 96;
 
 export default function HomeworkListScreen() {
   const { t } = useTranslation();
   const list = useHomeworkList();
+  const refreshControl = useRefreshControl(list.refetch);
+  const today = isoDateIn(useSchoolTimeZone());
+  const headings = dueHeadings(
+    list.data?.items ?? [],
+    ({ id }) => id,
+    ({ dueDate }) => dueDate,
+    today,
+  );
   return (
-    <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 96 }}>
+    <View style={{ flex: 1, backgroundColor: semantic.page }}>
+      <ScrollView
+        refreshControl={refreshControl}
+        contentContainerStyle={{ padding: 16, paddingBottom: ROOM_FOR_BUTTON }}
+      >
         <PagedCards
           list={list}
           keyOf={({ id }) => id}
@@ -26,7 +43,12 @@ export default function HomeworkListScreen() {
           }}
           nextLabel={t('homework.earlier')}
         >
-          {(homework) => <HomeworkCard homework={homework} />}
+          {(homework) => (
+            <>
+              <DueHeading group={headings.get(homework.id)} />
+              <HomeworkCard homework={homework} />
+            </>
+          )}
         </PagedCards>
       </ScrollView>
       <Fab
@@ -45,34 +67,38 @@ function HomeworkCard({ homework }: { homework: Homework }) {
   const day = formatDay(dueDate, { day: '2-digit', month: 'short', year: 'numeric' });
   const due = t('homework.dueOn', { day });
   return (
-    <Pressable
+    <Card
       onPress={() => router.push({ pathname: '/(app)/pedagogy/homework/[id]', params: { id } })}
-      accessibilityRole="button"
       accessibilityLabel={t('homework.followOf', { title, class: className })}
-      style={{
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.line,
-        padding: 14,
-        marginBottom: 10,
-      }}
+      style={{ marginBottom: 12 }}
     >
-      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>{title}</Text>
-      <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 3, marginBottom: 8 }}>
+      <Text variant="cardTitle">{title}</Text>
+      <Text variant="hint" tone="muted">
         {[className, subjectName, due].filter(Boolean).join(' · ')}
       </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: 12,
+          marginTop: 8,
+        }}
+      >
+        {/* Everybody handed it in: done. Until then it is only what is planned. */}
         <StatusChip
+          role={isDone ? 'positive' : 'info'}
           label={t('homework.handedInCount', { count: submittedCount })}
-          color={isDone ? colors.success : colors.action}
         />
         {homework.attachmentUrl ? (
-          <Text style={{ fontSize: 12, color: colors.ink[500] }}>
-            📎 {t('homework.withAttachment')}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Icon name="attach" size={16} tone="muted" />
+            <Text variant="hint" tone="muted">
+              {t('homework.withAttachment')}
+            </Text>
+          </View>
         ) : null}
       </View>
-    </Pressable>
+    </Card>
   );
 }

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { Tap, Text, statusColors, useTheme } from '@klasso/ui-mobile';
 
 interface CardActionsProps {
   /** What the card is about, for a screen reader: "le menu du jeudi 15 octobre". */
@@ -12,18 +12,22 @@ interface CardActionsProps {
   removeLabel?: string;
 }
 
+/** Around the word, so that the finger has its room: the word itself stays at the margin. */
+const INSET = 8;
+
 /** What can be done with the entry of a card. */
 export function CardActions({ of, onEdit, onRemove, removeLabel }: CardActionsProps) {
   const { t } = useTranslation();
+  const theme = useTheme();
   const edit = t('common.edit');
   const remove = removeLabel ?? t('common.delete');
   return (
-    <View style={{ flexDirection: 'row', gap: 16, marginTop: 10 }}>
-      <CardAction label={edit} name={`${edit} ${of}`} color={colors.teal[700]} onPress={onEdit} />
+    <View style={{ flexDirection: 'row', gap: 8, marginStart: -INSET, marginBottom: -INSET }}>
+      <CardAction label={edit} name={`${edit} ${of}`} color={theme.primaryText} onPress={onEdit} />
       <CardAction
         label={remove}
         name={`${remove} ${of}`}
-        color={colors.danger}
+        color={statusColors.negative.fg}
         onPress={onRemove}
       />
     </View>
@@ -40,8 +44,15 @@ interface CardActionProps {
 
 export function CardAction({ label, name, color, onPress }: CardActionProps) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={name} hitSlop={8}>
-      <Text style={{ color, fontWeight: '600', fontSize: 13 }}>{label}</Text>
-    </Pressable>
+    <Tap
+      onPress={onPress}
+      accessibilityLabel={name}
+      tint="sunken"
+      style={{ justifyContent: 'center', paddingHorizontal: INSET, borderRadius: INSET }}
+    >
+      <Text variant="hintStrong" style={{ color }}>
+        {label}
+      </Text>
+    </Tap>
   );
 }

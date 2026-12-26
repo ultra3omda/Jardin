@@ -1,10 +1,11 @@
+import { RADIUS_PX, TOUCH_TARGET_PX } from '@ecole-saas/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, View } from 'react-native';
 
-import { colors, radius } from '@klasso/ui-mobile';
+import { Icon, Tap, Text, semantic } from '@klasso/ui-mobile';
+import { FileRefused } from '@/components/school-life/file-refused';
 import { pickAndUploadAttachment } from '@/lib/api/homework';
-import { FileRefused } from './file-refused';
 
 interface AttachmentFieldProps {
   /** Where the file was sent; empty when there is none. */
@@ -34,8 +35,8 @@ export function AttachmentField({ address, onChange, isSending, onSending }: Att
   }
 
   return (
-    <View style={{ marginBottom: 14 }}>
-      <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ink[700], marginBottom: 6 }}>
+    <View style={{ marginBottom: 16 }}>
+      <Text variant="label" style={{ marginBottom: 6 }}>
         {t('homework.attachment')}
       </Text>
       {address ? (
@@ -52,47 +53,53 @@ function Attached({ onRemove }: { onRemove: () => void }) {
   const { t } = useTranslation();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Text style={{ flex: 1, fontSize: 13, color: colors.success }}>
-        📎 {t('homework.attached')}
+      <Icon name="attach" tone="positive" />
+      <Text tone="positive" style={{ flex: 1 }}>
+        {t('homework.attached')}
       </Text>
-      <Pressable
+      <Tap
         onPress={onRemove}
-        accessibilityRole="button"
+        tint="sunken"
         accessibilityLabel={t('homework.detachFile')}
-        style={{ minHeight: 44, justifyContent: 'center' }}
+        style={{ justifyContent: 'center', paddingHorizontal: 8, borderRadius: RADIUS_PX.control }}
       >
-        <Text style={{ color: colors.danger, fontWeight: '600', fontSize: 13 }}>
+        <Text variant="hintStrong" tone="negative">
           {t('homework.detach')}
         </Text>
-      </Pressable>
+      </Tap>
     </View>
   );
 }
 
 function AttachButton({ isSending, onPress }: { isSending: boolean; onPress: () => void }) {
   const { t } = useTranslation();
+  // Only a browser sends files: the phone says where it can be done, in the colour of what rests.
   const isPhoneApp = Platform.OS !== 'web';
-  const label = isPhoneApp ? t('common.onWebsite') : `+ ${t('homework.attachKinds')}`;
+  const label = isPhoneApp ? t('common.onWebsite') : t('homework.attachKinds');
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       disabled={isSending || isPhoneApp}
-      accessibilityRole="button"
+      tint="sunken"
       accessibilityLabel={t('homework.attach')}
       style={{
-        minHeight: 44,
+        flexDirection: 'row',
+        alignItems: 'center',
         justifyContent: 'center',
-        borderRadius: radius.md,
+        gap: 8,
+        minHeight: TOUCH_TARGET_PX.mobile,
+        paddingHorizontal: 12,
+        borderRadius: RADIUS_PX.control,
         borderWidth: 1,
         borderStyle: 'dashed',
-        borderColor: colors.outline,
-        alignItems: 'center',
-        opacity: isPhoneApp ? 0.5 : 1,
+        borderColor: semantic.control,
+        backgroundColor: isPhoneApp ? semantic.sunken : semantic.card,
       }}
     >
-      <Text style={{ fontSize: 13, color: colors.ink[500], fontWeight: '600' }}>
+      {isPhoneApp ? null : <Icon name="attach" tone="muted" />}
+      <Text variant="hintStrong" tone={isPhoneApp ? 'disabled' : 'muted'}>
         {isSending ? t('common.sending') : label}
       </Text>
-    </Pressable>
+    </Tap>
   );
 }

@@ -1,9 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors, radius } from '@klasso/ui-mobile';
+import { Card, Icon, StatusChip, Text } from '@klasso/ui-mobile';
 import { isoDateIn } from '@ecole-saas/shared';
 import { OutsideLink } from '@/components/ui/outside-link';
 import { WrittenText } from '@/components/ui/written-text';
@@ -31,38 +30,28 @@ export function AnnouncementCard({
   const timeZone = useSchoolTimeZone();
   const { title, body, audience, authorName, publishAt, attachmentUrl } = announcement;
   const planned = isPlanned(announcement);
+  const published = formatDay(isoDateIn(timeZone, new Date(publishAt)), {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
 
   return (
-    <View
-      style={{
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.paper[100],
-        padding: 14,
-        marginBottom: 10,
-      }}
-    >
-      <Text
-        accessibilityRole="header"
-        style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}
-      >
+    <Card style={{ gap: 8, marginBottom: 12 }}>
+      <Text variant="cardTitle" accessibilityRole="header">
         {title}
       </Text>
       {planned ? (
-        <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ambre[700], marginTop: 2 }}>
-          {t('announcements.plannedFor', { moment: formatMoment(publishAt, timeZone) })}
-        </Text>
+        <StatusChip
+          role="info"
+          label={t('announcements.plannedFor', { moment: formatMoment(publishAt, timeZone) })}
+        />
       ) : null}
-      <WrittenText style={{ fontSize: 14, lineHeight: 20, color: colors.ink[700], marginTop: 4 }}>
-        {body}
-      </WrittenText>
+      <WrittenText variant="body">{body}</WrittenText>
       {attachmentUrl && WEB_ADDRESS.test(attachmentUrl) ? (
         <DocumentLink url={attachmentUrl} of={title} />
       ) : null}
-      <View
-        style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 2, marginTop: 8 }}
-      >
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
         {showAudience ? (
           <Detail>
             {t('common.labelled', {
@@ -71,37 +60,39 @@ export function AnnouncementCard({
             })}
           </Detail>
         ) : null}
-        {planned ? null : (
-          <Detail>
-            {formatDay(isoDateIn(timeZone, new Date(publishAt)), {
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
-            })}
-          </Detail>
-        )}
+        {planned ? null : <Detail>{published}</Detail>}
         <Detail>{authorName}</Detail>
       </View>
       {children}
-    </View>
+    </Card>
   );
 }
 
 function Detail({ children }: { children: string }) {
-  return <Text style={{ fontSize: 12, color: colors.ink[500] }}>{children}</Text>;
+  return (
+    <Text variant="hint" tone="muted">
+      {children}
+    </Text>
+  );
 }
 
+/** A circular comes with its document: the icon says so before the words do. */
 function DocumentLink({ url, of }: { url: string; of: string }) {
   const { t } = useTranslation();
   return (
     <OutsideLink
       address={url}
       accessibilityLabel={t('announcements.openDocumentOf', { title: of })}
-      hitSlop={8}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        alignSelf: 'flex-start',
+        gap: 8,
+        minHeight: 48,
+      }}
     >
-      <Ionicons name="document-attach-outline" size={16} color={colors.ambre[700]} />
-      <Text style={{ fontSize: 14, fontWeight: '700', color: colors.ambre[700] }}>
+      <Icon name="document" tone="action" />
+      <Text variant="hintStrong" tone="action" style={{ textDecorationLine: 'underline' }}>
         {t('announcements.openDocument')}
       </Text>
     </OutsideLink>

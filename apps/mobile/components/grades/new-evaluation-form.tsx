@@ -1,12 +1,11 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, FormField, Picker, colors } from '@klasso/ui-mobile';
+import { Button, FormField, Notice, Picker, Text } from '@klasso/ui-mobile';
 import { LeaveQuestion } from '@/components/ui/leave-question';
 import type { ClassSummary } from '@/lib/api/classes';
 import type { GradePeriod } from '@/lib/api/grade-periods';
 import type { Subject } from '@/lib/api/subjects';
-import { PROBLEM_TEXT } from '@/lib/grades/grade-tone';
 import { useYearlyChoices } from '@/lib/grades/school-terms';
 import { useNewEvaluation } from '@/lib/grades/use-new-evaluation';
 
@@ -43,12 +42,9 @@ export function NewEvaluationForm({ subjects, onCancel, ...props }: NewEvaluatio
       />
       <Details form={form} />
       {refusal ? (
-        <Text
-          accessibilityRole="alert"
-          style={{ fontSize: 13, color: PROBLEM_TEXT, marginBottom: 12 }}
-        >
+        <Notice role="negative" accessibilityRole="alert" style={{ marginBottom: 16 }}>
           {refusal}
-        </Text>
+        </Notice>
       ) : null}
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <View style={{ flex: 1 }}>
@@ -139,7 +135,7 @@ function ClassAndTerm({
         disabled={openTerms.length === 0}
       />
       {hasNoTerm ? (
-        <Text style={{ fontSize: 12, color: colors.ink[700], marginBottom: 12 }}>
+        <Text variant="hint" tone="muted" style={{ marginBottom: 16 }}>
           {t('evaluations.noOpenTermHelp')}
         </Text>
       ) : null}

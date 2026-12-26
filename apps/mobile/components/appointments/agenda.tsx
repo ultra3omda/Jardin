@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { Button } from '@klasso/ui-mobile';
-import { Refusal } from '@/components/ui/refusal';
+import { Button, Text } from '@klasso/ui-mobile';
 import { SearchableList } from '@/components/ui/searchable-list';
 import {
   hasStarted,
@@ -102,7 +101,8 @@ function Answers({ appointment, onCancel }: AnswersProps) {
             key={status}
             label={t(ANSWERS[status])}
             accessibilityLabel={nameOfAction(t(ANSWERS[status]))}
-            variant={status === 'CONFIRMED' ? 'primary' : 'secondary'}
+            // One card for each request: none of their answers is the one filled button of a screen.
+            variant="secondary"
             loading={answer.isPending && answer.variables === status}
             disabled={answer.isPending}
             onPress={() => answer.mutate(status)}
@@ -116,7 +116,11 @@ function Answers({ appointment, onCancel }: AnswersProps) {
           onPress={onCancel}
         />
       </View>
-      <Refusal error={answer.error} />
+      {answer.error ? (
+        <Text variant="hint" tone="negative" accessibilityRole="alert" style={{ marginTop: 8 }}>
+          {answer.error.message}
+        </Text>
+      ) : null}
     </>
   );
 }

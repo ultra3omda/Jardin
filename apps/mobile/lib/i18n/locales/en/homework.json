@@ -36,5 +36,12 @@
   "attach": "Attach a file",
   "attachKinds": "Attach a file (PDF, image)",
   "detach": "Remove",
-  "detachFile": "Remove the attachment"
+  "detachFile": "Remove the attachment",
+  "groups": {
+    "past": "Already past",
+    "today": "For today",
+    "tomorrow": "For tomorrow",
+    "thisWeek": "This week",
+    "later": "Later"
+  }
 }

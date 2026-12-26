@@ -1,11 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, ConfirmDialog, EmptyState, colors } from '@klasso/ui-mobile';
+import { Button, ConfirmDialog, EmptyState, Icon, Notice, Text, haptic } from '@klasso/ui-mobile';
 import { LeaveQuestion } from '@/components/ui/leave-question';
 import type { EvaluationWithGrades } from '@/lib/api/evaluations';
-import { PROBLEM_TEXT, SUCCESS_TEXT } from '@/lib/grades/grade-tone';
 import { pupilName, scoreText } from '@/lib/grades/marks';
 import { useMarkEntry, type MarkEntryRow } from '@/lib/grades/use-mark-entry';
 import i18n from '@/lib/i18n';
@@ -15,12 +14,20 @@ import { MarkLine } from './mark-line';
 const isUnsaved = ({ change, problem }: MarkEntryRow) => change !== null || problem !== null;
 const namesOf = (rows: MarkEntryRow[]) => listOf(rows.map(({ pupil }) => pupilName(pupil)));
 
+/** The hand is told that the marks are on record, as the sentence under them says. */
+function useSavedPulse(hasSaved: boolean): void {
+  useEffect(() => {
+    if (hasSaved) haptic('success');
+  }, [hasSaved]);
+}
+
 /** The marks of an evaluation, saved together with the button at the end of the list. */
 export function MarkSheet({ sheet }: { sheet: EvaluationWithGrades }) {
   const { t } = useTranslation();
   const { evaluation, pupils, canEdit } = sheet;
   const { rows, type, removals, canSave, save, isSaving, hasSaved } = useMarkEntry(sheet);
   const [asksRemoval, setAsksRemoval] = useState(false);
+  useSavedPulse(hasSaved);
 
   return (
     <View>
@@ -68,24 +75,22 @@ function SheetHeader({ sheet: { evaluation, pupils, canEdit } }: { sheet: Evalua
   const { t } = useTranslation();
   const { title, className, subjectName, gradePeriodName, maxScore, isPeriodClosed } = evaluation;
   return (
-    <View style={{ marginBottom: 16, gap: 2 }}>
-      <Text
-        accessibilityRole="header"
-        style={{ fontSize: 19, fontWeight: '700', color: colors.ink[900] }}
-      >
+    <View style={{ marginBottom: 16 }}>
+      <Text variant="section" accessibilityRole="header">
         {title}
       </Text>
-      <Text style={{ fontSize: 13, color: colors.ink[500] }}>
+      <Text variant="hint" tone="muted">
         {className} · {subjectName} · {gradePeriodName}
       </Text>
-      <Text style={{ fontSize: 13, color: colors.ink[500] }}>
+      <Text variant="hint" tone="muted">
         {t('marks.outOf', { scale: scoreText(maxScore) })} ·{' '}
         {t('students.count', { count: pupils.length })}
       </Text>
+      {/* The sheet is read and no longer written: the reason is said before the marks. */}
       {canEdit ? null : (
-        <Text style={{ fontSize: 13, color: colors.ink[700], marginTop: 8 }}>
+        <Notice role="neutral" style={{ marginTop: 12 }}>
           {isPeriodClosed ? t('marks.closedTerm') : t('marks.readOnly')}
-        </Text>
+        </Notice>
       )}
     </View>
   );
@@ -106,25 +111,29 @@ function SaveStatus({ rows, hasSaved }: { rows: MarkEntryRow[]; hasSaved: boolea
   const { t } = useTranslation();
   const unsaved = rows.filter(isUnsaved);
   const refused = unsaved.filter(({ message }) => message);
-  const style = { marginVertical: 8, fontWeight: '600' } as const;
+  const place = { marginVertical: 8 } as const;
 
   if (refused.length > 0) {
     return (
-      <Text accessibilityRole="alert" style={{ ...style, color: PROBLEM_TEXT }}>
+      <Text variant="hintStrong" tone="negative" accessibilityRole="alert" style={place}>
         {t('marks.refused', { count: refused.length, names: namesOf(refused) })}
       </Text>
     );
   }
   if (unsaved.length > 0) {
     return (
-      <Text accessibilityLiveRegion="polite" style={{ ...style, color: colors.ink[700] }}>
+      <Text variant="hintStrong" accessibilityLiveRegion="polite" style={place}>
         {t('marks.unsaved', { count: unsaved.length })}
       </Text>
     );
   }
-  return hasSaved ? (
-    <Text accessibilityLiveRegion="polite" style={{ ...style, color: SUCCESS_TEXT }}>
-      ✓ {t('marks.saved')}
-    </Text>
-  ) : null;
+  if (!hasSaved) return null;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, ...place }}>
+      <Icon name="check" tone="positive" />
+      <Text variant="hintStrong" tone="positive" accessibilityLiveRegion="polite">
+        {t('marks.saved')}
+      </Text>
+    </View>
+  );
 }

@@ -23,5 +23,6 @@
   "publish": "Publish",
   "toBeTold": "Its recipients will be told on {{moment}}.",
   "alreadyTold": "Its recipients have already been told: they will not get another notification.",
-  "removeText": "Nobody will be able to read it any more. This cannot be undone."
+  "removeText": "Nobody will be able to read it any more. This cannot be undone.",
+  "published": "Announcement published."
 }

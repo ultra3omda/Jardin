@@ -23,5 +23,8 @@
   "nobodyYet": "لا أحد حاليًا",
   "room": "القاعة",
   "roomExample": "القاعة ب (اختياري)",
-  "shareRoom": "مشاركة القاعة"
+  "shareRoom": "مشاركة القاعة",
+  "noLessonThatDay": "لا توجد حصص في هذا اليوم.",
+  "now": "الآن",
+  "fromTo": "من {{start}} إلى {{end}}"
 }
