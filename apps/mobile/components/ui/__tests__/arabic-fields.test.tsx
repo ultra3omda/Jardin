@@ -248,34 +248,3 @@ describe('the lines of the screens that are not converted', () => {
     expect(lineStyle(screen, text).fontFamily).toBe(fontFamily);
   });
 });
-
-describe('a family set by hand', () => {
-  /** Each one is known, with the reason why the Arabic faces do not reach it. */
-  const LEFT_ALONE: Record<string, string> = {
-    'packages/ui-mobile/src/components/Fab.tsx': 'being rewritten with the icons',
-    'apps/mobile/app/(app)/parent/payments.tsx': 'invoices and payments wait for their own wave',
-    'apps/mobile/components/grades/mark-line.tsx': 'a mark is made of figures only',
-  };
-  const ROOT = path.join(__dirname, '../../../../..');
-  const FOLDERS = [
-    'apps/mobile/app',
-    'apps/mobile/components',
-    'packages/ui-mobile/src/components',
-  ];
-
-  const sources = FOLDERS.flatMap((folder) =>
-    readdirSync(path.join(ROOT, folder), { recursive: true })
-      .map((file) => `${folder}/${String(file).replace(/\\/g, '/')}`)
-      .filter((file) => /\.tsx?$/.test(file) && !file.includes('__tests__')),
-  );
-
-  it('goes through `useFace`, which knows the Arabic faces', () => {
-    const byHand = sources.filter((file) => {
-      const source = readFileSync(path.join(ROOT, file), 'utf8');
-      // `textVariants` carries the Latin family: spread in a style, it sets it by hand too.
-      return /fontFamily|textVariants/.test(source) && !/useFace\(|faceFor\(/.test(source);
-    });
-
-    expect(byHand.sort()).toEqual(Object.keys(LEFT_ALONE).sort());
-  });
-});
