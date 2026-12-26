@@ -2,16 +2,8 @@ export { semantic, statusColors, type StatusRole } from './tokens/colors';
 export { contrastRatio, readable, readableOn, tintOf } from './tokens/contrast';
 export { ThemeProvider, useTheme, buildTheme, DEFAULT_THEME, type Theme } from './theme';
 export { UiTextsProvider, useUiTexts, type UiTexts } from './texts';
-export {
-  typography,
-  textVariants,
-  arabicTextVariants,
-  hasArabic,
-  type TypographyTokens,
-  type TextVariant,
-} from './tokens/typography';
+export { textVariants, arabicTextVariants, hasArabic, type TextVariant } from './tokens/typography';
 export { fonts, arabicFonts, type FontTokens, type ArabicFontTokens } from './tokens/fonts';
-export { spacing, radius, type SpacingTokens, type RadiusTokens } from './tokens/spacing';
 export { parseDecimal, plainDigits, sanitizeDecimal } from './decimal';
 export { haptic, type Haptic } from './lib/haptics';
 export { useReducedMotion } from './lib/use-reduced-motion';

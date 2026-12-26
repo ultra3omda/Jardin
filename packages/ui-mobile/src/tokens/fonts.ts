@@ -1,5 +1,5 @@
 /**
- * V7 brand typography. Fraunces (serif) for display/headings, Public Sans
+ * The faces of the app. Fraunces (serif) for display/headings, Public Sans
  * (sans) for body — mirrors the web charter.
  *
  * The family names MUST match the keys registered via expo-font's `useFonts`

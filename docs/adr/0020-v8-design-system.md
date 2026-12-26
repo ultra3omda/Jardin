@@ -54,7 +54,8 @@ The old names stay as aliases of the new values until the last wave:
   teal; `gold` and `grape` become the "to watch" and "rest" ramps.
 
 The last wave removes the aliases and adds a test that refuses a colour
-outside the tokens.
+outside the tokens. Done on 2026-12-26: `V7_ALIASES`, `palette-aliases.ts`,
+the variables of V7 and `colors` of the mobile tokens no longer exist.
 
 ## What does not change
 

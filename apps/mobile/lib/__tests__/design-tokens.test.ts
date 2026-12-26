@@ -11,7 +11,7 @@
 import { BRAND_FONTS, SEMANTIC_COLORS, STATUS_COLORS } from '@ecole-saas/shared';
 import { DEFAULT_THEME } from '@klasso/ui-mobile/src/theme';
 import { semantic, statusColors } from '@klasso/ui-mobile/src/tokens/colors';
-import { typography } from '@klasso/ui-mobile/src/tokens/typography';
+import { fonts } from '@klasso/ui-mobile/src/tokens/fonts';
 import tailwind from '../../tailwind.config.js';
 
 describe('The colours of the mobile app follow the shared contract', () => {
@@ -46,10 +46,10 @@ describe('The colours of the mobile app follow the shared contract', () => {
     expect(Object.keys(tailwind.theme?.extend?.colors ?? {})).toEqual(['brand']);
   });
 
-  describe('typography', () => {
+  describe('the fonts', () => {
     it('heading font is Fraunces (not the old Cormorant ghost)', () => {
-      expect(typography.fontFamilyBrand).toContain(BRAND_FONTS.display); // "Fraunces"
-      expect(typography.fontFamilyBrand).not.toMatch(/cormorant/i);
+      expect(fonts.display).toContain(BRAND_FONTS.display);
+      expect(fonts.display).not.toMatch(/cormorant/i);
     });
   });
 });

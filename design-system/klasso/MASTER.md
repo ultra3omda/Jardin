@@ -380,8 +380,9 @@ erreur qui dit quoi faire, quatre langues. S'y ajoutent :
 | Noms de classes | `apps/web/tailwind.config.ts` | `packages/ui-mobile/src/theme.tsx` |
 | Garde-fous | `colour-contrast.test.ts`, `design-tokens.test.ts`, plus un test qui refuse une classe hors jetons | `design-tokens.test.ts`, `unreadable-texts.ts`, plus un test qui refuse un code de couleur dans un écran |
 
-Les anciens noms (`ambre-*`, `terracotta`, `navy-*`, `paper-50`) restent un temps comme alias des nouveaux,
-pour que chaque vue se convertisse sans casser les autres ; ils sont retirés à la dernière vague.
+Les anciens noms (`ambre-*`, `terracotta`, `navy-*`, `paper-50`) ont servi d'alias le temps que chaque
+vue se convertisse. Ils sont retirés depuis le 26 décembre 2026 : une classe qui les emploie ne peint rien,
+et les garde-fous la refusent.
 
 **Ce que la refonte ne touche pas** : les routes, les appels à l'API, les règles de rôle, la base, les clés
 de traduction existantes (on en ajoute), les garde-fous de saisie (`useUnsavedChanges`, `LeaveQuestion`,

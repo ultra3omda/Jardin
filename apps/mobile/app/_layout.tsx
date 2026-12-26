@@ -28,7 +28,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 });
 
 export default function RootLayout() {
-  // V7 brand typography — Fraunces (display) + Public Sans (body). The keys
+  // The faces of the app — Fraunces (display) + Public Sans (body). The keys
   // here are the family names referenced by the `fonts` design token. The Arabic
   // faces are not here: only an app in Arabic fetches them, see `useArabicFonts`.
   const [fontsLoaded, fontError] = useFonts({
