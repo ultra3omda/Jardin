@@ -14,7 +14,8 @@ import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { VaccinationForm } from '@/components/crud/vaccination-form';
-import { WideTable } from '@/components/ui/wide-table';
+import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import { StatusChip } from '@/components/ui/status-chip';
 import {
   listVaccinations,
   createVaccination,
@@ -110,28 +111,29 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
         }
         skeletonCols={5}
       >
-        <WideTable label={t('vaccinations')}>
-          <thead>
-            <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
-              <th className="px-4 py-3">{tField('student')}</th>
-              <th className="px-4 py-3">{t('vaccine')}</th>
-              <th className="px-4 py-3">{t('dateGiven')}</th>
-              <th className="px-4 py-3">{t('nextBooster')}</th>
-              {canManage && <th className="px-4 py-3">{tCommon('actions')}</th>}
-            </tr>
-          </thead>
-          <tbody>
+        <Table label={t('vaccinations')}>
+          <TableHead>
+            <Th>{tField('student')}</Th>
+            <Th>{t('vaccine')}</Th>
+            <Th>{t('dateGiven')}</Th>
+            <Th>{t('nextBooster')}</Th>
+            {canManage && <Th isActions>{tCommon('actions')}</Th>}
+          </TableHead>
+          <TableBody>
             {vaccinations.map((v) => (
-              <tr key={v.id} className="border-b last:border-0 hover:bg-slate-50">
-                <td className="px-4 py-3 font-medium">{v.studentName}</td>
-                <td className="px-4 py-3">{v.vaccineName}</td>
-                <td className="px-4 py-3 text-muted-foreground">{day(v.administeredAt)}</td>
-                <td className="px-4 py-3 text-muted-foreground">
-                  {v.nextDueAt ? day(v.nextDueAt) : '—'}
-                </td>
+              <Tr key={v.id}>
+                <Td className="whitespace-nowrap font-medium">{v.studentName}</Td>
+                <Td>{v.vaccineName}</Td>
+                <Td className="whitespace-nowrap tabular-nums text-muted-foreground">
+                  {day(v.administeredAt)}
+                </Td>
+                <Td className="tabular-nums text-muted-foreground">
+                  {/* A booster with a date is planned: the date is its word. */}
+                  {v.nextDueAt ? <StatusChip role="info">{day(v.nextDueAt)}</StatusChip> : '—'}
+                </Td>
                 {canManage && (
-                  <td className="px-4 py-3">
-                    <div className="flex gap-2">
+                  <Td>
+                    <div className="flex justify-end gap-2">
                       <Button
                         variant="outline"
                         size="sm"
@@ -155,12 +157,12 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
                         {tCommon('delete')}
                       </Button>
                     </div>
-                  </td>
+                  </Td>
                 )}
-              </tr>
+              </Tr>
             ))}
-          </tbody>
-        </WideTable>
+          </TableBody>
+        </Table>
       </SearchableList>
 
       <CrudModal

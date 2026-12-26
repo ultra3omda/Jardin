@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 
 import { StudentPicker } from '@/components/pickers/student-picker';
 import { Button } from '@/components/ui/button';
+import { TEXTAREA_CLASS } from '@/components/ui/field-styles';
 import {
   Form,
   FormControl,
@@ -16,6 +17,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { ModalActions } from '@/components/ui/modal';
+import { Select } from '@/components/ui/select';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import {
   disciplineSchema,
@@ -23,9 +25,6 @@ import {
   type DisciplineValues,
 } from '@/lib/validation/discipline.schemas';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
-
-const FIELD_CLASS =
-  'flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 export interface DisciplineIncidentFormProps {
   defaultValues?: Partial<DisciplineValues>;
@@ -90,13 +89,13 @@ export function DisciplineIncidentForm({
             <FormItem>
               <FormLabel>{t('severityOf')}</FormLabel>
               <FormControl>
-                <select className={FIELD_CLASS} {...field}>
+                <Select {...field}>
                   {SEVERITIES.map((severity) => (
                     <option key={severity} value={severity}>
                       {t(`severity.${severity}`)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -124,7 +123,7 @@ export function DisciplineIncidentForm({
               <FormControl>
                 <textarea
                   rows={3}
-                  className={FIELD_CLASS}
+                  className={TEXTAREA_CLASS}
                   placeholder={t('descriptionExample')}
                   {...field}
                 />
@@ -151,8 +150,8 @@ export function DisciplineIncidentForm({
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={pending}>
-            {pending ? tCommon('saving') : submitLabel}
+          <Button type="submit" loading={pending}>
+            {submitLabel}
           </Button>
         </ModalActions>
       </form>

@@ -14,7 +14,8 @@ import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { SecurityIncidentForm } from '@/components/crud/security-incident-form';
-import { WideTable } from '@/components/ui/wide-table';
+import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import { StatusChip } from '@/components/ui/status-chip';
 import {
   listSecurityIncidents,
   createSecurityIncident,
@@ -22,7 +23,6 @@ import {
   resolveSecurityIncident,
   deleteSecurityIncident,
   type SecurityIncident,
-  type SecuritySeverity,
 } from '@/lib/api/security';
 import { useSchoolClock, type SchoolClock } from '@/lib/api/school-clock';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -30,12 +30,6 @@ import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import type { SecurityIncidentValues } from '@/lib/validation/security.schemas';
 
 const INCIDENTS_KEY = ['security-incidents', 'list'] as const;
-
-const SEVERITY_COLOURS: Record<SecuritySeverity, string> = {
-  LOW: 'bg-slate-100 text-slate-700',
-  MEDIUM: 'bg-yellow-100 text-yellow-800',
-  HIGH: 'bg-red-100 text-red-800',
-};
 
 function toFormValues(i: SecurityIncident, clock: SchoolClock): Partial<SecurityIncidentValues> {
   return {
@@ -132,43 +126,35 @@ export function IncidentsSection() {
         emptyAction={{ label: t('reportIncident'), onClick: () => setCreateOpen(true) }}
         skeletonCols={6}
       >
-        <WideTable label={t('incidentsTitle')}>
-          <thead>
-            <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
-              <th className="px-4 py-3">{tField('date')}</th>
-              <th className="px-4 py-3">{tField('type')}</th>
-              <th className="px-4 py-3">{t('severity')}</th>
-              <th className="px-4 py-3">{tField('place')}</th>
-              <th className="px-4 py-3">{tField('status')}</th>
-              <th className="px-4 py-3">{tCommon('actions')}</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table label={t('incidentsTitle')}>
+          <TableHead>
+            <Th>{tField('date')}</Th>
+            <Th>{tField('type')}</Th>
+            <Th>{t('severity')}</Th>
+            <Th>{tField('place')}</Th>
+            <Th>{tField('status')}</Th>
+            <Th isActions>{tCommon('actions')}</Th>
+          </TableHead>
+          <TableBody>
             {incidents.map((inc) => (
-              <tr key={inc.id} className="border-b last:border-0 hover:bg-slate-50">
-                <td className="px-4 py-3 text-muted-foreground">{moment(inc.occurredAt)}</td>
-                <td className="px-4 py-3 font-medium">{t(`types.${inc.type}`)}</td>
-                <td className="px-4 py-3">
-                  <span
-                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${SEVERITY_COLOURS[inc.severity]}`}
-                  >
+              <Tr key={inc.id}>
+                <Td className="whitespace-nowrap tabular-nums text-muted-foreground">
+                  {moment(inc.occurredAt)}
+                </Td>
+                <Td className="font-medium">{t(`types.${inc.type}`)}</Td>
+                <Td>
+                  <StatusChip domain="security" value={inc.severity}>
                     {t(`severities.${inc.severity}`)}
-                  </span>
-                </td>
-                <td className="px-4 py-3 text-xs text-muted-foreground">{inc.location ?? '—'}</td>
-                <td className="px-4 py-3">
-                  <span
-                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
-                      inc.status === 'RESOLVED'
-                        ? 'bg-green-100 text-green-800'
-                        : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
+                  </StatusChip>
+                </Td>
+                <Td className="text-muted-foreground">{inc.location ?? '—'}</Td>
+                <Td>
+                  <StatusChip domain="incident" value={inc.status}>
                     {t(`status.${inc.status}`)}
-                  </span>
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex gap-2">
+                  </StatusChip>
+                </Td>
+                <Td>
+                  <div className="flex justify-end gap-2">
                     <Button
                       variant="outline"
                       size="sm"
@@ -206,11 +192,11 @@ export function IncidentsSection() {
                       {tCommon('delete')}
                     </Button>
                   </div>
-                </td>
-              </tr>
+                </Td>
+              </Tr>
             ))}
-          </tbody>
-        </WideTable>
+          </TableBody>
+        </Table>
       </SearchableList>
 
       <CrudModal

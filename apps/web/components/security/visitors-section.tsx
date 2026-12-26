@@ -14,7 +14,7 @@ import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { VisitorLogForm } from '@/components/crud/visitor-log-form';
-import { WideTable } from '@/components/ui/wide-table';
+import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
 import {
   listVisitorLogs,
   createVisitorLog,
@@ -113,29 +113,31 @@ export function VisitorsSection() {
         emptyAction={{ label: t('newVisitor'), onClick: () => setCreateOpen(true) }}
         skeletonCols={5}
       >
-        <WideTable label={t('visitorsTitle')}>
-          <thead>
-            <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
-              <th className="px-4 py-3">{t('visitor')}</th>
-              <th className="px-4 py-3">{tField('reason')}</th>
-              <th className="px-4 py-3">{t('arrival')}</th>
-              <th className="px-4 py-3">{t('departure')}</th>
-              <th className="px-4 py-3">{t('badge')}</th>
-              <th className="px-4 py-3">{tCommon('actions')}</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table label={t('visitorsTitle')}>
+          <TableHead>
+            <Th>{t('visitor')}</Th>
+            <Th>{tField('reason')}</Th>
+            <Th>{t('arrival')}</Th>
+            <Th>{t('departure')}</Th>
+            <Th>{t('badge')}</Th>
+            <Th isActions>{tCommon('actions')}</Th>
+          </TableHead>
+          <TableBody>
             {visitors.map((v) => (
-              <tr key={v.id} className="border-b last:border-0 hover:bg-slate-50">
-                <td className="px-4 py-3 font-medium">{v.visitorName}</td>
-                <td className="px-4 py-3 text-xs text-muted-foreground">{v.reason ?? '—'}</td>
-                <td className="px-4 py-3 text-muted-foreground">{moment(v.checkInAt)}</td>
-                <td className="px-4 py-3 text-muted-foreground">
+              <Tr key={v.id}>
+                <Td className="whitespace-nowrap font-medium">{v.visitorName}</Td>
+                <Td className="text-muted-foreground">{v.reason ?? '—'}</Td>
+                <Td className="whitespace-nowrap tabular-nums text-muted-foreground">
+                  {moment(v.checkInAt)}
+                </Td>
+                <Td className="whitespace-nowrap tabular-nums text-muted-foreground">
                   {v.checkOutAt ? moment(v.checkOutAt) : '—'}
-                </td>
-                <td className="px-4 py-3 font-mono text-xs">{v.badgeNumber ?? '—'}</td>
-                <td className="px-4 py-3">
-                  <div className="flex gap-2">
+                </Td>
+                <Td className="tabular-nums">
+                  <bdi>{v.badgeNumber ?? '—'}</bdi>
+                </Td>
+                <Td>
+                  <div className="flex justify-end gap-2">
                     <Button
                       variant="outline"
                       size="sm"
@@ -159,11 +161,11 @@ export function VisitorsSection() {
                       {tCommon('delete')}
                     </Button>
                   </div>
-                </td>
-              </tr>
+                </Td>
+              </Tr>
             ))}
-          </tbody>
-        </WideTable>
+          </TableBody>
+        </Table>
       </SearchableList>
 
       <CrudModal

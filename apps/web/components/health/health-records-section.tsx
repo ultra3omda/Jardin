@@ -1,6 +1,7 @@
 'use client';
 
 import { changedFields, onlyChanged, whose } from '@ecole-saas/shared';
+import { Droplet } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -10,6 +11,8 @@ import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useToast } from '@/lib/ui/use-toast';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
+import { Surface } from '@/components/ui/card';
+import { StatusIcon } from '@/components/ui/status-icon';
 import { PhoneLink } from '@/components/ui/phone-link';
 import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
@@ -24,12 +27,15 @@ import {
   type HealthRecord,
 } from '@/lib/api/health';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { cn } from '@/lib/utils';
 import type { HealthRecordValues } from '@/lib/validation/health.schemas';
 
 const RECORDS_KEY = ['health-records', 'list'] as const;
 
 /** What a card tells of a child, in the order that matters in a hurry. */
 const TOLD = ['allergies', 'dietaryRestrictions', 'chronicConditions', 'medications'] as const;
+/** An allergy or a treatment asks for an action: a shape and its word, in that colour. */
+const NEEDS_CARE: ReadonlySet<string> = new Set(['allergies', 'medications']);
 
 function toFormValues(r: HealthRecord): Partial<HealthRecordValues> {
   return {
@@ -118,59 +124,82 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {records.map((r) => (
-            <div key={r.id} className="space-y-2 rounded-xl border bg-white p-4 shadow-sm">
-              <div className="flex items-start justify-between gap-2">
-                <p className="font-semibold text-navy-900">{r.studentName}</p>
-                {r.bloodType && (
-                  <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">
-                    {r.bloodType}
-                  </span>
-                )}
-              </div>
-              {TOLD.filter((field) => r[field]).map((field) => (
-                <p key={field} className="text-xs text-muted-foreground">
-                  <span className="font-medium text-navy-700">
-                    {tCommon('label', { label: t(`fields.${field}`) })}
-                  </span>{' '}
-                  {r[field]}
-                </p>
-              ))}
-              {(r.emergencyContactName || r.emergencyContactPhone) && (
-                <p className="text-xs text-muted-foreground">
-                  <span className="font-medium text-navy-700">
-                    {tCommon('label', { label: t('emergency') })}
-                  </span>{' '}
-                  {r.emergencyContactName}{' '}
-                  {r.emergencyContactPhone && <PhoneLink number={r.emergencyContactPhone} />}
-                </p>
-              )}
-              {canManage && (
-                <div className="flex gap-2 pt-1">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    aria-label={tCommon('labelled', {
-                      label: tCommon('edit'),
-                      value: r.studentName,
-                    })}
-                    onClick={() => setEditing(r)}
-                  >
-                    {tCommon('edit')}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    aria-label={tCommon('labelled', {
-                      label: tCommon('delete'),
-                      value: r.studentName,
-                    })}
-                    onClick={() => setDeleting(r)}
-                  >
-                    {tCommon('delete')}
-                  </Button>
+            <Surface key={r.id} asChild>
+              <article className="flex flex-col gap-2">
+                <div className="flex items-start justify-between gap-2">
+                  <h2 className="text-base font-semibold leading-6 text-foreground">
+                    {r.studentName}
+                  </h2>
+                  {r.bloodType && (
+                    // A fact about the child, not a state: an icon and its letters, without colour.
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-sunken px-2 py-0.5 text-sm font-medium">
+                      <Droplet className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                      <span className="sr-only">
+                        {tCommon('label', { label: t('fields.bloodType') })}
+                      </span>{' '}
+                      <bdi>{r.bloodType}</bdi>
+                    </span>
+                  )}
                 </div>
-              )}
-            </div>
+                {TOLD.filter((field) => r[field]).map((field) => (
+                  <p
+                    key={field}
+                    className={cn('text-sm', NEEDS_CARE.has(field) && 'relative ps-6')}
+                  >
+                    {NEEDS_CARE.has(field) && (
+                      <StatusIcon
+                        role="negative"
+                        className="absolute start-0 top-0.5 h-4 w-4 text-negative"
+                      />
+                    )}
+                    <span
+                      className={cn(
+                        'font-medium',
+                        NEEDS_CARE.has(field) ? 'text-negative' : 'text-muted-foreground',
+                      )}
+                    >
+                      {tCommon('label', { label: t(`fields.${field}`) })}
+                    </span>{' '}
+                    {r[field]}
+                  </p>
+                ))}
+                {(r.emergencyContactName || r.emergencyContactPhone) && (
+                  <p className="text-sm">
+                    <span className="font-medium text-muted-foreground">
+                      {tCommon('label', { label: t('emergency') })}
+                    </span>{' '}
+                    {r.emergencyContactName}{' '}
+                    {r.emergencyContactPhone && <PhoneLink number={r.emergencyContactPhone} />}
+                  </p>
+                )}
+                {canManage && (
+                  <div className="mt-auto flex flex-wrap gap-2 pt-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={tCommon('labelled', {
+                        label: tCommon('edit'),
+                        value: r.studentName,
+                      })}
+                      onClick={() => setEditing(r)}
+                    >
+                      {tCommon('edit')}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={tCommon('labelled', {
+                        label: tCommon('delete'),
+                        value: r.studentName,
+                      })}
+                      onClick={() => setDeleting(r)}
+                    >
+                      {tCommon('delete')}
+                    </Button>
+                  </div>
+                )}
+              </article>
+            </Surface>
           ))}
         </div>
       </SearchableList>

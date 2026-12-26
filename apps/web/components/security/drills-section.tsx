@@ -14,7 +14,7 @@ import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { SafetyDrillForm } from '@/components/crud/safety-drill-form';
-import { WideTable } from '@/components/ui/wide-table';
+import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
 import {
   listSafetyDrills,
   createSafetyDrill,
@@ -111,27 +111,27 @@ export function DrillsSection() {
         emptyAction={{ label: t('newDrill'), onClick: () => setCreateOpen(true) }}
         skeletonCols={4}
       >
-        <WideTable label={t('drillsTitle')}>
-          <thead>
-            <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
-              <th className="px-4 py-3">{tField('type')}</th>
-              <th className="px-4 py-3">{tField('date')}</th>
-              <th className="px-4 py-3">{t('length')}</th>
-              <th className="px-4 py-3">{tField('notes')}</th>
-              <th className="px-4 py-3">{tCommon('actions')}</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table label={t('drillsTitle')}>
+          <TableHead>
+            <Th>{tField('type')}</Th>
+            <Th>{tField('date')}</Th>
+            <Th>{t('length')}</Th>
+            <Th>{tField('notes')}</Th>
+            <Th isActions>{tCommon('actions')}</Th>
+          </TableHead>
+          <TableBody>
             {drills.map((d) => (
-              <tr key={d.id} className="border-b last:border-0 hover:bg-slate-50">
-                <td className="px-4 py-3 font-medium">{t(`drillTypes.${d.type}`)}</td>
-                <td className="px-4 py-3 text-muted-foreground">{moment(d.conductedAt)}</td>
-                <td className="px-4 py-3 text-muted-foreground">
+              <Tr key={d.id}>
+                <Td className="font-medium">{t(`drillTypes.${d.type}`)}</Td>
+                <Td className="whitespace-nowrap tabular-nums text-muted-foreground">
+                  {moment(d.conductedAt)}
+                </Td>
+                <Td className="text-muted-foreground">
                   {d.durationMin ? t('minutes', { minutes: d.durationMin }) : '—'}
-                </td>
-                <td className="px-4 py-3 text-xs text-muted-foreground">{d.notes ?? '—'}</td>
-                <td className="px-4 py-3">
-                  <div className="flex gap-2">
+                </Td>
+                <Td className="text-muted-foreground">{d.notes ?? '—'}</Td>
+                <Td>
+                  <div className="flex justify-end gap-2">
                     <Button
                       variant="outline"
                       size="sm"
@@ -155,11 +155,11 @@ export function DrillsSection() {
                       {tCommon('delete')}
                     </Button>
                   </div>
-                </td>
-              </tr>
+                </Td>
+              </Tr>
             ))}
-          </tbody>
-        </WideTable>
+          </TableBody>
+        </Table>
       </SearchableList>
 
       <CrudModal

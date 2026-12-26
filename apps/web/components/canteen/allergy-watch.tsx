@@ -1,8 +1,8 @@
 'use client';
 
-import { TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { Notice } from '@/components/ui/notice';
 import type { Meal } from '@/lib/api/canteen-reservation';
 import { useFormats } from '@/lib/i18n/use-formats';
 
@@ -23,15 +23,9 @@ export function AllergyWatch({ meals }: { meals: Meal[] }) {
     return list([...allergies].map((text) => tCommon('quoted', { text })));
   };
   return (
-    <div
-      role="alert"
-      className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-destructive"
-    >
-      <h2 className="flex items-center gap-2 font-semibold">
-        <TriangleAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
-        {t('checkFirst')}
-      </h2>
-      <ul className="mt-3 space-y-2 text-sm">
+    <Notice role="negative">
+      <h2 className="text-base font-semibold">{t('checkFirst')}</h2>
+      <ul className="mt-2 space-y-2">
         {toCheck.map((meal) => (
           <li key={meal.id}>
             <strong className="font-semibold">
@@ -48,7 +42,7 @@ export function AllergyWatch({ meals }: { meals: Meal[] }) {
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-xs">{t('notAll')}</p>
-    </div>
+      <p className="mt-3">{t('notAll')}</p>
+    </Notice>
   );
 }
