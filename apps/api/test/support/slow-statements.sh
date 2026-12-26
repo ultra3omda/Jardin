@@ -31,6 +31,13 @@ RUNNING_FOR_LONG="
     AND state <> 'idle'
     AND now() - since > interval '$SLOW'"
 
+# How many sessions there are in each state: a pool with none left shows here.
+ALL_SESSIONS="
+  SELECT '         sessions: ' || string_agg(n || ' ' || state, ', ' ORDER BY state)
+  FROM (SELECT state, count(*) AS n FROM pg_stat_activity
+        WHERE backend_type = 'client backend' AND pid <> pg_backend_pid()
+        GROUP BY state) AS by_state"
+
 ask() { # container, then the arguments of psql
   local container="$1"
   shift
@@ -49,8 +56,12 @@ listen() { # container
 watch() { # container file
   : >"$2"
   # A watch that fails must not fail the tests: it only looks.
+  local found
   while sleep "$EVERY_SECONDS"; do
-    ask "$1" --command "$RUNNING_FOR_LONG" >>"$2" 2>&1 || true
+    found="$(ask "$1" --command "$RUNNING_FOR_LONG" 2>&1)" || true
+    [[ -n "$found" ]] || continue
+    echo "$found" >>"$2"
+    ask "$1" --command "$ALL_SESSIONS" >>"$2" 2>&1 || true
   done
 }
 
