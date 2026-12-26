@@ -10,7 +10,7 @@ import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { Week } from './week';
 
 /** The lessons the person gives, in all their classes together. */
-export function MyWeek({ schoolYear }: { schoolYear: string }) {
+export function MyWeek({ schoolYear, isCurrent }: { schoolYear: string; isCurrent: boolean }) {
   const t = useSchoolTexts('schedule');
   const { data, isError, refetch } = useResource(['classes', 'my-schedule', schoolYear], (token) =>
     getMySchedule(token, schoolYear),
@@ -26,5 +26,7 @@ export function MyWeek({ schoolYear }: { schoolYear: string }) {
       />
     );
   }
-  return <Week lessons={data.items} detailOf={({ className }) => className} />;
+  return (
+    <Week lessons={data.items} detailOf={({ className }) => className} isCurrent={isCurrent} />
+  );
 }

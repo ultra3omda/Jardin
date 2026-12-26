@@ -404,7 +404,7 @@ describe('The homework a parent reads', () => {
       .getAllByRole('article')
       .map((article) => article.querySelector('[data-status]')?.getAttribute('data-status'));
     expect(meanings).toEqual(['info', 'info', 'neutral', 'positive', 'info']);
-    // In the order the school sends them, under what a family looks for: when it is due.
+    // Under what a family looks for, when it is due: the nearest first, what is over last.
     const groups = screen.getAllByRole('heading', { level: 2 }).map((title) => title.textContent);
     expect(groups).toEqual(['Plus tard', 'Déjà passés']);
   });

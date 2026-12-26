@@ -27,8 +27,8 @@
   },
   "done": {
     "CONFIRMED": "Cita confirmada.",
-    "COMPLETED": "Cita terminada.",
-    "NO_SHOW": "Ausencia anotada."
+    "COMPLETED": "Anotado: cita pasada.",
+    "NO_SHOW": "Anotado: no vino."
   },
   "cancelQuestion": "¿Cancelar esta cita?",
   "when": "{day}, {hours}",
@@ -81,7 +81,7 @@
   "messageHint": "Lo leerán {name} y la dirección.",
   "booked": "Cita reservada. Te avisaremos cuando se confirme.",
   "answers": {
-    "COMPLETED": "Terminada",
+    "COMPLETED": "Pasada",
     "NO_SHOW": "No vino"
   },
   "nonePlanned": "No hay citas previstas",

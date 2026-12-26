@@ -1,5 +1,5 @@
-/** When a homework is due, as a family reads it: from what is furthest away to what is over. */
-export const DUE_GROUPS = ['later', 'thisWeek', 'tomorrow', 'today', 'past'] as const;
+/** When a homework is due, as a family reads it: the nearest first, what is over last. */
+export const DUE_GROUPS = ['today', 'tomorrow', 'thisWeek', 'later', 'past'] as const;
 export type DueGroup = (typeof DUE_GROUPS)[number];
 
 const DAY_MS = 86_400_000;
@@ -23,17 +23,16 @@ export function dueGroupOf(dueDate: string, today: string): DueGroup {
 }
 
 /**
- * The same items in the same order, cut where the group changes: nothing is sorted again, so
- * what the school sends last due first stays so, and a page added later goes on where it stopped.
+ * The items under when they are due, the groups in the order of `DUE_GROUPS` whatever order the
+ * school sends them in. Inside a group nothing is sorted again: a page added later goes on where
+ * the one before stopped. A group without homework is left out.
  */
 export function inDueGroups<T extends { dueDate: string }>(
   items: readonly T[],
   today: string,
 ): [group: DueGroup, items: T[]][] {
-  return items.reduce<[DueGroup, T[]][]>((groups, item) => {
-    const group = dueGroupOf(item.dueDate, today);
-    const last = groups.at(-1);
-    if (last?.[0] !== group) return [...groups, [group, [item]]];
-    return [...groups.slice(0, -1), [group, [...last[1], item]]];
-  }, []);
+  return DUE_GROUPS.map((group): [DueGroup, T[]] => [
+    group,
+    items.filter(({ dueDate }) => dueGroupOf(dueDate, today) === group),
+  ]).filter(([, ofGroup]) => ofGroup.length > 0);
 }

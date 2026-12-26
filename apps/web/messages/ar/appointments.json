@@ -27,8 +27,8 @@
   },
   "done": {
     "CONFIRMED": "تم تأكيد الموعد.",
-    "COMPLETED": "تمّ الموعد.",
-    "NO_SHOW": "سُجّل الغياب."
+    "COMPLETED": "سُجّل: انقضى الموعد.",
+    "NO_SHOW": "سُجّل: غياب عن الموعد."
   },
   "cancelQuestion": "إلغاء هذا الموعد؟",
   "when": "{day}، {hours}",
@@ -81,8 +81,8 @@
   "messageHint": "يطّلع عليها {name} والإدارة.",
   "booked": "حُجز الموعد. سيصلك إشعار عند تأكيده.",
   "answers": {
-    "COMPLETED": "تمّ",
-    "NO_SHOW": "غياب"
+    "COMPLETED": "انقضى",
+    "NO_SHOW": "غياب عن الموعد"
   },
   "nonePlanned": "لا توجد مواعيد مقرّرة",
   "nonePlannedText": "ستظهر هنا طلباتك وردود المؤسسة.",

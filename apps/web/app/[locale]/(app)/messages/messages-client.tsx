@@ -9,6 +9,7 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
+import { useLiveList } from './live-list';
 import { MessagesList } from './messages-list';
 import { NewMessageModal } from './new-message-modal';
 
@@ -25,6 +26,7 @@ export function MessagesClient({ openId }: Props): JSX.Element {
   const [isWriting, setWriting] = useState(false);
   const write = (): void => setWriting(true);
   const isReading = openId !== undefined;
+  useLiveList(!isReading);
   // The page has one title: beside a conversation, it is the name of the other person.
   const Title = isReading ? 'h2' : 'h1';
   // And one filled button: « Envoyer » beside a conversation, the one of the empty list in it.

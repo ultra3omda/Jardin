@@ -1,5 +1,6 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { FileText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -55,14 +56,14 @@ type ClassActionsProps = Pick<CardsProps, 'cards'> & {
 function ClassActions({ cards, actions }: ClassActionsProps): JSX.Element {
   const t = useTranslations('reportCards');
   const { ofMissing } = useIssueQuestions();
-  const { classId, period, pupils, canIssue } = cards;
+  const { classId, className, period, pupils, canIssue } = cards;
   const missingCount = pupils.filter(({ status }) => status === 'READY').length;
   const isReadingAll = actions.pathOnItsWay === classCardsPath(classId, period.id);
   return (
     <div className="flex flex-wrap gap-2">
       {canIssue && (
         <Button disabled={missingCount === 0} onClick={() => actions.ask(ofMissing(missingCount))}>
-          {t('issueAll')}
+          {t('issueAll', whose(className))}
         </Button>
       )}
       {pupils.some(({ generatedAt }) => generatedAt !== null) && (

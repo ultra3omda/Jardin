@@ -150,7 +150,7 @@ describe('the report cards of a class', () => {
   it.each<[UserRole, string[][]]>([
     [
       'SCHOOL_ADMIN',
-      [['Télécharger'], ['Aperçu', 'Générer'], ['Télécharger', 'Générer à nouveau']],
+      [['Télécharger'], ['Aperçu', 'Publier'], ['Télécharger', 'Publier à nouveau']],
     ],
     ['TEACHER', [['Télécharger'], ['Aperçu'], ['Télécharger']]],
     ['STAFF', [['Télécharger'], [], ['Télécharger']]],
@@ -163,7 +163,7 @@ describe('the report cards of a class', () => {
     expect(await buttonsOf('MANSOUR')).toEqual(ready);
     expect(await buttonsOf('TRABELSI')).toEqual(outdated);
     expect(await buttonsOf('ZOUARI')).toEqual([]);
-    expect(screen.queryAllByRole('button', { name: 'Générer tous' })).toHaveLength(
+    expect(screen.queryAllByRole('button', { name: 'Publier les bulletins de CP-A' })).toHaveLength(
       role === 'SCHOOL_ADMIN' ? 1 : 0,
     );
     expect(screen.getByRole('button', { name: 'Tout télécharger' })).toBeInTheDocument();
@@ -229,6 +229,16 @@ describe('the report cards of a class', () => {
 });
 
 describe('issuing report cards', () => {
+  it('has one word for it: the chip, the buttons and the page say « publier »', async () => {
+    fakeGradebook(school());
+    await openClass();
+
+    await screen.findByRole('button', { name: 'Publier les bulletins de CP-A' });
+
+    expect(screen.getAllByText('Publié').length).toBeGreaterThan(0);
+    expect(document.body).not.toHaveTextContent(/g[ée]n[ée]r/i);
+  });
+
   it('issues all those that are missing in one request, and opens nothing', async () => {
     const openTab = vi.spyOn(window, 'open').mockReturnValue(null);
     const { requested, sent } = fakeGradebook(school(), {
@@ -236,10 +246,10 @@ describe('issuing report cards', () => {
     });
     const user = await openClass();
 
-    await user.click(await screen.findByRole('button', { name: 'Générer tous' }));
+    await user.click(await screen.findByRole('button', { name: 'Publier les bulletins de CP-A' }));
     const question = within(screen.getByRole('dialog'));
     expect(question.getByText(/visible par sa famille/)).toBeInTheDocument();
-    await user.click(question.getByRole('button', { name: 'Générer' }));
+    await user.click(question.getByRole('button', { name: 'Publier' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(sent.map(({ body }) => body)).toEqual([{ classId: 'c1', gradePeriodId: 't2' }]);
@@ -271,8 +281,8 @@ describe('issuing report cards', () => {
     fakeGradebook(school(), { [ISSUE]: refuses(400, 'NO_GRADES_IN_PERIOD') });
     const user = await openClass();
 
-    await user.click((await rowOf('MANSOUR')).getByRole('button', { name: /^Générer/ }));
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Générer' }));
+    await user.click((await rowOf('MANSOUR')).getByRole('button', { name: /^Publier/ }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Publier' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "Cet élève n'a aucune note dans cette période",

@@ -17,7 +17,13 @@ import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { Week } from './week';
 
 /** The week of one class, among those of a school year. */
-export function ClassWeek({ classes }: { classes: readonly SchoolClass[] }) {
+interface Props {
+  classes: readonly SchoolClass[];
+  /** They are those of the school year in progress: today is marked in their week. */
+  isCurrent: boolean;
+}
+
+export function ClassWeek({ classes, isCurrent }: Props) {
   const t = useSchoolTexts('schedule');
   const tClasses = useSchoolTexts('classes');
   const tField = useSchoolTexts('fields');
@@ -47,12 +53,13 @@ export function ClassWeek({ classes }: { classes: readonly SchoolClass[] }) {
           </option>
         ))}
       </Select>
-      <ClassLessons classId={shown.id} />
+      {/* Another class starts again from its own week: the day chosen for one is not kept. */}
+      <ClassLessons key={shown.id} classId={shown.id} isCurrent={isCurrent} />
     </div>
   );
 }
 
-function ClassLessons({ classId }: { classId: string }) {
+function ClassLessons({ classId, isCurrent }: { classId: string; isCurrent: boolean }) {
   const t = useSchoolTexts('schedule');
   // The direction fills the week on the page of the class.
   const isDirection = useAuthStore((s) => s.user?.role) === 'SCHOOL_ADMIN';
@@ -77,6 +84,7 @@ function ClassLessons({ classId }: { classId: string }) {
     <Week
       lessons={lessons}
       detailOf={(lesson) => lesson.teacher && <LessonTeacher lesson={lesson} />}
+      isCurrent={isCurrent}
     />
   );
 }

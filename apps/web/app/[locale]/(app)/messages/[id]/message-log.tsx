@@ -36,7 +36,9 @@ export function MessageLog({ thread, otherName, isLoading }: Props): JSX.Element
   const userId = useAuthStore((s) => s.user?.id);
   const clock = useSchoolClock();
   const days = useMemo(() => byDay(messages, clock), [messages, clock]);
-  const lastSentId = messages.filter((message) => message.senderId === userId).at(-1)?.id;
+  // Said under the last message when it is mine: once the other has answered, it was read.
+  const last = messages.at(-1);
+  const lastSentId = last && last.senderId === userId ? last.id : undefined;
   const { ref, onScroll } = useReadingPosition(messages);
   const isWaiting = isLoading || thread.isLoading;
 
@@ -170,7 +172,7 @@ interface BubbleProps {
   message: TimedMessage;
   /** Null for the messages of the person reading. */
   author: string | null;
-  /** The latest one the person sent: it says whether the other has seen it. */
+  /** The last message of the conversation, sent by the person: it says whether it was seen. */
   isLastSent: boolean;
 }
 

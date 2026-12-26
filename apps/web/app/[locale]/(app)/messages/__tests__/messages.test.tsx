@@ -16,6 +16,7 @@ import MessagesPage from '../page';
 import { ME, conversationWith, message } from './fake-conversations';
 
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
+vi.mock('@/lib/messaging/live-messages', () => ({ listenToMessages: () => () => undefined }));
 
 /** The page as it is served: inside the frame that draws the list beside it. */
 const Messages = () => (
@@ -86,6 +87,30 @@ describe('Starting a conversation', () => {
     });
     const searches = sent.filter(({ path }) => path === CONTACTS).map(({ query }) => query);
     expect(searches.map((query) => query.get('search'))).toEqual([null, 'lina ben']);
+  });
+
+  it('shows the new conversation in the list, which stays on screen beside it', async () => {
+    const conversations = [conversationWith()];
+    const sent = schoolWith([], {
+      [`GET ${CONVERSATIONS}`]: () => pageOf(conversations),
+      [`POST ${CONVERSATIONS}`]: () => {
+        const opened = conversationWith({ firstName: 'Salma' }, { id: 'c9' });
+        conversations.push(opened);
+        return opened;
+      },
+    });
+    renderScreen(<Messages />);
+    const user = userEvent.setup();
+    await choose(user, 'lina ben', 'Nadia Ben Ali Parent de Lina Ben Ali, Élyes Ben Ali');
+    expect(screen.queryByRole('link', { name: /Salma Ben Ali/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Écrire' }));
+
+    expect(await screen.findByRole('link', { name: /Salma Ben Ali/ })).toHaveAttribute(
+      'href',
+      '/messages/c9',
+    );
+    expect(sent.filter(({ method }) => method === 'POST')).toHaveLength(1);
   });
 
   it('stays on the page when the window was closed before the answer', async () => {
