@@ -220,7 +220,7 @@ Image par image :
 | Lot | Petite taille | Grande taille |
 |---|---|---|
 | A | 320 px, 25 Ko au plus | 640 px, 60 Ko au plus |
-| B et C | 800 px, 90 Ko au plus | 1 600 px, 360 Ko au plus |
+| B et C | 800 px, 120 Ko au plus | 1 600 px, 260 Ko au plus |
 
 Limites connues, à respecter à l'intégration :
 
@@ -246,8 +246,9 @@ sans son, 800 Ko au plus.
 
 Les originaux, plus grands, restent sur le compte de génération.
 
-À l'intégration : `apps/web/public/illustrations/` pour le site, `apps/mobile/assets/illustrations/` pour
-le mobile, et le composant `Illustration` (largeur, hauteur, texte de remplacement).
+Dans l'application : `apps/web/public/illustrations/` pour le site (deux tailles), `apps/mobile/assets/illustrations/`
+pour le mobile (trois densités), écrits par `build-illustrations.mjs` à partir de `kawaii/`. Les écrans les
+montrent par le composant `Illustration` (largeur, hauteur, texte de remplacement).
 
 ## Icônes
 
