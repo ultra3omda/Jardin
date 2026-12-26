@@ -48,7 +48,7 @@ describe('the invoices of a school', () => {
     expect(awaited).toHaveTextContent('CP A');
     expect(awaited).toHaveTextContent('31/10/2026');
     expect(within(awaited!).getAllByText(/^350,500\sTND$/)).toHaveLength(2);
-    expect(awaited).toHaveTextContent('En attente');
+    expect(awaited).toHaveTextContent('À régler');
     expect(within(late!).getByText(/^250,500\sTND$/)).toBeInTheDocument();
   });
 
@@ -192,7 +192,7 @@ describe('the invoices of a school', () => {
     const [awaited, late, paid, cancelled] = await rows();
     const meaningOf = (row: HTMLElement | undefined, word: string) =>
       within(row!).getByText(word).getAttribute('data-status');
-    expect(meaningOf(awaited, 'En attente')).toBe('info');
+    expect(meaningOf(awaited, 'À régler')).toBe('info');
     expect(meaningOf(late, 'Payée en partie')).toBe('caution');
     expect(meaningOf(late, 'En retard')).toBe('negative');
     expect(meaningOf(paid, 'Payée')).toBe('positive');
@@ -244,7 +244,7 @@ describe('the totals above the invoices', () => {
     await userEvent.type(screen.getByRole('searchbox'), 'ben');
     await waitFor(() => expect(lastSearch(requested)).toMatchObject({ search: 'ben' }));
 
-    await userEvent.click(within(figures).getByRole('button', { name: /^2 factures/ }));
+    await userEvent.click(within(figures).getByRole('button', { name: '2 factures en retard, les afficher dans la liste' }));
 
     // The list adds up to the figure: nothing else narrows it any more.
     await waitFor(() =>

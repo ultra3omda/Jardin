@@ -21,7 +21,7 @@
   "dueTo": "Due until",
   "clearFilters": "Clear the filters",
   "filter": {
-    "UNPAID": "To pay",
+    "UNPAID": "Not fully paid",
     "PENDING": "Awaiting payment",
     "PARTIAL": "Partly paid",
     "OVERDUE": "Overdue",
@@ -125,9 +125,10 @@
   "quantityAndPrice": "{quantity} × {price}",
   "notesForParents": "Parents read them on the invoice.",
   "notesForDirection": "Only management sees them, not the parents.",
-  "showLate": "Show in the list",
+  "showLate": "{count, plural, one {that is overdue, show it in the list} other {that are overdue, show them in the list}}",
   "youOwe": "You owe <amount>{left}</amount>.",
-  "youOweLate": "You owe <amount>{left}</amount>, of which <amount>{late}</amount> has been overdue since {day}.",
+  "youOweLate": "You owe <amount>{left}</amount>, of which <amount>{late}</amount> is overdue ({count, plural, one {due on {day}} other {the first was due on {day}}}).",
   "paidSoFar": "Already paid: <amount>{paid}</amount>",
-  "alreadyPaid": "Already paid ({count})"
+  "alreadyPaid": "{count, plural, one {Already paid} other {Already paid}} ({count})",
+  "outOf": "of {total}"
 }

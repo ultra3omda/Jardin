@@ -9,7 +9,6 @@
   "components/till",
   "components/crud/form-fields.tsx",
   "components/crud/period-filter.tsx",
-  "components/crud/day-filter.tsx",
   "components/crud/question-modal.tsx",
   "components/crud/explained-choices.tsx",
   "components/crud/write-failed.tsx",

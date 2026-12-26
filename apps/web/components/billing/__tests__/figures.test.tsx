@@ -52,14 +52,14 @@ describe('The figures that sum up a page about money', () => {
             label: 'En retard',
             value: '350,500 TND',
             note: '2 factures',
-            show: { label: 'Afficher dans la liste', onShow },
+            show: { label: 'en retard, les afficher dans la liste', onShow },
           },
         ]}
       />,
     );
 
     await userEvent.click(
-      screen.getByRole('button', { name: '2 factures Afficher dans la liste' }),
+      screen.getByRole('button', { name: '2 factures en retard, les afficher dans la liste' }),
     );
 
     expect(onShow).toHaveBeenCalledTimes(1);

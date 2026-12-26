@@ -93,7 +93,7 @@ function FigureOfBand({ label, value, note, role, show }: Figure) {
               onClick={show.onShow}
               className="-mx-1 -my-3 inline-flex min-h-11 items-center gap-1 rounded-sm px-1 font-medium text-primary underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              {/* Read as words apart: « 2 factures, afficher dans la liste ». */}
+              {/* Read in one sentence: « 2 factures en retard, les afficher dans la liste ». */}
               {note} <span className="sr-only">{show.label}</span>
               <ChevronRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
             </button>

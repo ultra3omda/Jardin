@@ -41,7 +41,7 @@ export function InvoiceTotals({ onShowLate }: Props) {
           value: money(totals.totalOverdue),
           note: t('count', { count: totals.overdueCount }),
           role: hasLate ? 'negative' : undefined,
-          show: hasLate && onShowLate ? { label: t('showLate'), onShow: onShowLate } : undefined,
+          show: hasLate && onShowLate ? { label: t('showLate', { count: totals.overdueCount }), onShow: onShowLate } : undefined,
         },
       ]}
     />

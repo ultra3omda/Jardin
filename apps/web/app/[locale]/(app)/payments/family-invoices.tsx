@@ -58,13 +58,13 @@ export function lateSince(invoices: readonly Pick<Invoice, 'isOverdue' | 'dueDat
 
 function FamilyAccount({ invoices }: { invoices: Invoice[] }) {
   const t = useTranslations('invoices');
-  const { left } = familyTotals(invoices);
+  const { left, paid } = familyTotals(invoices);
   // Settled ones are kept, folded: a parent comes here for what is left to pay.
   const settled = invoices.filter(({ status }) => status === 'PAID');
   const others = invoices.filter(({ status }) => status !== 'PAID');
   return (
     <>
-      {left > 0 ? <WhatIsOwed invoices={invoices} /> : <AllPaid />}
+      {left > 0 ? <WhatIsOwed invoices={invoices} /> : <AllPaid paid={paid} />}
       {left > 0 && <Notice announce={false}>{t('payAtSchool')}</Notice>}
       {others.length > 0 && <InvoiceRows invoices={others} />}
       {settled.length > 0 && (
@@ -85,12 +85,13 @@ function FamilyAccount({ invoices }: { invoices: Invoice[] }) {
   );
 }
 
-/** In one sentence: what the family owes, the part of it that is late, and since when. */
+/** In one sentence: what the family owes, the part of it that is late, and its first due day. */
 function WhatIsOwed({ invoices }: { invoices: Invoice[] }) {
   const t = useTranslations('invoices');
   const { day, money } = useFormats();
   const { paid, left, late } = familyTotals(invoices);
   const since = lateSince(invoices);
+  const lateOnes = invoices.filter(({ isOverdue }) => isOverdue).length;
   const amount = (text: ReactNode) => (
     <strong className="whitespace-nowrap font-semibold tabular-nums">{text}</strong>
   );
@@ -98,17 +99,34 @@ function WhatIsOwed({ invoices }: { invoices: Invoice[] }) {
     <div role="group" aria-label={t('figures')} className="space-y-1">
       <p className="text-lg leading-7 text-foreground">
         {late > 0 && since
-          ? t.rich('youOweLate', { left: money(left), late: money(late), day: day(since), amount })
+          ? t.rich('youOweLate', {
+              left: money(left),
+              late: money(late),
+              count: lateOnes,
+              day: day(since),
+              amount,
+            })
           : t.rich('youOwe', { left: money(left), amount })}
       </p>
-      <p className="text-sm text-muted-foreground">
-        {t.rich('paidSoFar', { paid: money(paid), amount: (text) => <span>{text}</span> })}
-      </p>
+      <PaidSoFar paid={paid} />
     </div>
   );
 }
 
-function AllPaid() {
+function PaidSoFar({ paid }: { paid: number }) {
+  const t = useTranslations('invoices');
+  const { money } = useFormats();
+  return (
+    <p className="text-sm text-muted-foreground">
+      {t.rich('paidSoFar', {
+        paid: money(paid),
+        amount: (text) => <span className="whitespace-nowrap tabular-nums">{text}</span>,
+      })}
+    </p>
+  );
+}
+
+function AllPaid({ paid }: { paid: number }) {
   const t = useTranslations('invoices');
   return (
     <div role="status" className="flex items-center gap-4">
@@ -116,6 +134,7 @@ function AllPaid() {
       <div>
         <p className="font-semibold text-foreground">{t('allPaid')}</p>
         <p className="text-sm text-muted-foreground">{t('allPaidText')}</p>
+        {paid > 0 && <PaidSoFar paid={paid} />}
       </div>
     </div>
   );
@@ -138,9 +157,9 @@ function InvoiceRows({ invoices }: { invoices: Invoice[] }) {
 function InvoiceRow({ invoice }: { invoice: Invoice }) {
   const t = useTranslations('invoices');
   const tCommon = useTranslations('common');
-  const { day, list, money } = useFormats();
+  const { day, list } = useFormats();
   const numberOf = useInvoiceNumber();
-  const { id, title, studentName, balance, currency, dueDate } = invoice;
+  const { id, title, studentName, dueDate } = invoice;
   const number = t('invoiceNumber', { number: numberOf(invoice) });
   /** What the language puts between two things of a list: « , » or « ، ». */
   const comma = list(['', '']);
@@ -168,10 +187,7 @@ function InvoiceRow({ invoice }: { invoice: Invoice }) {
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
-        <p className="font-semibold tabular-nums text-foreground">
-          <span className="sr-only">{t('left')} </span>
-          {money(balance, currency)}
-        </p>
+        <RowAmount invoice={invoice} />
         <InvoiceStatusBadge status={invoice.status} isOverdue={invoice.isOverdue} />
       </div>
       <ChevronRight
@@ -179,5 +195,31 @@ function InvoiceRow({ invoice }: { invoice: Invoice }) {
         aria-hidden="true"
       />
     </li>
+  );
+}
+
+/**
+ * What is left to pay, and out of what when a part of it is paid. Of an invoice that asks for
+ * nothing more, paid or cancelled, the amount it was for: its state is said under it.
+ */
+function RowAmount({ invoice }: { invoice: Invoice }) {
+  const t = useTranslations('invoices');
+  const { money } = useFormats();
+  const { amount, balance, currency, paidAmount } = invoice;
+  const isOwed = balance > 0;
+  return (
+    <div className="text-end tabular-nums">
+      <p className={isOwed ? 'text-sm text-muted-foreground' : 'sr-only'}>
+        {isOwed ? t('left') : t('amount')}
+      </p>
+      <p className="whitespace-nowrap font-semibold text-foreground">
+        {money(isOwed ? balance : amount, currency)}
+      </p>
+      {isOwed && paidAmount > 0 && (
+        <p className="whitespace-nowrap text-sm text-muted-foreground">
+          {t('outOf', { total: money(amount, currency) })}
+        </p>
+      )}
+    </div>
   );
 }
