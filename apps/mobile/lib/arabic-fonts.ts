@@ -7,12 +7,12 @@ import { IBMPlexSansArabic_400Regular } from '@expo-google-fonts/ibm-plex-sans-a
 import { IBMPlexSansArabic_500Medium } from '@expo-google-fonts/ibm-plex-sans-arabic/500Medium';
 import { IBMPlexSansArabic_600SemiBold } from '@expo-google-fonts/ibm-plex-sans-arabic/600SemiBold';
 import { MarkaziText_600SemiBold } from '@expo-google-fonts/markazi-text/600SemiBold';
-import { loadAsync } from 'expo-font';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { arabicFonts } from '@klasso/ui-mobile';
 
+import { fetchFonts } from './fetch-fonts';
 import { reportError } from './log';
 
 /** One file per face a role writes with, under the name the texts ask for. */
@@ -29,7 +29,7 @@ const ARABIC = 'ar';
 /** Says whether the files came. A file that does not come is no reason to stop the app. */
 async function fetchArabicFonts(): Promise<boolean> {
   try {
-    await loadAsync(ARABIC_FONT_FILES);
+    await fetchFonts(ARABIC_FONT_FILES);
     return true;
   } catch (error) {
     reportError('arabic fonts', error);
