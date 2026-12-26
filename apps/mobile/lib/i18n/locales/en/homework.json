@@ -9,7 +9,7 @@
   "status": {
     "PENDING": "To hand in",
     "SUBMITTED": "Handed in",
-    "LATE": "Late"
+    "LATE": "Handed in late"
   },
   "openAttachment": "Open the attachment",
   "attachmentNotSent": "The attachment was not sent. Try again.",
@@ -39,8 +39,8 @@
   "detachFile": "Remove the attachment",
   "groups": {
     "past": "Already past",
-    "today": "For today",
-    "tomorrow": "For tomorrow",
+    "today": "Due today",
+    "tomorrow": "Due tomorrow",
     "thisWeek": "This week",
     "later": "Later"
   }

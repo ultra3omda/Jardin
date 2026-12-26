@@ -67,7 +67,8 @@ describe('the state of an appointment', () => {
   it.each([
     ['REQUESTED', 'Demandé', 'info'],
     ['CONFIRMED', 'Confirmé', 'positive'],
-    ['NO_SHOW', 'Absent', 'caution'],
+    ['NO_SHOW', 'Absent au rendez-vous', 'caution'],
+    ['COMPLETED', 'Passé', 'neutral'],
     ['CANCELLED', 'Annulé', 'neutral'],
   ] as const)('%s reads « %s », with the colours of its meaning', async (status, word, role) => {
     const screen = await render(<StatusBadge status={status} />);

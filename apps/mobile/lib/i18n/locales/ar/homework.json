@@ -9,7 +9,7 @@
   "status": {
     "PENDING": "للتسليم",
     "SUBMITTED": "تم التسليم",
-    "LATE": "متأخر"
+    "LATE": "تم التسليم متأخرًا"
   },
   "openAttachment": "فتح الملف المرفق",
   "attachmentNotSent": "لم يُرسل الملف المرفق. أعد المحاولة.",

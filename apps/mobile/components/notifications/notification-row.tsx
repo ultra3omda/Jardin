@@ -1,10 +1,10 @@
 import { RADIUS_PX } from '@ecole-saas/shared';
-import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { View, type ViewStyle } from 'react-native';
 
 import { Card, Icon, Text, semantic, useTheme, type IconName } from '@klasso/ui-mobile';
 import type { AppNotification } from '@/lib/api/notifications';
+import { clockTimeIn, useSchoolTimeZone } from '@/lib/api/school-day';
 
 /** What each kind of notification is about. The icon says it: no colour per kind. */
 const ICONS: Record<string, IconName> = {
@@ -22,18 +22,6 @@ const ICONS: Record<string, IconName> = {
 
 /** A kind added to the database after this version of the app is still a notification. */
 const iconOf = (type: string): IconName => ICONS[type] ?? ICONS.SYSTEM;
-
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
-
-function relativeTime(iso: string, t: TFunction): string {
-  const elapsed = Date.now() - Date.parse(iso);
-  if (elapsed < MINUTE_MS) return t('common.ago.now');
-  if (elapsed < HOUR_MS) return t('common.ago.minutes', { count: Math.floor(elapsed / MINUTE_MS) });
-  if (elapsed < DAY_MS) return t('common.ago.hours', { count: Math.floor(elapsed / HOUR_MS) });
-  return t('common.ago.days', { count: Math.floor(elapsed / DAY_MS) });
-}
 
 const MEDALLION = 40;
 const DOT = 10;
@@ -55,13 +43,14 @@ interface NotificationRowProps {
   onPress?: () => void;
 }
 
-/** One notification: what it is about, its sentence, when it came, and whether it was read. */
+/** One notification: what it is about, its sentence, the hour it came, and whether it was read. */
 export function NotificationRow({ notification, onPress }: NotificationRowProps) {
   const { t } = useTranslation();
   const theme = useTheme();
   const { type, title, body, readAt, createdAt } = notification;
   const isUnread = !readAt;
-  const when = relativeTime(createdAt, t);
+  // The day is written above the rows of that day: a row says the hour, on the clock of the school.
+  const when = clockTimeIn(useSchoolTimeZone(), new Date(createdAt));
   const read = `${title}. ${body} ${when}`;
 
   return (
