@@ -33,6 +33,8 @@ export interface IconProps {
   /** What the colour says; `color` wins when both are given. */
   tone?: Tone;
   color?: string;
+  /** Filled with the colour of its line: a sign laid on a picture, where a thin line is lost. */
+  filled?: boolean;
   /** Says what the icon means when no word stands next to it. Without it, it is not read out. */
   label?: string;
   /** One object kept outside the component: written in the line, it is new at each render. */
@@ -44,17 +46,20 @@ function DrawnIcon({
   size = ICON_SIZE.text,
   tone = 'default',
   color,
+  filled = false,
   label,
   style,
 }: IconProps) {
   const theme = useTheme();
   const isTurned = useIsRtl() && DIRECTIONAL.includes(name);
+  const ink = color ?? toneColor(tone, theme);
   const Drawing = ICON_DRAWINGS[name];
   const drawn = (
     <Drawing
       {...(Platform.OS === 'web' ? UNSEEN_IN_A_BROWSER : UNSEEN_ON_A_PHONE)}
       size={size}
-      color={color ?? toneColor(tone, theme)}
+      color={ink}
+      fill={filled ? ink : 'none'}
       strokeWidth={ICON_STROKE}
       style={isTurned ? [TURNED_OVER, style] : style}
     />

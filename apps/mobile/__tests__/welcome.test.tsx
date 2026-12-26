@@ -97,18 +97,28 @@ it('lets anybody stop a film and start it again', async () => {
   expect(lastPlayer().playing).toBe(true);
 });
 
-it('draws on a film what a press does to it: the sign of the website, in white', async () => {
+it('draws on a film what a press does to it: a sign filled with white, over a moving picture', async () => {
   const screen = await render(<WelcomeScreen />);
   const sign = () => iconsIn(screen.byRole('button', lastPlayer().playing ? PAUSE : RESUME));
 
   expect(sign()).toEqual([
-    expect.objectContaining({ name: 'pause', size: 18, color: colors.white }),
+    expect.objectContaining({
+      name: 'pause',
+      size: 18,
+      color: colors.white,
+      fill: colors.white,
+    }),
   ]);
 
   await screen.press(PAUSE);
 
   expect(sign()).toEqual([
-    expect.objectContaining({ name: 'play', size: 18, color: colors.white }),
+    expect.objectContaining({
+      name: 'play',
+      size: 18,
+      color: colors.white,
+      fill: colors.white,
+    }),
   ]);
 });
 

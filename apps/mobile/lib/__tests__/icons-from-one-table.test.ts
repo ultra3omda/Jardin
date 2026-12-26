@@ -155,6 +155,16 @@ describe('a drawing made by hand', () => {
   });
 });
 
+describe('an icon filled with its colour', () => {
+  it('is the sign laid on a film, and no other: the state of nothing is said by a filled icon', () => {
+    const isFilledIn = (folder: string) => (file: string) =>
+      /<Icon\b[^>]*\sfilled\b/.test(readFileSync(join(folder, file), 'utf8'));
+
+    expect(SHARED_FILES.filter(isFilledIn(SHARED))).toEqual([]);
+    expect(APP_FILES.filter(isFilledIn(APP))).toEqual(['components/ui/film.tsx']);
+  });
+});
+
 describe('Lucide', () => {
   it('enters by the table of the drawings, and nowhere else', () => {
     const fromShared = SHARED_FILES.filter((file) =>

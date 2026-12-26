@@ -80,6 +80,17 @@ it('takes a size, a tone or a colour', async () => {
   expect(drawing(coloured).color).toBe(statusColors.negative.fg);
 });
 
+it('is filled with the colour of its line where it is asked: a sign laid on a picture', async () => {
+  const screen = await render(<Icon name="play" color={statusColors.negative.fg} filled />);
+
+  const [frame] = hostsOf(screen);
+  const [shape, ...others] = hostsOf(screen).filter(({ props }) => props.d);
+  expect(frame.props.fill).toBe(statusColors.negative.fg);
+  expect(others).toEqual([]);
+  expect(shape.props.stroke).toBeTruthy();
+  expect(shape.props.fill).toEqual(shape.props.stroke);
+});
+
 describe.each(['ios', 'android'] as const)('next to the word it repeats, on %s', (phone) => {
   it('is not read out', async () => {
     jest.replaceProperty(Platform, 'OS', phone);

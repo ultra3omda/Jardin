@@ -88,7 +88,7 @@ export function Film({ name, pauseLabel, playLabel }: FilmProps) {
           opacity: 0.75,
         }}
       >
-        <Icon name={isPlaying ? 'pause' : 'play'} size={18} color={colors.white} />
+        <Icon name={isPlaying ? 'pause' : 'play'} size={18} color={colors.white} filled />
       </View>
     </Pressable>
   );
