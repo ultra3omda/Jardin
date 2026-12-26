@@ -7,6 +7,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
+import type { LucideIcon } from 'lucide-react-native';
+
 const APP = join(__dirname, '..', '..');
 const SHARED = join(APP, '..', '..', 'packages', 'ui-mobile', 'src');
 const APP_FOLDERS = ['app', 'components', 'lib'];
@@ -78,7 +80,7 @@ describe('what the guard catches', () => {
 
   it.each([
     "import Check from 'lucide-react-native/icons/check';",
-    "import Building2 from 'lucide-react-native/icons/building-2';",
+    "import Volume1 from 'lucide-react-native/icons/volume-1';",
     "import type { LucideIcon } from 'lucide-react-native';",
     "import { Icon } from '@klasso/ui-mobile';",
   ])('leaves alone: %s', (source) => {
@@ -171,5 +173,18 @@ describe('Lucide', () => {
 
     expect(takenWholeFromLucide(table)).toEqual([]);
     expect([...table.matchAll(FROM_LUCIDE)].length).toBeGreaterThan(50);
+  });
+
+  it('is asked for the name each drawing has today: an old name goes with a major version', () => {
+    const table = readFileSync(join(SHARED, TABLE), 'utf8');
+    const asked = [...table.matchAll(FROM_LUCIDE)].filter(([, isType]) => !isType);
+    const names = asked.map(([, , name]) => name);
+
+    const today = asked.map(
+      ([, , , from]) => jest.requireActual<{ default: LucideIcon }>(from).default.displayName,
+    );
+
+    expect(names.length).toBeGreaterThan(50);
+    expect(names).toEqual(today);
   });
 });
