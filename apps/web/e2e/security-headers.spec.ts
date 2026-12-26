@@ -55,7 +55,11 @@ test.describe('Security headers', () => {
   test('lets the browser keep the pictures for a day, instead of asking on every page', async ({
     request,
   }) => {
-    for (const picture of ['/demo/logo-ecole.png', '/landing/icons/seedling.svg']) {
+    for (const picture of [
+      '/demo/logo-ecole.png',
+      '/landing/icons/seedling.svg',
+      '/illustrations/aucun-message-320.webp',
+    ]) {
       const answer = await request.get(picture);
 
       expect(answer.status(), picture).toBe(200);
