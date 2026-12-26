@@ -94,46 +94,7 @@
     --destructive-foreground: 0 0% 100%;
 
     --ring: 181 83% 25%;
-
-    /* ══ The names of V7 « Médina », kept as aliases until the money pages are converted ══
-       A screen that is not converted yet takes the new colours through them
-       (`V7_ALIASES` of @ecole-saas/shared). New code uses the names above. */
-    --navy-900: #0f2a32;
-    --navy-800: #1c4049;
-    --navy-700: #4a5a63;
-    --navy-600: #62717a;
-    --navy-500: #9db1b6;
-    --navy-400: #b9c7cb;
-    --navy-300: #d4cec0;
-    --navy-50:  #f1eee6;
-
-    /* `ambre` was the coral of the buttons. Coral no longer acts: it is the teal of the action. */
-    --ambre-50:  #eef7f6;
-    --ambre-100: #e3f1f0;
-    --ambre-200: #bfe0dd;
-    --ambre-300: #8cc7c3;
-    --ambre-400: #12908f;
-    --ambre-500: #0b7375;
-    --ambre-600: #095f61;
-    --ambre-action: #0b7375;
-    --ambre-700: #074b4d;
-
-    --paper-50:  #f8f6f1;
-    --paper-100: #f1eee6;
-    --surface:   #ffffff;
-
-    --ink-900: #14262e;
-    --ink-700: #2f424a;
-    --ink-500: #4a5a63;
-    --ink-300: #a9b3b7;
-
-    --success-500: #2e9e5b;
-    --success-100: #e4f3e9;
-    --info-500:    #1f5c9e;
-    --info-100:    #e4eef9;
-    --danger-500:  #d6453a;
   }
-
 }
 
 @layer base {

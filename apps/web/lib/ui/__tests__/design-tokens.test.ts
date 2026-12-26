@@ -15,13 +15,12 @@ import {
   SEMANTIC_COLORS,
   STATUS_COLORS,
   STATUS_ROLES,
-  V7_ALIASES,
   hexToHslTriplet,
 } from '@ecole-saas/shared';
 
 import { hslTripletToHex } from '../../../components/ui/__tests__/css-colours';
 import tailwindConfig from '../../../tailwind.config';
-import { CATEGORY_COLOURS, PALETTE_ALIASES, STATUS_RAMPS } from '../palette-aliases';
+import { CATEGORY_COLOURS } from '../category-colours';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const css = readFileSync(resolve(here, '../../../app/globals.css'), 'utf8');
@@ -102,58 +101,17 @@ describe('What Tailwind is told to paint', () => {
   });
 });
 
-describe('The names of V7 are aliases of the new colours', () => {
-  const { navy, ink, ambre, status } = V7_ALIASES;
-
-  it.each([
-    ...[50, 300, 400, 500, 600, 700, 800, 900].map((shade) => [
-      `navy-${shade}`,
-      navy[shade as 900],
-    ]),
-    ...[300, 500, 700, 900].map((shade) => [`ink-${shade}`, ink[shade as 900]]),
-    ...[50, 100, 200, 300, 400, 500, 600, 700].map((s) => [`ambre-${s}`, ambre[s as 700]]),
-    ['ambre-action', ambre.action],
-    ['paper-50', V7_ALIASES.paper50],
-    ['paper-100', V7_ALIASES.paper100],
-    ['surface', V7_ALIASES.surface],
-    ['success-500', status.success500],
-    ['success-100', status.success100],
-    ['info-500', status.info500],
-    ['info-100', status.info100],
-    ['danger-500', status.danger500],
-  ])('--%s', (name, value) => {
-    expect(vars[name]).toBe(value);
-  });
-});
-
-describe('A colour family of Tailwind is the ramp of one meaning', () => {
-  it.each(['positive', 'caution', 'negative', 'info', 'rest'] as const)(
-    '%s: 100 is the chip, 500 the dot, 700 the word',
-    (role) => {
-      expect(STATUS_RAMPS[role][100]).toBe(STATUS_COLORS[role].bg);
-      expect(STATUS_RAMPS[role][500]).toBe(STATUS_COLORS[role].dot);
-      expect(STATUS_RAMPS[role][700]).toBe(STATUS_COLORS[role].fg);
-    },
-  );
-
-  it('teal is the colour that acts', () => {
-    expect(STATUS_RAMPS.action[600]).toBe(SEMANTIC_COLORS.actionPrimary);
-    expect(STATUS_RAMPS.action[100]).toBe(SEMANTIC_COLORS.actionPrimarySoft);
+describe('The names of before are gone', () => {
+  it('no variable carries the colours of V7 « Médina » any more', () => {
+    const left = Object.keys(vars).filter((name) =>
+      /^(navy|ambre|ink|paper|surface$|(success|info|danger)-\d)/.test(name),
+    );
+    expect(left).toEqual([]);
   });
 
-  it('the greys are warm', () => {
-    expect(PALETTE_ALIASES.slate).toBe(STATUS_RAMPS.neutral);
-    expect(PALETTE_ALIASES.gray).toBe(STATUS_RAMPS.neutral);
-    expect(STATUS_RAMPS.neutral[600]).toBe(SEMANTIC_COLORS.textMuted);
-    expect(STATUS_RAMPS.neutral[900]).toBe(SEMANTIC_COLORS.textDefault);
-  });
-
-  it.each([
-    ['green', 'emerald'],
-    ['red', 'rose'],
-    ['amber', 'yellow'],
-    ['blue', 'sky'],
-  ])('%s and %s, which pages used for the same state, are one colour', (one, other) => {
-    expect(PALETTE_ALIASES[one]).toBe(PALETTE_ALIASES[other]);
+  it('Tailwind is given neither them nor a family repainted', () => {
+    const given = Object.keys((tailwindConfig.theme?.extend?.colors ?? {}) as object);
+    const old = ['navy', 'ambre', 'ink', 'paper', 'surface', 'slate', 'green', 'red', 'teal'];
+    expect(given.filter((name) => old.includes(name))).toEqual([]);
   });
 });

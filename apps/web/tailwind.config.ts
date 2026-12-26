@@ -1,9 +1,9 @@
 import type { Config } from 'tailwindcss';
 
-import { CATEGORY_COLOURS, PALETTE_ALIASES } from './lib/ui/palette-aliases';
+import { CATEGORY_COLOURS } from './lib/ui/category-colours';
 
 /**
- * `bg-navy-900`, `bg-navy-900/60`: a colour whose variable holds a hex value. Tailwind cannot
+ * `bg-night`, `bg-night/60`: a colour whose variable holds a hex value. Tailwind cannot
  * make such a value translucent and drops the class without a word, so it is mixed here.
  */
 function hexVar(name: string): string {
@@ -48,9 +48,8 @@ const config: Config = {
     },
     extend: {
       colors: {
-        // Families that pages chose by hand, repainted as the six status meanings (ADR 0020).
-        ...PALETTE_ALIASES,
-        // ── Design system V8 « Liaison »: the names a converted screen uses ──────────────
+        // The names of the design system V8 « Liaison » (ADR 0020). No page chooses a shade of a
+        // Tailwind family by hand: a test refuses it (components/ui/__tests__/v8-names-only.test.ts).
         page: hexVar('surface-page'),
         sunken: hexVar('surface-sunken'),
         night: { DEFAULT: hexVar('surface-nav'), active: hexVar('surface-nav-active') },
@@ -74,7 +73,7 @@ const config: Config = {
         },
         info: statusVars('info'),
         rest: statusVars('rest'),
-        neutral: { ...PALETTE_ALIASES.neutral, ...statusVars('neutral') },
+        neutral: statusVars('neutral'),
         // What is a category and not a status: `bg-category-3 text-category-3-ink border-category-3-edge`.
         category: CATEGORY_COLOURS,
         border: 'hsl(var(--border))',
@@ -112,54 +111,10 @@ const config: Config = {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
-        // The names of V7 « Médina », kept as aliases until the money pages are converted (globals.css).
-        paper: {
-          50: hexVar('paper-50'),
-          100: hexVar('paper-100'),
-        },
-        ink: {
-          // Hints and dates: `--ink-300` itself is too pale to be read (2.6:1).
-          300: 'hsl(var(--muted-foreground))',
-          400: 'hsl(var(--muted-foreground))',
-          500: hexVar('ink-500'),
-          700: hexVar('ink-700'),
-          900: hexVar('ink-900'),
-        },
-        navy: {
-          50: hexVar('navy-50'),
-          300: hexVar('navy-300'),
-          400: hexVar('navy-400'),
-          500: hexVar('navy-500'),
-          600: hexVar('navy-600'),
-          700: hexVar('navy-700'),
-          800: hexVar('navy-800'),
-          900: hexVar('navy-900'),
-        },
-        ambre: {
-          50: hexVar('ambre-50'),
-          100: hexVar('ambre-100'),
-          200: hexVar('ambre-200'),
-          300: hexVar('ambre-300'),
-          400: hexVar('ambre-400'),
-          500: hexVar('ambre-500'),
-          600: hexVar('ambre-600'),
-          700: hexVar('ambre-700'),
-          action: hexVar('ambre-action'),
-        },
-        surface: hexVar('surface'),
       },
-      // The bright coral is for decoration (icons, gradients, borders). Behind white text, as a
-      // link or as a focus ring, the same class names give the darker shades that can be read.
-      backgroundColor: {
-        ambre: { 500: hexVar('ambre-action'), 600: hexVar('ambre-700') },
-      },
+      // As a text, the colour of a school is darkened until it can be read.
       textColor: {
         primary: { DEFAULT: 'hsl(var(--primary-text))' },
-        ambre: { 600: hexVar('ambre-action') },
-      },
-      ringColor: {
-        ambre: { 400: hexVar('ambre-action') },
-        navy: { 500: 'hsl(var(--ring))' },
       },
       // The radius says what the object is: a mark, a control, a container, what floats.
       borderRadius: {
