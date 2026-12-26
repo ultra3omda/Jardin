@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { Text, semantic } from '@klasso/ui-mobile';
 import { invoicePdfPath, type Invoice } from '@/lib/api/billing';
 import { savesDocuments } from '@/lib/api/documents';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
@@ -19,7 +19,7 @@ export function FamilyInvoice({ invoice }: { invoice: Invoice }) {
   const label = t(isSaved ? 'payments.download' : 'payments.open');
   return (
     <InvoiceCard invoice={invoice}>
-      <View style={{ gap: 12, marginTop: 12 }}>
+      <View style={{ marginTop: 4 }}>
         {invoice.payments.length > 0 ? <PaymentsReceived invoice={invoice} /> : null}
         <PdfButton
           path={invoicePdfPath(invoice.id)}
@@ -33,17 +33,25 @@ export function FamilyInvoice({ invoice }: { invoice: Invoice }) {
   );
 }
 
+/** What the school received, day by day, each with its receipt: under a hairline, in the card. */
 function PaymentsReceived({ invoice }: { invoice: Invoice }) {
   const { t } = useTranslation();
   const zone = useSchoolTimeZone();
   return (
-    <View style={{ gap: 8 }}>
-      <Text style={{ fontSize: 13, fontWeight: '700', color: colors.ink[900] }}>
-        {t('payments.history')}
-      </Text>
+    <View
+      style={{
+        gap: 8,
+        paddingTop: 12,
+        marginTop: 8,
+        marginBottom: 8,
+        borderTopWidth: 1,
+        borderTopColor: semantic.hairline,
+      }}
+    >
+      <Text variant="hintStrong">{t('payments.history')}</Text>
       {invoice.payments.map((payment) => (
-        <View key={payment.id} style={{ gap: 8 }}>
-          <Text style={{ fontSize: 13, lineHeight: 19, color: colors.ink[700] }}>
+        <View key={payment.id}>
+          <Text variant="hint">
             {listOf([
               formatAmount(payment.amount, invoice.currency),
               methodName(payment.method),

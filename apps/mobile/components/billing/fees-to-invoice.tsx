@@ -27,7 +27,7 @@ export function FeesToInvoice({ studentId, onLeave }: FeesToInvoiceProps) {
 
   const total = toInvoice.reduce((sum, { amount }) => sum + amount, 0);
   return (
-    <View style={{ marginBottom: 14 }}>
+    <View style={{ marginBottom: 16 }}>
       <Notice
         tone="info"
         text={t('finance.feesToInvoice', {

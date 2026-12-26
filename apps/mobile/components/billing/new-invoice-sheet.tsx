@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { FormField, FormSheet, colors } from '@klasso/ui-mobile';
+import { FormField, FormSheet, Text } from '@klasso/ui-mobile';
 import { StudentPicker } from '@/components/students/student-picker';
 import { AmountField } from '@/components/ui/amount-field';
 import { SheetButtons } from '@/components/ui/sheet-buttons';
@@ -37,7 +37,7 @@ export function NewInvoiceSheet({ visible, onCreated, onClose }: NewInvoiceSheet
       footer={
         <View style={{ gap: 12 }}>
           {total === null ? null : (
-            <Text style={{ fontSize: 14, fontWeight: '700', color: colors.ink[900] }}>
+            <Text variant="cardTitle">
               {t('common.labelled', { label: t('finance.total'), value: formatAmount(total) })}
             </Text>
           )}
@@ -62,7 +62,7 @@ export function NewInvoiceSheet({ visible, onCreated, onClose }: NewInvoiceSheet
         placeholder={t('finance.forStudent')}
       />
       {texts.studentId ? null : (
-        <Text style={{ fontSize: 12, color: colors.muted, marginTop: -8, marginBottom: 14 }}>
+        <Text variant="hint" tone="muted" style={{ marginTop: -8, marginBottom: 16 }}>
           {t('finance.withoutStudent')}
         </Text>
       )}

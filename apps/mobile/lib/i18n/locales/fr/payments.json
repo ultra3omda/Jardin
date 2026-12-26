@@ -9,7 +9,7 @@
   "due": "Échéance : {{day}}",
   "payAtSchool": "Le paiement en ligne n'est pas encore ouvert : réglez auprès de l'établissement.",
   "status": {
-    "PENDING": "En attente",
+    "PENDING": "À régler",
     "PARTIAL": "Payée en partie",
     "PAID": "Payée",
     "OVERDUE": "En retard",
@@ -24,6 +24,7 @@
   "openReceipt": "Ouvrir le reçu",
   "receiptNotOpened": "Le reçu n'est pas ouvert.",
   "history": "Paiements reçus",
+  "paidOnes": "Déjà payées ({{number}})",
   "download": "Télécharger la facture",
   "notDownloaded": "La facture n'est pas téléchargée.",
   "open": "Ouvrir la facture",
