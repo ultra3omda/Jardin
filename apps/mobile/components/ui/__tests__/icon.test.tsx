@@ -44,6 +44,12 @@ it('gives each meaning a drawing of its own', () => {
   expect(new Set(Object.values(ICON_DRAWINGS)).size).toBe(NAMES.length);
 });
 
+it('draws the way back and the way on as one pair: they stand on each side of a date', () => {
+  const { back, forward } = ICON_DRAWINGS;
+
+  expect([back.displayName, forward.displayName]).toEqual(['ChevronLeft', 'ChevronRight']);
+});
+
 it('has the line of the website: 2 on the grid of 24 where Lucide draws', () => {
   expect(ICON_STROKE).toBe(2);
 });

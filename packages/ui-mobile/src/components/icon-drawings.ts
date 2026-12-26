@@ -3,7 +3,6 @@
 // (`icons-from-one-table.test.ts`).
 import type { LucideIcon } from 'lucide-react-native';
 import ArrowDown from 'lucide-react-native/icons/arrow-down';
-import ArrowLeft from 'lucide-react-native/icons/arrow-left';
 import ArrowUp from 'lucide-react-native/icons/arrow-up';
 import Award from 'lucide-react-native/icons/award';
 import Banknote from 'lucide-react-native/icons/banknote';
@@ -19,6 +18,7 @@ import Camera from 'lucide-react-native/icons/camera';
 import Check from 'lucide-react-native/icons/check';
 import CheckCheck from 'lucide-react-native/icons/check-check';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
+import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import ChevronUp from 'lucide-react-native/icons/chevron-up';
 import CircleAlert from 'lucide-react-native/icons/circle-alert';
@@ -99,7 +99,9 @@ export const ICON_DRAWINGS = {
   minus: Minus,
   // Moving about.
   close: X,
-  back: ArrowLeft,
+  // The pair of « forward »: the day before and the day after stand on each side of a date. The
+  // website leads back with an arrow, which has no such pair there.
+  back: ChevronLeft,
   forward: ChevronRight,
   'chevron-down': ChevronDown,
   'chevron-up': ChevronUp,
