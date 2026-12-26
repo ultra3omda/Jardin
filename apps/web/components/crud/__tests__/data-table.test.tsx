@@ -30,3 +30,35 @@ describe('The table of the pages about money', () => {
     expect(table.parentElement).toHaveClass('relative', 'overflow-x-auto');
   });
 });
+
+describe('A row of the table of the pages about money', () => {
+  it('opens its page by a click on it or by Enter, when it is given one', async () => {
+    const { router } = await import('@/lib/api/__tests__/fake-navigation');
+    const { default: userEvent } = await import('@testing-library/user-event');
+    router.push.mockClear();
+    render(
+      <DataTable label="Clôtures" columns={[{ name: 'Jour' }]}>
+        <DataRow href="/caisse/closures/till-1">
+          <DataCell>5 octobre</DataCell>
+        </DataRow>
+        <DataRow>
+          <DataCell>6 octobre</DataCell>
+        </DataRow>
+      </DataTable>,
+    );
+    const [, opening, plain] = screen.getAllByRole('row');
+
+    await userEvent.click(within(opening!).getByText('5 octobre'));
+    opening!.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(router.push.mock.calls).toEqual([
+      ['/caisse/closures/till-1'],
+      ['/caisse/closures/till-1'],
+    ]);
+
+    // A row without a page is not a stop for the keyboard, and a click on it goes nowhere.
+    await userEvent.click(within(plain!).getByText('6 octobre'));
+    expect(plain).not.toHaveAttribute('tabindex');
+    expect(router.push).toHaveBeenCalledTimes(2);
+  });
+});
