@@ -52,7 +52,8 @@ export function UnpaidRow({ instalment, isTicked, onToggle, withState = false }:
   const gone = studentLeft ? [t('unpaid.gone')] : [];
   // « Late » is what the school says of the instalment: it is not worked out here.
   const state = instalment.overdue ? 'OVERDUE' : 'PENDING';
-  const stands = withState ? [t(`payments.status.${state}`)] : [];
+  // An instalment has words of its own: where an invoice is « vencida », it is « vencido ».
+  const stands = withState ? [t(`unpaid.state.${state}`)] : [];
   return (
     <TickBox
       name={listOf([studentName, what, owed, due, schoolYear, ...stands, ...gone])}

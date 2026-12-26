@@ -7,16 +7,26 @@ jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 import { StyleSheet, type ViewStyle } from 'react-native';
 
 import { DEFAULT_THEME, semantic, statusColors } from '@klasso/ui-mobile';
+import ManageUnpaidScreen from '@/app/(app)/manage/unpaid';
 import { visit } from '@/lib/test-utils/expo-router-mock';
 import { json } from '@/lib/test-utils/fake-api';
 import { pressTwice } from '@/lib/test-utils/press-twice';
 import type { Screen } from '@/lib/test-utils/render';
-import { backToFrench, listOf } from './support/in-language';
+import { DIRECTION, backToFrench, listOf, openFor } from './support/in-language';
 import { paymentOf } from './support/invoices';
 import { chipColour, inkOf, lookOfButton, pulses } from './support/look';
 import { PAY, lina, openPayment, paid } from './support/payment-sheet';
 import { LIST, STATS, inFrench, listening, openIn } from './support/school-invoices';
-import { ADAM, LINA, UNPAID, boxes, instalment, open, tick } from './support/unpaid-page';
+import {
+  ADAM,
+  IN_ARABIC,
+  LINA,
+  UNPAID,
+  boxes,
+  instalment,
+  open,
+  tick,
+} from './support/unpaid-page';
 
 afterEach(async () => {
   jest.clearAllMocks();
@@ -119,6 +129,28 @@ describe('what families owe', () => {
     expect(late?.name.endsWith('2026-2027, En retard')).toBe(true);
     expect(toCome?.name.endsWith('2026-2027, À régler')).toBe(true);
   });
+
+  it.each([
+    ['es', 'Vencido', 'Pendiente de pago'],
+    ['ar', 'متأخر', 'في انتظار الدفع'],
+    ['en', 'Overdue', 'Awaiting payment'],
+  ])(
+    'says it in %s of an instalment, not in the words of an invoice',
+    async (language, late, toCome) => {
+      visit('/manage/unpaid', { student: 'u1' });
+      const january = instalment('u9', 'لينا', { ...IN_ARABIC, overdue: false });
+      const november = instalment('u1', 'لينا', IN_ARABIC);
+      const screen = await openFor({ language, user: DIRECTION }, <ManageUnpaidScreen />, {
+        [UNPAID]: ({ query }) => json(200, query.when === 'upcoming' ? [january] : [november]),
+      });
+
+      expect(screen.allByRole('text').map(({ props }) => props.accessibilityLabel)).toEqual([
+        late,
+        toCome,
+      ]);
+      expect(boxes(screen)[1]?.name.endsWith(late)).toBe(true);
+    },
+  );
 
   it('marks who has left the school without a colour that would ask for something', async () => {
     visit('/manage/unpaid');
