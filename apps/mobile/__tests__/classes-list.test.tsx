@@ -30,7 +30,8 @@ const ROLL_CALL = {
   STAFF: "Voir l'appel de CP-A",
 };
 
-const rollCalls = () => buttonNames().filter((name) => name.includes("l'appel"));
+// A card is one button, made of several components that all take the press.
+const rollCalls = () => [...new Set(buttonNames())].filter((name) => name.includes("l'appel"));
 
 beforeEach(() => itIs('2027-01-05T09:00:00Z'));
 afterEach(async () => {
