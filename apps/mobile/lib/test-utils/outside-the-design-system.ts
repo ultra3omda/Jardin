@@ -1,11 +1,9 @@
 /**
- * What a converted screen may not write (design-system/klasso/MASTER.md § 12). Each rule is one
+ * What a screen may not write (design-system/klasso/MASTER.md § 12). Each rule is one
  * that a reading of the source settles for certain; what needs the eye stays with the reviews.
  */
 import { coloursOutsideTokens } from './colours-outside-tokens';
 
-/** `colors.red` was kept for the screens that were not converted: here it is `statusColors.negative`. */
-const RED_OF_V7 = /\bcolors\.red\b/g;
 /** An icon is named by what it means (`Icon`), never taken from the font that draws it today. */
 const ICON_FONT = /from\s+['"]@expo\/vector-icons['"]/g;
 /** What a file takes from React Native. */
@@ -31,7 +29,6 @@ function bareTexts(source: string): string[] {
 export function outsideTheDesignSystem(source: string): string[] {
   return [
     ...coloursOutsideTokens(source),
-    ...(source.match(RED_OF_V7) ?? []),
     ...(source.match(ICON_FONT) ?? []).map(() => 'Ionicons'),
     ...bareTexts(source),
     ...(source.match(FADED) ?? []),

@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View, type ViewStyle } from 'react-native';
 
-import { StatusChip, Text, semantic, textVariants } from '@klasso/ui-mobile';
+import { StatusChip, Text, semantic } from '@klasso/ui-mobile';
 import { PagedCards } from '@/components/school-life/paged-cards';
-import { WrittenText } from '@/components/ui/written-text';
+import { Written } from '@/components/ui/written';
 import { useChildrenAttendance, type RecordedDay } from '@/lib/api/attendance';
 import { formatLongDay } from '@/lib/api/school-day';
 import { useRefreshControl } from '@/lib/use-refresh-control';
@@ -24,7 +24,7 @@ export default function ParentAttendanceScreen() {
         keyOf={({ id }) => id}
         failure={t('rollCall.family.notLoaded')}
         empty={{
-          icon: 'checkbox-outline',
+          icon: 'checklist',
           title: t('rollCall.family.none'),
           description: t('rollCall.family.noneText'),
         }}
@@ -67,9 +67,9 @@ function DayRow({ day: { date, status, studentName, notes } }: { day: RecordedDa
         {studentName}
       </Text>
       {notes ? (
-        <WrittenText style={[textVariants.hint, { color: semantic.text, marginTop: 8 }]}>
+        <Written variant="hint" style={{ marginTop: 8 }}>
           {notes}
-        </WrittenText>
+        </Written>
       ) : null}
     </View>
   );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { CATEGORY_COLOURS } from '@/lib/ui/palette-aliases';
+import { CATEGORY_COLOURS } from '@/lib/ui/category-colours';
 
 /** What WCAG 2.1 AA asks of a text. */
 const READABLE = 4.5;

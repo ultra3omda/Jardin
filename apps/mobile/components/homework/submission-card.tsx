@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Card, Choice, Icon, Text, haptic, semantic, statusColors } from '@klasso/ui-mobile';
-import { WrittenText } from '@/components/ui/written-text';
+import { Written } from '@/components/ui/written';
 import {
   submissionLabel,
   useRecordStatus,
@@ -36,9 +36,9 @@ export function SubmissionCard({ homeworkId, submission }: SubmissionCardProps) 
           </Text>
         )}
         {feedback ? (
-          <WrittenText variant="hint" tone="muted">
+          <Written variant="hint" tone="muted">
             {feedback}
-          </WrittenText>
+          </Written>
         ) : null}
       </View>
       <View

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Card, Text } from '@klasso/ui-mobile';
-import { WrittenText } from '@/components/ui/written-text';
+import { Written } from '@/components/ui/written';
 import { slotTime, type Appointment } from '@/lib/api/appointments';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
 import { listOf } from '@/lib/i18n/punctuation';
@@ -43,7 +43,7 @@ export function AppointmentCard({ appointment, other, host, children }: Appointm
           {listOf(about)}
         </Text>
       ) : null}
-      {note ? <WrittenText variant="hint">{note}</WrittenText> : null}
+      {note ? <Written variant="hint">{note}</Written> : null}
       {children}
     </Card>
   );

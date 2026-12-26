@@ -29,7 +29,7 @@ export function DrillsTab() {
         list={list}
         counted={(count) => t('security.drillCount', { count })}
         empty={{
-          icon: 'alarm-outline',
+          icon: 'alarm',
           title: t('security.noDrill'),
           description: t('security.addDrill'),
         }}

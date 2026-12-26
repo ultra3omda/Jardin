@@ -1,7 +1,15 @@
 /** Every text of a converted screen: the face of its weight, its colour, and the rule for Arabic. */
+import type { ReactElement } from 'react';
 import { StyleSheet, type TextStyle } from 'react-native';
 
-import { Text, ThemeProvider, buildTheme, semantic, statusColors } from '@klasso/ui-mobile';
+import {
+  ArabicFacesProvider,
+  Text,
+  ThemeProvider,
+  buildTheme,
+  semantic,
+  statusColors,
+} from '@klasso/ui-mobile';
 import { render, type Screen } from '@/lib/test-utils/render';
 
 const styleOf = (screen: Screen, text: string): TextStyle => {
@@ -83,7 +91,12 @@ it('takes the colour of the school for what acts, and what is written on it', as
   expect(styleOf(screen, 'Enregistrer').color).toBe(school.onPrimary);
 });
 
-describe('a text with Arabic letters', () => {
+/** The app is in Arabic and the files of its faces have arrived. */
+const withArabicFaces = (text: ReactElement) => (
+  <ArabicFacesProvider value>{text}</ArabicFacesProvider>
+);
+
+describe('a text with Arabic letters, while its faces are not there', () => {
   it.each(['دفتر المراسلة', 'CP-A الياسمين'])(
     '« %s » is left to the font of the phone',
     async (text) => {
@@ -92,6 +105,7 @@ describe('a text with Arabic letters', () => {
       const style = styleOf(screen, text);
       expect(style.fontFamily).toBeUndefined();
       expect(style.fontWeight).toBe('600');
+      expect(style).toMatchObject({ fontSize: 28, lineHeight: 43 });
     },
   );
 
@@ -117,6 +131,94 @@ describe('a text with Arabic letters', () => {
     );
 
     expect(styleOf(screen, 'Classe : ').fontFamily).toBeUndefined();
+  });
+});
+
+describe('a text with Arabic letters, once its faces are there', () => {
+  it.each(['دفتر المراسلة', 'CP-A الياسمين'])(
+    'writes the title « %s » in Markazi Text, one size up',
+    async (text) => {
+      const screen = await render(withArabicFaces(<Text variant="title">{text}</Text>));
+
+      expect(styleOf(screen, text)).toMatchObject({
+        fontFamily: 'MarkaziText-SemiBold',
+        fontSize: 32,
+        lineHeight: 46,
+        letterSpacing: 0,
+      });
+    },
+  );
+
+  it.each([
+    ['section', 'IBMPlexSansArabic-SemiBold', 18, 33],
+    ['cardTitle', 'IBMPlexSansArabic-SemiBold', 16, 30],
+    ['body', 'IBMPlexSansArabic-Regular', 16, 30],
+    ['label', 'IBMPlexSansArabic-Medium', 16, 30],
+    ['button', 'IBMPlexSansArabic-SemiBold', 16, 30],
+    ['hint', 'IBMPlexSansArabic-Regular', 14, 25],
+    ['hintStrong', 'IBMPlexSansArabic-SemiBold', 14, 25],
+    ['chip', 'IBMPlexSansArabic-SemiBold', 12, 20],
+  ] as const)('writes a %s in %s at %i / %i', async (variant, fontFamily, fontSize, lineHeight) => {
+    const screen = await render(withArabicFaces(<Text variant={variant}>دفتر</Text>));
+
+    expect(styleOf(screen, 'دفتر')).toMatchObject({ fontFamily, fontSize, lineHeight });
+  });
+
+  it('leaves the weight to the embedded face, which a second weight would thicken', async () => {
+    const screen = await render(withArabicFaces(<Text variant="section">دفتر</Text>));
+
+    expect(styleOf(screen, 'دفتر').fontWeight).toBeUndefined();
+  });
+
+  it('keeps the lines it had with the font of the phone: nothing moves when the face arrives', async () => {
+    const before = await render(<Text>شارك آدم</Text>);
+    const after = await render(withArabicFaces(<Text>شارك آدم</Text>));
+
+    expect(styleOf(after, 'شارك آدم').lineHeight).toBe(styleOf(before, 'شارك آدم').lineHeight);
+    expect(styleOf(after, 'شارك آدم').fontSize).toBe(styleOf(before, 'شارك آدم').fontSize);
+  });
+
+  it('writes the Latin words and the figures among them with the same face', async () => {
+    const screen = await render(withArabicFaces(<Text>الفاتورة 2026-0042 CP-A</Text>));
+
+    expect(styleOf(screen, 'الفاتورة 2026-0042 CP-A')).toMatchObject({
+      fontFamily: 'IBMPlexSansArabic-Regular',
+      fontVariant: ['tabular-nums'],
+    });
+  });
+
+  it('is found inside another text too', async () => {
+    const screen = await render(
+      withArabicFaces(
+        <Text>
+          Classe : <Text>الياسمين</Text>
+        </Text>,
+      ),
+    );
+
+    expect(styleOf(screen, 'Classe : ').fontFamily).toBe('IBMPlexSansArabic-Regular');
+  });
+
+  it.each(['Yasmine Ben Salah', '2 498,000 TND'])(
+    'leaves « %s », which has no Arabic letter, to the Latin face',
+    async (text) => {
+      const screen = await render(withArabicFaces(<Text>{text}</Text>));
+
+      expect(styleOf(screen, text)).toMatchObject({
+        fontFamily: 'PublicSans-Regular',
+        fontSize: 16,
+        lineHeight: 24,
+      });
+    },
+  );
+
+  it('lets a caller set a size of its own, as for a Latin text', async () => {
+    const screen = await render(withArabicFaces(<Text style={{ fontSize: 20 }}>دفتر</Text>));
+
+    expect(styleOf(screen, 'دفتر')).toMatchObject({
+      fontFamily: 'IBMPlexSansArabic-Regular',
+      fontSize: 20,
+    });
   });
 });
 

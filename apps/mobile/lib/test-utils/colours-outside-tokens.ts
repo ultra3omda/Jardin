@@ -5,7 +5,7 @@
  */
 /** Between quotes, as a colour is written: the number of an issue in a comment is not one. */
 const HEX = /(?<=['"`])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?=['"`])/gi;
-const NAME_OF_V7 = /\bcolors\.(?:ambre|teal|gold|grape|navy)\b/g;
+const NAME_OF_V7 = /\bcolors\.(?:ambre|teal|gold|grape|navy|red)\b/g;
 
 /** Each colour of a source file that does not come from the tokens, as it is written there. */
 export function coloursOutsideTokens(source: string): string[] {

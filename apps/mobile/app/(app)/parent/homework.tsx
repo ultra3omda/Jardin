@@ -6,7 +6,7 @@ import { Card, StatusChip, Text, semantic } from '@klasso/ui-mobile';
 import { AttachmentLink } from '@/components/homework/attachment-link';
 import { DueHeading } from '@/components/homework/due-heading';
 import { PagedCards } from '@/components/school-life/paged-cards';
-import { WrittenText } from '@/components/ui/written-text';
+import { Written } from '@/components/ui/written';
 import {
   lineOfChild,
   submissionLabel,
@@ -80,7 +80,7 @@ function ChildHomeworkCard({ homework }: { homework: ChildHomework }) {
         </Text>
       </View>
       <StatusOf homework={homework} />
-      <WrittenText variant="body">{instructions}</WrittenText>
+      <Written variant="body">{instructions}</Written>
       <Text variant="hintStrong">
         {t('homework.due', { day: formatLongDay(homework.dueDate) })}
       </Text>

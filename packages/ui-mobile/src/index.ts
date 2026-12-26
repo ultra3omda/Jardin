@@ -1,21 +1,21 @@
-export { colors, semantic, statusColors, type ColorTokens, type StatusRole } from './tokens/colors';
+export { semantic, statusColors, type StatusRole } from './tokens/colors';
 export { contrastRatio, readable, readableOn, tintOf } from './tokens/contrast';
 export { ThemeProvider, useTheme, buildTheme, DEFAULT_THEME, type Theme } from './theme';
 export { UiTextsProvider, useUiTexts, type UiTexts } from './texts';
-export {
-  typography,
-  textVariants,
-  hasArabic,
-  type TypographyTokens,
-  type TextVariant,
-} from './tokens/typography';
-export { fonts, type FontTokens } from './tokens/fonts';
-export { spacing, radius, type SpacingTokens, type RadiusTokens } from './tokens/spacing';
+export { textVariants, arabicTextVariants, hasArabic, type TextVariant } from './tokens/typography';
+export { fonts, arabicFonts, type FontTokens, type ArabicFontTokens } from './tokens/fonts';
 export { parseDecimal, plainDigits, sanitizeDecimal } from './decimal';
 export { haptic, type Haptic } from './lib/haptics';
 export { useReducedMotion } from './lib/use-reduced-motion';
 export { useDelayedFlag } from './lib/use-delayed-flag';
 export { DirectionProvider, useIsRtl } from './lib/direction';
+export {
+  ArabicFacesProvider,
+  faceFor,
+  useArabicFaces,
+  useFace,
+  type Face,
+} from './lib/arabic-faces';
 
 export { AboveKeyboard } from './components/AboveKeyboard';
 export { Button } from './components/Button';

@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import { colors, semantic } from './tokens/colors';
+import { semantic } from './tokens/colors';
 import { behindTitle, darken, readable, readableOn, tintOf } from './tokens/contrast';
 
 /**
@@ -27,7 +27,7 @@ export const DEFAULT_THEME: Theme = {
   primaryText: semantic.action,
   primaryDark: semantic.actionPressed,
   primaryTint: semantic.actionSoft,
-  onPrimary: colors.white,
+  onPrimary: readableOn(semantic.action),
 };
 
 /** The theme painted with the colour of a school; that of Klasso without a colour. */

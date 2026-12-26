@@ -23,7 +23,7 @@ export function MyPayslips() {
         list={list}
         counted={(count) => t('hr.payslips.count', { count })}
         empty={{
-          icon: 'cash-outline',
+          icon: 'cash',
           title: t('hr.payslips.none'),
           description: t('hr.own.payslips.noneText'),
         }}

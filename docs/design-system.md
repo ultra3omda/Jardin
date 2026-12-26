@@ -82,11 +82,10 @@ This section is the summary a developer needs.
 - An unread counter is in the colour that acts: a message that is not read is not an error.
 - Nothing is said by an opacity: « inactive » has its own colours.
 
-Guard tests refuse, in what is converted, a colour outside these names
-(`apps/web/lib/ui/converted/`, `apps/mobile/lib/test-utils/converted/`). The money pages (invoices,
-payments, fees, till) are not converted yet: until they are, the names of V7 (`navy-*`, `ambre-*`,
-`ink-*`, `paper-*`) and the colour families of Tailwind (`slate`, `green`, `red`…) stay as aliases of
-the values above (`apps/web/lib/ui/palette-aliases.ts`). New code never uses them.
+Guard tests refuse a colour outside these names, on the whole site
+(`apps/web/components/ui/__tests__/v8-names-only.test.ts`) and in the whole app
+(`apps/mobile/lib/__tests__/the-whole-app.test.ts`). The names of V7 (`navy-*`, `ambre-*`, `ink-*`,
+`paper-*`) are gone, and so are the colour families of Tailwind (`slate`, `green`, `red`…).
 
 ### Typography
 
@@ -102,7 +101,11 @@ Fraunces writes the title of a page and nothing else (on the public site, the ti
 section too). Figures are tabular. Nothing a parent reads
 is under 14 px; 12 px is for chips and tab labels. No label in capitals. Arabic: Markazi Text for
 the title, IBM Plex Sans Arabic for the rest, no letter spacing. In the app every text goes through
-`Text` of `@klasso/ui-mobile`, which sets the font.
+`Text` of `@klasso/ui-mobile`, which sets the font; the Arabic faces are fetched only when the app is
+in Arabic, along with the Latin ones when it starts so. The first page of a phone, which has the files
+in the app, waits for them for a second at most; a browser does not wait. Until they are there, Arabic
+is written with the font of the phone. What sets a family without `Text` (a field, the bar of a page)
+asks `useFace`.
 
 ### Spacing, radii, shadows
 

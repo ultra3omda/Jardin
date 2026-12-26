@@ -1,10 +1,34 @@
+// Not in the package.json of this package: see Picker.tsx.
+import { RADIUS_PX } from '@ecole-saas/shared';
 import { useContext, useEffect, type ContextType } from 'react';
-import { ActivityIndicator, Modal, Platform, Pressable, Text, View } from 'react-native';
-import { colors } from '../tokens/colors';
-import { radius } from '../tokens/spacing';
+import { Modal, Platform, View, type ViewStyle } from 'react-native';
 import { useUiTexts } from '../texts';
-import { useTheme } from '../theme';
+import { semantic } from '../tokens/colors';
+import { Button } from './Button';
 import { SheetQuestion } from './sheet-question';
+import { Text } from './Text';
+
+const VEIL: ViewStyle = {
+  flex: 1,
+  backgroundColor: semantic.scrim,
+  alignItems: 'center',
+  justifyContent: 'center',
+  padding: 24,
+};
+
+const WINDOW: ViewStyle = {
+  width: '100%',
+  maxWidth: 360,
+  backgroundColor: semantic.card,
+  borderRadius: RADIUS_PX.floating,
+  padding: 20,
+};
+
+/** The two answers, side by side; one under the other where a word would be cut in two. */
+const ANSWERS: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', gap: 12 };
+
+/** As wide as what it says, then half of the row. */
+const ANSWER: ViewStyle = { flexGrow: 1, minWidth: 116 };
 
 interface ConfirmDialogProps {
   visible: boolean;
@@ -59,75 +83,31 @@ function Question({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
-  const theme = useTheme();
   const texts = useUiTexts();
-  const cancel = cancelLabel ?? texts.cancel;
-  const confirm = confirmLabel ?? texts.confirm;
-  const confirmBg = destructive ? colors.danger : theme.primary;
-  const confirmText = destructive ? colors.white : theme.onPrimary;
   return (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: 'rgba(15,20,25,0.45)',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 24,
-      }}
-    >
-      <View
-        style={{
-          width: '100%',
-          maxWidth: 360,
-          backgroundColor: colors.surface,
-          borderRadius: 18,
-          padding: 20,
-        }}
-      >
-        <Text style={{ fontSize: 17, fontWeight: '700', color: colors.ink[900], marginBottom: 8 }}>
-          {title}
-        </Text>
-        <Text style={{ fontSize: 14, color: colors.ink[500], lineHeight: 20, marginBottom: 20 }}>
+    <View style={VEIL}>
+      <View style={WINDOW}>
+        <Text variant="section">{title}</Text>
+        <Text tone="muted" style={{ marginTop: 8, marginBottom: 20 }}>
           {message}
         </Text>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Pressable
-            onPress={onCancel}
-            disabled={loading}
-            accessibilityRole="button"
-            accessibilityLabel={cancel}
-            style={{
-              flex: 1,
-              paddingVertical: 12,
-              borderRadius: radius.md,
-              borderWidth: 1,
-              borderColor: colors.line,
-              alignItems: 'center',
-            }}
-          >
-            <Text style={{ fontSize: 15, fontWeight: '600', color: colors.ink[700] }}>
-              {cancel}
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={onConfirm}
-            disabled={loading}
-            accessibilityRole="button"
-            accessibilityLabel={confirm}
-            style={{
-              flex: 1,
-              paddingVertical: 12,
-              borderRadius: radius.md,
-              backgroundColor: confirmBg,
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexDirection: 'row',
-              opacity: loading ? 0.7 : 1,
-            }}
-          >
-            {loading ? <ActivityIndicator color={confirmText} style={{ marginEnd: 8 }} /> : null}
-            <Text style={{ fontSize: 15, fontWeight: '700', color: confirmText }}>{confirm}</Text>
-          </Pressable>
+        <View style={ANSWERS}>
+          <View style={ANSWER}>
+            <Button
+              label={cancelLabel ?? texts.cancel}
+              variant="secondary"
+              onPress={onCancel}
+              disabled={loading}
+            />
+          </View>
+          <View style={ANSWER}>
+            <Button
+              label={confirmLabel ?? texts.confirm}
+              variant={destructive ? 'danger' : 'primary'}
+              onPress={onConfirm}
+              loading={loading}
+            />
+          </View>
         </View>
       </View>
     </View>

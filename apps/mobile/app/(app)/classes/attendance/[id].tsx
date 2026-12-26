@@ -190,7 +190,7 @@ function Sheet({ rollCall, statusOf, takesIt }: SheetProps) {
     return <ErrorState message={t('rollCall.notLoaded')} onRetry={() => void reload()} />;
   }
   if (sheet.lines.length === 0) {
-    return <EmptyState icon="people-outline" title={t('students.noneInClass')} />;
+    return <EmptyState icon="users" title={t('students.noneInClass')} />;
   }
 
   const chosen = sheet.lines.find(({ studentId }) => studentId === choosingFor);

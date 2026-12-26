@@ -14,7 +14,7 @@ import {
   type IconName,
 } from '@klasso/ui-mobile';
 import { Coming } from '@/components/ui/coming';
-import { WrittenText } from '@/components/ui/written-text';
+import { Written } from '@/components/ui/written';
 import {
   isOver,
   useCalendar,
@@ -63,7 +63,7 @@ export default function ParentCalendarScreen() {
       ) : null}
       {calendar.data?.length === 0 ? (
         <EmptyState
-          icon="calendar-outline"
+          icon="calendar"
           title={t('calendar.none')}
           description={t('calendar.noneForReaders')}
         />
@@ -162,9 +162,9 @@ function EventRow({ event }: { event: CalendarEvent }) {
       </Text>
       <Text variant="hint">{start === end ? start : t('calendar.fromTo', { start, end })}</Text>
       {event.notes ? (
-        <WrittenText variant="hint" tone="muted">
+        <Written variant="hint" tone="muted">
           {event.notes}
-        </WrittenText>
+        </Written>
       ) : null}
     </View>
   );

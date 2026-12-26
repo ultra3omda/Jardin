@@ -1,22 +1,23 @@
 /** A status is a shape, a word and a colour, the three together. */
 import { STATUS_ROLE, STATUS_SHAPE, type StatusDomain } from '@ecole-saas/shared';
-import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, type ViewStyle } from 'react-native';
 
 import { StatusChip, statusColors, type StatusRole } from '@klasso/ui-mobile';
-import { ICON_GLYPHS } from '@klasso/ui-mobile/src/components/icon-glyphs';
 import { StateChip } from '@/components/commercial/organization-state';
 import '@/lib/i18n';
+import { iconsIn } from '@/lib/test-utils/drawings';
 import { render, type Screen } from '@/lib/test-utils/render';
 
 const ROLES = Object.keys(statusColors) as StatusRole[];
 
 const chipOf = (screen: Screen, word: string) => {
   const chip = screen.byRole('text', word);
+  const [shape, ...others] = iconsIn(screen.root);
+  expect(others).toEqual([]);
   return {
     chip,
     style: StyleSheet.flatten<ViewStyle>(chip.props.style as ViewStyle),
-    shape: screen.root.findByType(Ionicons).props,
+    shape,
   };
 };
 
@@ -27,7 +28,7 @@ it.each(ROLES)('« %s » has its shape, its word and its colours', async (role) 
   expect(screen.texts()).toEqual(['Mot']);
   expect(style.backgroundColor).toBe(statusColors[role].bg);
   expect(shape).toMatchObject({
-    name: ICON_GLYPHS[STATUS_SHAPE[role]],
+    name: STATUS_SHAPE[role],
     color: statusColors[role].fg,
   });
 });

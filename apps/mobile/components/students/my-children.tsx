@@ -81,7 +81,7 @@ function NoChild() {
   const openScreen = useOpenScreen();
   return (
     <EmptyState
-      icon="happy-outline"
+      icon="smile"
       title={t('children.none')}
       description={t('children.noneText')}
       actionLabel={t('children.writeToSchool')}

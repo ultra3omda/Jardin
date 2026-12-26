@@ -34,7 +34,7 @@ export function StaffObservations() {
         failure={t('observations.notLoaded')}
         empty={{
           // No picture is drawn for this page: it keeps its icon (ADR 0019).
-          icon: 'eye-outline',
+          icon: 'eye',
           title: t('observations.none'),
           description: t('observations.noneForStaff'),
         }}

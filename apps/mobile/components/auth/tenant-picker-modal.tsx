@@ -24,8 +24,6 @@ interface TenantPickerModalProps {
   loading?: boolean;
 }
 
-/** What dims the sign-in under the sheet, as under every sheet of the app. */
-const SCRIM = 'rgba(15,20,25,0.4)';
 /** As high as the button that takes its place once the names are read. */
 const NAME_HEIGHT = 48;
 
@@ -75,7 +73,7 @@ export function TenantPickerModal({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable
         onPress={loading ? undefined : onClose}
-        style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: SCRIM }}
+        style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: semantic.scrim }}
       >
         {/* Stop propagation so taps inside the card don't dismiss the modal. */}
         <Pressable

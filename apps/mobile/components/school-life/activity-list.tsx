@@ -29,13 +29,7 @@ export function ActivityList({ whenEmpty, actionsOf }: ActivityListProps) {
   }
   if (list.data.items.length === 0) {
     // No picture is drawn for this page: it keeps its icon (ADR 0019).
-    return (
-      <EmptyState
-        icon="color-palette-outline"
-        title={t('activities.none')}
-        description={whenEmpty}
-      />
-    );
+    return <EmptyState icon="palette" title={t('activities.none')} description={whenEmpty} />;
   }
   return (
     <View>

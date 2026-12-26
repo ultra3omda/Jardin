@@ -10,9 +10,9 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { sanitizeDecimal } from '../decimal';
+import { useFace } from '../lib/arabic-faces';
 import { useTheme } from '../theme';
 import { semantic, statusColors } from '../tokens/colors';
-import { textVariants } from '../tokens/typography';
 import { SheetTyping } from './sheet-question';
 import { Text } from './Text';
 
@@ -58,10 +58,9 @@ const RING: ViewStyle = { outlineStyle: 'solid', outlineWidth: 2, outlineOffset:
 /** The frame shows the focus: a browser does not draw its own ring inside it. */
 const NO_RING_INSIDE = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object as TextStyle) : null;
 
-const { fontFamily, fontSize } = textVariants.body;
 // Without `minWidth`, a browser never makes a field narrower than its own width: two fields side
 // by side would overflow their frames on a phone.
-const TYPED: TextStyle = { flex: 1, minWidth: 0, fontFamily, fontSize, color: semantic.text };
+const TYPED: TextStyle = { flex: 1, minWidth: 0, color: semantic.text };
 
 /**
  * Labeled text input used across all mobile write forms. Mirrors the web
@@ -88,6 +87,8 @@ export function FormField({
   ...inputProps
 }: FormFieldProps) {
   const theme = useTheme();
+  // What will be typed is not known: in an Arabic page its face writes Latin letters too.
+  const { fontFamily, fontSize } = useFace('body');
   const [hasFocus, setFocus] = useState(false);
   const cleaned =
     clean ?? (inputProps.keyboardType === 'decimal-pad' ? sanitizeDecimal : undefined);
@@ -130,6 +131,8 @@ export function FormField({
             TYPED,
             NO_RING_INSIDE,
             {
+              fontFamily,
+              fontSize,
               minHeight: multiline ? TEXTAREA_HEIGHT : TOUCH_TARGET_PX.mobile,
               paddingHorizontal: INSIDE,
               paddingVertical: multiline ? INSIDE : 0,

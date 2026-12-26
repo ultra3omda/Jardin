@@ -1,16 +1,15 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { semantic } from '../tokens/colors';
-import { fonts } from '../tokens/fonts';
 import { useTheme } from '../theme';
-
-type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
+import { Icon, type IconName } from './Icon';
+import { Text } from './Text';
 
 interface FabProps {
   onPress: () => void;
   /** Accessible action label, e.g. "Ajouter un élève". */
   label: string;
-  icon?: IoniconName;
+  /** What the button does, when it does not add. */
+  icon?: IconName;
   /** When set, shows the label next to the icon (extended FAB). */
   extended?: boolean;
 }
@@ -26,7 +25,7 @@ export function Fab({ onPress, label, icon = 'add', extended }: FabProps) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      android_ripple={{ color: 'rgba(255,255,255,0.18)', borderless: false }}
+      android_ripple={{ color: theme.primaryDark, borderless: false }}
       // Static style (no style-as-function) so the background/shadow always
       // render — a Pressable style callback was not painting on this build.
       style={{
@@ -49,9 +48,11 @@ export function Fab({ onPress, label, icon = 'add', extended }: FabProps) {
         elevation: 6,
       }}
     >
-      <Ionicons name={icon} size={26} color={theme.onPrimary} />
+      <Icon name={icon} size={26} color={theme.onPrimary} />
       {extended ? (
-        <Text style={{ color: theme.onPrimary, fontSize: 15, fontFamily: fonts.bodyBold }}>{label}</Text>
+        <Text variant="button" tone="onAction">
+          {label}
+        </Text>
       ) : (
         <View />
       )}

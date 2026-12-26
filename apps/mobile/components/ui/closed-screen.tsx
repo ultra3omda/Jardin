@@ -8,7 +8,7 @@ export function ClosedScreen({ text }: { text: string }) {
   const { t } = useTranslation();
   return (
     <View style={{ flex: 1, backgroundColor: semantic.page }}>
-      <EmptyState icon="lock-closed-outline" title={t('shell.closed.title')} description={text} />
+      <EmptyState icon="lock" title={t('shell.closed.title')} description={text} />
     </View>
   );
 }

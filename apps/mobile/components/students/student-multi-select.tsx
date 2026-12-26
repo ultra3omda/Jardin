@@ -1,14 +1,16 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { Choice, colors } from '@klasso/ui-mobile';
+import { Tap, Text } from '@klasso/ui-mobile';
 import {
+  TOUCH_TARGET_PX,
   clearSelection,
   isAllSelected,
   selectAllStudents,
   selectionToArray,
   toggleStudent,
 } from '@ecole-saas/shared';
+import { TickBox } from '@/components/ui/tick-box';
 
 interface StudentLite {
   id: string;
@@ -43,7 +45,7 @@ export function StudentMultiSelect({
 
   if (students.length === 0) {
     return (
-      <Text style={{ fontSize: 13, color: colors.ink[500] }}>
+      <Text variant="hint" tone="muted">
         {emptyHint ?? t('students.none')}
       </Text>
     );
@@ -62,43 +64,24 @@ export function StudentMultiSelect({
           disabled={value.length === 0}
           onPress={() => onChange(selectionToArray(clearSelection()))}
         />
-        <Text style={{ marginStart: 'auto', fontSize: 12, color: colors.ink[500] }}>
+        <Text variant="hint" tone="muted" style={{ marginStart: 'auto' }}>
           {value.length}/{students.length}
         </Text>
       </View>
 
       <ScrollView style={{ maxHeight: 280 }} keyboardShouldPersistTaps="handled">
-        {students.map((s) => {
-          const checked = selected.has(s.id);
+        {students.map(({ id, firstName, lastName }) => {
+          const name = `${firstName} ${lastName}`;
           return (
-            <Choice
-              key={s.id}
-              role="checkbox"
-              isChosen={checked}
-              onPress={() => onChange(selectionToArray(toggleStudent(selected, s.id)))}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}
-              accessibilityLabel={`${s.firstName} ${s.lastName}`}
+            <TickBox
+              key={id}
+              name={name}
+              isTicked={selected.has(id)}
+              onToggle={() => onChange(selectionToArray(toggleStudent(selected, id)))}
+              style={{ minHeight: TOUCH_TARGET_PX.mobile }}
             >
-              <View
-                style={{
-                  width: 22,
-                  height: 22,
-                  borderRadius: 6,
-                  borderWidth: 2,
-                  borderColor: checked ? colors.action : colors.line,
-                  backgroundColor: checked ? colors.action : colors.white,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                {checked ? (
-                  <Text style={{ color: colors.white, fontSize: 13, fontWeight: '900' }}>✓</Text>
-                ) : null}
-              </View>
-              <Text style={{ fontSize: 14, color: colors.ink[900] }}>
-                {s.firstName} {s.lastName}
-              </Text>
-            </Choice>
+              <Text>{name}</Text>
+            </TickBox>
           );
         })}
       </ScrollView>
@@ -115,20 +98,14 @@ interface ShortcutProps {
 /** Ticks or clears the whole list. */
 function Shortcut({ label, disabled, onPress }: ShortcutProps) {
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       disabled={disabled}
-      accessibilityRole="button"
-      style={{
-        borderWidth: 1,
-        borderColor: colors.line,
-        borderRadius: 8,
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-        opacity: disabled ? 0.4 : 1,
-      }}
+      style={{ alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}
     >
-      <Text style={{ fontSize: 12, fontWeight: '600', color: colors.ink[900] }}>{label}</Text>
-    </Pressable>
+      <Text variant="hintStrong" tone={disabled ? 'disabled' : 'action'}>
+        {label}
+      </Text>
+    </Tap>
   );
 }

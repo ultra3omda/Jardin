@@ -42,11 +42,7 @@ function Children({ ridesOfEach }: { ridesOfEach: ChildRides[] }) {
   const { t } = useTranslation();
   if (ridesOfEach.length === 0) {
     return (
-      <EmptyState
-        icon="bus-outline"
-        title={t('children.none')}
-        description={t('children.noneText')}
-      />
+      <EmptyState icon="bus" title={t('children.none')} description={t('children.noneText')} />
     );
   }
   return ridesOfEach.map(({ child, rides }) => (

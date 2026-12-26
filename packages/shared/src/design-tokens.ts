@@ -170,81 +170,6 @@ export const CATEGORY_TINTS = [
 ] as const;
 
 // ============================================================================
-// The names of V7, kept as aliases until the money pages are converted
-// ============================================================================
-
-/**
- * What the names of V7 « Médina » paint now. A screen that is not converted yet takes the new
- * paper, ink and action colour through them; a converted screen uses the names above.
- * `ambre` was the coral of the buttons: it is the teal of the action, since coral no longer acts.
- */
-export const V7_ALIASES = {
-  navy: {
-    50: PALETTE.paper[100],
-    300: PALETTE.paper[300],
-    400: '#b9c7cb',
-    500: SEMANTIC_COLORS.textOnNavMuted,
-    600: PALETTE.ink[500],
-    700: PALETTE.ink[600],
-    800: PALETTE.night[700],
-    900: PALETTE.night[800],
-  },
-  ink: {
-    300: PALETTE.ink[300],
-    500: PALETTE.ink[600],
-    700: PALETTE.ink[700],
-    900: PALETTE.ink[900],
-  },
-  status: {
-    success500: PALETTE.green[500],
-    success100: PALETTE.green[50],
-    info500: PALETTE.blue[700],
-    info100: PALETTE.blue[50],
-    danger500: PALETTE.red[500],
-  },
-  surface: PALETTE.paper[0],
-  paper50: PALETTE.paper[50],
-  paper100: PALETTE.paper[100],
-  line: PALETTE.paper[200],
-  ambre: {
-    50: PALETTE.teal[50],
-    100: PALETTE.teal[100],
-    200: PALETTE.teal[200],
-    300: '#8cc7c3',
-    400: PALETTE.teal[500],
-    500: PALETTE.teal[600],
-    600: PALETTE.teal[700],
-    700: PALETTE.teal[800],
-    900: PALETTE.night[800],
-    action: PALETTE.teal[600],
-  },
-  /** Mobile only: the bright teal that stood next to the coral. */
-  teal: {
-    50: PALETTE.teal[50],
-    100: PALETTE.teal[200],
-    500: PALETTE.teal[500],
-    600: PALETTE.teal[600],
-    700: PALETTE.teal[700],
-  },
-  /** Mobile only: gold is now « to watch ». */
-  gold: {
-    50: PALETTE.amber[50],
-    100: '#f8dfa6',
-    500: PALETTE.amber[400],
-    600: PALETTE.amber[500],
-    700: PALETTE.amber[700],
-  },
-  /** Mobile only: grape is now « rest ». */
-  grape: {
-    50: PALETTE.violet[50],
-    100: '#d5cff0',
-    500: PALETTE.violet[500],
-    600: '#6b5ab6',
-    700: PALETTE.violet[700],
-  },
-} as const;
-
-// ============================================================================
 // Brand typography — canonical family names (loading is per-platform)
 // ============================================================================
 
@@ -285,5 +210,4 @@ export const MOTION_MS = { press: 120, reveal: 180, surface: 240, leave: 120 } a
 
 export type Palette = typeof PALETTE;
 export type SemanticColors = typeof SEMANTIC_COLORS;
-export type V7Aliases = typeof V7_ALIASES;
 export type BrandFonts = typeof BRAND_FONTS;

@@ -41,7 +41,7 @@ export default function ManageImportsScreen() {
     );
   }
   const [first] = data;
-  if (!first) return <EmptyState icon="cloud-upload-outline" title={t('imports.none')} />;
+  if (!first) return <EmptyState icon="upload" title={t('imports.none')} />;
   return <ImportForm lists={data} first={first} />;
 }
 

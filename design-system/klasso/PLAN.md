@@ -44,12 +44,13 @@ jusqu'à la dernière vague, pour qu'une vue se convertisse sans casser ses vois
 |---|---|
 | 0 à 7 | En préprod (`fatma`), chacune relue par un second regard avant sa fusion |
 | 8 | Faite le 26 décembre, relue par un second regard ; l'affichage seul a changé |
-| 9 | Console et site public faits ; le retrait des alias suit la vague 8, dont les pages les employaient encore |
+| 9 | Faite le 26 décembre : console, site public, puis retrait des alias du site, du mobile et du contrat partagé |
 
 Écarts assumés, notés dans chaque demande de fusion : ce qui aurait demandé un nouvel appel à l'API
 (assistant de premiers pas en quatre étapes, accueil du personnel par métier, « marquer servi » à la
-cantine, calendrier du parent) n'est pas fait. Sur le mobile, les icônes et les vibrations passent par
-un composant unique en attendant la décision 3 et 4. Rien n'a été essayé sur un vrai téléphone.
+cantine, calendrier du parent) n'est pas fait. Les décisions 3 et 4 sont prises : le mobile dessine
+avec Lucide et vibre avec `expo-haptics`, chacun derrière un composant unique ; les polices arabes sont
+embarquées. Rien n'a été essayé sur un vrai téléphone.
 
 ## 3. Ce que chaque vague doit prouver
 

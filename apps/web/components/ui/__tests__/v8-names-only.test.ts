@@ -2,10 +2,9 @@
  * Guard test: what is converted speaks the design system V8 « Liaison » and nothing else
  * (design-system/klasso/MASTER.md § 12, ADR 0019).
  *
- * A page that is not converted yet may still use an old name; a shared component may not, or
- * every page that uses it would carry the old look along. Each wave of the redesign then lists
- * what it converted in a file of `lib/ui/converted/`: this test reads them all, so a new wave
- * only adds its own file.
+ * The names of before are gone from the whole site. The shared components, and what each wave of
+ * the redesign listed in a file of `lib/ui/converted/`, are held to more: this test reads all
+ * these files, so a new wave only adds its own.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -25,13 +24,18 @@ const TAILWIND_FAMILIES =
 /** The names of V7 « Médina » and of the public site before it. */
 const V7_NAMES = 'navy|ambre|ink|paper|surface|terracotta|ochre|olive|rose-dust|teal-deep';
 
-const REFUSED: Array<[why: string, pattern: RegExp]> = [
+/** No page of the site may use these, listed by a wave or not: nothing paints them any more. */
+const GONE: Array<[why: string, pattern: RegExp]> = [
   [
     'a colour family of Tailwind',
     new RegExp(`\\b${PAINTS}-(?:${TAILWIND_FAMILIES})-\\d{2,3}\\b`, 'g'),
   ],
-  ['white or black by hand', new RegExp(`\\b${PAINTS}-(?:white|black)\\b`, 'g')],
   ['a name of V7', new RegExp(`\\b${PAINTS}-(?:${V7_NAMES})(?![\\w[(])(?:-[a-z0-9]+)?`, 'g')],
+];
+
+const REFUSED: typeof GONE = [
+  ...GONE,
+  ['white or black by hand', new RegExp(`\\b${PAINTS}-(?:white|black)\\b`, 'g')],
   ['a colour written in hexadecimal', /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b/gi],
   ['capitals', /\buppercase\b/g],
   ['an opacity to say « switched off »', /\b(?:disabled:opacity-\d+|opacity-50)\b/g],
@@ -44,9 +48,9 @@ function codeOf(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\/|\/\/ .*$/gm, '');
 }
 
-function refusedIn(source: string): string[] {
+function refusedIn(source: string, refused = REFUSED): string[] {
   const code = codeOf(source);
-  return REFUSED.flatMap(([why, pattern]) =>
+  return refused.flatMap(([why, pattern]) =>
     Array.from(code.matchAll(pattern), ([found]) => `${found} (${why})`),
   );
 }
@@ -123,6 +127,18 @@ describe('What a listed path covers', () => {
 describe.each(waves)('What $name lists uses the names of V8 only', ({ sources }) => {
   it.each(sources)('%s', (file) => {
     expect(refusedIn(readFileSync(join(WEB, file), 'utf8'))).toEqual([]);
+  });
+});
+
+describe('The whole site', () => {
+  const everywhere = ['app', 'components', 'lib'].flatMap(sourcesUnder);
+
+  it('paints with no name of before: neither a family of Tailwind nor a colour of V7', () => {
+    expect(everywhere.length).toBeGreaterThan(500);
+    const left = everywhere.flatMap((file) =>
+      refusedIn(readFileSync(join(WEB, file), 'utf8'), GONE).map((found) => `${file}: ${found}`),
+    );
+    expect(left).toEqual([]);
   });
 });
 

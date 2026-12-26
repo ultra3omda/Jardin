@@ -55,11 +55,7 @@ function Meals({ kids }: { kids: MyChild[] }) {
 
   if (!child) {
     return (
-      <EmptyState
-        icon="restaurant-outline"
-        title={t('children.none')}
-        description={t('children.noneText')}
-      />
+      <EmptyState icon="meal" title={t('children.none')} description={t('children.noneText')} />
     );
   }
   return (

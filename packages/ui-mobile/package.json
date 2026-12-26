@@ -18,6 +18,9 @@
   },
   "peerDependencies": {
     "nativewind": "^4.1.0",
-    "@expo/vector-icons": "*"
+    "@expo/vector-icons": "*",
+    "expo-haptics": "*",
+    "lucide-react-native": "*",
+    "react-native-svg": "*"
   }
 }

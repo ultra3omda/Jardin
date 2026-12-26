@@ -1,7 +1,7 @@
 /** What the lists of people are made of: initials, a tag, the bin of a row, the tabs above. */
-import { Platform, Vibration } from 'react-native';
 
 import { DEFAULT_THEME, ThemeProvider, buildTheme, semantic } from '@klasso/ui-mobile';
+import { pulses } from '@/lib/test-utils/pulses';
 import { render } from '@/lib/test-utils/render';
 import { DeleteButton } from '../delete-button';
 import { Initials } from '../initials';
@@ -74,15 +74,14 @@ describe('A tag', () => {
 
 describe('The bin of a row', () => {
   it('says what it removes, and warns the hand before the question', async () => {
-    jest.replaceProperty(Platform, 'OS', 'android');
-    const pulse = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
+    const felt = pulses();
     const ask = jest.fn();
     const screen = await render(<DeleteButton label="Supprimer CP-A" onPress={ask} />);
 
     await screen.press('Supprimer CP-A');
 
     expect(ask).toHaveBeenCalledTimes(1);
-    expect(pulse.mock.calls).toEqual([[40]]);
+    expect(felt).toEqual(['warning']);
   });
 });
 

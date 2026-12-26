@@ -1,12 +1,12 @@
 /** What is written in the app can be read, whatever colour a school picks. */
 import { DEFAULT_THEME, buildTheme } from '@klasso/ui-mobile/src/theme';
-import { colors } from '@klasso/ui-mobile/src/tokens/colors';
+import { semantic, statusColors } from '@klasso/ui-mobile/src/tokens/colors';
 import { contrastRatio, readable } from '@klasso/ui-mobile/src/tokens/contrast';
 
 const TEXT = 4.5;
 const CONTROL = 3;
 
-const SURFACES = [colors.surface, colors.paper[50], colors.paper[100]];
+const SURFACES = [semantic.card, semantic.page, semantic.sunken];
 /** 5832 colours, from black to white through every hue. */
 const LEVELS = Array.from({ length: 18 }, (_, i) => (i * 15).toString(16).padStart(2, '0'));
 const ANY_COLOUR = LEVELS.flatMap((r) => LEVELS.flatMap((g) => LEVELS.map((b) => `#${r}${g}${b}`)));
@@ -24,19 +24,25 @@ describe('contrastRatio', () => {
 });
 
 describe('the colours to write with', () => {
-  it.each(['muted', 'action', 'danger', 'success', 'warning'] as const)(
-    '%s can be read on a card and on the page',
-    (name) => {
-      expect(lowest(colors[name], SURFACES)).toBeGreaterThanOrEqual(TEXT);
-    },
-  );
+  const READ: [name: string, color: string][] = [
+    ['the text', semantic.text],
+    ['the muted text', semantic.textMuted],
+    ['the action', semantic.action],
+    ...Object.entries(statusColors).map(
+      ([role, { fg }]) => [`the text « ${role} »`, fg] as [string, string],
+    ),
+  ];
+  it.each(READ)('%s can be read on a card and on the page', (_name, color) => {
+    expect(lowest(color, SURFACES)).toBeGreaterThanOrEqual(TEXT);
+  });
 
-  it.each(['action', 'danger'] as const)('white can be read on a button in %s', (name) => {
-    expect(contrastRatio(colors.white, colors[name])).toBeGreaterThanOrEqual(TEXT);
+  it.each(Object.entries(statusColors))('a chip « %s » can be read', (_role, look) => {
+    expect(contrastRatio(look.fg, look.bg)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrastRatio(look.onSolid, look.solid)).toBeGreaterThanOrEqual(TEXT);
   });
 
   it('shows where a field is', () => {
-    expect(lowest(colors.outline, SURFACES)).toBeGreaterThanOrEqual(CONTROL);
+    expect(lowest(semantic.control, SURFACES)).toBeGreaterThanOrEqual(CONTROL);
   });
 });
 
@@ -63,8 +69,8 @@ describe('the theme of a school', () => {
   const themeProblems = (theme: ReturnType<typeof buildTheme>) => [
     ...(contrastRatio(theme.onPrimary, theme.primary) < TEXT ? ['text of a button'] : []),
     ...(lowest(theme.primaryText, [...SURFACES, theme.primaryTint]) < TEXT ? ['link'] : []),
-    ...(contrastRatio(colors.white, theme.primaryDark) < TEXT ? ['title of the login'] : []),
-    ...(contrastRatio(colors.gold[50], theme.primaryDark) < TEXT ? ['line under it'] : []),
+    ...(contrastRatio(semantic.card, theme.primaryDark) < TEXT ? ['title of the login'] : []),
+    ...(contrastRatio(statusColors.caution.bg, theme.primaryDark) < TEXT ? ['line under it'] : []),
   ];
 
   it('can be read in the colours of Klasso', () => {

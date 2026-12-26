@@ -84,7 +84,7 @@ function WholeSheet({ group }: { group: GroupJournalState }) {
     return <ErrorState message={t('journal.classNotLoaded')} onRetry={reload} />;
   }
   if (children.length === 0) {
-    return <EmptyState icon="people-outline" title={t('students.noneInClass')} />;
+    return <EmptyState icon="users" title={t('students.noneInClass')} />;
   }
 
   return (

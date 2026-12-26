@@ -33,13 +33,8 @@ export interface NewIncident {
 /** Everything about discipline is stored in the cache under this key. */
 export const DISCIPLINE_KEY = ['discipline'] as const;
 
-export const SEVERITY_COLORS: Record<DisciplineSeverity, string> = {
-  MINOR: '#b45309',
-  MAJOR: '#dc2626',
-  SUSPENSION: '#991b1b',
-};
-
-const SEVERITIES = Object.keys(SEVERITY_COLORS) as DisciplineSeverity[];
+/** From the lightest to the gravest. */
+const SEVERITIES: DisciplineSeverity[] = ['MINOR', 'MAJOR', 'SUSPENSION'];
 
 /** Every severity, in the language of the reader. */
 export function severityOptions() {

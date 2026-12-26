@@ -3,6 +3,7 @@ import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { semantic } from '@klasso/ui-mobile';
 import { fetchApi } from '@/lib/api/client';
 import { forgetPushesLeft, hasPushesLeft, rememberPushesLeft } from '@/lib/auth/secure-storage';
 import i18n from '@/lib/i18n';
@@ -25,8 +26,8 @@ Notifications.setNotificationHandler({
 /** Android requires an explicit channel for heads-up notifications. */
 const ANDROID_CHANNEL_ID = 'default';
 
-/** Klasso accent (terracotta) used for the Android notification light. */
-const ACCENT_COLOR = '#E2725B';
+/** The coral of the logo, for the notification light of Android. */
+const ACCENT_COLOR = semantic.spark;
 
 /**
  * Resolve the EAS projectId required by `getExpoPushTokenAsync` since SDK 49.

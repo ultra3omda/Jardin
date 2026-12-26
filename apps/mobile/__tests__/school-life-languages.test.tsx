@@ -399,7 +399,7 @@ describe('the words chosen', () => {
   it('are those of an English school', async () => {
     const screen = await open(<ManageDisciplineScreen />, {}, DIRECTION, 'en');
 
-    expect(screen.texts()).toEqual(expect.arrayContaining(['Serious', '13/10/2026 · Resolved']));
+    expect(screen.texts()).toEqual(expect.arrayContaining(['Serious', '13/10/2026', 'Resolved']));
   });
 
   it('are those of a Spanish teacher', async () => {

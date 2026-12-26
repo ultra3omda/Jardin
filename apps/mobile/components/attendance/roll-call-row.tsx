@@ -2,9 +2,9 @@ import { RADIUS_PX } from '@ecole-saas/shared';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Platform, View, type ViewStyle } from 'react-native';
 
-import { StatusChip, Tap, Text, semantic, textVariants } from '@klasso/ui-mobile';
+import { StatusChip, Tap, Text, semantic } from '@klasso/ui-mobile';
 import { Initials } from '@/components/lists/initials';
-import { WrittenText } from '@/components/ui/written-text';
+import { Written } from '@/components/ui/written';
 import { ATTENDANCE_STATUSES, type AttendanceStatus, type SheetLine } from '@/lib/api/attendance';
 
 interface RollCallRowProps {
@@ -129,9 +129,9 @@ function Aside({ line, status }: Pick<RollCallRowProps, 'line' | 'status'>) {
         </Text>
       ) : null}
       {notes ? (
-        <WrittenText style={[textVariants.hint, { color: semantic.textMuted }]}>
+        <Written variant="hint" tone="muted">
           {notes}
-        </WrittenText>
+        </Written>
       ) : null}
     </>
   );

@@ -46,9 +46,7 @@ export default function ManageFinanceScreen() {
         counted={(count) => t('finance.count', { count })}
         searchLabel={t('finance.search')}
         empty={{
-          ...(tab === 'ALL'
-            ? { picture: SPOTS['aucune-facture'] }
-            : { icon: 'card-outline' as const }),
+          ...(tab === 'ALL' ? { picture: SPOTS['aucune-facture'] } : { icon: 'card' as const }),
           title: t('payments.none'),
           description: t(`finance.empty.${tab}`),
         }}

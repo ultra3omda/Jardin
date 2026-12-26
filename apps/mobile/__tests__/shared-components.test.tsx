@@ -22,7 +22,7 @@ import {
   Text,
   ThemeProvider,
   buildTheme,
-  colors,
+  semantic,
 } from '@klasso/ui-mobile';
 import { contrastRatio } from '@klasso/ui-mobile/src/tokens/contrast';
 import { render } from '@/lib/test-utils/render';
@@ -232,6 +232,6 @@ it.each([
     .filter((color): color is string => typeof color === 'string');
 
   expect(borders).toHaveLength(1);
-  expect(contrastRatio(borders[0], colors.surface)).toBeGreaterThanOrEqual(3);
-  expect(contrastRatio(borders[0], colors.paper[50])).toBeGreaterThanOrEqual(3);
+  expect(contrastRatio(borders[0], semantic.card)).toBeGreaterThanOrEqual(3);
+  expect(contrastRatio(borders[0], semantic.page)).toBeGreaterThanOrEqual(3);
 });

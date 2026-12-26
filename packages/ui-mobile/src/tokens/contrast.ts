@@ -1,10 +1,12 @@
-import { colors } from './colors';
+import { semantic, statusColors } from './colors';
 
 /** Just above the 4.5 that WCAG asks for a text, because the shades are rounded. */
 const READING = 4.6;
 /** Share of white in the light tint of a colour: badges, active tab. */
 const TINT = 0.86;
 const DARKENING_STEP = 0.02;
+const WHITE = '#ffffff';
+const BLACK = '#000000';
 
 type Rgb = [number, number, number];
 
@@ -50,7 +52,7 @@ function darkenUntil(color: string, isDarkEnough: (shade: string) => boolean): s
     const shade = darken(color, amount);
     if (isDarkEnough(shade)) return shade;
   }
-  return colors.black;
+  return BLACK;
 }
 
 /**
@@ -58,7 +60,7 @@ function darkenUntil(color: string, isDarkEnough: (shade: string) => boolean): s
  * only if it must be.
  */
 export function readable(color: string): string {
-  const surfaces = [colors.paper[50], colors.paper[100], tintOf(color)];
+  const surfaces = [semantic.page, semantic.sunken, tintOf(color)];
   return darkenUntil(color, (shade) =>
     surfaces.every((surface) => contrastRatio(shade, surface) >= READING),
   );
@@ -66,10 +68,10 @@ export function readable(color: string): string {
 
 /** The text of a button filled with this colour: one of the two can always be read. */
 export function readableOn(background: string): string {
-  return contrastRatio(colors.white, background) >= READING ? colors.white : colors.black;
+  return contrastRatio(WHITE, background) >= READING ? WHITE : BLACK;
 }
 
 /** The colour behind the title of the login, written in white and in pale gold. */
 export function behindTitle(color: string): string {
-  return darkenUntil(color, (shade) => contrastRatio(colors.gold[50], shade) >= READING);
+  return darkenUntil(color, (shade) => contrastRatio(statusColors.caution.bg, shade) >= READING);
 }

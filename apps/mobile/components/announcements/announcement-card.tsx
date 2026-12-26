@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { Card, Icon, StatusChip, Text } from '@klasso/ui-mobile';
 import { isoDateIn } from '@ecole-saas/shared';
 import { OutsideLink } from '@/components/ui/outside-link';
-import { WrittenText } from '@/components/ui/written-text';
+import { Written } from '@/components/ui/written';
 import { isPlanned, type Announcement } from '@/lib/api/announcements';
 import { formatDay, formatMoment, useSchoolTimeZone } from '@/lib/api/school-day';
 
@@ -47,7 +47,7 @@ export function AnnouncementCard({
           label={t('announcements.plannedFor', { moment: formatMoment(publishAt, timeZone) })}
         />
       ) : null}
-      <WrittenText variant="body">{body}</WrittenText>
+      <Written variant="body">{body}</Written>
       {attachmentUrl && WEB_ADDRESS.test(attachmentUrl) ? (
         <DocumentLink url={attachmentUrl} of={title} />
       ) : null}
