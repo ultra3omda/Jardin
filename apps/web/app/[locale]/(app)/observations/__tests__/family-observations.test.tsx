@@ -47,7 +47,9 @@ describe('The observations a parent reads', () => {
 
     const card = within(await screen.findByRole('article', { name: 'Reconnaît les couleurs' }));
     expect(card.getByText('Maryam Ben Ali')).toBeTruthy();
-    expect(card.getByText('Cognitif')).toBeTruthy();
+    // A domain is a word beside a line icon, on a sunken background: not a colour.
+    expect(card.getByText('Cognitif')).toHaveClass('bg-sunken', 'text-muted-foreground');
+    expect(card.getByText('Cognitif').querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     expect(card.getByText('Nomme le rouge, le bleu et le jaune.')).toBeTruthy();
     expect(card.getByText(/14 octobre 2026.*10:00.*Leila Mansour/)).toBeTruthy();
     expect(card.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([

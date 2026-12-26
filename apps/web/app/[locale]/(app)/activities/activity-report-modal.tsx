@@ -8,6 +8,7 @@ import { CrudModal } from '@/components/crud/crud-modal';
 import { NotSaved } from '@/components/crud/not-saved';
 import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
+import { TEXTAREA_CLASS } from '@/components/ui/field-styles';
 import {
   Form,
   FormControl,
@@ -18,6 +19,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { ModalActions } from '@/components/ui/modal';
+import { Notice } from '@/components/ui/notice';
 import type { Activity } from '@/lib/api/activities';
 import {
   useActivityReport,
@@ -34,9 +36,6 @@ import {
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 import { ReportPhotosField } from './report-photos-field';
 import { useReportDownload } from './report-reader';
-
-const TEXTAREA_CLASS =
-  'flex min-h-[120px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 interface Props {
   activity: Activity;
@@ -108,9 +107,9 @@ function ReportForm({ activity, report, saving, onClose }: ReportFormProps) {
       <form noValidate onSubmit={form.handleSubmit(save)} className="space-y-4">
         {report && <PrintedReport activity={activity} />}
         {activity.participantCount === 0 && (
-          <p className="rounded-lg border border-ambre-200 bg-ambre-50 p-3 text-sm text-navy-900">
+          <Notice role="caution" announce={false}>
             {t('nobodyReads')}
-          </p>
+          </Notice>
         )}
         <FormField
           control={form.control}
@@ -132,7 +131,11 @@ function ReportForm({ activity, report, saving, onClose }: ReportFormProps) {
             <FormItem required>
               <FormLabel>{t('summary')}</FormLabel>
               <FormControl>
-                <textarea className={TEXTAREA_CLASS} placeholder={t('summaryExample')} {...field} />
+                <textarea
+                  className={`${TEXTAREA_CLASS} min-h-[7.5rem]`}
+                  placeholder={t('summaryExample')}
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -151,10 +154,10 @@ function ReportForm({ activity, report, saving, onClose }: ReportFormProps) {
           name="visibleToParent"
           render={({ field }) => (
             <FormItem>
-              <label className="flex items-center gap-2 text-sm text-navy-900">
+              <label className="flex min-h-11 items-center gap-3 text-sm text-foreground">
                 <input
                   type="checkbox"
-                  className="h-4 w-4 rounded border-input"
+                  className="h-5 w-5 shrink-0 rounded-sm border-control accent-primary"
                   checked={field.value}
                   onChange={(e) => field.onChange(e.target.checked)}
                 />
@@ -184,18 +187,21 @@ function PrintedReport({ activity }: { activity: Activity }) {
   const download = useReportDownload(activity);
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-ambre-200 bg-ambre-50 p-3">
-        <p className="text-xs text-muted-foreground">{t('pdfHint')}</p>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => download.mutate()}
-          disabled={download.isPending}
-        >
-          {tCommon(download.isPending ? 'preparing' : 'downloadPdf')}
-        </Button>
-      </div>
+      <Notice
+        announce={false}
+        action={
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => download.mutate()}
+            disabled={download.isPending}
+          >
+            {tCommon(download.isPending ? 'preparing' : 'downloadPdf')}
+          </Button>
+        }
+      >
+        {t('pdfHint')}
+      </Notice>
       <NotSaved what={tCommon('pdfNotDownloaded')} error={download.error} />
     </div>
   );
