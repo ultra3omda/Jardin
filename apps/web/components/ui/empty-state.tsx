@@ -1,8 +1,16 @@
 import React from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Illustration } from '@/components/ui/illustration';
+import type { IllustrationName } from '@/components/ui/illustration-names';
 import { Link } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
+
+/**
+ * On a screen where people work, a picture goes with the sentence and the button: it does not
+ * stand for them (design-system/klasso/MASTER.md § 9).
+ */
+const PICTURE_WIDTH = 120;
 
 type ActionWithHref = { label: string; href: string };
 type ActionWithClick = { label: string; onClick: () => void };
@@ -13,64 +21,78 @@ function isHrefAction(action: Action): action is ActionWithHref {
 }
 
 interface EmptyStateProps {
-  /** Icon element rendered at the top (e.g. a Lucide icon) */
-  icon: React.ReactNode;
+  /** One of the pictures of Klasso, in place of `icon`. */
+  illustration?: IllustrationName;
+  /** The width of the picture, in pixels. */
+  size?: number;
+  /** Icon element rendered at the top (e.g. a Lucide icon), where no picture fits. */
+  icon?: React.ReactNode;
   /** Main title — short, descriptive */
   title: string;
-  /** Optional secondary text */
+  /** One sentence: what will be here, or what to do. */
   description?: string;
-  /** Optional CTA button (link or click handler) */
+  /** The button that fills the state (link or click handler). */
   action?: Action;
   className?: string;
 }
 
 /**
- * Reusable empty state component for tables, lists, and pages with no data.
+ * Reusable empty state component for tables, lists, and pages with no data: a title, a sentence
+ * and, whenever possible, the button that fills it.
  *
  * @example
  * <EmptyState
- *   icon={<Users className="h-8 w-8" />}
+ *   illustration="aucun-eleve"
  *   title="Aucun élève"
  *   description="Ajoutez votre premier élève pour commencer."
  *   action={{ label: 'Ajouter un élève', href: '/students/new' }}
  * />
  */
-export function EmptyState({ icon, title, description, action, className }: EmptyStateProps) {
+export function EmptyState({
+  illustration,
+  size = PICTURE_WIDTH,
+  icon,
+  title,
+  description,
+  action,
+  className,
+}: EmptyStateProps) {
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center py-16 px-6 text-center',
+        'flex flex-col items-center justify-center gap-3 px-4 py-6 text-center',
         className,
       )}
       role="status"
       aria-label={title}
     >
-      <div
-        className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-paper-100 text-navy-500"
-        aria-hidden="true"
-      >
-        {icon}
-      </div>
-
-      <p className="mb-1 text-base font-semibold text-navy-900">{title}</p>
-
-      {description && (
-        <p className="mb-6 max-w-xs text-sm text-ink-500">{description}</p>
+      {illustration ? (
+        <Illustration name={illustration} size={size} />
+      ) : (
+        icon && (
+          <div
+            className="flex h-16 w-16 items-center justify-center rounded-full bg-sunken text-muted-foreground"
+            aria-hidden="true"
+          >
+            {icon}
+          </div>
+        )
       )}
 
-      {action && (
-        <div className="mt-2">
-          {isHrefAction(action) ? (
-            <Button asChild variant="default" size="sm">
-              <Link href={action.href}>{action.label}</Link>
-            </Button>
-          ) : (
-            <Button variant="default" size="sm" onClick={action.onClick}>
-              {action.label}
-            </Button>
-          )}
-        </div>
-      )}
+      <p className="text-base font-semibold text-foreground">{title}</p>
+
+      {description && <p className="max-w-[22rem] text-sm text-muted-foreground">{description}</p>}
+
+      {action &&
+        (isHrefAction(action) ? (
+          <Button asChild variant="default">
+            <Link href={action.href}>{action.label}</Link>
+          </Button>
+        ) : (
+          <Button variant="default" onClick={action.onClick}>
+            {action.label}
+          </Button>
+        ))}
     </div>
   );
 }

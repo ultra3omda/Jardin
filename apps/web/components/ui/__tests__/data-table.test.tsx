@@ -1,0 +1,145 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { router } from '@/lib/api/__tests__/fake-navigation';
+
+import { Table, TableBody, TableHead, Td, Th, Tr } from '../data-table';
+
+const onOpen = vi.fn();
+const onRemind = vi.fn();
+
+function Invoices() {
+  return (
+    <Table label="Factures">
+      <TableHead>
+        <Th>Famille</Th>
+        <Th isNumber>Montant</Th>
+        <Th isActions>Actions</Th>
+      </TableHead>
+      <TableBody>
+        <Tr onOpen={onOpen}>
+          <Td>Ben Ali</Td>
+          <Td isNumber>120,000</Td>
+          <Td>
+            <button type="button" onClick={onRemind}>
+              Relancer
+            </button>
+          </Td>
+        </Tr>
+        <Tr href="/billing/42">
+          <Td>Gharbi</Td>
+          <Td isNumber>80,000</Td>
+          <Td />
+        </Tr>
+        <Tr>
+          <Td>Mrad</Td>
+          <Td isNumber>0,000</Td>
+          <Td />
+        </Tr>
+      </TableBody>
+    </Table>
+  );
+}
+
+const row = (family: string) => screen.getByRole('row', { name: new RegExp(family) });
+
+beforeEach(() => {
+  onOpen.mockClear();
+  onRemind.mockClear();
+  router.push.mockClear();
+  window.getSelection()?.removeAllRanges();
+});
+
+describe('DataTable', () => {
+  it('is a table with its name, in the box that scrolls sideways', () => {
+    render(<Invoices />);
+
+    const table = screen.getByRole('table', { name: 'Factures' });
+    expect(table.parentElement).toHaveClass('relative', 'overflow-x-auto');
+    expect(within(table).getAllByRole('row')).toHaveLength(4);
+  });
+
+  it('has one header: pale, without capitals, numbers at the end, actions only heard', () => {
+    render(<Invoices />);
+
+    const [family, amount, actions] = screen.getAllByRole('columnheader');
+    expect(family).toHaveAttribute('scope', 'col');
+    expect(family).toHaveClass('bg-sunken', 'text-sm', 'font-medium', 'text-muted-foreground');
+    expect(family).toHaveClass('text-start');
+    expect(family.className).not.toMatch(/uppercase/);
+    expect(amount).toHaveClass('text-end');
+    expect(within(actions).getByText('Actions')).toHaveClass('sr-only');
+  });
+
+  it('lines the numbers up on their last figure, in rows 44 pixels high', () => {
+    render(<Invoices />);
+
+    const amount = screen.getByRole('cell', { name: '120,000' });
+    expect(amount).toHaveClass('h-11', 'text-end', 'tabular-nums');
+  });
+
+  it('opens a row with a click anywhere on it', async () => {
+    render(<Invoices />);
+
+    await userEvent.click(screen.getByText('Ben Ali'));
+
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens a row with Enter, once the Tab key has reached it', async () => {
+    const user = userEvent.setup();
+    render(<Invoices />);
+
+    await user.tab();
+    expect(row('Ben Ali')).toHaveFocus();
+    await user.keyboard('{Enter}');
+
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes to the page of a row that has an address, by click and by Enter', async () => {
+    const user = userEvent.setup();
+    render(<Invoices />);
+    await user.click(screen.getByText('Gharbi'));
+    expect(router.push).toHaveBeenLastCalledWith('/billing/42');
+
+    row('Gharbi').focus();
+    await user.keyboard('{Enter}');
+    expect(router.push).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves a button of the row to its own job', async () => {
+    const user = userEvent.setup();
+    render(<Invoices />);
+
+    await user.click(screen.getByRole('button', { name: 'Relancer' }));
+    expect(onRemind).toHaveBeenCalledTimes(1);
+    expect(onOpen).not.toHaveBeenCalled();
+
+    screen.getByRole('button', { name: 'Relancer' }).focus();
+    await user.keyboard('{Enter}');
+    expect(onRemind).toHaveBeenCalledTimes(2);
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it('does not open the row of somebody who is selecting its text', () => {
+    render(<Invoices />);
+    const cell = screen.getByText('Ben Ali');
+    window.getSelection()?.selectAllChildren(cell);
+
+    fireEvent.click(cell);
+
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it('shows which rows open: the pointer, the focus and the Tab key tell them apart', () => {
+    render(<Invoices />);
+
+    expect(row('Ben Ali')).toHaveAttribute('tabindex', '0');
+    expect(row('Ben Ali')).toHaveClass('cursor-pointer', 'hover:bg-accent');
+    expect(row('Ben Ali').className).toMatch(/focus-visible:outline/);
+    expect(row('Mrad')).not.toHaveAttribute('tabindex');
+    expect(row('Mrad')).not.toHaveClass('cursor-pointer');
+  });
+});
