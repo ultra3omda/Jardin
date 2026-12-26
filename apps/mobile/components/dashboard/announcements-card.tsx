@@ -7,6 +7,9 @@ import type { DashboardAnnouncement } from '@/lib/api/dashboard';
 import { ANNOUNCEMENTS_SCREEN } from '@/lib/open-screen';
 import { SectionCard } from './section-card';
 
+/** Kept here, so that the icon is not drawn again with the card. */
+const BESIDE_THE_FIRST_LINE = { marginTop: 2 };
+
 interface AnnouncementsCardProps {
   announcements: DashboardAnnouncement[];
   /** As many as the first screen of this reader shows; all of those the API gives by default. */
@@ -35,7 +38,7 @@ export function AnnouncementsCard({ announcements, most }: AnnouncementsCardProp
             borderBottomColor: semantic.hairline,
           }}
         >
-          <Icon name="megaphone" tone="muted" style={{ marginTop: 2 }} />
+          <Icon name="megaphone" tone="muted" style={BESIDE_THE_FIRST_LINE} />
           <View style={{ flex: 1 }}>
             <Written numberOfLines={2}>{title}</Written>
             {/* Already written by the API, in digits. */}

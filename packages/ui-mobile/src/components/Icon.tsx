@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useIsRtl } from '../lib/direction';
 import { toneColor, type Tone } from '../lib/tones';
@@ -34,11 +35,11 @@ export interface IconProps {
   color?: string;
   /** Says what the icon means when no word stands next to it. Without it, it is not read out. */
   label?: string;
+  /** One object kept outside the component: written in the line, it is new at each render. */
   style?: StyleProp<ViewStyle>;
 }
 
-/** The one place of the app that draws an icon: screens name a meaning, never a library. */
-export function Icon({
+function DrawnIcon({
   name,
   size = ICON_SIZE.text,
   tone = 'default',
@@ -65,3 +66,11 @@ export function Icon({
     </View>
   );
 }
+
+/**
+ * The one place of the app that draws an icon: screens name a meaning, never a library.
+ * An icon is several native views, where a letter of a font was one: a list that renders again
+ * draws again only those that changed.
+ */
+export const Icon = memo(DrawnIcon);
+Icon.displayName = 'Icon';
