@@ -67,7 +67,7 @@ Le projet est en **phase GTM/consolidation** — bien au-delà de la roadmap ini
 - **Relations & communication** : Parents↔Élèves N-N · Messagerie 1:1 Socket.IO · Annonces · Notifications (push Expo + email + SMS Orange)
 - **RH/Finance** : Contrats, congés, paie (fiches TND) · Facturation parents · Abonnements SaaS + checkout ClicToPay
 - **Plateforme** : Console super-admin (tenants, invites, audit, analytics MRR/ARR réels, purge démo) · Pipeline commercial + onboarding organisation · Demo-login 1-clic self-healing + seeds démo tunisiens (cf. `docs/DEMO_CREDENTIALS.md`, `docs/demo-scenarios.md`)
-- **Design** : système V7 "Médina" (navy/terracotta/cream, Fraunces + Public Sans + Markazi Text), landing bilingue FR/AR, responsive mobile, accent corail partagé web/mobile
+- **Design** : en production, système V7 "Médina" (navy/terracotta/cream, Fraunces + Public Sans + Markazi Text), landing bilingue FR/AR, responsive mobile. En préprod, système V8 « Liaison » (ADR 0020) : une seule identité pour le site et le mobile — papier, encre, turquoise pour agir, six sens de statut, corail en décor
 
 ### Travaux les plus récents (décembre 2026)
 - **Migration sur le VPS** (PR #228-237) : voir « Hébergement & déploiement »
@@ -76,7 +76,9 @@ Le projet est en **phase GTM/consolidation** — bien au-delà de la roadmap ini
 - Sur le serveur, activés le 2026-12-25 : redémarrage automatique, surveillance toutes les cinq minutes, restauration d'essai chaque mois, remise à neuf des démonstrations et ménage des sessions chaque nuit
 
 ### Prochaines étapes probables (à confirmer avec l'utilisateur)
-- **En préprod depuis le 2026-12-26, à mettre en production sur accord explicite** : refonte V8, vague 1 (PR #256, ADR 0020 — socle de couleurs commun au site et au mobile). Elle est entrée dans `fatma` après l'accord donné pour la PR #262, qui s'arrête juste avant elle
+- **En préprod depuis le 2026-12-26, à mettre en production sur accord explicite** : refonte V8 « Liaison » (ADR 0020, `design-system/klasso/`), vagues 1 à 7 et 9 (PR #256, #261, #265, #267 à #270 et la suivante) — socle de couleurs, composants communs, menu et entrée, accueils et fil du jour, appel et élèves, messages et notes, vie scolaire et paramètres, console et site public. Elle est entrée dans `fatma` après l'accord donné pour la PR #262, qui s'arrête juste avant elle
+- **Refonte V8, vague 8 (factures et paiements)** : pas commencée, elle attend un accord à part. Tant qu'elle n'est pas faite, les anciens noms de couleurs restent en alias (`apps/web/lib/ui/palette-aliases.ts`)
+- **Refonte V8, à décider** : icônes Lucide et vibrations sur le mobile (`lucide-react-native`, `react-native-svg`, `expo-haptics`), polices arabes embarquées ; rien de la refonte n'a été essayé sur un vrai téléphone
 - **Films de l'application sur les téléphones** : `expo-video` est une bibliothèque native, ils n'arrivent qu'avec une nouvelle version pour les stores ; rien n'a encore été vérifié sur un vrai téléphone
 - **Test lent à élucider** : `school-boundaries.e2e-spec.ts` a bloqué deux déploiements de préprod le 2026-12-26 (`GET /dashboard/overview` et `GET /messaging/contacts` en plus de 20 s, lot « RLS session off, 3/4 »), puis a passé à la relance. Cause non trouvée : des statistiques périmées de la base de test ne reproduisent pas la lenteur, et sept passages complets sur PostgreSQL 17.12 hors de GitHub sont restés rapides. Depuis la PR #264, l'étape « What was slow in the database » de chaque lot de tests de l'API nomme les requêtes de plus de cinq secondes, leur plan, les attentes de verrou et les sessions restées dans une transaction (`apps/api/test/support/slow-statements.sh`) : la lire au prochain échec, puis retirer ce diagnostic une fois la cause connue
 - Bibliothèques à mettre à jour, puis Next.js 15 à part
@@ -182,7 +184,7 @@ gh workflow run seed-demo.yml               # (re)seed des données démo, exéc
 ### Skills
 | Skill | Quand |
 |---|---|
-| `frontend-design` | **OBLIGATOIRE** avant toute création/refonte UI (web ou mobile) — respecter le design system V7 (`docs/design-system.md`, ADR 0013/0014) |
+| `frontend-design` | **OBLIGATOIRE** avant toute création/refonte UI (web ou mobile) — respecter le design system V8 « Liaison » (`design-system/klasso/MASTER.md` et la fiche de la vue dans `pages/`, résumé dans `docs/design-system.md`, ADR 0020) |
 | `superpowers:*` (brainstorming, writing-plans, executing-plans…) | Le pattern specs/plans dans `docs/superpowers/` vient de là |
 | `docx`/`pptx`/`xlsx`/`pdf` | Livrables documentaires |
 
