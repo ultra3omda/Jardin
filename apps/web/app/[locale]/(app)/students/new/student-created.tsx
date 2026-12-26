@@ -5,6 +5,9 @@ import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Surface } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
+import { StatusIcon } from '@/components/ui/status-icon';
 import { Link } from '@/i18n/routing';
 import { updateStudent, uploadStudentPhoto, type StudentFile } from '@/lib/api/students';
 import { useErrorMessage } from '@/lib/api/use-error-message';
@@ -30,10 +33,13 @@ export function StudentCreated({ student, photo, onNext }: Props) {
   }, [photo, sendPhoto]);
 
   return (
-    <div className="space-y-4 rounded-lg border bg-card p-6">
+    <Surface className="space-y-4">
       <div role="status">
-        <h2 className="text-lg font-semibold">{t('enrolled')}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h2 className="flex items-center gap-2 text-lg font-semibold leading-[1.625rem] text-foreground">
+          <StatusIcon role="positive" className="h-5 w-5 shrink-0 text-positive" />
+          {t('enrolled')}
+        </h2>
+        <p className="mt-1 text-base text-muted-foreground">
           {t('joins', {
             name: `${student.firstName} ${student.lastName}`,
             class: student.classroom,
@@ -43,29 +49,30 @@ export function StudentCreated({ student, photo, onNext }: Props) {
       </div>
 
       {photo && upload.error && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+        <Notice
+          role="negative"
+          action={
+            <Button type="button" variant="outline" onClick={() => sendPhoto(photo)}>
+              {tCommon('retry')}
+            </Button>
+          }
         >
-          <p>{t('photoNotSaved', { reason: errorText(upload.error) })}</p>
-          <Button type="button" variant="outline" size="sm" onClick={() => sendPhoto(photo)}>
-            {tCommon('retry')}
-          </Button>
-        </div>
+          {t('photoNotSaved', { reason: errorText(upload.error) })}
+        </Notice>
       )}
 
-      <div className="flex flex-wrap gap-3">
-        <Button asChild size="sm">
+      <div className="flex flex-wrap gap-2">
+        <Button asChild>
           <Link href={`/students/${student.id}`}>{t('openFile')}</Link>
         </Button>
-        <Button type="button" variant="outline" size="sm" onClick={onNext}>
+        <Button type="button" variant="outline" onClick={onNext}>
           {t('enrolAnother')}
         </Button>
-        <Button asChild variant="outline" size="sm">
+        <Button asChild variant="outline">
           <Link href="/students">{t('backToList')}</Link>
         </Button>
       </div>
-    </div>
+    </Surface>
   );
 }
 

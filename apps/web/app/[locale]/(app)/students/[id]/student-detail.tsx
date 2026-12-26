@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
+import { DetailPage } from '@/components/crud/detail-page';
 import { useOpenBalance } from '@/components/students/open-balance';
 import { useRestoring } from '@/components/students/restoring';
 import { StudentAvatar } from '@/components/students/student-avatar';
@@ -11,6 +12,8 @@ import { BackLink } from '@/components/ui/back-link';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ErrorRetry } from '@/components/ui/error-retry';
+import { Notice } from '@/components/ui/notice';
+import { StatusChip } from '@/components/ui/status-chip';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { useRouter } from '@/i18n/routing';
 import { ApiError } from '@/lib/api/http';
@@ -35,9 +38,6 @@ const NOT_FOUND = 404;
 export function StudentDetail({ id }: { id: string }) {
   const t = useSchoolTexts('students');
   const tFields = useSchoolTexts('fields');
-  const tCommon = useTranslations('common');
-  const isDirection = useAuthStore((s) => s.user?.role === 'SCHOOL_ADMIN');
-  const [isEditing, setIsEditing] = useState(false);
   const {
     data: student,
     isLoading,
@@ -46,44 +46,54 @@ export function StudentDetail({ id }: { id: string }) {
   } = useResource(['student', id], (token) => getStudent(token, id));
 
   if (isLoading) return <TableSkeleton rows={6} cols={2} />;
-  const toList = <BackLink href={LIST} label={tFields('students')} />;
-  if (!student) {
-    return error instanceof ApiError && error.status === NOT_FOUND ? (
-      <div className="space-y-4">
-        {toList}
-        <p className="text-sm text-muted-foreground">{t('unknown')}</p>
-      </div>
-    ) : (
-      <ErrorRetry message={t('fileNotLoaded')} onRetry={refetch} />
-    );
-  }
+  if (student) return <FilePage student={student} />;
+  return error instanceof ApiError && error.status === NOT_FOUND ? (
+    <div className="space-y-4">
+      <BackLink href={LIST} label={tFields('students')} />
+      <p className="text-base text-muted-foreground">{t('unknown')}</p>
+    </div>
+  ) : (
+    <ErrorRetry message={t('fileNotLoaded')} onRetry={refetch} />
+  );
+}
 
+/** The file once loaded: who it is at the head of the page, then what is known, or the form. */
+function FilePage({ student }: { student: StudentFile }) {
+  const t = useSchoolTexts('students');
+  const tFields = useSchoolTexts('fields');
+  const tCommon = useTranslations('common');
+  const isDirection = useAuthStore((s) => s.user?.role === 'SCHOOL_ADMIN');
+  const [isEditing, setIsEditing] = useState(false);
+  const hasLeft = student.status === 'ALUMNI';
   const canChange = isDirection && !isEditing && !student.archivedAt;
+  // Somebody who left has a chip beside the name, and no class any more.
+  const place = student.classroom ? t('inClass', { name: student.classroom }) : t('withoutClass');
+
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-2">
-          {toList}
-          <div className="flex items-center gap-4">
-            <StudentAvatar student={student} size={PORTRAIT_SIDE} />
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight">
-                {student.firstName} {student.lastName}
-              </h1>
-              <Place student={student} />
-            </div>
-          </div>
-        </div>
-        {canChange && (
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => setIsEditing(true)}>
+    <DetailPage
+      backHref={LIST}
+      backLabel={tFields('students')}
+      title={`${student.firstName} ${student.lastName}`}
+      subtitle={hasLeft ? undefined : place}
+      portrait={<StudentAvatar student={student} size={PORTRAIT_SIDE} />}
+      status={
+        hasLeft && (
+          <StatusChip domain="student" value={student.status} size="md">
+            {t('former')}
+          </StatusChip>
+        )
+      }
+      actions={
+        canChange && (
+          <>
+            <Button type="button" variant="outline" onClick={() => setIsEditing(true)}>
               {tCommon('edit')}
             </Button>
             <ArchiveButton student={student} />
-          </div>
-        )}
-      </header>
-
+          </>
+        )
+      }
+    >
       {student.archivedAt && (
         <ArchivedNotice
           student={student}
@@ -92,23 +102,16 @@ export function StudentDetail({ id }: { id: string }) {
         />
       )}
       {isEditing ? (
-        <EditStudentForm student={student} onClose={() => setIsEditing(false)} />
+        <div className="max-w-3xl">
+          <EditStudentForm student={student} onClose={() => setIsEditing(false)} />
+        </div>
       ) : (
         <>
           <StudentFilePanels student={student} />
           <ParentsSection student={student} />
         </>
       )}
-    </div>
-  );
-}
-
-/** Where the pupil is in the school today. */
-function Place({ student: { status, classroom } }: { student: StudentFile }) {
-  const t = useSchoolTexts('students');
-  const ofToday = classroom ? t('inClass', { name: classroom }) : t('withoutClass');
-  return (
-    <p className="text-sm text-muted-foreground">{status === 'ALUMNI' ? t('former') : ofToday}</p>
+    </DetailPage>
   );
 }
 
@@ -127,7 +130,7 @@ function ArchiveButton({ student }: { student: StudentFile }) {
   });
   return (
     <>
-      <Button type="button" variant="outline" size="sm" onClick={() => setIsAsking(true)}>
+      <Button type="button" variant="outline" onClick={() => setIsAsking(true)}>
         {t('archive')}
       </Button>
       <ConfirmDialog
@@ -164,20 +167,25 @@ function ArchivedNotice({ student, archivedAt, canRestore }: ArchivedNoticeProps
     },
   });
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-caution-dot/40 bg-caution-soft px-4 py-3 text-sm text-accent-foreground">
-      <p>{t('archivedNotice', { day: dayOf(archivedAt) })}</p>
-      {canRestore && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={restore.isPending}
-          onClick={() => restore.mutate(student.id)}
-        >
-          {t('restore')}
-        </Button>
-      )}
-    </div>
+    <Notice
+      role="caution"
+      // It was there with the page: nothing to interrupt a screen reader for.
+      announce={false}
+      action={
+        canRestore && (
+          <Button
+            type="button"
+            variant="outline"
+            loading={restore.isPending}
+            onClick={() => restore.mutate(student.id)}
+          >
+            {t('restore')}
+          </Button>
+        )
+      }
+    >
+      {t('archivedNotice', { day: dayOf(archivedAt) })}
+    </Notice>
   );
 }
 

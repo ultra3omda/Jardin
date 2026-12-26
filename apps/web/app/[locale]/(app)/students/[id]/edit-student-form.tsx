@@ -8,6 +8,8 @@ import { FormProvider, useForm, useFormContext } from 'react-hook-form';
 import { FormField } from '@/components/crud/form-page';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
+import { Select } from '@/components/ui/select';
 import {
   updateStudent,
   uploadStudentPhoto,
@@ -31,7 +33,6 @@ import {
   HomeFields,
   IdentityFields,
   PreviousSchoolingField,
-  SELECT,
 } from '../components/student-fields';
 import { toChanges, toFormValues } from '../components/student-form-values';
 
@@ -84,17 +85,13 @@ export function EditStudentForm({ student, onClose }: Props) {
         <ContactCard />
         <HealthCard />
 
-        {save.error && (
-          <p className="text-sm text-destructive" role="alert">
-            {errorText(save.error)}
-          </p>
-        )}
-        <div className="flex justify-end gap-2">
+        {save.error && <Notice role="negative">{errorText(save.error)}</Notice>}
+        <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={save.isPending}>
-            {save.isPending ? tCommon('saving') : tCommon('save')}
+          <Button type="submit" loading={save.isPending}>
+            {tCommon('save')}
           </Button>
         </div>
       </form>
@@ -113,10 +110,10 @@ function SchoolingCard({ student }: { student: StudentFile }) {
       <FieldGrid>
         <ClassField present={present} hasLeft={watch('status') === 'ALUMNI'} />
         <FormField label={t('situation')}>
-          <select className={SELECT} {...register('status')}>
+          <Select {...register('status')}>
             <option value="ACTIVE">{t('situations.ACTIVE')}</option>
             <option value="ALUMNI">{t('situations.ALUMNI')}</option>
-          </select>
+          </Select>
         </FormField>
         <FormField label={t('enrolmentDate')} error={formState.errors.enrollmentDate?.message}>
           <Input type="date" required {...register('enrollmentDate')} />

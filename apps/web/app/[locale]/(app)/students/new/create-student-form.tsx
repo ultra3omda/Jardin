@@ -18,6 +18,8 @@ import { RelationOptions } from '@/components/students/relation-options';
 import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
+import { Select } from '@/components/ui/select';
 import { Link, useRouter } from '@/i18n/routing';
 import { listParents } from '@/lib/api/staff';
 import { createStudent, type StudentFile } from '@/lib/api/students';
@@ -42,7 +44,6 @@ import {
   HomeFields,
   IdentityFields,
   PreviousSchoolingField,
-  SELECT,
 } from '../components/student-fields';
 import { StudentCreated } from './student-created';
 
@@ -113,17 +114,13 @@ export function CreateStudentForm() {
         <FamilyCard />
         <HealthCard />
 
-        {create.error && (
-          <p className="text-sm text-destructive" role="alert">
-            {errorText(create.error)}
-          </p>
-        )}
-        <div className="flex justify-end gap-3">
+        {create.error && <Notice role="negative">{errorText(create.error)}</Notice>}
+        <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="outline" onClick={() => router.push('/students')}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={create.isPending}>
-            {create.isPending ? t('enrolling') : t('enrol')}
+          <Button type="submit" loading={create.isPending}>
+            {t('enrol')}
           </Button>
         </div>
       </form>
@@ -159,9 +156,9 @@ function FamilyCard() {
       <FieldGrid>
         <ParentField />
         <FormField label={t('relation')}>
-          <select className={SELECT} {...register('parentRelationType')}>
+          <Select {...register('parentRelationType')}>
             <RelationOptions />
-          </select>
+          </Select>
         </FormField>
       </FieldGrid>
       <HomeFields />
@@ -198,10 +195,13 @@ function ParentField() {
           }))}
         />
       </FormField>
-      <p className="mt-1 text-xs text-muted-foreground">
+      <p className="mt-1 text-sm text-muted-foreground">
         {t.rich('noAccountYet', {
           link: (chunks) => (
-            <Link href="/parents" className="font-medium text-primary underline">
+            <Link
+              href="/parents"
+              className="font-semibold text-primary underline underline-offset-2"
+            >
               {chunks}
             </Link>
           ),

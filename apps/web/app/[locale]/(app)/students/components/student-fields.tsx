@@ -6,23 +6,24 @@ import type { ReactNode } from 'react';
 import { useFormContext } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
+import { Surface } from '@/components/ui/card';
+import { TEXTAREA_CLASS } from '@/components/ui/field-styles';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
+import { Select } from '@/components/ui/select';
 import type { Locale } from '@/i18n';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import type { StudentFields } from '@/lib/validation/student.schemas';
 
-export const SELECT =
-  'h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
-const TEXTAREA =
-  'w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
-
 /** One subject of the file. */
 export function FormCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-4 rounded-lg border bg-card p-6">
-      <h2 className="text-lg font-semibold">{title}</h2>
-      {children}
-    </section>
+    <Surface asChild className="space-y-4">
+      <section>
+        <h2 className="text-lg font-semibold leading-[1.625rem] text-foreground">{title}</h2>
+        {children}
+      </section>
+    </Surface>
   );
 }
 
@@ -78,29 +79,29 @@ export function IdentityFields() {
         <Input type="date" required {...register('dateOfBirth')} />
       </FormField>
       <FormField label={t('sex')} error={errorOf('sex')}>
-        <select required className={SELECT} {...register('sex')}>
+        <Select required {...register('sex')}>
           <option value="">{tCommon('choose')}</option>
           <option value="F">{t('sexes.F')}</option>
           <option value="M">{t('sexes.M')}</option>
-        </select>
+        </Select>
       </FormField>
       <FormField label={t('nationality')} error={errorOf('nationality')}>
-        <select className={SELECT} {...register('nationality')}>
+        <Select {...register('nationality')}>
           <CodeOptions
             codes={USUAL_COUNTRIES}
             recorded={watch('nationality')}
             nameOf={countryName}
           />
-        </select>
+        </Select>
       </FormField>
       <FormField label={t('motherTongue')} error={errorOf('motherTongue')}>
-        <select className={SELECT} {...register('motherTongue')}>
+        <Select {...register('motherTongue')}>
           <CodeOptions
             codes={USUAL_LANGUAGES}
             recorded={watch('motherTongue')}
             nameOf={languageName}
           />
-        </select>
+        </Select>
       </FormField>
     </FieldGrid>
   );
@@ -111,7 +112,7 @@ export function PreviousSchoolingField() {
   const { register, errorOf } = useStudentFields();
   return (
     <FormField label={t('previousSchooling')} error={errorOf('previousSchooling')}>
-      <textarea rows={3} className={TEXTAREA} {...register('previousSchooling')} />
+      <textarea rows={3} className={TEXTAREA_CLASS} {...register('previousSchooling')} />
     </FormField>
   );
 }
@@ -139,9 +140,9 @@ export function HomeFields() {
         <Input {...register('postalCode')} />
       </FormField>
       <FormField label={t('country')} error={errorOf('country')}>
-        <select className={SELECT} {...register('country')}>
+        <Select {...register('country')}>
           <CodeOptions codes={USUAL_COUNTRIES} recorded={watch('country')} nameOf={countryName} />
-        </select>
+        </Select>
       </FormField>
     </FieldGrid>
   );
@@ -151,14 +152,12 @@ export function HealthCard() {
   const t = useSchoolTexts('students');
   const { register, errorOf } = useStudentFields();
   return (
-    <section className="space-y-4 rounded-lg border-2 border-caution-dot/40 bg-caution-soft p-6 text-accent-foreground">
-      <div>
-        <h2 className="text-lg font-semibold">{t('sections.health')}</h2>
-        <p className="text-sm">{t('medicalHint')}</p>
-      </div>
+    <FormCard title={t('sections.health')}>
+      {/* It was there with the form: nothing to interrupt a screen reader for. */}
+      <Notice announce={false}>{t('medicalHint')}</Notice>
       <FormField label={t('medicalNotes')} error={errorOf('medicalNotes')}>
-        <textarea rows={4} className={TEXTAREA} {...register('medicalNotes')} />
+        <textarea rows={4} className={TEXTAREA_CLASS} {...register('medicalNotes')} />
       </FormField>
-    </section>
+    </FormCard>
   );
 }

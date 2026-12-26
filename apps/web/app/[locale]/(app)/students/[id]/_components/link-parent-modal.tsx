@@ -12,6 +12,8 @@ import { RelationOptions } from '@/components/students/relation-options';
 import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { Modal, ModalActions } from '@/components/ui/modal';
+import { Notice } from '@/components/ui/notice';
+import { Select } from '@/components/ui/select';
 import {
   createParentRelation,
   type ParentRelation,
@@ -24,8 +26,6 @@ import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
-
-import { SELECT } from '../../components/student-fields';
 
 interface Props {
   student: StudentFile;
@@ -91,33 +91,29 @@ export function LinkParentModal({ student, links, onClose }: Props) {
           </FormField>
         )}
         <FormField label={t('relationTo', { name: student.firstName })}>
-          <select
+          <Select
             value={relationType}
             onChange={(e) => setRelationType(e.target.value as RelationType)}
-            className={SELECT}
           >
             <RelationOptions />
-          </select>
+          </Select>
         </FormField>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm text-foreground">
           <input
             type="checkbox"
+            className="h-4 w-4 accent-primary"
             checked={isPrimaryContact}
             onChange={(e) => setIsPrimaryContact(e.target.checked)}
           />
           {t('mainContact')}
         </label>
-        {link.error && (
-          <p className="text-sm text-destructive" role="alert">
-            {errorText(link.error)}
-          </p>
-        )}
+        {link.error && <Notice role="negative">{errorText(link.error)}</Notice>}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose} disabled={link.isPending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={link.isPending}>
-            {link.isPending ? tCommon('saving') : t('linkThisParent')}
+          <Button type="submit" loading={link.isPending}>
+            {t('linkThisParent')}
           </Button>
         </ModalActions>
       </form>
