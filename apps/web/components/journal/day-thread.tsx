@@ -89,7 +89,8 @@ export function DayThread({ entry, presence, className }: DayThreadProps) {
       )}
       {meals && <Meal meal={meals} />}
       {nap && <Nap nap={nap} />}
-      {mood && <Mood mood={mood} />}
+      {/* A mood added to the database after this version of the site has no face and no word here. */}
+      {mood && Object.hasOwn(MOOD_ICONS, mood) && <Mood mood={mood} />}
       {bathroom && (
         <Station kind="bathroom" icon={Droplet} label={t('fields.bathroom')}>
           <WrittenText className={SAID}>{bathroom}</WrittenText>

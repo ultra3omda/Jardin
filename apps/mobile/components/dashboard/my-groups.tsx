@@ -1,5 +1,7 @@
 import { isoDateIn, whose } from '@ecole-saas/shared';
-import { useQueries } from '@tanstack/react-query';
+import { useQueries, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -24,6 +26,7 @@ import { firstToDo, groupStateOf, type GroupState } from '@/lib/dashboard/group-
 import { SPOTS } from '@/lib/illustrations';
 import { useOpenScreen } from '@/lib/open-screen';
 import { useClassesOfYear } from '@/lib/school/class-years';
+import { useHomeRead } from './home-scroll';
 import { SectionTitle } from './section-title';
 
 interface MyGroupsProps {
@@ -71,12 +74,50 @@ function Waiting() {
   );
 }
 
+/** The key of the roll call itself: marked there, the line here says so at once. */
+const sheetKey = (classId: string, day: string): QueryKey => ['attendance', 'sheet', classId, day];
+
+/**
+ * The registers are kept as what fills a form: the app never reads them again by itself, so a
+ * call made on another device would not reach this screen. They are read again each time the
+ * first screen is shown, and when it is pulled down — but not a register on which the roll call
+ * is open at that moment (it is then read by two screens): what somebody is marking there is
+ * left as they see it, and that screen reads the register itself when it saves.
+ */
+function useFreshRegisters(classes: ClassSummary[], day: string): void {
+  const queryClient = useQueryClient();
+  const shown = useRef<QueryKey[]>([]);
+  useEffect(() => {
+    shown.current = classes.map(({ id }) => sheetKey(id, day));
+  }, [classes, day]);
+
+  const readAgain = useCallback(
+    () =>
+      Promise.all(
+        shown.current
+          .filter((queryKey) => {
+            const register = queryClient.getQueryCache().find({ queryKey });
+            return register !== undefined && register.getObserversCount() <= 1;
+          })
+          // What is already on its way is not asked for twice.
+          .map((queryKey) => queryClient.refetchQueries({ queryKey }, { cancelRefetch: false })),
+      ),
+    [queryClient],
+  );
+  useHomeRead(readAgain);
+  useFocusEffect(
+    useCallback(() => {
+      void readAgain();
+    }, [readAgain]),
+  );
+}
+
 /** Where each class stands, read from its register and, at the nursery, from its journal. */
 function useGroupStates(classes: ClassSummary[], day: string, keepsJournal: boolean) {
+  useFreshRegisters(classes, day);
   const sheets = useQueries({
     queries: classes.map(({ id }) => ({
-      // The key of the roll call itself: marked there, the line here says so at once.
-      queryKey: ['attendance', 'sheet', id, day],
+      queryKey: sheetKey(id, day),
       queryFn: () => fetchAttendanceSheet(id, day),
       staleTime: LIVE_DATA_STALE_MS,
     })),

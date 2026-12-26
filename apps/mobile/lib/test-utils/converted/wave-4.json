@@ -68,6 +68,7 @@
   "lib/dashboard/cards.ts",
   "lib/dashboard/child-presence.ts",
   "lib/dashboard/group-state.ts",
+  "lib/dashboard/home-reads.ts",
   "lib/dashboard/to-handle.ts",
   "lib/family-shortcuts.ts",
   "lib/manage-hub.ts",

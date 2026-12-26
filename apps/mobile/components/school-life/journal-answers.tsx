@@ -12,7 +12,7 @@ import {
 import { Choice, Icon, Text, haptic, semantic, useTheme, type Theme } from '@klasso/ui-mobile';
 import type { ChildMood } from '@/lib/api/journal';
 import i18n from '@/lib/i18n';
-import { MOOD_ICONS } from './day-stations';
+import { MOOD_ICONS, isKnownMood } from './day-stations';
 
 export type AnswerField = 'meals' | 'nap' | 'mood';
 
@@ -116,7 +116,7 @@ function Answer({ field, answer, name, isChosen, disabled, onChange }: AnswerPro
   const theme = useTheme();
   const { border, background, tone } = lookOf(isChosen, disabled, theme);
   const words = wordsOf(field, answer);
-  const mood = field === 'mood' && answer in MOOD_ICONS ? (answer as ChildMood) : null;
+  const mood = field === 'mood' && isKnownMood(answer) ? answer : null;
 
   function choose() {
     haptic('selection');

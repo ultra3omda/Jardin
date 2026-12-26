@@ -81,6 +81,17 @@ describe('a meal', () => {
     expect(drawn(screen, 'gauge-segment')).toEqual([]);
   });
 
+  it.each(['constructor', 'toString', '__proto__'])(
+    'typed as « %s » is still a free text, shown as it is written',
+    async (typed) => {
+      const screen = await render(<DayThread entry={day({ meals: typed, nap: typed })} />);
+
+      expect(screen.texts()).toEqual(['Repas', typed, 'Sieste', typed]);
+      expect(drawn(screen, 'gauge-segment')).toEqual([]);
+      expect(drawn(screen, 'nap-bar')).toEqual([]);
+    },
+  );
+
   it('is a quantity: not eating is to watch, and never red', async () => {
     const screen = await render(
       <DayThread entry={day({ meals: USUAL_MEALS[3], nap: USUAL_NAPS[0] })} />,
@@ -127,7 +138,7 @@ describe('a mood', () => {
     ['CALM', 'Calme', 'leaf'],
     ['TIRED', 'Fatigué', 'bed'],
     ['UPSET', 'Contrarié', 'frown'],
-    ['SICK', 'Malade', 'thermometer'],
+    ['SICK', 'Souffrant', 'thermometer'],
   ] as const)(
     '« %s » is a drawing and the word « %s », never an emoji',
     async (mood, word, icon) => {
@@ -151,6 +162,13 @@ describe('a mood', () => {
       calm.root.findByType(Ionicons).props.color,
     );
   });
+});
+
+it('shows a mood it does not know as it is stored, without the face of another', async () => {
+  const screen = await render(<DayThread entry={day({ mood: 'EXCITED' as ChildMood })} />);
+
+  expect(screen.texts()).toEqual(['EXCITED']);
+  expect(icons(screen).map((icon) => icon.props.name as string)).toEqual([ICON_GLYPHS.info]);
 });
 
 describe('the thread', () => {
@@ -211,6 +229,16 @@ describe('the thread', () => {
 
     expect(screen.texts()).toEqual(["Absent aujourd'hui"]);
     expect(screen.root.findByType(Ionicons).props.color).toBe(statusColors.negative.fg);
+  });
+
+  it('opens on the excuse of a child who is away with one: no tick, and no alarm', async () => {
+    const screen = await render(<DayThread entry={EMPTY} presence="EXCUSED" />);
+
+    expect(screen.texts()).toEqual(['Excusé']);
+    expect(icons(screen).map((icon) => icon.props.name as string)).toEqual([ICON_GLYPHS.minus]);
+    expect(Object.values(statusColors).map(({ bg }) => bg)).not.toContain(
+      styleOf<ViewStyle>(drawn(screen, 'station-presence')[0]!).backgroundColor,
+    );
   });
 
   it('speaks the language of the reader, whatever the one of the writer', async () => {

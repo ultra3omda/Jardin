@@ -305,11 +305,28 @@ describe('a teacher', () => {
     expect(router.push).toHaveBeenCalledWith('/(app)/life', expect.anything());
   });
 
+  it('of a mixed school is told how many journals are written, as before, and no class asks for them', async () => {
+    const calls = await openWith(
+      { [SHEET]: sheetOf({ cp: ['PRESENT'], ce: ['PRESENT'] }) },
+      { totalStudents: 38, journalToday: 3 },
+      MIXED,
+    );
+
+    expect(waiting()).toEqual(['Journaux remplis : 3, sur 38 élèves, Voir']);
+    expect(texts()).toEqual(expect.arrayContaining(['Appel fait', 'Appel fait']));
+    expect(said()).not.toContain('Remplir le journal');
+    expect(calls.filter(({ route }) => route === JOURNAL)).toEqual([]);
+
+    await press('Journaux remplis');
+    expect(router.push).toHaveBeenCalledWith('/(app)/life', expect.anything());
+  });
+
   it('of a nursery reads that all is done once every child who came has a journal', async () => {
     await openWith(
       {
         [CLASSES]: () => ({ items: [CP], total: 1 }),
-        [SHEET]: sheetOf({ cp: ['PRESENT', 'LATE', 'ABSENT'] }),
+        // Neither the absent child nor the excused one is waited for.
+        [SHEET]: sheetOf({ cp: ['PRESENT', 'LATE', 'ABSENT', 'EXCUSED'] }),
         [JOURNAL]: () => ({ items: [], total: 2, page: 1, pageSize: 1 }),
       },
       {},
@@ -437,8 +454,8 @@ it('gives the staff the way out of a shared device, which asks first', async () 
   expect(plain()).toContain('Voulez-vous vraiment vous déconnecter ?');
 });
 
-it('leads to the announcements', async () => {
-  await openFor('SCHOOL_ADMIN', {
+it.each(['SCHOOL_ADMIN', 'TEACHER'] as const)('leads %s to the announcements', async (role) => {
+  await openFor(role, {
     announcements: [{ title: 'Sortie au musée', date: '21/12/2026' }],
   });
 
