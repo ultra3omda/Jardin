@@ -39,8 +39,19 @@ export const isUnfolded = (screen: Screen, name: string): unknown =>
 export const lookOfButton = (screen: Screen, name: string) =>
   flat<ViewStyle>(screen.byRole('button', name));
 
-/** What the hand is told, on the phones that have a motor for it. */
-export function pulses() {
+/** The name of each pulse, by the milliseconds `haptic()` gives it today. */
+const KIND_OF: Record<number, string> = { 10: 'selection', 20: 'success', 40: 'warning' };
+
+/**
+ * A phone whose motor has not run yet. Each pulse asked afterwards is added to the list given
+ * back, in order, by the name the design system gives it: « selection », « success »,
+ * « warning ». The tests read this list and nothing else of the motor.
+ */
+export function pulses(): string[] {
   jest.replaceProperty(Platform, 'OS', 'android');
-  return jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
+  const felt: string[] = [];
+  jest.spyOn(Vibration, 'vibrate').mockImplementation((lasting) => {
+    felt.push(KIND_OF[Number(lasting)] ?? String(lasting));
+  });
+  return felt;
 }
