@@ -7,7 +7,7 @@ import type { UseFormReturn } from 'react-hook-form';
 import { FormField } from '@/components/crud/form-page';
 import { NotSaved } from '@/components/crud/not-saved';
 import { Button } from '@/components/ui/button';
-import { SELECT_CLASS } from '@/components/ui/field-styles';
+import { Select } from '@/components/ui/select';
 import { ApiError } from '@/lib/api/api-error';
 import type { SchoolClass } from '@/lib/api/classes';
 import type { FeeType } from '@/lib/api/fees';
@@ -73,7 +73,7 @@ export function AssignForm(props: Props) {
     <form
       noValidate
       onSubmit={onSubmit}
-      className="max-w-2xl space-y-4 rounded-xl border bg-card p-6"
+      className="max-w-2xl space-y-4 rounded-lg border border-hairline bg-card p-4 sm:p-5"
     >
       <FeeField form={form} fees={fees} classes={classes} problem={problemOf('feeTypeId')} />
       {fee && (
@@ -132,14 +132,13 @@ function FeeField({ form, fees, classes, problem }: FeeFieldProps) {
     });
   return (
     <FormField label={t('fee')} error={problem}>
-      <select
+      <Select
         required
-        className={SELECT_CLASS}
         {...form.register('feeTypeId', { onChange: (event) => propose(event.target.value) })}
       >
         <option value="">{tCommon('choose')}</option>
         <FeeOptions fees={fees} describe={describe} />
-      </select>
+      </Select>
     </FormField>
   );
 }

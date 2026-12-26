@@ -124,5 +124,10 @@
   "maybeCreated": "لا نعرف إن كانت الفاتورة قد أُنشئت. قبل إعادة المحاولة، راجع قائمة الفواتير.",
   "quantityAndPrice": "{quantity} × {price}",
   "notesForParents": "يقرؤها الأولياء على الفاتورة.",
-  "notesForDirection": "لا يراها إلا الإدارة، ولا تظهر للأولياء."
+  "notesForDirection": "لا يراها إلا الإدارة، ولا تظهر للأولياء.",
+  "showLate": "عرضها في القائمة",
+  "youOwe": "عليك <amount>{left}</amount>.",
+  "youOweLate": "عليك <amount>{left}</amount>، منها <amount>{late}</amount> متأخرة منذ {day}.",
+  "paidSoFar": "المدفوع: <amount>{paid}</amount>",
+  "alreadyPaid": "الفواتير المدفوعة ({count})"
 }

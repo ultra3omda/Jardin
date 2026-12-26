@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { router } from '@/lib/api/__tests__/fake-navigation';
 import { closeSchool, fakeSchoolApi, refuse, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { closure, closures } from '@/lib/api/__tests__/fake-till';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
@@ -69,10 +70,16 @@ describe('the closings of the till', () => {
     fakeSchoolApi({ [CLOSURES]: () => closures([closure()]) });
     renderScreen(<ClosuresPage />);
 
-    expect(await screen.findByRole('link', { name: /^Voir/ })).toHaveAttribute(
-      'href',
-      '/caisse/closures/till-1',
-    );
+    // The whole row is the way in, by a click or by Enter: no « Voir » link stands at its end.
+    const [, row] = await screen.findAllByRole('row');
+    router.push.mockClear();
+    await userEvent.click(within(row!).getByText('Sami Gharbi'));
+    expect(router.push).toHaveBeenLastCalledWith('/caisse/closures/till-1');
+
+    row!.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(router.push).toHaveBeenCalledTimes(2);
+    expect(within(row!).queryByRole('link')).toBeNull();
   });
 
   it('are not said to be missing when they could not be loaded', async () => {

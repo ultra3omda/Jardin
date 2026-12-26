@@ -2,22 +2,15 @@
 
 import { useTranslations } from 'next-intl';
 
-import { StateBadge, type StateTone } from '@/components/billing/state-badge';
 import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
 import { Button } from '@/components/ui/button';
-import type { FeeAssignment, FeeAssignmentStatus } from '@/lib/api/fees';
+import { StatusChip } from '@/components/ui/status-chip';
+import type { FeeAssignment } from '@/lib/api/fees';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { FeeActions, OwedForCell, PupilCell } from '../_components/fee-cells';
 import type { Correction } from './fee-window';
-
-const TONES: Record<FeeAssignmentStatus, StateTone> = {
-  DUE: 'waiting',
-  PARTIAL: 'partly',
-  PAID: 'paid',
-  CANCELLED: 'over',
-};
 
 interface Props {
   assignments: FeeAssignment[];
@@ -64,7 +57,7 @@ function LeftCell({ balance, paidAmount, untrackedAdvance }: LeftProps) {
   ].filter((reason) => reason !== false);
   return (
     <DataCell isNumber>
-      <p className="font-medium">{money(balance)}</p>
+      <p className="font-medium text-foreground">{money(balance)}</p>
       {reasons.map((reason) => (
         <p key={reason} className="whitespace-normal text-muted-foreground">
           {reason}
@@ -93,9 +86,9 @@ function Row({ assignment, onAct }: RowProps) {
       <DataCell isNumber>{money(totalAmount)}</DataCell>
       <LeftCell {...assignment} />
       <DataCell>
-        <StateBadge tone={TONES[status]}>
+        <StatusChip domain="feeAssignment" value={status}>
           {t(isFree ? 'owed.scholarship' : `owed.status.${status}`)}
-        </StateBadge>
+        </StatusChip>
       </DataCell>
       <DataCell>
         {!isTakenBack && (

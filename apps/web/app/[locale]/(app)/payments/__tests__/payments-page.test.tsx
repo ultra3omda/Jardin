@@ -38,8 +38,11 @@ describe('the payments of a family', () => {
     });
     renderScreen(<PaymentsPage />);
 
-    expect((await figures()).getAllByText(/^0,000\sTND$/)).toHaveLength(3);
+    // Nothing is owed: the page says so, instead of a sentence about zero dinars.
+    expect(await screen.findByText('Tout est réglé')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Totaux des factures' })).toBeNull();
     expect(screen.getByText('Annulée')).toBeInTheDocument();
+    expect(within(screen.getByRole('listitem')).getByText(/^0,000\sTND$/)).toBeInTheDocument();
   });
 
   it('name the child and the number, and open the invoice', async () => {
@@ -48,7 +51,55 @@ describe('the payments of a family', () => {
 
     const card = within(await screen.findByRole('listitem'));
     expect(card.getByText(/Yasmine Ben Ali/)).toHaveTextContent('2026-000123');
-    expect(card.getByRole('link', { name: /^Voir/ })).toHaveAttribute('href', '/payments/inv-1');
+    // The line itself opens the invoice: its title is the link, and no button stands on it.
+    expect(card.getByRole('link', { name: 'Scolarité d’octobre' })).toHaveAttribute(
+      'href',
+      '/payments/inv-1',
+    );
+    expect(card.queryByRole('button')).toBeNull();
+  });
+
+  it('say in one sentence what is owed, the part that is late, and since when', async () => {
+    fakeSchoolApi({
+      [MINE]: () =>
+        pageOf([
+          partPaid({ dueDate: '2026-10-05T00:00:00.000Z' }),
+          partPaid({ id: 'inv-2', dueDate: '2026-09-05T00:00:00.000Z' }),
+          invoice({ id: 'inv-3' }),
+        ]),
+    });
+    renderScreen(<PaymentsPage />);
+
+    const owed = await screen.findByRole('group', { name: 'Totaux des factures' });
+    expect(owed.textContent?.replace(/\s/g, ' ')).toContain(
+      'Vous devez 851,500 TND, dont 501,000 TND en retard depuis le 05/09/2026.',
+    );
+    expect(owed.textContent?.replace(/\s/g, ' ')).toContain('Déjà payé : 200,000 TND');
+  });
+
+  it('say what is owed without a word about lateness when nothing is late', async () => {
+    fakeSchoolApi({ [MINE]: () => pageOf([invoice()]) });
+    renderScreen(<PaymentsPage />);
+
+    const owed = await screen.findByRole('group', { name: 'Totaux des factures' });
+    expect(owed.textContent?.replace(/\s/g, ' ')).toContain('Vous devez 350,500 TND.');
+    expect(owed).not.toHaveTextContent('en retard');
+  });
+
+  it('fold the paid ones under « Déjà payées », after what is left to pay', async () => {
+    fakeSchoolApi({
+      [MINE]: () => pageOf([settled({ id: 'inv-2', title: 'Scolarité de septembre' }), invoice()]),
+    });
+    renderScreen(<PaymentsPage />);
+
+    const folded = (await screen.findByText('Déjà payées (1)')).closest('details');
+    expect(folded).not.toHaveAttribute('open');
+    expect(within(folded!).getByRole('link', { name: 'Scolarité de septembre' })).toHaveAttribute(
+      'href',
+      '/payments/inv-2',
+    );
+    expect(within(folded!).queryByRole('link', { name: 'Scolarité d’octobre' })).toBeNull();
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
   });
 
   it('say where to pay, instead of a button that does nothing', async () => {

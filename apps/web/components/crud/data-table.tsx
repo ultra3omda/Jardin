@@ -50,8 +50,14 @@ export function DataTable({ label, columns, children }: DataTableProps) {
   );
 }
 
-export function DataRow({ children }: { children: ReactNode }) {
-  return <Tr>{children}</Tr>;
+interface DataRowProps {
+  /** The page of what the row shows: a click anywhere on the row, or Enter, leads there. */
+  href?: string;
+  children: ReactNode;
+}
+
+export function DataRow({ href, children }: DataRowProps) {
+  return <Tr href={href}>{children}</Tr>;
 }
 
 interface DataCellProps extends TdHTMLAttributes<HTMLTableCellElement> {

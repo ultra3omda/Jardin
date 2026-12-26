@@ -39,6 +39,7 @@
   "maybeAdded": "Nous ne savons pas si le mouvement est ajouté. Avant de recommencer, regardez la liste des mouvements.",
   "close": "Clôturer la caisse",
   "closeText": "Comptez l'argent de la caisse, puis écrivez le total.",
+  "closeFinal": "Une caisse clôturée ne se rouvre pas : ses mouvements et le montant compté ne changent plus.",
   "counted": "Montant compté",
   "balanced": "Le compte est juste",
   "over": "Excédent : {amount}",

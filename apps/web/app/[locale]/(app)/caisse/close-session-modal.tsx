@@ -13,6 +13,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { Modal, ModalActions } from '@/components/ui/modal';
+import { Notice } from '@/components/ui/notice';
 import { ApiError } from '@/lib/api/api-error';
 import { closeTheTill, type Closure, type OpenTill } from '@/lib/api/cash-register';
 import { useMoneyWrite } from '@/lib/api/money-write';
@@ -57,7 +58,9 @@ export function CloseSessionModal({ till: { id, liveExpected }, onClose, onClose
         <form onSubmit={form.handleSubmit(send)} noValidate className="space-y-4">
           <p className="flex flex-wrap justify-between gap-2 text-sm">
             {t('expected')}
-            <span className="font-semibold tabular-nums text-navy-900">{money(liveExpected)}</span>
+            <span className="font-semibold tabular-nums text-foreground">
+              {money(liveExpected)}
+            </span>
           </p>
           <AmountField name="countedAmount" label={t('counted')} required />
           <p role="status" className="text-sm">
@@ -70,6 +73,10 @@ export function CloseSessionModal({ till: { id, liveExpected }, onClose, onClose
             required={Boolean(gap)}
             maxLength={LONGEST_NOTE}
           />
+          {/* Read before the last button: what closing settles for good. It was there with the form. */}
+          <Notice role="caution" announce={false}>
+            {t('closeFinal')}
+          </Notice>
           <NotClosed error={close.error} />
           <ModalActions>
             <Button type="button" variant="outline" onClick={onClose} disabled={close.isPending}>

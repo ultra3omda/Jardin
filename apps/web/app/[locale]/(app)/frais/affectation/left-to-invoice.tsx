@@ -1,9 +1,9 @@
 'use client';
 
-import { X } from 'lucide-react';
-import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 
+import { CloseMessage } from '@/components/billing/close-message';
+import { Notice } from '@/components/ui/notice';
 import { Link } from '@/i18n/routing';
 import type { FeeTakenBack } from '@/lib/api/fees';
 import { withQuery } from '@/lib/api/query-string';
@@ -34,7 +34,6 @@ interface Props {
  */
 export function LeftToInvoice({ outcome, onClose }: Props) {
   const t = useSchoolTexts('fees');
-  const tCommon = useTranslations('common');
   const { money } = useFormats();
   const box = useRef<HTMLDivElement>(null);
   const { studentId, invoices: count, leftToInvoice, lateToInvoice } = outcome;
@@ -43,12 +42,15 @@ export function LeftToInvoice({ outcome, onClose }: Props) {
   // What is late is what that page opens on.
   const unpaid = (when?: 'upcoming') => withQuery('/frais/impayes', { student: studentId, when });
   return (
-    <div
+    // Something is left to do: it is said in the colour of what is to watch.
+    <Notice
       ref={box}
-      role="status"
+      role="caution"
+      announce="status"
       aria-label={t('takeBack.result')}
       tabIndex={-1}
-      className="flex items-start justify-between gap-3 rounded-lg border bg-card px-4 py-3 text-sm outline-none"
+      className="outline-none"
+      action={<CloseMessage onClose={onClose} />}
     >
       <div className="min-w-0 space-y-1">
         <p>
@@ -72,14 +74,6 @@ export function LeftToInvoice({ outcome, onClose }: Props) {
           )}
         </p>
       </div>
-      <button
-        type="button"
-        aria-label={tCommon('closeMessage')}
-        onClick={onClose}
-        className="-my-1.5 -me-2 shrink-0 rounded-md p-1.5 hover:bg-muted"
-      >
-        <X className="h-4 w-4" aria-hidden="true" />
-      </button>
-    </div>
+    </Notice>
   );
 }

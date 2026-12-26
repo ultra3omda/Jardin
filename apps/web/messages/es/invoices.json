@@ -124,5 +124,10 @@
   "maybeCreated": "No sabemos si la factura se ha creado. Antes de volver a intentarlo, mira la lista de facturas.",
   "quantityAndPrice": "{quantity} × {price}",
   "notesForParents": "La familia las lee en la factura.",
-  "notesForDirection": "Solo las ve la dirección, no la familia."
+  "notesForDirection": "Solo las ve la dirección, no la familia.",
+  "showLate": "Mostrar en la lista",
+  "youOwe": "Debes <amount>{left}</amount>.",
+  "youOweLate": "Debes <amount>{left}</amount>, de los cuales <amount>{late}</amount> están vencidos desde el {day}.",
+  "paidSoFar": "Ya pagado: <amount>{paid}</amount>",
+  "alreadyPaid": "Ya pagadas ({count})"
 }

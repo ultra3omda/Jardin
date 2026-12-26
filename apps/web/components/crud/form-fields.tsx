@@ -4,7 +4,7 @@ import type { ReactElement, ReactNode } from 'react';
 import type { ControllerRenderProps } from 'react-hook-form';
 
 import { AmountInput } from '@/components/ui/amount-input';
-import { SELECT_CLASS, TEXTAREA_CLASS } from '@/components/ui/field-styles';
+import { TEXTAREA_CLASS } from '@/components/ui/field-styles';
 import {
   FormControl,
   FormDescription,
@@ -14,6 +14,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input, type InputProps } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 
 /** The common fields of a form, inside `<Form>`: label, control, hint, and what is wrong with it. */
 interface FieldProps {
@@ -90,14 +91,5 @@ export function LongTextField({ maxLength, ...props }: FieldProps & { maxLength:
 
 /** One of a few choices, given as options. */
 export function SelectField({ children, ...props }: FieldProps & { children: ReactNode }) {
-  return (
-    <Labelled
-      {...props}
-      control={(field) => (
-        <select className={SELECT_CLASS} {...field}>
-          {children}
-        </select>
-      )}
-    />
-  );
+  return <Labelled {...props} control={(field) => <Select {...field}>{children}</Select>} />;
 }

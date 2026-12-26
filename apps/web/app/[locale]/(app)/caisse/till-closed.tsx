@@ -22,7 +22,7 @@ export function TillClosed({ closure, onClose }: { closure: Closure; onClose: ()
       <dl className="space-y-2 text-sm">
         {expectedAmount !== null && <Sum label={t('expected')} value={money(expectedAmount)} />}
         {countedAmount !== null && <Sum label={t('counted')} value={money(countedAmount)} />}
-        <div className="flex justify-between gap-3 border-t pt-2">
+        <div className="flex justify-between gap-3 border-t border-hairline pt-2">
           <dt>{t('difference')}</dt>
           <dd>
             <TillGap variance={variance} />

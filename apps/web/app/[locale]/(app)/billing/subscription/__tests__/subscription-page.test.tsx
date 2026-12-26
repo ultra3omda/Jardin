@@ -175,3 +175,34 @@ readsInArabic('the return from the bank', {
     [MINE]: () => plan({ planName: 'السنوية', status: 'TRIALING' }),
   },
 });
+
+describe('what the page means, beside what it says', () => {
+  it.each([
+    ['PAID', 'Paiement reçu', 'positive'],
+    ['FAILED', 'Paiement refusé', 'negative'],
+    ['PENDING', 'Paiement pas encore confirmé', 'caution'],
+    ['REFUNDED', 'Paiement remboursé', 'neutral'],
+  ])(
+    'draws the answer %s of the bank with the shape of its meaning',
+    async (status, title, meaning) => {
+      comeBack(() => said(status));
+
+      const answer = (await screen.findByRole('heading', { name: title })).closest('section');
+      expect(answer).toHaveAttribute('role', 'status');
+      expect(answer).toHaveAttribute('data-status', meaning);
+      expect(answer!.querySelector('svg')).not.toBeNull();
+    },
+  );
+
+  it.each([
+    ['ACTIVE', 'En cours', 'positive'],
+    ['TRIALING', "Période d'essai", 'info'],
+    ['PAST_DUE', 'Terminé', 'negative'],
+    ['CANCELED', 'Arrêté', 'neutral'],
+  ])('shows the state %s of the plan as a status', async (status, word, meaning) => {
+    fakeSchoolApi({ [MINE]: () => plan({ status }) });
+    renderScreen(<SubscriptionPage searchParams={{}} />);
+
+    expect(await screen.findByText(word)).toHaveAttribute('data-status', meaning);
+  });
+});
