@@ -67,7 +67,8 @@ const PAGES: Record<string, FormPage> = {
     page: <AttendanceScreen />,
     id: 'c1',
     routes: { 'GET /api/attendance/sheet': () => json(200, ROLL_CALL) },
-    fillIn: (screen) => screen.press('Ben Ali Lina : Absent', 'radio'),
+    // A touch on the chip of a pupil moves them to the next status.
+    fillIn: (screen) => screen.press('Lina Ben Ali : Présent'),
   },
   'the marks of a test': {
     page: <GradeEntryScreen />,

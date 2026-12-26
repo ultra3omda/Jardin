@@ -2,57 +2,64 @@ import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { countryName, languageName } from '@ecole-saas/shared';
-import { Avatar, Button, Card, ScreenHeader, colors, fonts, radius } from '@klasso/ui-mobile';
+import {
+  Button,
+  Notice,
+  ScreenHeader,
+  Skeleton,
+  StatusChip,
+  Text,
+  semantic,
+  useDelayedFlag,
+} from '@klasso/ui-mobile';
+import { Initials } from '@/components/lists/initials';
 import { ArchiveButton, ArchiveNotice } from '@/components/students/student-archive';
 import { StudentFileError } from '@/components/students/student-file-error';
 import { StudentParents } from '@/components/students/student-parents';
-import { CardSkeleton } from '@/components/ui/card-skeleton';
 import { formatDay } from '@/lib/api/school-day';
 import { getStudent, type StudentFile } from '@/lib/api/students';
 import { useAuthStore } from '@/lib/auth/store';
 import i18n, { currentLanguage } from '@/lib/i18n';
+import { useRefreshControl } from '@/lib/use-refresh-control';
+
+/** Between two sections of a file (MASTER.md § 6). */
+const BETWEEN_SECTIONS = 32;
+/** The initials at the head of a file. */
+const HEAD_MARK = 56;
 
 /** What the school does not give to the reader is left out; what is empty shows a dash. */
 function Field({ label, value }: { label: string; value: string | number | null | undefined }) {
   if (value === undefined) return null;
   return (
-    <View style={{ marginTop: 10 }}>
-      <Text style={{ fontSize: 12, fontFamily: fonts.body, color: colors.ink[500] }}>{label}</Text>
-      <Text style={{ marginTop: 2, fontSize: 15, fontFamily: fonts.body, color: colors.ink[900] }}>
-        {value === null || value === '' ? '—' : String(value)}
+    <View>
+      <Text variant="hint" tone="muted">
+        {label}
       </Text>
+      <Text>{value === null || value === '' ? '—' : String(value)}</Text>
     </View>
   );
 }
 
+/** A part of the file, on the paper: a file is read, its parts are not cards to open. */
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card style={{ marginBottom: 14 }}>
-      <SectionTitle>{title}</SectionTitle>
+    <View style={{ gap: 12, marginBottom: BETWEEN_SECTIONS }}>
+      <Text variant="section" accessibilityRole="header">
+        {title}
+      </Text>
       {children}
-    </Card>
+    </View>
   );
 }
 
-function SectionTitle({ children, color = colors.ink[900] }: { children: string; color?: string }) {
-  return (
-    <Text accessibilityRole="header" style={{ fontSize: 17, fontFamily: fonts.bodyBold, color }}>
-      {children}
-    </Text>
-  );
-}
-
-function placeOf({ status, classroom }: StudentFile): string {
-  if (status === 'ALUMNI') return i18n.t('students.former');
+/** Where the pupil is; who left the school is said by a chip, under the name. */
+function placeOf({ status, classroom }: StudentFile): string | undefined {
+  if (status === 'ALUMNI') return undefined;
   if (!classroom) return i18n.t('children.noClass');
   return i18n.t('students.inClass', { name: classroom });
-}
-
-function initialsOf({ firstName, lastName }: StudentFile): string {
-  return `${firstName[0] ?? ''}${lastName[0] ?? ''}`;
 }
 
 /** The file of a pupil, as much of it as the reader is given. */
@@ -71,30 +78,34 @@ export default function StudentDetailScreen() {
     queryFn: () => getStudent(id!),
     enabled: !!id,
   });
+  const refreshControl = useRefreshControl(refetch);
 
-  if (isLoading) {
-    return (
-      <View style={{ padding: 16, gap: 14 }}>
-        <CardSkeleton height={56} />
-        <CardSkeleton height={190} />
-        <CardSkeleton height={190} />
-      </View>
-    );
-  }
+  if (isLoading) return <FilePlaceholder />;
   if (!student) return <StudentFileError error={error} onRetry={() => void refetch()} />;
 
   const name = `${student.firstName} ${student.lastName}`;
   const language = currentLanguage();
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
+      style={{ flex: 1, backgroundColor: semantic.page }}
       contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+      refreshControl={refreshControl}
     >
       <ScreenHeader
         title={name}
-        subtitle={placeOf(student)}
-        right={<Avatar initials={initialsOf(student)} size={44} />}
+        help={placeOf(student)}
+        actions={
+          <Initials firstName={student.firstName} lastName={student.lastName} size={HEAD_MARK} />
+        }
       />
+      {student.status === 'ALUMNI' ? (
+        <StatusChip
+          domain="student"
+          value="ALUMNI"
+          label={t('students.former')}
+          style={{ marginBottom: 16 }}
+        />
+      ) : null}
 
       <ArchiveNotice student={student} canRestore={isAdmin} />
       {isAdmin && !student.archivedAt ? <Actions student={student} /> : null}
@@ -133,7 +144,16 @@ export default function StudentDetailScreen() {
         />
       </Section>
 
-      {student.medicalNotes ? <MedicalNotes text={student.medicalNotes} /> : null}
+      {student.medicalNotes ? (
+        // An allergy or a treatment asks for care: it is seen before it is read (MASTER.md § 4.3).
+        <Notice
+          role="negative"
+          title={t('students.medicalNotes')}
+          style={{ marginBottom: BETWEEN_SECTIONS }}
+        >
+          {student.medicalNotes}
+        </Notice>
+      ) : null}
 
       {isNursery ? null : (
         <Button
@@ -147,10 +167,41 @@ export default function StudentDetailScreen() {
   );
 }
 
+/** Nothing for a short wait, then the shape of the file (MASTER.md § 8). */
+function FilePlaceholder() {
+  const { t } = useTranslation();
+  const isShown = useDelayedFlag(true);
+  if (!isShown) return null;
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={t('common.loading')}
+      style={{ padding: 16, gap: BETWEEN_SECTIONS }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flex: 1, gap: 8 }}>
+          <Skeleton width="70%" height={28} />
+          <Skeleton width="40%" height={14} />
+        </View>
+        <Skeleton width={HEAD_MARK} height={HEAD_MARK} shape="circle" />
+      </View>
+      {[0, 1].map((section) => (
+        <View key={section} style={{ gap: 12 }}>
+          <Skeleton width="45%" height={18} />
+          <Skeleton width="80%" height={14} />
+          <Skeleton width="60%" height={14} />
+          <Skeleton width="70%" height={14} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function Actions({ student }: { student: StudentFile }) {
   const { t } = useTranslation();
   return (
-    <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
+    <View style={{ flexDirection: 'row', gap: 12, marginBottom: BETWEEN_SECTIONS }}>
       <View style={{ flex: 1 }}>
         <Button
           label={t('common.edit')}
@@ -162,27 +213,6 @@ function Actions({ student }: { student: StudentFile }) {
         />
       </View>
       <ArchiveButton student={student} />
-    </View>
-  );
-}
-
-function MedicalNotes({ text }: { text: string }) {
-  const { t } = useTranslation();
-  return (
-    <View
-      style={{
-        marginBottom: 16,
-        padding: 16,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.gold[500],
-        backgroundColor: colors.gold[50],
-      }}
-    >
-      <SectionTitle color={colors.warning}>{t('students.medicalNotes')}</SectionTitle>
-      <Text style={{ marginTop: 8, fontSize: 15, fontFamily: fonts.body, color: colors.ink[900] }}>
-        {text}
-      </Text>
     </View>
   );
 }

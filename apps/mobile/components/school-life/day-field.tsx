@@ -1,9 +1,9 @@
-import { useState, type ComponentProps } from 'react';
+import { RADIUS_PX, TOUCH_TARGET_PX } from '@ecole-saas/shared';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { FormField, colors, radius } from '@klasso/ui-mobile';
-import { Chevron } from '@/components/ui/chevron';
+import { FormField, Icon, Tap, semantic } from '@klasso/ui-mobile';
 import { refusalText } from '@/lib/api/refusal-text';
 import { dayAfter, formatDay, isCalendarDay } from '@/lib/api/school-day';
 
@@ -63,8 +63,8 @@ export function DayField({ day, onDay, latest, disabled }: DayFieldProps) {
   );
 }
 
-/** Height of the label above the field, so that the arrows stand beside its box. */
-const LABEL_HEIGHT = 24;
+/** Height of the label above the field and of the space under it, so that the arrows stand beside its box. */
+const LABEL_HEIGHT = 28;
 
 function Step({
   label,
@@ -73,30 +73,33 @@ function Step({
   onPress,
 }: {
   label: string;
-  towards: ComponentProps<typeof Chevron>['towards'];
+  towards: 'next' | 'previous';
   disabled?: boolean;
   onPress: () => void;
 }) {
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       disabled={disabled}
-      accessibilityRole="button"
       accessibilityLabel={label}
+      tint="sunken"
       style={{
-        width: 44,
-        height: 46,
+        width: TOUCH_TARGET_PX.mobile,
+        height: TOUCH_TARGET_PX.mobile + 2,
         marginTop: LABEL_HEIGHT,
         alignItems: 'center',
         justifyContent: 'center',
-        borderRadius: radius.md,
+        borderRadius: RADIUS_PX.control,
         borderWidth: 1,
-        borderColor: colors.line,
-        backgroundColor: colors.surface,
-        opacity: disabled ? 0.4 : 1,
+        // What cannot be pressed says so by its colour, never by fading.
+        borderColor: disabled ? semantic.hairline : semantic.control,
+        backgroundColor: disabled ? semantic.sunken : semantic.card,
       }}
     >
-      <Chevron towards={towards} color={colors.ink[700]} />
-    </Pressable>
+      <Icon
+        name={towards === 'next' ? 'forward' : 'back'}
+        tone={disabled ? 'disabled' : 'default'}
+      />
+    </Tap>
   );
 }

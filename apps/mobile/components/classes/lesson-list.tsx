@@ -1,9 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { ConfirmDialog, ErrorState, colors } from '@klasso/ui-mobile';
+import {
+  ConfirmDialog,
+  ErrorState,
+  Skeleton,
+  Text,
+  semantic,
+  useDelayedFlag,
+} from '@klasso/ui-mobile';
+import { DeleteButton } from '@/components/lists/delete-button';
 import { Refusal } from '@/components/ui/refusal';
 import { CLASSES_KEYS, deleteTimeSlot, useClassDetail, type TimeSlot } from '@/lib/api/classes';
 import i18n from '@/lib/i18n';
@@ -15,25 +23,45 @@ export function LessonList({ classId }: { classId: string }) {
   const { data, isLoading, refetch } = useClassDetail(classId);
   const lessons = useMemo(() => [...(data?.timeSlots ?? [])].sort(byTime), [data]);
 
-  if (isLoading) {
-    return <ActivityIndicator color={colors.ambre[500]} style={{ marginVertical: 16 }} />;
-  }
+  if (isLoading) return <LessonPlaceholders />;
   if (!data) {
     return <ErrorState message={t('schedule.notLoaded')} onRetry={() => void refetch()} />;
   }
   if (lessons.length === 0) {
     return (
-      <Text style={{ fontSize: 13, color: colors.ink[500], marginBottom: 12 }}>
+      <Text variant="hint" tone="muted" style={{ marginBottom: 12 }}>
         {t('schedule.noLessonYet')}
       </Text>
     );
   }
   return (
-    <ScrollView style={{ maxHeight: 220, marginBottom: 12 }}>
+    <ScrollView style={{ maxHeight: 240, marginBottom: 12 }}>
       {lessons.map((lesson) => (
         <LessonRow key={lesson.id} lesson={lesson} />
       ))}
     </ScrollView>
+  );
+}
+
+/** Nothing for a short wait, then the shape of the lessons (MASTER.md § 8). */
+function LessonPlaceholders() {
+  const { t } = useTranslation();
+  const isShown = useDelayedFlag(true);
+  if (!isShown) return null;
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={t('common.loading')}
+      style={{ gap: 16, marginVertical: 16 }}
+    >
+      {[0, 1, 2].map((placeholder) => (
+        <View key={placeholder} style={{ gap: 8 }}>
+          <Skeleton width="50%" height={14} />
+          <Skeleton width="75%" height={12} />
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -59,22 +87,20 @@ function LessonRow({ lesson }: { lesson: TimeSlot }) {
   const when = `${dayName(lesson.dayOfWeek)} · ${lesson.periodStart}–${lesson.periodEnd}`;
 
   return (
-    <View style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.line }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ink[900] }}>{when}</Text>
-          <Text style={{ fontSize: 12, color: colors.ink[500] }}>{describe(lesson)}</Text>
-        </View>
-        <Pressable
-          onPress={() => setIsAsking(true)}
-          accessibilityRole="button"
-          accessibilityLabel={t('schedule.removeLesson', { lesson: `${lesson.subject}, ${when}` })}
-          hitSlop={8}
-        >
-          <Text style={{ color: colors.danger, fontWeight: '600', fontSize: 13 }}>
-            {t('common.delete')}
+    <View
+      style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: semantic.hairline }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text variant="hintStrong">{when}</Text>
+          <Text variant="hint" tone="muted">
+            {describe(lesson)}
           </Text>
-        </Pressable>
+        </View>
+        <DeleteButton
+          label={t('schedule.removeLesson', { lesson: `${lesson.subject}, ${when}` })}
+          onPress={() => setIsAsking(true)}
+        />
       </View>
       <Refusal error={remove.error} />
       <ConfirmDialog

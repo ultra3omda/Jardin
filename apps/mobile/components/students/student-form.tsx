@@ -4,10 +4,9 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { FormField, Picker, colors } from '@klasso/ui-mobile';
+import { FormField, Picker, Text } from '@klasso/ui-mobile';
 import { FormScreen } from '@/components/ui/form-screen';
 import { LeaveQuestion } from '@/components/ui/leave-question';
-import { SectionTitle } from '@/components/ui/section-title';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import { createStudent, updateStudent, type StudentFile } from '@/lib/api/students';
 import { useSendOnce } from '@/lib/api/use-send-once';
@@ -63,7 +62,7 @@ export function StudentForm({ mode, student, onSuccess, onCancel }: StudentFormP
   }
 
   return (
-    <FormScreen contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
+    <FormScreen contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       <Section title={t('students.sections.identity')}>
         <FormField label={t('fields.firstName')} required {...text('firstName')} />
         <FormField label={t('fields.lastName')} required {...text('lastName')} />
@@ -162,10 +161,13 @@ function useStudentSaving(
   });
 }
 
+/** A part of the file: its title is that of a section, the title of the page stands in its bar. */
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <View style={{ marginBottom: 12 }}>
-      <SectionTitle>{title}</SectionTitle>
+    <View style={{ marginBottom: 16 }}>
+      <Text variant="section" accessibilityRole="header" style={{ marginBottom: 12 }}>
+        {title}
+      </Text>
       {children}
     </View>
   );

@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { colors } from '@klasso/ui-mobile';
 import { useAuthStore } from '@/lib/auth/store';
 import { fetchApi } from './client';
 import { usePagedList } from './paged-list';
@@ -14,12 +13,16 @@ import { usePagedList } from './paged-list';
 
 export type AttendanceStatus = 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED';
 
-export const ATTENDANCE_COLORS: Record<AttendanceStatus, string> = {
-  PRESENT: colors.success,
-  ABSENT: colors.danger,
-  LATE: colors.action,
-  EXCUSED: colors.ink[500],
-};
+/**
+ * In the order a touch moves a pupil through them. What each one looks like is said once, for
+ * the site and the app: `StatusChip domain="attendance"` (status-roles.ts of @ecole-saas/shared).
+ */
+export const ATTENDANCE_STATUSES: readonly AttendanceStatus[] = [
+  'PRESENT',
+  'LATE',
+  'ABSENT',
+  'EXCUSED',
+];
 
 /** A day recorded for a child, as their parents read it. */
 export interface RecordedDay {
@@ -158,7 +161,8 @@ export function useRollCall(classId: string, date: string) {
       marks[line.studentId] ?? line.status ?? UNMARKED,
     mark,
     unsavedCount: Object.keys(marks).length,
-    save: () => saving.mutate(sheetId),
+    /** `onSaved` is called once the sheet is stored, and not when it is refused. */
+    save: (onSaved?: () => void) => saving.mutate(sheetId, { onSuccess: () => onSaved?.() }),
     isSaving: saving.isPending,
     saveError: saving.isError && saving.variables === sheetId ? saving.error : null,
   };
