@@ -1,0 +1,12 @@
+[
+  "components/dashboard",
+  "components/journal",
+  "components/grades/mark-in-ink.tsx",
+  "components/crud/daily-log-form.tsx",
+  "lib/dashboard",
+  "app/[locale]/(app)/dashboard",
+  "app/[locale]/(app)/children",
+  "app/[locale]/(app)/journal",
+  "app/[locale]/(app)/activities",
+  "app/[locale]/(app)/observations"
+]

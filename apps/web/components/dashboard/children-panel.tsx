@@ -1,7 +1,9 @@
 'use client';
 
+import { ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { Surface } from '@/components/ui/card';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from '@/i18n/routing';
@@ -21,11 +23,11 @@ export function ChildrenPanel() {
       {!children && isError ? (
         <ErrorRetry message={t('children.notLoaded')} onRetry={refetch} />
       ) : !children ? (
-        <Skeleton className="h-14" />
+        <Skeleton className="h-16" />
       ) : children.length === 0 ? (
         <NothingYet>{t('children.none')}</NothingYet>
       ) : (
-        <ul className="flex flex-wrap gap-3">
+        <ul className="grid gap-4 sm:grid-cols-2">
           {children.map((child) => (
             <li key={child.id}>
               <ChildLink child={child} />
@@ -37,25 +39,31 @@ export function ChildrenPanel() {
   );
 }
 
+/** A card that opens the page of the child: a line of 64 pixels for a parent on a phone. */
 function ChildLink({ child: { id, firstName, lastName, className } }: { child: MyChild }) {
   const t = useSchoolTexts('students');
   return (
-    <Link
-      href={`/children/${id}`}
-      className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-4 py-2 transition hover:border-pink-200 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-    >
-      <span
-        aria-hidden="true"
-        className="flex h-9 w-9 items-center justify-center rounded-full bg-pink-100 text-sm font-semibold text-pink-700"
-      >
-        {`${firstName[0] ?? ''}${lastName[0] ?? ''}`.toUpperCase()}
-      </span>
-      <span>
-        <span className="block text-sm font-medium text-ink-900">
-          {firstName} {lastName}
+    <Surface asChild interactive padding="none">
+      <Link href={`/children/${id}`} className="flex min-h-16 items-center gap-3 px-4 py-3">
+        <span
+          aria-hidden="true"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+        >
+          {`${firstName[0] ?? ''}${lastName[0] ?? ''}`.toUpperCase()}
         </span>
-        <span className="block text-xs text-ink-500">{className ?? t('withoutClass')}</span>
-      </span>
-    </Link>
+        <span className="min-w-0 flex-1">
+          <span className="block break-words text-base font-medium text-foreground">
+            {firstName} {lastName}
+          </span>
+          <span className="block text-sm text-muted-foreground">
+            {className ?? t('withoutClass')}
+          </span>
+        </span>
+        <ChevronRight
+          className="h-5 w-5 shrink-0 text-muted-foreground rtl:rotate-180"
+          aria-hidden="true"
+        />
+      </Link>
+    </Surface>
   );
 }

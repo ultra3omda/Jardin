@@ -1,6 +1,6 @@
 'use client';
 
-import { Eye } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 
@@ -10,6 +10,7 @@ import { ListPagination } from '@/components/crud/list-pagination';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
+import { SELECT_CLASS } from '@/components/ui/field-styles';
 import { PageHeader } from '@/components/ui/page-header';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { useClassChoices } from '@/lib/api/classroom';
@@ -116,6 +117,7 @@ function ObservationsFilter({
         </label>
         <ClassSelect
           id={id}
+          className={`${SELECT_CLASS} w-auto`}
           groups={groups}
           noClass={tStudents('allClasses')}
           value={choice.classId}
@@ -174,6 +176,7 @@ function StaffFooter({
 }) {
   const t = useTranslations('observations');
   const tCommon = useTranslations('common');
+  const Audience = visibleToParent ? Eye : EyeOff;
   const actions: { action: ObservationAction; label: string }[] = [
     { action: 'share', label: t(visibleToParent ? 'hide' : 'share') },
     { action: 'edit', label: tCommon('edit') },
@@ -181,7 +184,8 @@ function StaffFooter({
   ];
   return (
     <>
-      <p className="text-xs font-medium text-muted-foreground">
+      <p className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+        <Audience className="h-4 w-4 shrink-0" aria-hidden="true" />
         {t(visibleToParent ? 'visible' : 'staffOnly')}
       </p>
       {canChange && (

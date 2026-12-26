@@ -1,34 +1,31 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { MEAL_TEXTS, NAP_TEXTS, type UsualMeal, type UsualNap } from '@ecole-saas/shared';
-import { Choice, colors, radius } from '@klasso/ui-mobile';
+import {
+  MEAL_TEXTS,
+  NAP_TEXTS,
+  RADIUS_PX,
+  TOUCH_TARGET_PX,
+  type UsualMeal,
+  type UsualNap,
+} from '@ecole-saas/shared';
+import { Choice, Icon, Text, haptic, semantic, useTheme, type Theme } from '@klasso/ui-mobile';
 import type { ChildMood } from '@/lib/api/journal';
 import i18n from '@/lib/i18n';
-
-export const MOOD_EMOJIS: Record<ChildMood, string> = {
-  HAPPY: '😊',
-  CALM: '😌',
-  TIRED: '😴',
-  UPSET: '😟',
-  SICK: '🤒',
-};
+import { MOOD_ICONS, isKnownMood } from './day-stations';
 
 export type AnswerField = 'meals' | 'nap' | 'mood';
 
 const USUAL: Record<AnswerField, Record<string, unknown>> = {
   meals: MEAL_TEXTS,
   nap: NAP_TEXTS,
-  mood: MOOD_EMOJIS,
+  mood: MOOD_ICONS,
 };
 
 /** What an answer reads as; what was typed in other words is shown as it is. */
 export function wordsOf(field: AnswerField, value: string): string {
   if (!Object.keys(USUAL[field]).includes(value)) return value;
-  if (field === 'mood') {
-    const mood = value as ChildMood;
-    return `${MOOD_EMOJIS[mood]} ${i18n.t(`journal.moods.${mood}`)}`;
-  }
+  if (field === 'mood') return i18n.t(`journal.moods.${value as ChildMood}`);
   const words = field === 'meals' ? MEAL_TEXTS[value as UsualMeal] : NAP_TEXTS[value as UsualNap];
   return i18n.t(`journal.usual.${words}`);
 }
@@ -49,6 +46,19 @@ interface AnswersProps {
   hasTitle?: boolean;
 }
 
+interface Look {
+  border: string;
+  background: string;
+  tone: 'action' | 'default' | 'disabled';
+}
+
+/** Chosen in the colour of the school; what cannot be pressed says so by its colour. */
+function lookOf(isChosen: boolean, disabled: boolean | undefined, theme: Theme): Look {
+  if (isChosen) return { border: theme.primary, background: theme.primaryTint, tone: 'action' };
+  if (disabled) return { border: semantic.hairline, background: semantic.sunken, tone: 'disabled' };
+  return { border: semantic.control, background: semantic.card, tone: 'default' };
+}
+
 /** The usual answers of a field, one tap each. Tapping the chosen one takes it back. */
 export function UsualAnswers({
   field,
@@ -67,9 +77,9 @@ export function UsualAnswers({
   const name = whom ? t('common.labelled', { label: title, value: whom }) : title;
 
   return (
-    <View style={{ marginBottom: 14 }}>
+    <View style={{ marginBottom: 16 }}>
       {hasTitle ? (
-        <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ink[700], marginBottom: 6 }}>
+        <Text variant="label" style={{ marginBottom: 4 }}>
           {title}
         </Text>
       ) : null}
@@ -78,40 +88,65 @@ export function UsualAnswers({
         accessibilityLabel={name}
         style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
       >
-        {answers.map((answer) => {
-          const isChosen = answer === value;
-          const words = wordsOf(field, answer);
-          return (
-            <Choice
-              key={answer}
-              role="radio"
-              isChosen={isChosen}
-              onPress={() => onChange(isChosen ? '' : answer)}
-              disabled={disabled}
-              accessibilityLabel={t('common.labelled', { label: name, value: words })}
-              style={{
-                minHeight: 44,
-                paddingHorizontal: 14,
-                justifyContent: 'center',
-                borderRadius: radius.md,
-                borderWidth: 1,
-                borderColor: isChosen ? colors.ambre[700] : colors.line,
-                backgroundColor: isChosen ? colors.ambre[50] : colors.surface,
-              }}
-            >
-              <Text
-                style={{
-                  fontSize: 14,
-                  fontWeight: isChosen ? '700' : '500',
-                  color: isChosen ? colors.ambre[700] : colors.ink[700],
-                }}
-              >
-                {words}
-              </Text>
-            </Choice>
-          );
-        })}
+        {answers.map((answer) => (
+          <Answer
+            key={answer}
+            field={field}
+            answer={answer}
+            name={name}
+            isChosen={answer === value}
+            disabled={disabled}
+            onChange={onChange}
+          />
+        ))}
       </View>
     </View>
+  );
+}
+
+interface AnswerProps extends Pick<AnswersProps, 'field' | 'disabled' | 'onChange'> {
+  answer: string;
+  /** The field, and who it is about. */
+  name: string;
+  isChosen: boolean;
+}
+
+function Answer({ field, answer, name, isChosen, disabled, onChange }: AnswerProps) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const { border, background, tone } = lookOf(isChosen, disabled, theme);
+  const words = wordsOf(field, answer);
+  const mood = field === 'mood' && isKnownMood(answer) ? answer : null;
+
+  function choose() {
+    haptic('selection');
+    onChange(isChosen ? '' : answer);
+  }
+
+  return (
+    <Choice
+      role="radio"
+      isChosen={isChosen}
+      onPress={choose}
+      disabled={disabled}
+      accessibilityLabel={t('common.labelled', { label: name, value: words })}
+      style={{
+        minHeight: TOUCH_TARGET_PX.mobile,
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        borderRadius: RADIUS_PX.control,
+        borderWidth: 1,
+        borderColor: border,
+        backgroundColor: background,
+      }}
+    >
+      {mood ? <Icon name={MOOD_ICONS[mood]} tone={tone} /> : null}
+      <Text variant={isChosen ? 'hintStrong' : 'hint'} tone={tone}>
+        {words}
+      </Text>
+    </Choice>
   );
 }

@@ -38,6 +38,26 @@ const SHAPE_SIZE = { sm: 'h-3.5 w-3.5', md: 'h-4 w-4' } as const;
 /** A shape of 14 pixels needs a thicker line to be told from its neighbours. */
 const SHAPE_STROKE = 2.5;
 
+/**
+ * The mark of a meaning before a line that says the rest in words: its shape, in its colour, on
+ * its soft background. Not read out: the line beside it is.
+ */
+export function StatusMark({ role, className }: { role: StatusRole; className?: string }) {
+  return (
+    <span
+      data-status={role}
+      aria-hidden="true"
+      className={cn(
+        'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
+        SOFT[role],
+        className,
+      )}
+    >
+      <StatusIcon role={role} className="h-4 w-4" strokeWidth={SHAPE_STROKE} />
+    </span>
+  );
+}
+
 /** One of the six meanings, or a status of the database, whose meaning `STATUS_ROLE` knows. */
 type Meaning =
   | { role: StatusRole; domain?: never; value?: never }

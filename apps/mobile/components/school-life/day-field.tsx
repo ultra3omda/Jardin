@@ -1,9 +1,9 @@
-import { useState, type ComponentProps } from 'react';
+import { RADIUS_PX, TOUCH_TARGET_PX } from '@ecole-saas/shared';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { FormField, colors, radius } from '@klasso/ui-mobile';
-import { Chevron } from '@/components/ui/chevron';
+import { FormField, Icon, Tap, semantic } from '@klasso/ui-mobile';
 import { refusalText } from '@/lib/api/refusal-text';
 import { dayAfter, formatDay, isCalendarDay } from '@/lib/api/school-day';
 
@@ -32,10 +32,10 @@ export function DayField({ day, onDay, latest, disabled }: DayFieldProps) {
   }
 
   return (
-    <View style={{ flexDirection: 'row', gap: 8 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
       <Step
         label={t('common.previousDay')}
-        towards="previous"
+        towards="back"
         disabled={disabled}
         onPress={() => type(dayAfter(day, -1))}
       />
@@ -55,7 +55,7 @@ export function DayField({ day, onDay, latest, disabled }: DayFieldProps) {
       </View>
       <Step
         label={t('common.nextDay')}
-        towards="next"
+        towards="forward"
         disabled={disabled || isToCome(dayAfter(day))}
         onPress={() => type(dayAfter(day))}
       />
@@ -63,40 +63,37 @@ export function DayField({ day, onDay, latest, disabled }: DayFieldProps) {
   );
 }
 
-/** Height of the label above the field, so that the arrows stand beside its box. */
-const LABEL_HEIGHT = 24;
+/** The line of the label above the field and its margin: the arrows stand beside the box. */
+const ABOVE_THE_BOX = 28;
 
-function Step({
-  label,
-  towards,
-  disabled,
-  onPress,
-}: {
+interface StepProps {
   label: string;
-  towards: ComponentProps<typeof Chevron>['towards'];
+  /** The arrow follows the way people read: the day before is on the right in Arabic. */
+  towards: 'back' | 'forward';
   disabled?: boolean;
   onPress: () => void;
-}) {
+}
+
+function Step({ label, towards, disabled, onPress }: StepProps) {
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       disabled={disabled}
-      accessibilityRole="button"
+      tint="sunken"
       accessibilityLabel={label}
       style={{
-        width: 44,
-        height: 46,
-        marginTop: LABEL_HEIGHT,
+        width: TOUCH_TARGET_PX.mobile,
+        height: TOUCH_TARGET_PX.mobile,
+        marginTop: ABOVE_THE_BOX,
         alignItems: 'center',
         justifyContent: 'center',
-        borderRadius: radius.md,
+        borderRadius: RADIUS_PX.control,
         borderWidth: 1,
-        borderColor: colors.line,
-        backgroundColor: colors.surface,
-        opacity: disabled ? 0.4 : 1,
+        borderColor: disabled ? semantic.hairline : semantic.control,
+        backgroundColor: disabled ? semantic.sunken : semantic.card,
       }}
     >
-      <Chevron towards={towards} color={colors.ink[700]} />
-    </Pressable>
+      <Icon name={towards} tone={disabled ? 'disabled' : 'default'} />
+    </Tap>
   );
 }

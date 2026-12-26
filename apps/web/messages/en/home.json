@@ -80,7 +80,8 @@
     "amountLate": "{count, plural, one {{amount}, including {count} overdue} other {{amount}, including {count} overdue}}",
     "absences": "{count, plural, one {{count} absence or late arrival today} other {{count} absences or late arrivals today}}",
     "viewAbsences": "View today's absences and late arrivals",
-    "markAbsences": "Mark today's absences and late arrivals"
+    "markAbsences": "Mark today's absences and late arrivals",
+    "familyTitle": "To do"
   },
   "absences": {
     "title": "Today's absences",
@@ -126,5 +127,6 @@
   "children": {
     "notLoaded": "The list of your children could not be loaded.",
     "none": "No child is linked to your account. Ask the school to do it."
-  }
+  },
+  "more": "Everything else"
 }

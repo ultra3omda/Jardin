@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import { GradeBadge } from '@/components/grades/grade-badge';
+import { MarkInInk } from '@/components/grades/mark-in-ink';
 import type { DashboardRecentGrade } from '@/lib/api/dashboard';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
@@ -31,7 +31,7 @@ export function NotesPanel({ grades, isFamily }: Props) {
         <div role="table" aria-label={t('title')}>
           <div
             role="row"
-            className={`${COLUMNS} border-b border-slate-100 pb-2 text-xs font-semibold text-ink-500`}
+            className={`${COLUMNS} rounded-md bg-sunken px-3 py-2 text-sm font-semibold text-muted-foreground`}
           >
             {[who, tFields('subject'), t('mark'), tFields('date')].map((column) => (
               <div key={column} role="columnheader">
@@ -51,16 +51,21 @@ export function NotesPanel({ grades, isFamily }: Props) {
 function Grade({ studentName, subject, score, maxScore, date }: DashboardRecentGrade) {
   const outOf20 = maxScore > 0 ? (score / maxScore) * OUT_OF : null;
   return (
-    <div role="row" className={`${COLUMNS} border-b border-slate-50 py-3 text-sm text-ink-900`}>
-      <div role="cell">{studentName}</div>
-      <div role="cell" className="text-ink-500">
+    <div
+      role="row"
+      className={`${COLUMNS} items-center border-b border-hairline px-3 py-3 text-sm text-foreground`}
+    >
+      <div role="cell" className="break-words">
+        {studentName}
+      </div>
+      <div role="cell" className="break-words text-muted-foreground">
         {subject}
       </div>
       <div role="cell">
-        <GradeBadge value={outOf20} outOf={OUT_OF} />
+        <MarkInInk value={outOf20} outOf={OUT_OF} />
       </div>
       {/* Already written by the API: reading it again as a date breaks on Safari. */}
-      <div role="cell" className="text-xs text-ink-500">
+      <div role="cell" className="tabular-nums text-muted-foreground">
         {date}
       </div>
     </div>

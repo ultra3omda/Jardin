@@ -80,7 +80,8 @@
     "amountLate": "{count, plural, one {{amount}, {count} vencida} other {{amount}, {count} vencidas}}",
     "absences": "{count, plural, one {{count} ausencia o retraso hoy} other {{count} ausencias o retrasos hoy}}",
     "viewAbsences": "Ver las ausencias y los retrasos de hoy",
-    "markAbsences": "Marcar las ausencias y los retrasos de hoy"
+    "markAbsences": "Marcar las ausencias y los retrasos de hoy",
+    "familyTitle": "Por hacer"
   },
   "absences": {
     "title": "Ausencias del día",
@@ -126,5 +127,6 @@
   "children": {
     "notLoaded": "No se ha podido cargar la lista de tus hijos.",
     "none": "No hay ningún hijo vinculado a tu cuenta. Pide al centro que lo haga."
-  }
+  },
+  "more": "Todo lo demás"
 }

@@ -1,12 +1,13 @@
-import { Ionicons } from '@expo/vector-icons';
+import { RADIUS_PX } from '@ecole-saas/shared';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
+import { Image, View, type ViewStyle } from 'react-native';
 
-import { colors, radius } from '@klasso/ui-mobile';
-import { WrittenText } from '@/components/ui/written-text';
+import { Button, Icon, Text, semantic } from '@klasso/ui-mobile';
+import { CategoryTag } from '@/components/ui/category-tag';
+import { Written } from '@/components/ui/written';
 import {
-  activityCategoryColor,
+  activityCategoryIcon,
   activityCategoryLabel,
   openActivityReport,
   type Activity,
@@ -16,19 +17,30 @@ import {
 import { savesDocuments } from '@/lib/api/documents';
 import { SCENES, type SceneName } from '@/lib/illustrations';
 import { formatMoment, useSchoolTimeZone } from '@/lib/api/school-day';
-import { StatusChip } from './status-chip';
 
 const THUMB_SIZE = 72;
-const CARD_PADDING = 14;
+const CARD_PADDING = 16;
+/** Next to a hint of 14 px. */
+const HINT_ICON = 16;
 /** Width over height of the pictures of the categories. */
 const BANNER_SHAPE = 1600 / 905;
 
-/** The picture drawn for a category. One that has none shows its coloured name alone. */
+/** The picture drawn for a category. One that has none shows its name alone. */
 const CATEGORY_PICTURES: Partial<Record<ActivityCategory, SceneName>> = {
   ART: 'activite-art',
   MUSIC: 'activite-musique',
   SPORT: 'activite-sport',
   OUTING: 'activite-sortie',
+};
+
+/** Flat, with a hairline: the picture goes to its edges, hence not a `Card`, which has a margin. */
+const CARD: ViewStyle = {
+  backgroundColor: semantic.card,
+  borderRadius: RADIUS_PX.container,
+  borderWidth: 1,
+  borderColor: semantic.hairline,
+  marginBottom: 16,
+  overflow: 'hidden',
 };
 
 interface ActivityCardProps {
@@ -39,69 +51,33 @@ interface ActivityCardProps {
 
 /** An activity with its report, as the parents read it. */
 export function ActivityCard({ activity, actions }: ActivityCardProps) {
-  const { t } = useTranslation();
-  const timeZone = useSchoolTimeZone();
-  const { name, category, scheduledAt, location, description, report } = activity;
-  const { className, durationMin, participantCount } = activity;
-  const date = scheduledAt ? formatMoment(scheduledAt, timeZone) : t('activities.dateToCome');
-  const facts = [
-    className,
-    durationMin ? t('activities.minutes', { minutes: durationMin }) : null,
-    t('activities.participantCount', { count: participantCount }),
-  ];
+  const { name, category, description, report } = activity;
   const picture = CATEGORY_PICTURES[category];
   return (
-    <View
-      style={{
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.line,
-        marginBottom: 12,
-        overflow: 'hidden',
-      }}
-    >
+    <View style={CARD}>
       {picture ? (
-        <Image
-          source={SCENES[picture]}
-          resizeMode="cover"
-          accessible={false}
-          accessibilityElementsHidden
-          importantForAccessibility="no"
-          style={{ width: '100%', aspectRatio: BANNER_SHAPE }}
-        />
+        // The frame gives the shape: a browser would give the picture the height of its file.
+        <View style={{ width: '100%', aspectRatio: BANNER_SHAPE }}>
+          <Image
+            source={SCENES[picture]}
+            resizeMode="cover"
+            accessible={false}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+            style={{ width: '100%', height: '100%' }}
+          />
+        </View>
       ) : null}
       <View style={{ padding: CARD_PADDING }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <StatusChip
-            label={activityCategoryLabel(category)}
-            color={activityCategoryColor(category)}
-          />
-          <View style={{ flex: 1, alignItems: 'flex-end' }}>
-            <Text style={{ fontSize: 12, color: colors.ink[500] }}>{date}</Text>
-          </View>
-        </View>
-
-        <Text
-          accessibilityRole="header"
-          style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900], marginTop: 8 }}
-        >
+        <CategoryTag
+          icon={activityCategoryIcon(category)}
+          label={activityCategoryLabel(category)}
+        />
+        <Text variant="cardTitle" accessibilityRole="header" style={{ marginTop: 8 }}>
           {name}
         </Text>
-        <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 4 }}>
-          {facts.filter(Boolean).join(' · ')}
-        </Text>
-        {location ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
-            <Ionicons name="location-outline" size={13} color={colors.ink[500]} />
-            <Text style={{ fontSize: 12, color: colors.ink[500] }}>{location}</Text>
-          </View>
-        ) : null}
-        {description ? (
-          <WrittenText style={{ fontSize: 13, color: colors.ink[700], marginTop: 6, lineHeight: 18 }}>
-            {description}
-          </WrittenText>
-        ) : null}
+        <Facts activity={activity} />
+        {description ? <Written style={{ marginTop: 8 }}>{description}</Written> : null}
 
         {report ? <Report activity={activity} report={report} /> : null}
         {actions}
@@ -110,19 +86,48 @@ export function ActivityCard({ activity, actions }: ActivityCardProps) {
   );
 }
 
+/** When, for whom, for how long and where. */
+function Facts({ activity }: { activity: Activity }) {
+  const { t } = useTranslation();
+  const timeZone = useSchoolTimeZone();
+  const { scheduledAt, location, className, durationMin, participantCount } = activity;
+  const date = scheduledAt ? formatMoment(scheduledAt, timeZone) : t('activities.dateToCome');
+  const facts = [
+    className,
+    durationMin ? t('activities.minutes', { minutes: durationMin }) : null,
+    t('activities.participantCount', { count: participantCount }),
+  ];
+  return (
+    <View style={{ gap: 2, marginTop: 2 }}>
+      <Text variant="hint" tone="muted">
+        {date}
+      </Text>
+      <Text variant="hint" tone="muted">
+        {facts.filter(Boolean).join(' · ')}
+      </Text>
+      {location ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Icon name="location" size={HINT_ICON} tone="muted" />
+          <Text variant="hint" tone="muted" style={{ flex: 1 }}>
+            {location}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 function Report({ activity, report }: { activity: Activity; report: ActivityReport }) {
   const { t } = useTranslation();
   return (
-    <View style={{ marginTop: 10 }}>
+    <View style={{ marginTop: 12 }}>
       {/* The API never gives a parent a report that is not shared: only the staff reads this. */}
       {report.visibleToParent ? null : (
-        <Text style={{ fontSize: 12, fontWeight: '600', color: colors.ink[500], marginBottom: 6 }}>
+        <Text variant="hintStrong" tone="muted" style={{ marginBottom: 6 }}>
           {t('activities.notShared')}
         </Text>
       )}
-      <WrittenText style={{ fontSize: 13, color: colors.ink[700], lineHeight: 18 }}>
-        {report.summary}
-      </WrittenText>
+      <Written>{report.summary}</Written>
       {report.photoUrls.length > 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
           {report.photoUrls.map((url, index) => (
@@ -135,8 +140,8 @@ function Report({ activity, report }: { activity: Activity; report: ActivityRepo
               style={{
                 width: THUMB_SIZE,
                 height: THUMB_SIZE,
-                borderRadius: radius.md,
-                backgroundColor: colors.paper[50],
+                borderRadius: RADIUS_PX.control,
+                backgroundColor: semantic.sunken,
               }}
             />
           ))}
@@ -167,43 +172,20 @@ function PdfButton({ activity }: { activity: Activity }) {
 
   return (
     <>
-      <Pressable
-        onPress={() => void open()}
-        disabled={isOpening}
-        accessibilityRole="button"
-        aria-busy={isOpening}
-        accessibilityLabel={t(isSaved ? 'activities.downloadReportOf' : 'activities.seeReportOf', {
-          name: activity.name,
-        })}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 8,
-          alignSelf: 'flex-start',
-          minHeight: 44,
-          marginTop: 12,
-          paddingHorizontal: 12,
-          borderRadius: 8,
-          backgroundColor: colors.ambre[50],
-          borderWidth: 1,
-          borderColor: colors.ambre[100],
-          opacity: isOpening ? 0.6 : 1,
-        }}
-      >
-        {isOpening ? (
-          <ActivityIndicator size="small" color={colors.action} />
-        ) : (
-          <Ionicons name="document-text-outline" size={16} color={colors.action} />
-        )}
-        <Text style={{ fontSize: 13, fontWeight: '700', color: colors.action }}>
-          {t(isSaved ? 'activities.downloadReport' : 'activities.seeReport')}
-        </Text>
-      </Pressable>
+      <View style={{ alignSelf: 'flex-start', marginTop: 12 }}>
+        <Button
+          label={t(isSaved ? 'activities.downloadReport' : 'activities.seeReport')}
+          accessibilityLabel={t(
+            isSaved ? 'activities.downloadReportOf' : 'activities.seeReportOf',
+            { name: activity.name },
+          )}
+          variant="secondary"
+          loading={isOpening}
+          onPress={() => void open()}
+        />
+      </View>
       {error ? (
-        <Text
-          accessibilityRole="alert"
-          style={{ fontSize: 12, color: colors.danger, marginTop: 8 }}
-        >
+        <Text variant="hint" tone="negative" accessibilityRole="alert" style={{ marginTop: 8 }}>
           {error}
         </Text>
       ) : null}

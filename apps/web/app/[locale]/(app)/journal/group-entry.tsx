@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -23,7 +24,7 @@ const FIELDS = [
 ] as const satisfies { name: GroupField; text: string }[];
 
 const ROW =
-  'grid grid-cols-2 gap-x-3 gap-y-2 px-4 py-3 lg:grid lg:grid-cols-[minmax(9rem,1.2fr)_9rem_9rem_9rem_minmax(12rem,2fr)] lg:items-center';
+  'grid grid-cols-2 gap-x-3 gap-y-2 px-4 py-3 lg:grid-cols-[minmax(9rem,1.2fr)_11rem_11rem_11rem_minmax(12rem,2fr)] lg:items-center';
 
 /** One line per child of a class, to write about all of them in one go. */
 export function GroupEntry({ classId, group }: { classId: string; group: GroupEntryState }) {
@@ -54,7 +55,7 @@ export function GroupEntry({ classId, group }: { classId: string; group: GroupEn
 
   const filled = children.filter((child) => child.isFilled).length;
   return (
-    <div className="rounded-xl border bg-white shadow-sm">
+    <div className="rounded-lg border border-hairline bg-card">
       <ColumnNames />
       <fieldset disabled={isSaving} className="min-w-0">
         <WholeClass onFill={group.fillEmpty} />
@@ -64,7 +65,7 @@ export function GroupEntry({ classId, group }: { classId: string; group: GroupEn
           ))}
         </ul>
       </fieldset>
-      <div className="sticky bottom-0 space-y-3 rounded-b-xl border-t bg-white px-4 py-3">
+      <div className="sticky bottom-0 space-y-3 rounded-b-lg border-t border-hairline bg-card px-4 py-3 shadow-raised">
         <NotSaved what={t('groupNotSaved')} error={saveError} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p role="status" className="text-sm text-muted-foreground">
@@ -87,7 +88,7 @@ function ColumnNames() {
   return (
     <div
       aria-hidden="true"
-      className={`${ROW} hidden rounded-t-xl border-b bg-slate-50 text-xs font-semibold uppercase tracking-wide text-navy-700`}
+      className={`${ROW} hidden rounded-t-lg border-b border-hairline bg-sunken text-sm font-semibold text-muted-foreground`}
     >
       <span>{tField('child')}</span>
       {FIELDS.map(({ name, text }) => (
@@ -101,15 +102,15 @@ function WholeClass({ onFill }: { onFill: (answers: Answers) => void }) {
   const t = useSchoolTexts('journal');
   const [answers, setAnswers] = useState<Answers>({});
   return (
-    <div className="rounded-t-xl border-b bg-slate-50 py-1 lg:rounded-none">
+    <div className="rounded-t-lg border-b border-hairline bg-sunken py-1 lg:rounded-none">
       <div className={ROW}>
-        <p className="col-span-2 text-sm font-semibold text-navy-900 lg:col-span-1">
+        <p className="col-span-2 text-sm font-semibold text-foreground lg:col-span-1">
           {t('wholeClass')}
         </p>
         {FIELDS.map(({ name, text }) =>
           name === 'mood' ? (
             // The affair of each child: it is not given to a whole class.
-            <p key={name} className="hidden text-xs text-ink-500 lg:block">
+            <p key={name} className="hidden text-sm text-muted-foreground lg:block">
               {t('eachChild')}
             </p>
           ) : (
@@ -129,7 +130,7 @@ function WholeClass({ onFill }: { onFill: (answers: Answers) => void }) {
         <Button type="button" variant="outline" size="sm" onClick={() => onFill(answers)}>
           {t('fillEmpty')}
         </Button>
-        <p className="text-xs text-ink-500">{t('fillEmptyHint')}</p>
+        <p className="text-sm text-muted-foreground">{t('fillEmptyHint')}</p>
       </div>
     </div>
   );
@@ -145,11 +146,13 @@ function ChildRow({
   const t = useTranslations('journal');
   const tStatus = useTranslations('rollCall.status');
   return (
-    <li className={`${ROW} border-b last:border-0`}>
-      <p className="col-span-2 text-sm font-medium lg:col-span-1">
+    <li className={`${ROW} border-b border-hairline last:border-0`}>
+      <p className="col-span-2 text-sm font-medium text-foreground lg:col-span-1">
         {name}
         {isAbsent && (
-          <span className="ms-2 text-xs font-normal text-ink-500">{tStatus('ABSENT')}</span>
+          <span className="ms-2 text-sm font-normal text-muted-foreground">
+            {tStatus('ABSENT')}
+          </span>
         )}
       </p>
       {FIELDS.map(({ name: field, text }) => (
@@ -190,15 +193,15 @@ function Answer({
     'aria-label': tCommon('labelled', { label, value: whom }),
     value: text,
     // The bar at the bottom would otherwise hide a cell reached with the keyboard.
-    className: 'h-10 w-full scroll-mb-28 rounded-md border bg-white px-2 text-sm',
+    className: 'scroll-mb-28',
   };
   return (
     <div className={className}>
-      <span aria-hidden="true" className="text-xs text-ink-500 lg:hidden">
+      <span aria-hidden="true" className="text-sm text-muted-foreground lg:hidden">
         {label}
       </span>
       {usual ? (
-        <select {...cell} onChange={(event) => onAnswer(event.target.value)}>
+        <Select {...cell} onChange={(event) => onAnswer(event.target.value)}>
           <option value="">—</option>
           {/* Written in the form of the child, in other words than the usual ones. */}
           {text && !usual.has(text) && <option value={text}>{text}</option>}
@@ -207,7 +210,7 @@ function Answer({
               {words}
             </option>
           ))}
-        </select>
+        </Select>
       ) : (
         <Input {...cell} maxLength={2000} onChange={(event) => onAnswer(event.target.value)} />
       )}

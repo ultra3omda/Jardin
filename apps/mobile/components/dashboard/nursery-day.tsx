@@ -1,67 +1,102 @@
-import { isoDateIn } from '@ecole-saas/shared';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { Image, View } from 'react-native';
 
-import { Skeleton, colors, radius } from '@klasso/ui-mobile';
+import { Card, Text } from '@klasso/ui-mobile';
 import { ChoicesNotLoaded } from '@/components/school-life/choices-not-loaded';
-import { JournalCard } from '@/components/school-life/journal-card';
+import { DayThread, DayThreadSkeleton } from '@/components/school-life/day-thread';
+import { TextLink } from '@/components/ui/text-link';
 import type { DashboardOverview } from '@/lib/api/dashboard';
-import { useJournalEntry } from '@/lib/api/journal';
+import { useJournalEntry, type DailyLogEntry } from '@/lib/api/journal';
 import type { MyChild } from '@/lib/api/parent';
-import { useSchoolTimeZone } from '@/lib/api/school-day';
-import { FigureGrid } from './figure-grid';
-import { SectionTitle } from './section-title';
+import type { ChildPresence } from '@/lib/dashboard/child-presence';
+import { SPOTS } from '@/lib/illustrations';
+import { useOpenScreen } from '@/lib/open-screen';
+import { ChildName, PresenceNote } from './child-name';
 
 interface NurseryDayProps {
+  pupil: MyChild;
+  /** The day it is at the school. */
+  day: string;
+  presence: ChildPresence;
   overview: DashboardOverview;
-  pupils: MyChild[];
 }
 
-/** How the day of each child goes at the nursery, as far as it is told. */
-export function NurseryDay({ overview, pupils }: NurseryDayProps) {
-  const { t } = useTranslation();
-  const timeZone = useSchoolTimeZone();
-  const day = overview.today ?? isoDateIn(timeZone);
-  return (
-    <>
-      <SectionTitle>{t('common.today')}</SectionTitle>
-      <FigureGrid role="PARENT" school="KINDERGARTEN" overview={overview} />
-      <SectionTitle>{t('home.journal.title')}</SectionTitle>
-      {pupils.map((pupil) => (
-        <ChildDay key={pupil.id} pupil={pupil} day={day} />
-      ))}
-    </>
-  );
+const PICTURE = 120;
+
+/** A day nobody wrote about yet: the thread still opens on how the child was marked. */
+function untoldDay({ id, firstName, lastName }: MyChild, date: string): DailyLogEntry {
+  return {
+    id: '',
+    studentId: id,
+    studentName: `${firstName} ${lastName}`,
+    date,
+    authorId: '',
+    createdAt: '',
+    updatedAt: '',
+  };
 }
 
-function ChildDay({ pupil: { id, firstName, lastName }, day }: { pupil: MyChild; day: string }) {
+/** The day of a child at the nursery, as far as it is told: the heart of the first screen. */
+export function NurseryDay({ pupil, day, presence, overview }: NurseryDayProps) {
   const { t } = useTranslation();
-  const { data: entry, isError, refetch } = useJournalEntry({ studentId: id, date: day });
-  if (entry) return <JournalCard entry={entry} />;
-
-  const isLoading = entry === undefined && !isError;
+  const openScreen = useOpenScreen();
+  const journal = useJournalEntry({ studentId: pupil.id, date: day });
+  const { data: entry, isError, refetch } = journal;
+  const status = presence.known === 'status' ? presence.status : null;
+  // Absent or excused, the child was not there: no journal is waited for.
+  const isAway = status === 'ABSENT' || status === 'EXCUSED';
+  const activities = overview.activitiesToday ?? 0;
   return (
-    <View
-      style={{
-        backgroundColor: colors.surface,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.line,
-        padding: 14,
-        marginBottom: 10,
-        gap: 6,
-      }}
-    >
-      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>
-        {`${firstName} ${lastName}`}
-      </Text>
-      {isLoading ? <Skeleton width="70%" /> : null}
-      {entry === null ? (
-        <Text style={{ fontSize: 13, color: colors.ink[500] }}>{t('home.journal.notYet')}</Text>
+    <Card style={{ gap: 16 }}>
+      <ChildName pupil={pupil} />
+      <PresenceNote presence={presence} />
+      {entry === undefined && !isError ? <DayThreadSkeleton /> : null}
+      {entry === undefined ? null : (
+        <DayThread entry={entry ?? untoldDay(pupil, day)} presence={status} />
+      )}
+      {status === 'ABSENT' ? (
+        <View style={{ flexDirection: 'row', marginStart: -8 }}>
+          <TextLink
+            label={t('home.day.tellSchool')}
+            onPress={() => openScreen('/(app)/messages/new')}
+          />
+        </View>
       ) : null}
+      {entry === null && !isAway ? <NotWrittenYet /> : null}
       {isError && entry === undefined ? (
         <ChoicesNotLoaded message={t('journal.notLoaded')} onRetry={() => void refetch()} />
       ) : null}
+      {activities > 0 ? (
+        <View style={{ flexDirection: 'row', marginStart: -8 }}>
+          <TextLink
+            label={t('common.labelled', { label: t('home.figures.activities'), value: activities })}
+            onPress={() => openScreen('/(app)/parent/activities')}
+          />
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
+/** Not an error: the team writes the journal at the end of the day. */
+function NotWrittenYet() {
+  const { t } = useTranslation();
+  return (
+    <View style={{ alignItems: 'center', gap: 8 }}>
+      <Image
+        source={SPOTS['journal-en-attente']}
+        resizeMode="contain"
+        accessible={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+        style={{ width: PICTURE, height: PICTURE }}
+      />
+      <Text variant="cardTitle" style={{ textAlign: 'center' }}>
+        {t('home.journal.notWritten')}
+      </Text>
+      <Text variant="hint" tone="muted" style={{ textAlign: 'center' }}>
+        {t('home.journal.writtenLater')}
+      </Text>
     </View>
   );
 }

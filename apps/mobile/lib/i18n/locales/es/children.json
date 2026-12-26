@@ -3,5 +3,6 @@
   "none": "Ningún hijo vinculado a tu cuenta",
   "noneText": "El centro puede vincular a tu hijo o hija a tu cuenta.",
   "notLoaded": "No se ha podido cargar la lista de tus hijos.",
-  "noClass": "Sin clase"
+  "noClass": "Sin clase",
+  "writeToSchool": "Escribir al centro"
 }

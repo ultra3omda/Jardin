@@ -49,7 +49,7 @@ export function Icon({ name, style, ...drawing }: IconProps) {
 
 /**
  * For the components whose `icon` prop still takes the name of a drawing of the font (EmptyState,
- * Fab, KpiCard). Not exported by the package: a converted screen gives an `IconName`.
+ * Fab). Not exported by the package: a converted screen gives an `IconName`.
  */
 export function LegacyIcon({ glyph, ...drawing }: DrawingProps & { glyph: Glyph }) {
   return <Drawing glyph={glyph} {...drawing} />;

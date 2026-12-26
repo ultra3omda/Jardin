@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { Button } from '@klasso/ui-mobile';
+import { Button, haptic } from '@klasso/ui-mobile';
 import { ACTIVITIES_KEY, deleteActivity, type Activity } from '@/lib/api/activities';
 import { ActivityList } from './activity-list';
 import { ActivitySheet } from './activity-sheet';
@@ -14,39 +14,58 @@ interface StaffActivitiesProps {
   onWritten: () => void;
 }
 
+interface StaffActionsProps {
+  activity: Activity;
+  onEnrol: () => void;
+  onRemove: () => void;
+}
+
+/** What the staff does with one activity. Only one that has a class has pupils to enrol. */
+function StaffActions({ activity: { name, classId }, onEnrol, onRemove }: StaffActionsProps) {
+  const { t } = useTranslation();
+  const named = (label: string) => t('common.labelled', { label, value: name });
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>
+      {classId ? (
+        <Button
+          label={t('activities.enrol')}
+          accessibilityLabel={named(t('activities.enrol'))}
+          variant="secondary"
+          onPress={onEnrol}
+        />
+      ) : null}
+      <Button
+        label={t('common.delete')}
+        accessibilityLabel={named(t('common.delete'))}
+        variant="ghost"
+        onPress={onRemove}
+      />
+    </View>
+  );
+}
+
 /** The activities as the staff sees them: to record, to fill with those who came, to remove. */
 export function StaffActivities({ isWriting, onWritten }: StaffActivitiesProps) {
   const { t } = useTranslation();
   const [enrolling, setEnrolling] = useState<Activity | null>(null);
   const [removing, setRemoving] = useState<Activity | null>(null);
 
+  /** The hand is warned before the question that removes. */
+  function askToRemove(activity: Activity) {
+    haptic('warning');
+    setRemoving(activity);
+  }
+
   return (
     <View>
       <ActivityList
         whenEmpty={t('activities.createFirst')}
         actionsOf={(activity) => (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 }}>
-            {activity.classId ? (
-              <Button
-                label={t('activities.enrol')}
-                accessibilityLabel={t('common.labelled', {
-                  label: t('activities.enrol'),
-                  value: activity.name,
-                })}
-                variant="secondary"
-                onPress={() => setEnrolling(activity)}
-              />
-            ) : null}
-            <Button
-              label={t('common.delete')}
-              accessibilityLabel={t('common.labelled', {
-                label: t('common.delete'),
-                value: activity.name,
-              })}
-              variant="ghost"
-              onPress={() => setRemoving(activity)}
-            />
-          </View>
+          <StaffActions
+            activity={activity}
+            onEnrol={() => setEnrolling(activity)}
+            onRemove={() => askToRemove(activity)}
+          />
         )}
       />
       {isWriting ? <ActivitySheet onClose={onWritten} /> : null}

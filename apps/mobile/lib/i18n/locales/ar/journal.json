@@ -70,5 +70,19 @@
   "fillEmpty": "تعبئة الخانات الفارغة",
   "fillEmptyHint": "ما هو معبّأ لا يتغيّر، ويُستثنى الغائبون.",
   "nothingWritten": "لا شيء مدوَّن",
-  "absentChild": "{{name}} (غائب)"
+  "absentChild": "{{name}} (غائب)",
+  "told": {
+    "ateAll": "أكل كل شيء",
+    "ateHalf": "أكل نصف وجبته",
+    "ateLittle": "أكل قليلًا",
+    "ateNothing": "لم يأكل",
+    "noNap": "لم ينم",
+    "halfHour": "نام نصف ساعة",
+    "oneHour": "نام ساعة",
+    "oneHourHalf": "نام ساعة ونصفًا",
+    "twoHours": "نام ساعتين",
+    "longer": "نام أكثر من ساعتين"
+  },
+  "presence": "الحضور",
+  "absentToday": "غائب اليوم"
 }

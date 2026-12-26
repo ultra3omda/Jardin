@@ -238,6 +238,11 @@ const config: Config = {
           '0%, 100%': { opacity: '0.2' },
           '50%': { opacity: '0.35' },
         },
+        // The one orchestrated entrance of the app: a line of « à traiter » on the first screen.
+        'line-in': {
+          from: { opacity: '0', transform: 'translateY(6px)' },
+          to: { opacity: '1', transform: 'translateY(0)' },
+        },
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
@@ -246,6 +251,7 @@ const config: Config = {
         'pulse-dot': 'pulse-dot 2s ease-in-out infinite',
         'fade-up': 'fade-up 0.5s ease-out both',
         'glow-pulse': 'glow-pulse 4s ease-in-out infinite',
+        'line-in': 'line-in 180ms cubic-bezier(0, 0, 0, 1) both',
       },
     },
   },

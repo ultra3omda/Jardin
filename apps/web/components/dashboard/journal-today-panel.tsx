@@ -3,12 +3,18 @@
 import { useTranslations } from 'next-intl';
 
 import { JournalCard } from '@/app/[locale]/(app)/journal/journal-card';
+import type { AttendanceStatus } from '@/components/attendance/attendance-status-badge';
+import { Surface } from '@/components/ui/card';
 import { ErrorRetry } from '@/components/ui/error-retry';
+import { Illustration } from '@/components/ui/illustration';
 import { Skeleton } from '@/components/ui/skeleton';
+import { StatusChip } from '@/components/ui/status-chip';
+import type { DashboardOverview } from '@/lib/api/dashboard';
 import { listJournal } from '@/lib/api/journal';
 import type { StudentDirectoryEntry } from '@/lib/api/student-directory';
 import type { MyChild } from '@/lib/api/students';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { markedIn } from '@/lib/dashboard/figures';
 import { useResource } from '@/lib/hooks/use-resource';
 
 import { AndOthers, NothingYet, Panel } from './panel';
@@ -19,11 +25,20 @@ import { useMyChildren } from './use-my-children';
 const WHOLE_NURSERY = 500;
 /** How many names are read at a glance. */
 const NAMED = 8;
+/** Width of the picture of a day that is not told yet, in pixels. */
+const WAITING_PICTURE_WIDTH = 88;
+/** How many stations the skeleton of a thread draws. */
+const STATIONS = 5;
+
+interface Props {
+  day: string;
+  overview: DashboardOverview;
+}
 
 /** The day of the children at the nursery, as far as it is told. */
-export function JournalTodayPanel({ day }: { day: string }) {
+export function JournalTodayPanel({ day, overview }: Props) {
   const isParent = useAuthStore((s) => s.user?.role) === 'PARENT';
-  return isParent ? <FamilyDay day={day} /> : <TeamDay day={day} />;
+  return isParent ? <FamilyDay day={day} overview={overview} /> : <TeamDay day={day} />;
 }
 
 function useJournalOf(day: string) {
@@ -44,26 +59,29 @@ function CannotRead({ sources }: { sources: { refetch: () => void }[] }) {
 }
 
 /** For a parent: what is written about each of their children, and who has nothing yet. */
-function FamilyDay({ day }: { day: string }) {
+function FamilyDay({ day, overview }: Props) {
   const t = useTranslations('home.journal');
   const journal = useJournalOf(day);
   const children = useMyChildren(true);
   const isMissing = !journal.data || !children.data;
+  // The register is counted for all the children of a parent: it names one only when alone.
+  const isOnlyChild = children.data?.length === 1 && overview.totalStudents === 1;
+  const presence = (isOnlyChild && markedIn(overview.todayAttendance)) || undefined;
 
   return (
     <Panel title={t('title')} link={{ label: t('view'), href: '/journal' }}>
       {isMissing && (journal.isError || children.isError) ? (
         <CannotRead sources={[journal, children]} />
       ) : isMissing ? (
-        <Skeleton className="h-32" />
+        <ThreadSkeleton />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {children.data?.map((child) => {
             const entry = journal.data?.items.find(({ studentId }) => studentId === child.id);
             return entry ? (
-              <JournalCard key={child.id} entry={entry} />
+              <JournalCard key={child.id} entry={entry} presence={presence} />
             ) : (
-              <NotToldYet key={child.id} child={child} />
+              <NotToldYet key={child.id} child={child} presence={presence} />
             );
           })}
         </div>
@@ -72,14 +90,52 @@ function FamilyDay({ day }: { day: string }) {
   );
 }
 
-function NotToldYet({ child: { firstName, lastName } }: { child: MyChild }) {
+/** The shape of a thread that is coming: round stations, each with two lines. */
+function ThreadSkeleton() {
+  return (
+    <div className="space-y-5 rounded-lg border border-hairline bg-card p-4 sm:max-w-md sm:p-5">
+      {Array.from({ length: STATIONS }, (_, index) => (
+        <div key={index} className="flex gap-3">
+          <Skeleton className="h-10 w-10 shrink-0 rounded-full" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-5 w-40 max-w-full" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+interface NotToldYetProps {
+  child: MyChild;
+  presence?: AttendanceStatus;
+}
+
+/** Not an error: the team writes the journal as the day goes. */
+function NotToldYet({ child: { firstName, lastName }, presence }: NotToldYetProps) {
   const t = useTranslations('home.journal');
+  const tStatus = useTranslations('rollCall.status');
   const name = `${firstName} ${lastName}`;
   return (
-    <article aria-label={name} className="rounded-xl border bg-white p-4 shadow-sm">
-      <h3 className="text-sm font-semibold text-navy-900">{name}</h3>
-      <p className="mt-1 text-sm text-ink-500">{t('notYet')}</p>
-    </article>
+    <Surface asChild>
+      <article aria-label={name} className="flex items-center gap-4">
+        <Illustration
+          name="journal-en-attente"
+          width={WAITING_PICTURE_WIDTH}
+          className="shrink-0"
+        />
+        <div className="min-w-0 space-y-1">
+          <h3 className="break-words text-base font-semibold leading-6 text-foreground">{name}</h3>
+          {presence && (
+            <StatusChip domain="attendance" value={presence} size="md">
+              {tStatus(presence)}
+            </StatusChip>
+          )}
+          <p className="text-sm text-muted-foreground">{t('notYet')}</p>
+        </div>
+      </article>
+    </Surface>
   );
 }
 
@@ -118,19 +174,23 @@ function Progress({ all, missing }: { all: number; missing: StudentDirectoryEntr
   const named = missing.slice(0, NAMED);
   return (
     <>
-      <p className="text-sm text-ink-500">
+      <p className="text-sm text-muted-foreground">
         {t.rich('journal.filledFor', {
           count: all - missing.length,
           total: all,
-          strong: (figure) => <strong className="text-lg font-bold text-ink-900">{figure}</strong>,
+          strong: (figure) => (
+            <strong className="text-lg font-semibold tabular-nums text-foreground">{figure}</strong>
+          ),
         })}
       </p>
-      <h3 className="mb-2 mt-4 text-xs font-semibold text-ink-500">{t('journal.stillToFill')}</h3>
+      <h3 className="mb-2 mt-4 text-sm font-semibold text-muted-foreground">
+        {t('journal.stillToFill')}
+      </h3>
       <ul className="flex flex-wrap gap-2">
         {named.map(({ id, firstName, lastName }) => (
           <li
             key={id}
-            className="rounded-full border border-slate-100 bg-slate-50/60 px-3 py-1 text-sm text-ink-900"
+            className="rounded-full border border-hairline bg-sunken px-3 py-1 text-sm text-foreground"
           >
             {`${firstName} ${lastName}`}
           </li>

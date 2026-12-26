@@ -6,11 +6,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState, ErrorState, Fab, colors, fonts } from '@klasso/ui-mobile';
 import { SegmentedTabs } from '@/components/lists/segmented-tabs';
+import { MyChildrenScreen } from '@/components/students/my-children';
 import { StudentRow } from '@/components/students/student-row';
 import { SearchField } from '@/components/ui/search-field';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { useArchivedStudents } from '@/lib/api/archived-students';
-import { useMyChildren } from '@/lib/api/parent';
 import { searchStudents, useStudentDirectory } from '@/lib/api/student-directory';
 import { useAuthStore } from '@/lib/auth/store';
 import { useRefreshControl } from '@/lib/use-refresh-control';
@@ -27,40 +27,6 @@ export default function StudentsListScreen() {
 
 function Waiting() {
   return <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 32 }} />;
-}
-
-function MyChildrenScreen() {
-  const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
-  const { data: children, isLoading, refetch } = useMyChildren();
-
-  return (
-    <FlatList
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
-      data={children}
-      keyExtractor={(child) => child.id}
-      contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, paddingBottom: 32 }}
-      ListHeaderComponent={
-        <View style={{ marginBottom: 16 }}>
-          <SectionHeading section="students" title={t('shell.tabs.child')} />
-        </View>
-      }
-      ListEmptyComponent={
-        isLoading ? (
-          <Waiting />
-        ) : !children ? (
-          <ErrorState message={t('children.notLoaded')} onRetry={() => void refetch()} />
-        ) : (
-          <EmptyState
-            icon="happy-outline"
-            title={t('children.none')}
-            description={t('children.noneText')}
-          />
-        )
-      }
-      renderItem={({ item }) => <StudentRow student={item} />}
-    />
-  );
 }
 
 function StaffStudentsScreen({ isAdmin }: { isAdmin: boolean }) {

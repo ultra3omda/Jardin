@@ -81,8 +81,10 @@ const NOTHING = { '/api/dashboard/overview': () => anOverview() };
 const firstScreen = (type?: TenantType) =>
   function open() {
     if (type) inSchoolOf(type);
-    const { user } = useAuthStore.getState();
+    const { user, tenant } = useAuthStore.getState();
     if (user) useAuthStore.setState({ user: { ...user, firstName: 'سلمى' } });
+    // The direction reads the name of its school under the title: it is Arabic like the rest.
+    if (tenant) useAuthStore.setState({ tenant: { ...tenant, name: 'روضة النور' } });
     return <DashboardPage />;
   };
 

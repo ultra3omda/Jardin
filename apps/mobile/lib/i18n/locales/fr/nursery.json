@@ -35,6 +35,11 @@
       "class_teacher_removed": "Animateur retiré d'un groupe",
       "lesson_updated": "Activité de l'emploi du temps modifiée",
       "lesson_deleted": "Activité de l'emploi du temps supprimée"
+    },
+    "groups": {
+      "title": "Mes groupes aujourd'hui",
+      "notLoaded": "Impossible de charger vos groupes.",
+      "askDirection": "Demandez à la direction de vous en confier un."
     }
   },
   "manage": {

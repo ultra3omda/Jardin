@@ -19,7 +19,7 @@ export { DirectionProvider, useIsRtl } from './lib/direction';
 
 export { AboveKeyboard } from './components/AboveKeyboard';
 export { Button } from './components/Button';
-export { KpiCard, type KpiVariant } from './components/KpiCard';
+export { KpiCard } from './components/KpiCard';
 export { Avatar } from './components/Avatar';
 export { ScreenHeader } from './components/ScreenHeader';
 export { ZelligePattern } from './components/ZelligePattern';

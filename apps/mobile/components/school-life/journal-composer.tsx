@@ -1,14 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Platform, Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, FormField, FormSheet, colors, radius } from '@klasso/ui-mobile';
+import { Button, FormField, FormSheet, Text, haptic } from '@klasso/ui-mobile';
 import { StudentPicker } from '@/components/students/student-picker';
 import {
   JOURNAL_KEY,
   changesTo,
-  pickAndUploadJournalPhoto,
   textsOf,
   useJournalEntry,
   writeDailyLog,
@@ -18,8 +17,8 @@ import {
 import { formatLongDay, isCalendarDay } from '@/lib/api/school-day';
 import { useSendOnce } from '@/lib/api/use-send-once';
 import { listOf } from '@/lib/i18n/punctuation';
-import { FileRefused } from './file-refused';
 import { UsualAnswers, storedOf, wordsOf } from './journal-answers';
+import { PhotoField } from './journal-photo-field';
 
 interface JournalComposerProps {
   visible: boolean;
@@ -63,6 +62,7 @@ export function JournalComposer({
     mutationFn: writeDailyLog,
     onSuccess: async (_saved, writing) => {
       await queryClient.invalidateQueries({ queryKey: JOURNAL_KEY });
+      haptic('success');
       onSaved?.(writing.date);
       onClose();
     },
@@ -90,60 +90,28 @@ export function JournalComposer({
       onClose={onClose}
       isBusy={saving.isPending}
       footer={
-        <View style={{ gap: 10 }}>
-          <ErrorText text={errors.content ?? failure} />
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <Button
-                label={t('common.cancel')}
-                variant="secondary"
-                onPress={onClose}
-                disabled={saving.isPending}
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Button
-                label={t('common.save')}
-                onPress={submit}
-                loading={saving.isPending}
-                disabled={isSendingPhoto}
-              />
-            </View>
-          </View>
-        </View>
+        <Footer
+          failure={errors.content ?? failure}
+          isSaving={saving.isPending}
+          isWaiting={isSendingPhoto}
+          onCancel={onClose}
+          onSave={submit}
+        />
       }
     >
       {entry ? (
-        <Text style={{ fontSize: 14, color: colors.ink[700], marginBottom: 14 }}>
+        <Text variant="hint" tone="muted" style={{ marginBottom: 16 }}>
           {listOf([entry.studentName, formatLongDay(entry.date)])}
         </Text>
       ) : (
-        <>
-          <StudentPicker
-            required
-            value={studentId}
-            onChange={setStudentId}
-            error={errors.studentId}
-          />
-          <FormField
-            label={t('fields.date')}
-            required
-            value={date}
-            onChangeText={setDate}
-            error={errors.date}
-            placeholder={t('fields.dateFormat')}
-            autoCapitalize="none"
-            keyboardType="numbers-and-punctuation"
-          />
-          {stored ? (
-            <Text
-              accessibilityLiveRegion="polite"
-              style={{ fontSize: 13, color: colors.ink[500], marginBottom: 14 }}
-            >
-              {t('journal.completing', { name: stored.studentName })}
-            </Text>
-          ) : null}
-        </>
+        <WhoAndWhen
+          studentId={studentId}
+          onStudent={setStudentId}
+          date={date}
+          onDate={setDate}
+          errors={errors}
+          completing={stored?.studentName}
+        />
       )}
       <JournalFields texts={texts} onChange={change} />
       <PhotoField
@@ -156,10 +124,87 @@ export function JournalComposer({
   );
 }
 
+interface FooterProps {
+  failure?: string | null;
+  isSaving: boolean;
+  /** A photo is on its way: saving now would leave it out. */
+  isWaiting: boolean;
+  onCancel: () => void;
+  onSave: () => void;
+}
+
+/** Why it is not saved, then the way out and the one filled button of the sheet. */
+function Footer({ failure, isSaving, isWaiting, onCancel, onSave }: FooterProps) {
+  const { t } = useTranslation();
+  return (
+    <View style={{ gap: 8 }}>
+      <ErrorText text={failure} />
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <Button
+            label={t('common.cancel')}
+            variant="secondary"
+            onPress={onCancel}
+            disabled={isSaving}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Button
+            label={t('common.save')}
+            onPress={onSave}
+            loading={isSaving}
+            disabled={isWaiting}
+          />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+interface WhoAndWhenProps {
+  studentId: string;
+  onStudent: (studentId: string) => void;
+  date: string;
+  onDate: (date: string) => void;
+  errors: { studentId?: string; date?: string };
+  /** The child who already has an entry that day: it is completed, and the form says so. */
+  completing?: string;
+}
+
+/** A new entry: the child it is about, and the day. */
+function WhoAndWhen({ studentId, onStudent, date, onDate, errors, completing }: WhoAndWhenProps) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <StudentPicker required value={studentId} onChange={onStudent} error={errors.studentId} />
+      <FormField
+        label={t('fields.date')}
+        required
+        value={date}
+        onChangeText={onDate}
+        error={errors.date}
+        placeholder={t('fields.dateFormat')}
+        autoCapitalize="none"
+        keyboardType="numbers-and-punctuation"
+      />
+      {completing ? (
+        <Text
+          variant="hint"
+          tone="muted"
+          accessibilityLiveRegion="polite"
+          style={{ marginBottom: 16 }}
+        >
+          {t('journal.completing', { name: completing })}
+        </Text>
+      ) : null}
+    </>
+  );
+}
+
 function ErrorText({ text }: { text?: string | null }) {
   if (!text) return null;
   return (
-    <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.danger }}>
+    <Text variant="hint" tone="negative" accessibilityRole="alert">
       {text}
     </Text>
   );
@@ -212,92 +257,5 @@ function JournalFields({
         placeholder={t('journal.messageExample')}
       />
     </>
-  );
-}
-
-function PhotoField({
-  address,
-  onChange,
-  isSending,
-  onSending,
-}: {
-  address: string;
-  onChange: (address: string) => void;
-  isSending: boolean;
-  onSending: (isSending: boolean) => void;
-}) {
-  const { t } = useTranslation();
-  const [failure, setFailure] = useState<string | null>(null);
-  const isPhoneApp = Platform.OS !== 'web';
-
-  async function attach() {
-    setFailure(null);
-    onSending(true);
-    try {
-      const sent = await pickAndUploadJournalPhoto();
-      if (sent) onChange(sent);
-    } catch (error) {
-      setFailure((error as Error).message);
-    } finally {
-      onSending(false);
-    }
-  }
-
-  return (
-    <View style={{ marginBottom: 14 }}>
-      <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ink[700], marginBottom: 6 }}>
-        {t('journal.photo')}
-      </Text>
-      {address ? (
-        <>
-          <Image
-            source={{ uri: address }}
-            style={{
-              width: '100%',
-              height: 160,
-              borderRadius: radius.md,
-              backgroundColor: colors.paper[100],
-            }}
-            resizeMode="cover"
-          />
-          <Pressable
-            onPress={() => onChange('')}
-            accessibilityRole="button"
-            accessibilityLabel={t('journal.removePhoto')}
-            style={{ minHeight: 44, justifyContent: 'center' }}
-          >
-            <Text style={{ color: colors.danger, fontWeight: '600', fontSize: 13 }}>
-              {t('journal.removePhoto')}
-            </Text>
-          </Pressable>
-        </>
-      ) : (
-        <Pressable
-          onPress={() => void attach()}
-          disabled={isSending || isPhoneApp}
-          accessibilityRole="button"
-          accessibilityLabel={t('journal.addPhoto')}
-          style={{
-            minHeight: 44,
-            justifyContent: 'center',
-            borderRadius: radius.md,
-            borderWidth: 1,
-            borderStyle: 'dashed',
-            borderColor: colors.outline,
-            alignItems: 'center',
-            opacity: isPhoneApp ? 0.5 : 1,
-          }}
-        >
-          <Text style={{ fontSize: 13, color: colors.ink[500], fontWeight: '600' }}>
-            {isSending
-              ? t('common.sending')
-              : isPhoneApp
-                ? t('common.onWebsite')
-                : `📷 ${t('journal.choosePhoto')}`}
-          </Text>
-        </Pressable>
-      )}
-      <FileRefused reason={failure} />
-    </View>
   );
 }

@@ -90,8 +90,17 @@ function nameOf(node: ReactTestInstance): string {
   return typeof label === 'string' ? label : textOf(node);
 }
 
+const isPressed = (node: ReactTestInstance | null): node is ReactTestInstance =>
+  typeof node?.props.onPress === 'function';
+
+/**
+ * A shared component (`Tap`, `Button`, `Card`) hands its press to the one it is made of: the
+ * same button, found once at each level. It is counted once, at the outermost.
+ */
 function buttons(): ReactTestInstance[] {
-  return root().findAll((node) => typeof node.props.onPress === 'function');
+  return root()
+    .findAll(isPressed)
+    .filter((node) => !isPressed(node.parent) || nameOf(node.parent) !== nameOf(node));
 }
 
 /** The names of everything that can be pressed. */
@@ -107,7 +116,9 @@ export async function press(name: string): Promise<void> {
   const candidates = buttons().filter((node) => nameOf(node).startsWith(name));
   const button = candidates.filter((node) => nameOf(node) === name).at(-1) ?? candidates.at(-1);
   if (!button) throw new Error(`No button "${name}" among: ${buttonNames().join(' | ')}`);
-  if (button.props.disabled) throw new Error(`The button "${name}" is disabled`);
+  // A shared `Button` that is saving is disabled on the pressable it is made of, not on itself.
+  const isDisabled = button.findAll(isPressed).some((part) => part.props.disabled);
+  if (button.props.disabled || isDisabled) throw new Error(`The button "${name}" is disabled`);
   const onPress = button.props.onPress as () => void;
   await act(async () => onPress());
   await settle();

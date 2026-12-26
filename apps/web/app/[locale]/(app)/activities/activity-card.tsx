@@ -1,8 +1,10 @@
 'use client';
 
+import { Bus, Music, Paintbrush, Shapes, Volleyball, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { Surface } from '@/components/ui/card';
 import { LongText } from '@/components/ui/long-text';
 import type { Activity, ActivityCategory } from '@/lib/api/activities';
 import type { SceneName } from '@/lib/illustrations/catalogue';
@@ -10,18 +12,18 @@ import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 interface CategoryLook {
-  color: string;
-  emoji: string;
-  /** The picture drawn for the category. One that has none keeps its emoji. */
+  /** A category is not a status: a line icon and its name, never a colour of its own. */
+  icon: LucideIcon;
+  /** The picture drawn for the category. One that has none shows its icon. */
   picture?: SceneName;
 }
 
 export const CATEGORY_LOOKS: Record<ActivityCategory, CategoryLook> = {
-  ART: { color: 'bg-category-4 text-category-4-ink', emoji: '🎨', picture: 'activite-art' },
-  MUSIC: { color: 'bg-category-3 text-category-3-ink', emoji: '🎵', picture: 'activite-musique' },
-  SPORT: { color: 'bg-category-7 text-category-7-ink', emoji: '⚽', picture: 'activite-sport' },
-  OUTING: { color: 'bg-category-6 text-category-6-ink', emoji: '🚌', picture: 'activite-sortie' },
-  OTHER: { color: 'bg-category-8 text-category-8-ink', emoji: '📌' },
+  ART: { icon: Paintbrush, picture: 'activite-art' },
+  MUSIC: { icon: Music, picture: 'activite-musique' },
+  SPORT: { icon: Volleyball, picture: 'activite-sport' },
+  OUTING: { icon: Bus, picture: 'activite-sortie' },
+  OTHER: { icon: Shapes },
 };
 
 const DAY: Intl.DateTimeFormatOptions = {
@@ -52,37 +54,36 @@ export function ActivityCard({ activity, actions }: ActivityCardProps) {
   const { name, participantCount: count } = activity;
   const schedule = useScheduleOf(activity);
   return (
-    <article aria-label={name} className="space-y-3 rounded-xl border bg-white p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="min-w-0 break-words font-semibold text-navy-900">{name}</h3>
-        <span
-          className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium ${CATEGORY_LOOKS[activity.category].color}`}
-        >
-          {t('participantCount', { count })}
-        </span>
-      </div>
-      {activity.description && (
-        <LongText
-          text={activity.description}
-          about={name}
-          className="text-sm text-muted-foreground"
-        />
-      )}
-      {schedule && (
-        <p className="text-xs text-muted-foreground first-letter:uppercase">{schedule}</p>
-      )}
-      {activity.location && <p className="text-xs text-muted-foreground">{activity.location}</p>}
-      {activity.className && (
-        <p className="text-xs text-muted-foreground">
-          {tCommon('labelled', { label: tField('class'), value: activity.className })}
-        </p>
-      )}
-      {activity.responsibleName && (
-        <p className="text-xs text-muted-foreground">
-          {tCommon('labelled', { label: t('responsible'), value: activity.responsibleName })}
-        </p>
-      )}
-      {actions && <div className="flex flex-wrap gap-2 pt-1">{actions}</div>}
-    </article>
+    <Surface asChild>
+      <article aria-label={name} className="flex flex-col gap-3">
+        {/* Its type is the title of the section it stands in: it is not said twice. */}
+        <h3 className="break-words text-base font-semibold leading-6 text-foreground">{name}</h3>
+        {activity.description && (
+          <LongText
+            text={activity.description}
+            about={name}
+            className="text-sm text-muted-foreground"
+          />
+        )}
+        <div className="space-y-1 text-sm text-muted-foreground">
+          {schedule && <p className="first-letter:capitalize">{schedule}</p>}
+          {activity.location && <p className="break-words">{activity.location}</p>}
+          {activity.className && (
+            <p>{tCommon('labelled', { label: tField('class'), value: activity.className })}</p>
+          )}
+          {activity.responsibleName && (
+            <p>
+              {tCommon('labelled', { label: t('responsible'), value: activity.responsibleName })}
+            </p>
+          )}
+          <p className="tabular-nums">{t('participantCount', { count })}</p>
+        </div>
+        {actions && (
+          <div className="mt-auto flex flex-wrap gap-2 border-t border-hairline pt-4">
+            {actions}
+          </div>
+        )}
+      </article>
+    </Surface>
   );
 }

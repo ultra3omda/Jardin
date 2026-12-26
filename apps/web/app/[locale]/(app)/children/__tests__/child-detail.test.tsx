@@ -80,6 +80,40 @@ describe('The page of a child, for their parents', () => {
     expect(screen.queryByText('08/12/2026')).not.toBeInTheDocument();
   });
 
+  it('has one title, the name of the child, with their initials in the colour of the school', async () => {
+    fakeSchoolRoutes(FAMILY);
+    await openChild();
+
+    const title = screen.getByRole('heading', { level: 1, name: 'Lina Gharbi' });
+    expect(title).toHaveClass('font-display');
+    expect(screen.getByText('LG')).toHaveClass('bg-primary/10', 'text-primary');
+    expect(screen.getByText('CP-A')).toBeInTheDocument();
+  });
+
+  it('writes a mark in ink and a day of attendance with its shape and its word', async () => {
+    fakeSchoolRoutes(FAMILY);
+    const user = await openChild();
+
+    await user.click(screen.getByRole('tab', { name: 'Notes' }));
+    await screen.findByText('Français');
+    for (const mark of screen.getAllByText('14,50/20')) {
+      expect(mark).toHaveClass('text-foreground', 'tabular-nums');
+    }
+
+    await user.click(screen.getByRole('tab', { name: 'Présences' }));
+    const late = (await screen.findByText('Retard')).closest('[data-status]');
+    expect(late).toHaveAttribute('data-status', 'caution');
+    expect(late?.querySelector('svg')).toHaveClass('lucide-clock');
+  });
+
+  it('leads to the other pages of the child by cards that open', async () => {
+    fakeSchoolRoutes(FAMILY);
+    await openChild();
+
+    expect(screen.getByRole('link', { name: /Mes factures/ })).toHaveAttribute('href', '/payments');
+    expect(screen.getByRole('link', { name: /Mes factures/ })).toHaveClass('min-h-16');
+  });
+
   it('tells two children of the same name apart, and names the term of the marks', async () => {
     fakeSchoolRoutes({
       ...FAMILY,

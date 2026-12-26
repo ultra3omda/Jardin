@@ -1,15 +1,20 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
-import { WrittenText } from '@/components/ui/written-text';
+import { Icon, Text, semantic } from '@klasso/ui-mobile';
+import { Written } from '@/components/ui/written';
 import type { DashboardAnnouncement } from '@/lib/api/dashboard';
 import { ANNOUNCEMENTS_SCREEN } from '@/lib/open-screen';
 import { SectionCard } from './section-card';
 
+interface AnnouncementsCardProps {
+  announcements: DashboardAnnouncement[];
+  /** As many as the first screen of this reader shows; all of those the API gives by default. */
+  most?: number;
+}
+
 /** The last things that the school announced. Nothing when it announced nothing. */
-export function AnnouncementsCard({ announcements }: { announcements: DashboardAnnouncement[] }) {
+export function AnnouncementsCard({ announcements, most }: AnnouncementsCardProps) {
   const { t } = useTranslation();
   if (announcements.length === 0) return null;
   return (
@@ -17,25 +22,27 @@ export function AnnouncementsCard({ announcements }: { announcements: DashboardA
       title={t('announcements.title')}
       link={{ label: t('home.viewAnnouncements'), route: ANNOUNCEMENTS_SCREEN }}
     >
-      {announcements.map(({ title, date }, index) => (
+      {announcements.slice(0, most).map(({ title, date }, index) => (
         <View
           key={index}
           accessible
           style={{
             flexDirection: 'row',
-            alignItems: 'center',
-            gap: 10,
-            paddingVertical: 8,
-            borderTopWidth: index === 0 ? 0 : 1,
-            borderTopColor: colors.line,
+            alignItems: 'flex-start',
+            gap: 12,
+            paddingVertical: 12,
+            borderBottomWidth: 1,
+            borderBottomColor: semantic.hairline,
           }}
         >
-          <Ionicons name="megaphone-outline" size={16} color={colors.ambre[500]} />
-          <WrittenText style={{ flex: 1, fontSize: 13, color: colors.ink[700] }} numberOfLines={2}>
-            {title}
-          </WrittenText>
-          {/* Already written by the API, in digits. */}
-          <Text style={{ fontSize: 12, color: colors.ink[500] }}>{date}</Text>
+          <Icon name="megaphone" tone="muted" style={{ marginTop: 2 }} />
+          <View style={{ flex: 1 }}>
+            <Written numberOfLines={2}>{title}</Written>
+            {/* Already written by the API, in digits. */}
+            <Text variant="hint" tone="muted">
+              {date}
+            </Text>
+          </View>
         </View>
       ))}
     </SectionCard>

@@ -1,16 +1,18 @@
 import { useTranslations } from 'next-intl';
 
-import { AttendanceStatusBadge } from '@/components/attendance/attendance-status-badge';
-import type { DashboardOverview } from '@/lib/api/dashboard';
+import type { AttendanceStatus } from '@/components/attendance/attendance-status-badge';
+import { StatusChip } from '@/components/ui/status-chip';
+import type { DashboardOverview, DashboardRegister } from '@/lib/api/dashboard';
 
 import { AndOthers, NothingYet, Panel } from './panel';
 
-const COLUMNS = [
-  { column: 'present', tone: 'bg-green-50 text-green-800' },
-  { column: 'absent', tone: 'bg-red-50 text-red-800' },
-  { column: 'late', tone: 'bg-yellow-50 text-yellow-800' },
-  { column: 'excused', tone: 'bg-slate-50 text-slate-700' },
-] as const;
+/** Each count of the register, and the status it counts. */
+const COLUMNS: { column: keyof DashboardRegister; status: AttendanceStatus }[] = [
+  { column: 'present', status: 'PRESENT' },
+  { column: 'absent', status: 'ABSENT' },
+  { column: 'late', status: 'LATE' },
+  { column: 'excused', status: 'EXCUSED' },
+];
 
 /** Who is missing or late today, once the register is called. */
 export function AbsencesPanel({ overview }: { overview: DashboardOverview }) {
@@ -32,30 +34,32 @@ function Register({
   overview: DashboardOverview;
 }) {
   const t = useTranslations('home');
+  const tStatus = useTranslations('rollCall.status');
   const { absent, late, excused } = todayAttendance;
   const away = (absent ?? 0) + (late ?? 0) + (excused ?? 0);
   return (
     <>
-      <dl className="mb-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {COLUMNS.map(({ column, tone }) => (
-          <div key={column} className={`flex flex-col-reverse rounded-xl p-3 ${tone}`}>
-            <dt className="text-xs">{t(`absences.${column}`)}</dt>
-            <dd className="text-lg font-bold">{todayAttendance[column]}</dd>
-          </div>
+      <ul className="mb-3 flex flex-wrap gap-2">
+        {COLUMNS.map(({ column, status }) => (
+          <li key={column}>
+            <StatusChip domain="attendance" value={status} size="md">
+              {t(`absences.${column}`)}
+              <span className="tabular-nums">{todayAttendance[column]}</span>
+            </StatusChip>
+          </li>
         ))}
-      </dl>
+      </ul>
       {away === 0 && <NothingYet>{t('absences.nobody')}</NothingYet>}
-      <ul className="space-y-2">
+      <ul className="divide-y divide-hairline">
         {absentStudents.map(({ name, className, status }, index) => (
-          <li
-            key={index}
-            className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2"
-          >
+          <li key={index} className="flex min-h-11 items-center justify-between gap-3 py-2">
             <div className="min-w-0">
-              <p className="text-sm font-medium text-ink-900">{name}</p>
-              {className && <p className="text-xs text-ink-500">{className}</p>}
+              <p className="break-words text-sm font-medium text-foreground">{name}</p>
+              {className && <p className="text-sm text-muted-foreground">{className}</p>}
             </div>
-            <AttendanceStatusBadge status={status} />
+            <StatusChip domain="attendance" value={status}>
+              {tStatus(status)}
+            </StatusChip>
           </li>
         ))}
       </ul>
