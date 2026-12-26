@@ -461,3 +461,47 @@ describe('a new evaluation of the sheet', () => {
     expect(card('Dictée 4').getByLabelText("Note d'Adam MANSOUR")).toHaveValue('155');
   });
 });
+
+describe('a term without any evaluation', () => {
+  const lists = {
+    '/api/subjects': () => ({ items: [{ id: 'f', name: 'Français', emoji: null }], total: 1 }),
+    '/api/grade-periods': () => ({ items: TERMS, total: TERMS.length }),
+  };
+
+  it('invites to create the first one, with the button that does it', async () => {
+    fakeGradebook({ [GRID]: () => sheet({ evaluations: [] }), ...lists });
+    const user = open();
+
+    const nothing = within(
+      await screen.findByRole('status', { name: 'Aucune évaluation dans cette période' }),
+    );
+    await user.click(nothing.getByRole('button', { name: 'Créer une évaluation' }));
+
+    expect(await within(screen.getByRole('dialog')).findByLabelText(/Titre/)).toBeInTheDocument();
+  });
+
+  it('offers nothing to create to somebody who only reads', async () => {
+    fakeGradebook({ [GRID]: () => sheet({ evaluations: [], canEdit: false }) });
+    open();
+
+    await screen.findByText('Aucune évaluation dans cette période');
+    expect(screen.queryByRole('button', { name: /évaluation/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('the look of the sheet', () => {
+  it('writes a mark that can only be read in ink, figures lined up', async () => {
+    fakeGradebook({ [GRID]: () => sheet({ canEdit: false }) });
+    open({ evaluationId: 'e1' });
+
+    const mark = within(await screen.findByRole('row', { name: /BEN ALI Lina/ })).getByText('14,5');
+    expect(mark).toHaveClass('text-foreground', 'tabular-nums');
+  });
+
+  it('gives each mark a field 44 pixels high, its figures ending on one line', async () => {
+    fakeGradebook({ [GRID]: () => sheet() });
+    open();
+
+    expect(await cell('Lina BEN ALI')).toHaveClass('h-11', 'text-end', 'tabular-nums');
+  });
+});

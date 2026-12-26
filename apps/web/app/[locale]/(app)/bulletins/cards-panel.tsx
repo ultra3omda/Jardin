@@ -7,7 +7,7 @@ import { Refusal } from '@/components/grades/refusal';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
-import type { ClassCards } from '@/lib/api/bulletins';
+import { cardPath, classCardsPath, type ClassCards } from '@/lib/api/bulletins';
 import type { GradePeriod } from '@/lib/api/grade-periods';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
@@ -47,38 +47,53 @@ interface CardsProps {
   isWholeClass: boolean;
 }
 
-function Cards({ cards, isWholeClass }: CardsProps): JSX.Element {
+type ClassActionsProps = Pick<CardsProps, 'cards'> & {
+  actions: ReturnType<typeof useCardActions>;
+};
+
+/** For the whole class: issue the cards that are missing, the one filled button, and save them all. */
+function ClassActions({ cards, actions }: ClassActionsProps): JSX.Element {
   const t = useTranslations('reportCards');
-  const { pupils, canIssue } = cards;
-  const actions = useCardActions(cards);
-  const { ofMissing, ofOne } = useIssueQuestions();
-  const { question } = actions;
+  const { ofMissing } = useIssueQuestions();
+  const { classId, period, pupils, canIssue } = cards;
   const missingCount = pupils.filter(({ status }) => status === 'READY').length;
+  const isReadingAll = actions.pathOnItsWay === classCardsPath(classId, period.id);
+  return (
+    <div className="flex flex-wrap gap-2">
+      {canIssue && (
+        <Button disabled={missingCount === 0} onClick={() => actions.ask(ofMissing(missingCount))}>
+          {t('issueAll')}
+        </Button>
+      )}
+      {pupils.some(({ generatedAt }) => generatedAt !== null) && (
+        <Button
+          variant="outline"
+          loading={isReadingAll}
+          disabled={actions.isSaving && !isReadingAll}
+          onClick={actions.readAll}
+        >
+          {t('downloadAll')}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function Cards({ cards, isWholeClass }: CardsProps): JSX.Element {
+  const { period, pupils, canIssue } = cards;
+  const actions = useCardActions(cards);
+  const { ofOne } = useIssueQuestions();
+  const { question, pathOnItsWay } = actions;
 
   return (
     <div className="space-y-4">
-      {isWholeClass && (
-        <div className="flex flex-wrap gap-2">
-          {canIssue && (
-            <Button
-              disabled={missingCount === 0}
-              onClick={() => actions.ask(ofMissing(missingCount))}
-            >
-              {t('issueAll')}
-            </Button>
-          )}
-          {pupils.some(({ generatedAt }) => generatedAt !== null) && (
-            <Button variant="outline" disabled={actions.isSaving} onClick={actions.readAll}>
-              {t('downloadAll')}
-            </Button>
-          )}
-        </div>
-      )}
+      {isWholeClass && <ClassActions cards={cards} actions={actions} />}
       <Refusal error={actions.error} />
       <CardsTable
         pupils={pupils}
         canIssue={canIssue}
         isBusy={actions.isSaving}
+        isReading={(card) => pathOnItsWay === cardPath(card.studentId, period.id)}
         onRead={actions.read}
         onIssue={(card) => actions.ask(ofOne(card))}
       />

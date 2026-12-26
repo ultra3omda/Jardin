@@ -48,7 +48,7 @@ export function EvaluationDetailsFields({
         <NumberInput
           required
           readOnly={Boolean(scaleLock)}
-          className="read-only:bg-muted"
+          className="read-only:border-hairline read-only:bg-sunken"
           {...fields.maxScore}
         />
       </FormField>

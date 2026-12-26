@@ -27,12 +27,6 @@ const BASE = '/api/homework';
 export const SUBMISSION_STATUSES = ['PENDING', 'SUBMITTED', 'LATE'] as const;
 export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number];
 
-export const SUBMISSION_STATUS_BADGE: Record<SubmissionStatus, string> = {
-  PENDING: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200',
-  SUBMITTED: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200',
-  LATE: 'bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-200',
-};
-
 export interface Homework {
   id: string;
   classId: string;

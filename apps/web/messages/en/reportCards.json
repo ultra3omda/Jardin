@@ -16,6 +16,12 @@
   "issuedOn": "Issued on {day}",
   "toIssue": "To issue",
   "noMark": "No marks",
+  "status": {
+    "NO_GRADES": "No marks",
+    "READY": "Ready",
+    "ISSUED": "Issued",
+    "OUTDATED": "To reissue"
+  },
   "outdated": "Marks changed since: this report card says {average}",
   "download": "Download",
   "downloadOf": "Download the report card of {name}",

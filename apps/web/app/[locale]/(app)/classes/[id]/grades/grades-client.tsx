@@ -1,6 +1,7 @@
 'use client';
 
 import { whose } from '@ecole-saas/shared';
+import { TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -11,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
+import { Notice } from '@/components/ui/notice';
 import { PageHeader } from '@/components/ui/page-header';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { Link } from '@/i18n/routing';
@@ -36,7 +38,11 @@ export function GradesClient({ classId, ...asked }: Choice & { classId: string }
   // The heading and the list of terms stay in place while another term is read.
   const heading = useLastKnown(sheet);
   const unsaved = useUnsavedMarks();
+  const [isCreating, setIsCreating] = useState(false);
   const choose = (choice: Choice) => setChosen({ ...chosen, ...choice });
+  const canCreate = Boolean(sheet?.canEdit);
+  // A term without any test invites to create the first one itself: the button of the head steps back.
+  const isInvited = canCreate && Boolean(sheet?.period) && sheet?.evaluations.length === 0;
   const retry = () => {
     // The term of an old link may no longer exist.
     if (!heading) setChosen({});
@@ -45,7 +51,11 @@ export function GradesClient({ classId, ...asked }: Choice & { classId: string }
 
   return (
     <div className="space-y-6">
-      <SheetHeading sheet={heading} canCreate={Boolean(sheet?.canEdit)} {...{ unsaved, choose }} />
+      <SheetHeading
+        sheet={heading}
+        create={canCreate ? { isOpen: isCreating, isQuiet: isInvited, open: setIsCreating } : null}
+        {...{ unsaved, choose }}
+      />
       {heading && (
         <TermChoice
           sheet={heading}
@@ -60,21 +70,29 @@ export function GradesClient({ classId, ...asked }: Choice & { classId: string }
           sheet={sheet}
           evaluationId={chosen.evaluationId}
           unsaved={unsaved}
+          onCreate={() => setIsCreating(true)}
         />
       ) : isError ? (
         <ErrorRetry message={t('classNotLoaded')} onRetry={retry} />
       ) : (
         !sheet && <TableSkeleton rows={6} cols={2} />
       )}
-      {unsaved.problemCount > 0 && (
-        <p
-          role="status"
-          className="sticky bottom-4 rounded-lg border border-destructive/30 bg-white px-4 py-3 text-sm font-medium text-destructive shadow-md"
-        >
-          {t('notSavedCount', { count: unsaved.problemCount })}
-        </p>
-      )}
+      {unsaved.problemCount > 0 && <NotSavedLine count={unsaved.problemCount} />}
     </div>
+  );
+}
+
+/** Stays at the bottom of the screen while marks are not on record, wherever the sheet is read. */
+function NotSavedLine({ count }: { count: number }): JSX.Element {
+  const t = useTranslations('marks');
+  return (
+    <p
+      role="status"
+      className="sticky bottom-4 flex items-center gap-3 rounded-lg border border-negative bg-card px-4 py-3 text-sm font-medium text-negative shadow-floating"
+    >
+      <TriangleAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
+      {t('notSavedCount', { count })}
+    </p>
   );
 }
 
@@ -82,16 +100,16 @@ type UnsavedMarks = ReturnType<typeof useUnsavedMarks>;
 
 interface SheetHeadingProps {
   sheet?: GradeSheet;
-  canCreate: boolean;
+  /** The window that creates a test, for those who may; quiet when the page already invites to it. */
+  create: { isOpen: boolean; isQuiet: boolean; open: (isOpen: boolean) => void } | null;
   unsaved: UnsavedMarks;
   choose: (choice: Choice) => void;
 }
 
-function SheetHeading({ sheet, canCreate, unsaved, choose }: SheetHeadingProps): JSX.Element {
+function SheetHeading({ sheet, create, unsaved, choose }: SheetHeadingProps): JSX.Element {
   const t = useTranslations('marks');
   const tClasses = useTranslations('classes');
   const tEvaluations = useTranslations('evaluations');
-  const [isCreating, setIsCreating] = useState(false);
   if (!sheet) return <PageHeader title={t('title')} />;
   const { classId, className, schoolYear, period } = sheet;
 
@@ -101,10 +119,17 @@ function SheetHeading({ sheet, canCreate, unsaved, choose }: SheetHeadingProps):
         title={t('of', whose(className))}
         description={tClasses('ofYear', { year: schoolYear })}
         actions={
-          canCreate && <Button onClick={() => setIsCreating(true)}>{tEvaluations('new')}</Button>
+          create && (
+            <Button
+              variant={create.isQuiet ? 'outline' : 'default'}
+              onClick={() => create.open(true)}
+            >
+              {tEvaluations('new')}
+            </Button>
+          )
         }
       />
-      {isCreating && (
+      {create?.isOpen && (
         <NewEvaluationDialog
           schoolClass={{ id: classId, name: className, schoolYear }}
           preset={{ gradePeriodId: period?.id }}
@@ -113,7 +138,7 @@ function SheetHeading({ sheet, canCreate, unsaved, choose }: SheetHeadingProps):
             if (gradePeriodId === period?.id) choose({ evaluationId: id });
             else if (!unsaved.hasAny) choose({ periodId: gradePeriodId, evaluationId: id });
           }}
-          onClose={() => setIsCreating(false)}
+          onClose={() => create.open(false)}
         />
       )}
     </>
@@ -122,10 +147,11 @@ function SheetHeading({ sheet, canCreate, unsaved, choose }: SheetHeadingProps):
 
 function ReadOnlyNotice({ isClosed }: { isClosed?: boolean }): JSX.Element {
   const t = useTranslations('marks');
+  // Said with the page, not while it is used: it is not read out as news.
   return (
-    <p className="rounded-lg border border-caution-dot/40 bg-caution-soft px-4 py-3 text-sm text-caution">
+    <Notice role={isClosed ? 'caution' : 'info'} announce={false}>
       {t(isClosed ? 'closedTerm' : 'readOnly')}
-    </p>
+    </Notice>
   );
 }
 
@@ -151,7 +177,7 @@ function TermChoice({
 
   if (!period) return <NoTerm schoolYear={schoolYear} />;
   return (
-    <div className="max-w-xs">
+    <div className="sm:max-w-xs">
       <FormField label={tField('term')}>
         <SelectBox
           value={chosenId ?? period.id}
@@ -183,16 +209,16 @@ function NoTerm({ schoolYear }: { schoolYear: string }): JSX.Element {
   const t = useTranslations('marks');
   const isDirection = useAuthStore((s) => s.user?.role) === 'SCHOOL_ADMIN';
   return (
-    <p className="rounded-lg border border-caution-dot/40 bg-caution-soft px-4 py-3 text-sm text-caution">
+    <Notice role="caution" announce={false}>
       {t('noTermInYear', { year: schoolYear })}{' '}
       {isDirection ? (
-        <Link href="/settings/grade-periods" className="font-medium underline">
+        <Link href="/settings/grade-periods" className="font-semibold underline underline-offset-4">
           {t('createTerms')}
         </Link>
       ) : (
         t('termsByDirection')
       )}
-    </p>
+    </Notice>
   );
 }
 
@@ -201,12 +227,15 @@ interface EvaluationsProps {
   /** The one to open, besides the latest. */
   evaluationId?: string;
   unsaved: UnsavedMarks;
+  /** Opens the window that creates a test. */
+  onCreate: () => void;
 }
 
 function Evaluations({
   sheet: { classId, period, pupils, evaluations, canEdit },
   evaluationId,
   unsaved,
+  onCreate,
 }: EvaluationsProps): JSX.Element {
   const t = useTranslations('evaluations');
   const latestFirst = [...evaluations].reverse();
@@ -223,6 +252,7 @@ function Evaluations({
         illustration="aucune-note"
         title={t('noneInTerm')}
         description={canEdit ? t('createOne') : undefined}
+        action={canEdit ? { label: t('create'), onClick: onCreate } : undefined}
       />
     );
   }
