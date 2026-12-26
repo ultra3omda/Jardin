@@ -11,9 +11,6 @@ import { pressTwice } from '@/lib/test-utils/press-twice';
 import { DIRECTION, backToFrench, openFor, type Routes } from './support/in-language';
 import { inkOf, lookOfButton, paintedBehind, pulses } from './support/look';
 
-const SUCCESS_PULSE_MS = 20;
-const WARNING_PULSE_MS = 40;
-
 const movement = (id: string, rest: object) => ({
   id,
   kind: 'INCOME',
@@ -136,8 +133,8 @@ describe('closing the cash desk', () => {
     );
   });
 
-  it('warns the hand, and sends the count once when the button is pressed twice', async () => {
-    const pulse = pulses();
+  it('warns the hand once, and sends the count once, when the button is pressed twice', async () => {
+    const felt = pulses();
     const { sent, route } = counting(() => json(201, CLOSED));
     const screen = await open({ [CLOSE]: route });
     await screen.type('Montant compté (TND)', '123,25');
@@ -145,13 +142,28 @@ describe('closing the cash desk', () => {
     await pressTwice(screen, 'Clôturer la caisse');
 
     expect(sent).toEqual([{ countedAmount: 123.25 }]);
-    expect(pulse.mock.calls[0]).toEqual([WARNING_PULSE_MS]);
+    expect(felt).toEqual(['warning']);
+  });
+
+  it('does not warn the hand for a press that closes nothing', async () => {
+    const felt = pulses();
+    const { sent, route } = counting(() => json(201, CLOSED));
+    const screen = await open({ [CLOSE]: route });
+
+    await screen.press('Clôturer la caisse');
+    expect(screen.shows('Tapez un montant, par exemple 120,500.')).toBe(true);
+    // A difference without its reason is not sent either.
+    await screen.type('Montant compté (TND)', '120');
+    await pressTwice(screen, 'Clôturer la caisse');
+
+    expect(sent).toEqual([]);
+    expect(felt).toEqual([]);
   });
 });
 
 describe('a movement that is recorded', () => {
   it('is felt once under the finger, and sent once when the button is pressed twice', async () => {
-    const pulse = pulses();
+    const felt = pulses();
     const { sent, route } = counting(() => json(201, DESK.movements[1]));
     const screen = await open({ [ADD]: route });
     await screen.type('Montant (TND)', '7,25');
@@ -160,11 +172,11 @@ describe('a movement that is recorded', () => {
     await pressTwice(screen, 'Ajouter le mouvement');
 
     expect(sent).toHaveLength(1);
-    expect(pulse.mock.calls).toEqual([[SUCCESS_PULSE_MS]]);
+    expect(felt).toEqual(['success']);
   });
 
   it('is not felt when it is refused', async () => {
-    const pulse = pulses();
+    const felt = pulses();
     const screen = await open({ [ADD]: () => json(409, { code: 'ANY', message: 'Refusé.' }) });
     await screen.type('Montant (TND)', '7,25');
     await screen.type('Libellé', 'Craies');
@@ -172,6 +184,6 @@ describe('a movement that is recorded', () => {
     await screen.press('Ajouter le mouvement');
 
     expect(screen.shows("Le mouvement n'est pas ajouté.")).toBe(true);
-    expect(pulse).not.toHaveBeenCalled();
+    expect(felt).toEqual([]);
   });
 });

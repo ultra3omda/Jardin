@@ -24,12 +24,13 @@ const PAY_AT_SCHOOL =
 const inFrench = (amount: number) => formatMoney(amount, 'TND', 'fr');
 const PAID = { status: 'PAID', paidAmount: 150, balance: 0 };
 
-const open = (...invoices: object[]) =>
-  openFor({ language: 'fr', user: PARENT }, <ParentPaymentsScreen />, {
+const openIn = (language: string, ...invoices: object[]) =>
+  openFor({ language, user: PARENT }, <ParentPaymentsScreen />, {
     [MINE]: () => listOf(...invoices),
     'POST /api/document-links': ({ body }) =>
       json(201, { url: `${(body as { path: string }).path}?link=two-minutes` }),
   });
+const open = (...invoices: object[]) => openIn('fr', ...invoices);
 
 afterEach(async () => {
   jest.clearAllMocks();
@@ -116,14 +117,47 @@ describe('the invoices that are paid', () => {
     expect(screen.allByRole('text', 'Payée')).toHaveLength(2);
   });
 
-  it('leave a cancelled invoice in the list: it is not one of them', async () => {
+  it('are those that are paid in full: one paid in part or cancelled stays in the list', async () => {
+    const screen = await open(
+      partPaid('i1'),
+      invoiceOf('i2', { status: 'CANCELLED', balance: 0 }),
+      invoiceOf('i3', PAID),
+    );
+
+    expect(isUnfolded(screen, 'Déjà payée (1)')).toBe(false);
+    expect(screen.allByRole('text').map(({ props }) => props.accessibilityLabel)).toEqual([
+      'Payée en partie',
+      'Annulée',
+    ]);
+    expect(screen.allByRole('button', 'Ouvrir la facture : 2027-000001')).toHaveLength(1);
+    expect(screen.allByRole('button', 'Ouvrir la facture : 2027-000002')).toHaveLength(1);
+    expect(screen.allByRole('button', 'Ouvrir la facture : 2027-000003')).toEqual([]);
+  });
+
+  it('are not folded at all when none is paid in full', async () => {
     const screen = await open(
       invoiceOf('i1'),
       invoiceOf('i2', { status: 'CANCELLED', balance: 0 }),
     );
 
-    expect(screen.shows('Déjà payées')).toBe(false);
+    expect(screen.shows('Déjà payée')).toBe(false);
     expect(screen.allByRole('text', 'Annulée')).toHaveLength(1);
+  });
+
+  it.each([
+    ['fr', 1, 'Déjà payée (1)'],
+    ['fr', 3, 'Déjà payées (3)'],
+    ['en', 1, 'Already paid (1)'],
+    ['es', 1, 'Ya pagada (1)'],
+    ['es', 3, 'Ya pagadas (3)'],
+    ['ar', 1, 'فاتورة واحدة مدفوعة من قبل'],
+    ['ar', 2, 'فاتورتان مدفوعتان من قبل'],
+    ['ar', 3, '3 فواتير مدفوعة من قبل'],
+  ])('are counted in %s as %i is said there', async (language, count, heading) => {
+    const paid = Array.from({ length: count }, (_, nth) => invoiceOf(`i${nth + 2}`, PAID));
+    const screen = await openIn(language, invoiceOf('i1'), ...paid);
+
+    expect(screen.allByRole('button', heading)).toHaveLength(1);
   });
 });
 

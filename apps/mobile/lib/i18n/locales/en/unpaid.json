@@ -42,6 +42,10 @@
   "tooMany": "Only the {{shown}} oldest instalments are shown. The others are on the website.",
   "leftOf": "{{left}} left to pay out of {{amount}}",
   "gone": "Has left the school",
+  "state": {
+    "OVERDUE": "Overdue",
+    "PENDING": "Awaiting payment"
+  },
   "selectAll": "Select all",
   "outOfReach": "{{count}} child: nothing gets to the parents, no SMS, email or notification. They will only see this reminder if they open Klasso. Correct their email address on the website, in “Parents”, then remind them again, or tell them yourself.",
   "outOfReach_plural": "{{count}} children: nothing gets to their parents, no SMS, email or notification. They will only see this reminder if they open Klasso. Correct their email address on the website, in “Parents”, then remind them again, or tell them yourself.",

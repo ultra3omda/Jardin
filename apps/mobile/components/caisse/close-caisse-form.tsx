@@ -29,7 +29,11 @@ interface CloseCaisseFormProps {
 export function CloseCaisseForm({ session, onClosed }: CloseCaisseFormProps) {
   const { t } = useTranslation();
   const closing = useMoneyWrite(closeSession);
-  const close = useSendOnce(async (count: Count) => onClosed(await closing.mutateAsync(count)));
+  const close = useSendOnce(async (count: Count) => {
+    // Where a closing really leaves, once however often the button is pressed: the hand is warned.
+    haptic('warning');
+    onClosed(await closing.mutateAsync(count));
+  });
   const [typed, setTyped] = useState('');
   const [note, setNote] = useState('');
   const [isChecked, setChecked] = useState(false);
@@ -74,15 +78,12 @@ export function CloseCaisseForm({ session, onClosed }: CloseCaisseFormProps) {
       ) : null}
       <View style={{ gap: 12 }}>
         <NotClosed error={closing.error} />
-        {/* Outlined: the filled button of the page records a movement. The hand is warned first. */}
+        {/* Outlined: the filled button of the page records a movement. */}
         <Button
           label={t('caisse.close')}
           variant="secondary"
           loading={closing.isPending}
-          onPress={() => {
-            haptic('warning');
-            submit();
-          }}
+          onPress={submit}
         />
       </View>
     </FormCard>

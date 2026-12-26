@@ -7,19 +7,26 @@ jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 import { StyleSheet, type ViewStyle } from 'react-native';
 
 import { DEFAULT_THEME, semantic, statusColors } from '@klasso/ui-mobile';
+import ManageUnpaidScreen from '@/app/(app)/manage/unpaid';
 import { visit } from '@/lib/test-utils/expo-router-mock';
 import { json } from '@/lib/test-utils/fake-api';
 import { pressTwice } from '@/lib/test-utils/press-twice';
 import type { Screen } from '@/lib/test-utils/render';
-import { backToFrench, listOf } from './support/in-language';
+import { DIRECTION, backToFrench, listOf, openFor } from './support/in-language';
 import { paymentOf } from './support/invoices';
 import { chipColour, inkOf, lookOfButton, pulses } from './support/look';
 import { PAY, lina, openPayment, paid } from './support/payment-sheet';
 import { LIST, STATS, inFrench, listening, openIn } from './support/school-invoices';
-import { ADAM, LINA, UNPAID, boxes, instalment, open, tick } from './support/unpaid-page';
-
-const SUCCESS_PULSE_MS = 20;
-const SELECTION_PULSE_MS = 10;
+import {
+  ADAM,
+  IN_ARABIC,
+  LINA,
+  UNPAID,
+  boxes,
+  instalment,
+  open,
+  tick,
+} from './support/unpaid-page';
 
 afterEach(async () => {
   jest.clearAllMocks();
@@ -74,29 +81,29 @@ describe('a payment that is recorded', () => {
   beforeEach(() => visit('/manage/finance'));
 
   it('is felt once under the finger, however often the button was pressed', async () => {
-    const pulse = pulses();
+    const felt = pulses();
     const { bodies, route } = listening(() => json(201, paid(paymentOf('p2', 100))));
     const screen = await openPayment({ [PAY]: route });
-    pulse.mockClear();
+    // Opening the list, then the sheet, tells the hand nothing.
+    expect(felt).toEqual([]);
 
     await pressTwice(screen, 'Encaisser');
 
     expect(bodies()).toHaveLength(1);
     expect(screen.shows('La facture est entièrement payée.')).toBe(true);
-    expect(pulse.mock.calls).toEqual([[SUCCESS_PULSE_MS]]);
+    expect(felt).toEqual(['success']);
   });
 
   it('is not felt when it is refused', async () => {
-    const pulse = pulses();
+    const felt = pulses();
     const screen = await openPayment({
       [PAY]: () => json(409, { code: 'ANY', message: 'La raison du refus.' }),
     });
-    pulse.mockClear();
 
     await screen.press('Encaisser');
 
     expect(screen.shows("Le paiement n'est pas enregistré. La raison du refus.")).toBe(true);
-    expect(pulse).not.toHaveBeenCalled();
+    expect(felt).toEqual([]);
   });
 });
 
@@ -123,6 +130,28 @@ describe('what families owe', () => {
     expect(toCome?.name.endsWith('2026-2027, À régler')).toBe(true);
   });
 
+  it.each([
+    ['es', 'Vencido', 'Pendiente de pago'],
+    ['ar', 'متأخر', 'في انتظار الدفع'],
+    ['en', 'Overdue', 'Awaiting payment'],
+  ])(
+    'says it in %s of an instalment, not in the words of an invoice',
+    async (language, late, toCome) => {
+      visit('/manage/unpaid', { student: 'u1' });
+      const january = instalment('u9', 'لينا', { ...IN_ARABIC, overdue: false });
+      const november = instalment('u1', 'لينا', IN_ARABIC);
+      const screen = await openFor({ language, user: DIRECTION }, <ManageUnpaidScreen />, {
+        [UNPAID]: ({ query }) => json(200, query.when === 'upcoming' ? [january] : [november]),
+      });
+
+      expect(screen.allByRole('text').map(({ props }) => props.accessibilityLabel)).toEqual([
+        late,
+        toCome,
+      ]);
+      expect(boxes(screen)[1]?.name.endsWith(late)).toBe(true);
+    },
+  );
+
   it('marks who has left the school without a colour that would ask for something', async () => {
     visit('/manage/unpaid');
     const gone = instalment('u3', 'Sami Gharbi', { studentLeft: true });
@@ -133,7 +162,7 @@ describe('what families owe', () => {
 
   it('shows what is ticked in the colour of the school, and tells the hand', async () => {
     visit('/manage/unpaid');
-    const pulse = pulses();
+    const felt = pulses();
     const screen = await open({ [UNPAID]: () => json(200, [LINA, ADAM]) });
     const rowOf = (name: string) => {
       const row = boxes(screen).findIndex((box) => box.name.startsWith(name));
@@ -144,6 +173,6 @@ describe('what families owe', () => {
 
     expect(rowOf('Lina Ben Ali').borderColor).toBe(DEFAULT_THEME.primary);
     expect(rowOf('Adam Trabelsi').borderColor).toBe(semantic.hairline);
-    expect(pulse.mock.calls).toEqual([[SELECTION_PULSE_MS]]);
+    expect(felt).toEqual(['selection']);
   });
 });
