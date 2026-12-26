@@ -10,6 +10,7 @@ import { FormField } from '@/components/crud/form-page';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Modal, ModalActions } from '@/components/ui/modal';
+import { Select } from '@/components/ui/select';
 import { createClass, updateClass, type SchoolClass } from '@/lib/api/classes';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
@@ -20,7 +21,6 @@ import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 const MAX_NAME_LENGTH = 50;
 const MAX_LEVEL_LENGTH = 30;
-const SELECT = 'h-10 w-full rounded-md border border-input bg-background px-3 text-sm';
 
 const classSchema = z.object({
   name: z.string().trim().min(1).max(MAX_NAME_LENGTH),
@@ -82,12 +82,12 @@ export function ClassFormDialog({ schoolClass, proposedYear, onClose, onSaved }:
           />
         </FormField>
         <FormField label={tField('schoolYear')} hint={schoolClass && t('yearHint')}>
-          <select id={`${idPrefix}-year`} required className={SELECT} {...register('schoolYear')}>
+          <Select id={`${idPrefix}-year`} required {...register('schoolYear')}>
             <YearOptions own={schoolClass?.schoolYear} />
-          </select>
+          </Select>
         </FormField>
         {save.error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-negative">
             {errorText(save.error)}
           </p>
         )}
@@ -95,8 +95,8 @@ export function ClassFormDialog({ schoolClass, proposedYear, onClose, onSaved }:
           <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={save.isPending}>
-            {save.isPending ? tCommon('saving') : schoolClass ? tCommon('save') : t('createThis')}
+          <Button type="submit" loading={save.isPending}>
+            {schoolClass ? tCommon('save') : t('createThis')}
           </Button>
         </ModalActions>
       </form>

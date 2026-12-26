@@ -2,6 +2,7 @@
 
 import type { Route } from 'next';
 
+import { StudentAvatar } from '@/components/students/student-avatar';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from '@/i18n/routing';
@@ -28,16 +29,20 @@ export function ClassRoster({ classId }: { classId: string }) {
       ) : !data ? (
         <Skeleton className="h-24 w-full" />
       ) : data.items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('noMember')}</p>
+        <p className="text-base text-muted-foreground">{t('noMember')}</p>
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        // Lines on the paper, not cards: each opens the file of its pupil.
+        <ul className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
           {data.items.map((student) => (
-            <li key={student.id}>
+            <li key={student.id} className="border-b border-hairline">
               <Link
                 href={`/students/${student.id}` as Route}
-                className="block rounded-md border bg-card px-3 py-2 text-sm transition hover:bg-muted"
+                className="flex min-h-12 items-center gap-3 rounded-md px-2 py-1.5 text-sm font-medium text-foreground hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
               >
-                {student.lastName} {student.firstName}
+                <StudentAvatar student={student} />
+                <span className="min-w-0 break-words">
+                  {student.firstName} {student.lastName}
+                </span>
               </Link>
             </li>
           ))}

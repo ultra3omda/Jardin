@@ -3,7 +3,10 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 
+import { Steps } from '@/components/crud/steps';
 import { Button } from '@/components/ui/button';
+import { Surface } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 
 const STEPS = ['years', 'mapping', 'review'] as const;
 
@@ -11,17 +14,7 @@ const STEPS = ['years', 'mapping', 'review'] as const;
 export function Stepper({ current }: { current: number }) {
   const t = useTranslations('promotion');
   return (
-    <ol className="flex flex-wrap gap-x-6 gap-y-2" aria-label={t('steps')}>
-      {STEPS.map((step, index) => (
-        <li
-          key={step}
-          aria-current={index === current ? 'step' : undefined}
-          className={index === current ? 'text-sm font-semibold' : 'text-sm text-muted-foreground'}
-        >
-          {index + 1}. {t(`step.${step}`)}
-        </li>
-      ))}
-    </ol>
+    <Steps label={t('steps')} steps={STEPS.map((step) => t(`step.${step}`))} current={current} />
   );
 }
 
@@ -32,6 +25,7 @@ interface CardProps {
   children: ReactNode;
 }
 
+/** One step, alone on the screen. */
 export function Card({ title, takesFocus, children }: CardProps) {
   const id = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -40,41 +34,51 @@ export function Card({ title, takesFocus, children }: CardProps) {
   }, [takesFocus]);
 
   return (
-    <section aria-labelledby={id} className="space-y-4 rounded-xl border bg-card p-5">
-      <h2 id={id} ref={titleRef} tabIndex={-1} className="text-lg font-semibold outline-none">
-        {title}
-      </h2>
-      {children}
-    </section>
+    <Surface asChild className="space-y-4">
+      <section aria-labelledby={id}>
+        <h2
+          id={id}
+          ref={titleRef}
+          tabIndex={-1}
+          className="text-lg font-semibold leading-[1.625rem] text-foreground outline-none"
+        >
+          {title}
+        </h2>
+        {children}
+      </section>
+    </Surface>
   );
 }
 
 interface StepCardProps extends CardProps {
   onBack?: () => void;
-  next: { label: string; onClick: () => void; disabled?: boolean };
+  /** `isRunning` while the step waits for the server: the button keeps its name. */
+  next: { label: string; onClick: () => void; disabled?: boolean; isRunning?: boolean };
   /** Why the last attempt to go on failed. */
   error?: string;
 }
 
+/** A step with the way back, quiet, and the one filled button that goes on. */
 export function StepCard({ onBack, next, error, children, ...card }: StepCardProps) {
   const t = useTranslations('common');
   return (
     <Card {...card}>
       {children}
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      <div className="flex justify-between gap-2">
+      {error && <Notice role="negative">{error}</Notice>}
+      <div className="flex flex-wrap justify-between gap-2 border-t border-hairline pt-4">
         {onBack ? (
-          <Button type="button" variant="outline" onClick={onBack}>
+          <Button type="button" variant="ghost" onClick={onBack}>
             {t('back')}
           </Button>
         ) : (
           <span />
         )}
-        <Button type="button" onClick={next.onClick} disabled={next.disabled}>
+        <Button
+          type="button"
+          onClick={next.onClick}
+          disabled={next.disabled}
+          loading={next.isRunning}
+        >
           {next.label}
         </Button>
       </div>

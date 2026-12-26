@@ -115,10 +115,10 @@ function SubjectsForm({ subjects, taught, save, onClose }: FormProps) {
 
   return (
     <>
-      <ul className="grid gap-1 rounded-md border p-2 sm:grid-cols-2">
+      <ul className="grid gap-x-2 rounded-lg border border-hairline p-2 sm:grid-cols-2">
         {subjects.map(({ id, name, emoji }) => (
           <li key={id}>
-            <label className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-muted/50">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-sm text-foreground hover:bg-accent">
               <input
                 type="checkbox"
                 checked={chosen.includes(id)}
@@ -131,7 +131,7 @@ function SubjectsForm({ subjects, taught, save, onClose }: FormProps) {
         ))}
       </ul>
       {save.error && (
-        <p role="alert" className="mt-3 text-sm text-destructive">
+        <p role="alert" className="mt-3 text-sm text-negative">
           {errorText(save.error)}
         </p>
       )}
@@ -139,8 +139,8 @@ function SubjectsForm({ subjects, taught, save, onClose }: FormProps) {
         <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
           {tCommon('cancel')}
         </Button>
-        <Button type="button" onClick={() => save.mutate(chosen)} disabled={save.isPending}>
-          {save.isPending ? tCommon('saving') : tCommon('save')}
+        <Button type="button" onClick={() => save.mutate(chosen)} loading={save.isPending}>
+          {tCommon('save')}
         </Button>
       </ModalActions>
     </>

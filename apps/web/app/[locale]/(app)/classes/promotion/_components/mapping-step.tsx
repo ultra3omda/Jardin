@@ -3,6 +3,7 @@
 import type { Route } from 'next';
 import { useId } from 'react';
 
+import { Select } from '@/components/ui/select';
 import { Link } from '@/i18n/routing';
 import type { PromotionInput, PromotionTargets } from '@/lib/api/class-promotion';
 import type { SchoolClass } from '@/lib/api/classes';
@@ -11,7 +12,7 @@ import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { PupilsApart } from './pupils-apart';
 import { StepCard } from './step-card';
-import { SELECT, TargetOptions } from './targets';
+import { TargetOptions } from './targets';
 
 interface Props {
   choice: PromotionInput;
@@ -39,9 +40,9 @@ export function MappingStep(props: Props) {
       takesFocus={takesFocus}
       onBack={onBack}
       next={{
-        label: t(isPending ? 'previewing' : 'preview'),
+        label: t('preview'),
         onClick: onNext,
-        disabled: isPending,
+        isRunning: isPending,
       }}
       error={error}
     >
@@ -52,7 +53,7 @@ export function MappingStep(props: Props) {
       ) : (
         <>
           <TargetsHint toYear={choice.toYear} hasTargets={targets.length > 0} />
-          <ul className="space-y-3">
+          <ul className="divide-y divide-hairline rounded-lg border border-hairline">
             {sources.map((source) => (
               <SourceClass
                 key={source.id}
@@ -92,7 +93,10 @@ function TargetsHint({ toYear, hasTargets }: { toYear: string; hasTargets: boole
       {t.rich(hasTargets ? 'hint' : 'noTargetHint', {
         year: toYear,
         create: (words) => (
-          <Link href={'/classes' as Route} className="font-medium text-primary hover:underline">
+          <Link
+            href={'/classes' as Route}
+            className="font-semibold text-primary underline underline-offset-2"
+          >
             {words}
           </Link>
         ),
@@ -114,22 +118,22 @@ function SourceClass({ source, targets, target, onChange }: SourceClassProps) {
   const tStudents = useSchoolTexts('students');
   const { list } = useFormats();
   return (
-    <li className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
+    <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <label htmlFor={id} className="text-sm">
-        <span className="block font-medium">{source.name}</span>
-        <span className="text-xs text-muted-foreground">
+        <span className="block text-base font-medium text-foreground">{source.name}</span>
+        <span className="tabular-nums text-muted-foreground">
           {list([source.level, tStudents('count', { count: source.studentCount ?? 0 })])}
         </span>
       </label>
-      <select
+      <Select
         id={id}
         value={target}
         onChange={(event) => onChange(event.target.value)}
-        className={`${SELECT} sm:w-72`}
+        boxClassName="sm:w-72"
       >
         <option value="">{t('ignore')}</option>
         <TargetOptions targets={targets} />
-      </select>
+      </Select>
     </li>
   );
 }
