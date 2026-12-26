@@ -20,8 +20,9 @@ const WEEK = [
   lesson({ id: 'c', subject: 'Calcul', dayOfWeek: 2, room: 'Salle 12' }),
 ];
 
-const show = (lessons: GridLesson[] = WEEK) =>
-  render(<WeekByDay lessons={lessons} detailOf={() => 'Rim Gharbi'} />);
+/** The week being lived, unless told otherwise. */
+const show = (lessons: GridLesson[] = WEEK, isCurrent = true) =>
+  render(<WeekByDay lessons={lessons} detailOf={() => 'Rim Gharbi'} isCurrent={isCurrent} />);
 const pill = (day: string) => screen.getByRole('button', { name: day });
 const lessonsShown = () => screen.getAllByRole('listitem').map((line) => line.textContent);
 
@@ -56,6 +57,13 @@ describe('The week, one day at a time', () => {
     expect(pill('Lundi')).toHaveAttribute('aria-pressed', 'true');
     expect(pill('Mardi')).toHaveAttribute('aria-pressed', 'false');
     expect(lessonsShown()).toEqual(['08:0009:00FrançaisRim Gharbi']);
+  });
+
+  it('opens on the first day with a lesson, and marks no day, in the week of another year', () => {
+    show(WEEK, false);
+
+    expect(pill('Lundi')).toHaveAttribute('aria-pressed', 'true');
+    expect(pill('Mardi')).not.toHaveAttribute('aria-current');
   });
 
   it('opens on the first day with a lesson when nothing is taught today', () => {

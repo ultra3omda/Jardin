@@ -120,6 +120,41 @@ describe('Timetable of the classes', () => {
     expect(optionsOf('Classe')).toEqual(['CP-A']);
   });
 
+  it('starts again from the week of a class when another one is chosen', async () => {
+    signIn('PARENT');
+    fakeSchoolRoutes({
+      ...pages,
+      'GET /api/classes/c1': () =>
+        aClassPage({ id: 'c1', timeSlots: [aLesson({}), aLesson({ id: 'l2', dayOfWeek: 6 })] }),
+    });
+    const user = await openPage();
+    await user.click(screen.getByRole('button', { name: 'Samedi' }));
+
+    await user.selectOptions(screen.getByLabelText('Classe'), 'CP-B');
+    await grid().findByText('Musique');
+
+    // CP-B has no Saturday: the day chosen for CP-A is not kept, and a pill is pressed.
+    expect(screen.queryByRole('button', { name: 'Samedi' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Lundi' })).toHaveAttribute('aria-pressed', 'true');
+    expect(dayList().getByText('Musique')).toBeInTheDocument();
+  });
+
+  it('marks today in the week of the year in progress, and in no other', async () => {
+    signIn('SCHOOL_ADMIN');
+    fakeSchoolRoutes(pages);
+    const user = await openPage();
+    // The fifth of January 2027 is a Tuesday.
+    const tuesday = () => screen.getByRole('columnheader', { name: 'Mardi' });
+    expect(tuesday()).toHaveAttribute('aria-current', 'date');
+    expect(screen.getByRole('button', { name: 'Mardi' })).toHaveAttribute('aria-current', 'date');
+
+    await user.selectOptions(screen.getByLabelText('Année scolaire'), '2025-2026');
+    await grid().findByText('Arabe');
+
+    expect(tuesday()).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('button', { name: 'Mardi' })).not.toHaveAttribute('aria-current');
+  });
+
   it('does not say that a class has no lesson when they could not be read', async () => {
     signIn('PARENT');
     fakeSchoolRoutes({

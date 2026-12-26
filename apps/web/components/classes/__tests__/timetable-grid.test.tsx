@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TimetableGrid, type GridLesson } from '../timetable-grid';
@@ -12,8 +12,9 @@ const lesson = (overrides: Partial<GridLesson>): GridLesson => ({
   ...overrides,
 });
 
-const show = (lessons: GridLesson[]) =>
-  render(<TimetableGrid lessons={lessons} detailOf={() => null} />);
+/** The week being lived, unless told otherwise. */
+const show = (lessons: GridLesson[], isCurrent = true) =>
+  render(<TimetableGrid lessons={lessons} detailOf={() => null} isCurrent={isCurrent} />);
 const headings = (role: 'columnheader' | 'rowheader') =>
   screen.getAllByRole(role).map((heading) => heading.textContent);
 
@@ -103,27 +104,81 @@ describe('Timetable grid', () => {
     expect(monday).not.toHaveTextContent(/\d{2}:\d{2}/);
   });
 
-  it('tells today from the other days, and where the day has got to', () => {
+  it('tells today from the other days, and the lesson that is being given', () => {
     show([
       lesson({ id: 'a', periodStart: '08:00', periodEnd: '09:00' }),
-      lesson({ id: 'b', periodStart: '09:00', periodEnd: '10:00', dayOfWeek: 3 }),
-      lesson({ id: 'c', periodStart: '10:00', periodEnd: '11:00' }),
+      lesson({ id: 'b', periodStart: '09:00', periodEnd: '10:00', dayOfWeek: 2 }),
+      lesson({ id: 'c', periodStart: '09:00', periodEnd: '10:00', dayOfWeek: 3 }),
     ]);
 
     const today = screen.getByRole('columnheader', { name: 'Mardi' });
     expect(today).toHaveAttribute('aria-current', 'date');
     expect(today).toHaveClass('text-primary');
     expect(screen.getByRole('columnheader', { name: 'Lundi' })).not.toHaveAttribute('aria-current');
-    // Half past nine: the row of nine o'clock, in the column of Tuesday.
+    // Half past nine: the lesson of nine o'clock, in the column of Tuesday and in no other.
     const [, nine] = screen.getAllByRole('row').slice(1);
     const cells = within(nine!).getAllByRole('cell');
-    expect(cells.map((cell) => cell.textContent)).toEqual(['', 'Maintenant', 'Français', '', '']);
+    expect(cells.map((cell) => cell.textContent)).toEqual([
+      '',
+      'MaintenantFrançais',
+      'Français',
+      '',
+      '',
+    ]);
     expect(cells[1]).toHaveClass('border-t-2', 'border-primary');
   });
 
-  it('draws no line once the last lesson of the week has ended', () => {
-    show([lesson({ periodStart: '08:00', periodEnd: '09:00' })]);
+  it('marks nothing during a break: the lesson before is over, the next has not started', () => {
+    show([
+      lesson({ id: 'a', dayOfWeek: 2, periodStart: '08:00', periodEnd: '09:15' }),
+      lesson({ id: 'b', dayOfWeek: 2, periodStart: '10:00', periodEnd: '11:00' }),
+    ]);
 
     expect(screen.queryByText('Maintenant')).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Mardi' })).toHaveAttribute('aria-current');
+  });
+
+  it('marks nothing once the last lesson of the day has ended', () => {
+    show([lesson({ dayOfWeek: 2, periodStart: '08:00', periodEnd: '09:00' })]);
+
+    expect(screen.queryByText('Maintenant')).not.toBeInTheDocument();
+  });
+
+  it('marks neither today nor a lesson in the week of another school year', () => {
+    show([lesson({ dayOfWeek: 2, periodStart: '09:00', periodEnd: '10:00' })], false);
+
+    expect(screen.queryByText('Maintenant')).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Mardi' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('leaves a timetable that is being filled unmarked, unless told that it is the week lived', () => {
+    render(<TimetableGrid lessons={[lesson({ dayOfWeek: 2 })]} detailOf={() => null} />);
+
+    expect(screen.getByRole('columnheader', { name: 'Mardi' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('follows the clock while the page stays open', () => {
+    vi.useRealTimers();
+    vi.useFakeTimers({ now: new Date('2027-01-05T08:30:00Z') });
+    show([
+      lesson({ id: 'a', dayOfWeek: 2, periodStart: '09:00', periodEnd: '10:00' }),
+      lesson({
+        id: 'b',
+        dayOfWeek: 2,
+        periodStart: '10:15',
+        periodEnd: '11:15',
+        subject: 'Calcul',
+      }),
+    ]);
+    const marked = () => screen.queryByText('Maintenant')?.parentElement?.textContent;
+    expect(marked()).toBe('MaintenantFrançais');
+
+    // Five past ten: the break.
+    act(() => void vi.advanceTimersByTime(35 * 60_000));
+    expect(marked()).toBeUndefined();
+
+    // Twenty past ten: the next lesson.
+    act(() => void vi.advanceTimersByTime(15 * 60_000));
+    expect(marked()).toBe('MaintenantCalcul');
   });
 });
