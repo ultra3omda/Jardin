@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { WITHOUT_EMAIL, withoutEmail } from '@/components/accounts/without-email';
+import { Notice } from '@/components/ui/notice';
 import { Link } from '@/i18n/routing';
 import { listParentAccounts } from '@/lib/api/parents';
 import { useResource } from '@/lib/hooks/use-resource';
@@ -14,14 +15,14 @@ export function ParentsNotReached(): JSX.Element | null {
   const count = withoutEmail(data?.items ?? []).length;
   if (count === 0) return null;
   return (
-    <p className="text-sm text-muted-foreground">
+    <Notice role="caution" announce={false}>
       {t('withoutEmail', { count })}{' '}
       <Link
         href={`/parents${WITHOUT_EMAIL}`}
-        className="font-medium text-primary underline underline-offset-4"
+        className="font-semibold underline underline-offset-4"
       >
         {t('seeWithoutEmail', { count })}
       </Link>
-    </p>
+    </Notice>
   );
 }

@@ -34,5 +34,9 @@
   "send": "Enviar",
   "notSent": "Mensaje no enviado.",
   "nobodyReads": "{name} ya no está en el centro: nadie leería tu mensaje.",
-  "writeToSomebodyElse": "Escribir a otra persona"
+  "writeToSomebodyElse": "Escribir a otra persona",
+  "seen": "Visto",
+  "sent": "Enviado",
+  "chooseOne": "Elige una conversación",
+  "chooseOneText": "Se abre aquí, junto a la lista."
 }

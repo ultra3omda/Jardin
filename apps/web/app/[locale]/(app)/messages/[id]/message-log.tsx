@@ -36,6 +36,7 @@ export function MessageLog({ thread, otherName, isLoading }: Props): JSX.Element
   const userId = useAuthStore((s) => s.user?.id);
   const clock = useSchoolClock();
   const days = useMemo(() => byDay(messages, clock), [messages, clock]);
+  const lastSentId = messages.filter((message) => message.senderId === userId).at(-1)?.id;
   const { ref, onScroll } = useReadingPosition(messages);
   const isWaiting = isLoading || thread.isLoading;
 
@@ -49,7 +50,7 @@ export function MessageLog({ thread, otherName, isLoading }: Props): JSX.Element
       tabIndex={0}
       onScroll={onScroll}
       // Positioned: the `sr-only` names of the authors would otherwise lengthen the page.
-      className="relative min-h-24 flex-1 overflow-y-auto bg-muted/20 px-4 py-6 [overflow-anchor:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      className="relative min-h-24 flex-1 overflow-y-auto bg-page px-4 py-6 [overflow-anchor:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
       {isWaiting ? (
         <ThreadSkeleton />
@@ -62,7 +63,7 @@ export function MessageLog({ thread, otherName, isLoading }: Props): JSX.Element
           <OlderMessages thread={thread} logRef={ref} />
           {days.map(([day, dayMessages]) => (
             <section key={day}>
-              <h2 className="my-4 text-center text-xs font-medium text-muted-foreground">
+              <h2 className="my-4 flex items-center gap-3 text-sm font-medium text-muted-foreground before:h-px before:flex-1 before:bg-hairline after:h-px after:flex-1 after:bg-hairline">
                 {longDay(day)}
               </h2>
               <ul className="space-y-3">
@@ -71,6 +72,7 @@ export function MessageLog({ thread, otherName, isLoading }: Props): JSX.Element
                     key={message.id}
                     message={message}
                     author={message.senderId === userId ? null : otherName}
+                    isLastSent={message.id === lastSentId}
                   />
                 ))}
               </ul>
@@ -146,7 +148,7 @@ function OlderMessages({
   return (
     <div className="flex flex-col items-center gap-2">
       {isOlderMissing && !isLoadingOlder && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-negative">
           {t('olderNotLoaded')}
         </p>
       )}
@@ -164,31 +166,42 @@ function OlderMessages({
   );
 }
 
-/** `author` is null for the messages of the person reading. */
-function MessageBubble({
-  message,
-  author,
-}: {
+interface BubbleProps {
   message: TimedMessage;
+  /** Null for the messages of the person reading. */
   author: string | null;
-}): JSX.Element {
+  /** The latest one the person sent: it says whether the other has seen it. */
+  isLastSent: boolean;
+}
+
+/**
+ * One message. Mine are on the soft shade of the colour that acts, at the end of the line; the
+ * others on a card, at its start. The corners towards the edge of the page are the rounder ones;
+ * in Arabic the whole turns over by itself.
+ */
+function MessageBubble({ message, author, isLastSent }: BubbleProps): JSX.Element {
   const t = useTranslations('conversations');
   const tCommon = useTranslations('common');
   const isMine = author === null;
   return (
-    <li className={cn('flex', isMine ? 'justify-end' : 'justify-start')}>
+    <li className={cn('flex flex-col', isMine ? 'items-end' : 'items-start')}>
       <div
         className={cn(
-          'max-w-[75%] rounded-2xl px-4 py-2 text-sm shadow-sm',
-          isMine ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground',
+          'max-w-[75%] px-4 py-2 text-base leading-6 text-foreground',
+          isMine
+            ? 'rounded-e-2xl rounded-s-lg bg-primary/10'
+            : 'rounded-e-lg rounded-s-2xl border border-hairline bg-card',
         )}
       >
         <span className="sr-only">{tCommon('label', { label: author ?? t('you') })} </span>
         <p dir="auto" className="whitespace-pre-wrap break-words [unicode-bidi:plaintext]">
           {message.body}
         </p>
-        <p className={cn('mt-1 text-xs', !isMine && 'text-muted-foreground')}>{message.time}</p>
+        <p className="mt-1 text-sm tabular-nums text-muted-foreground">{message.time}</p>
       </div>
+      {isLastSent && (
+        <p className="mt-1 text-sm text-muted-foreground">{t(message.readAt ? 'seen' : 'sent')}</p>
+      )}
     </li>
   );
 }
@@ -197,9 +210,9 @@ function ThreadSkeleton(): JSX.Element {
   const t = useTranslations('conversations');
   return (
     <div className="space-y-3" role="status" aria-label={t('loadingMessages')}>
-      <Skeleton className="h-12 w-2/3 rounded-2xl" />
-      <Skeleton className="ms-auto h-12 w-1/2 rounded-2xl" />
-      <Skeleton className="h-12 w-3/5 rounded-2xl" />
+      <Skeleton className="h-12 w-2/3 rounded-e-lg rounded-s-2xl" />
+      <Skeleton className="ms-auto h-12 w-1/2 rounded-e-2xl rounded-s-lg" />
+      <Skeleton className="h-12 w-3/5 rounded-e-lg rounded-s-2xl" />
     </div>
   );
 }

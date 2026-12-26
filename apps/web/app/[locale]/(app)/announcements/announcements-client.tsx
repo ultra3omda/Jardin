@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { PageHeader } from '@/components/ui/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useDelayedFlag } from '@/lib/ui/use-delayed-flag';
 import {
   ANNOUNCEMENTS,
   deleteAnnouncement,
@@ -25,6 +26,9 @@ import { ParentsNotReached } from './not-reached';
 
 const NEW = 'new';
 const LIST_KEY = [ANNOUNCEMENTS] as const;
+/** A list on the paper: a hairline around it, another between two of its lines. */
+const LIST_CLASS = 'divide-y divide-hairline rounded-lg border border-hairline bg-card';
+const SKELETON_LINES = [0, 1, 2];
 
 export function AnnouncementsClient(): JSX.Element {
   const t = useTranslations('announcements');
@@ -36,6 +40,9 @@ export function AnnouncementsClient(): JSX.Element {
   const canWrite = !!user && user.role !== 'PARENT';
   const canChange = ({ authorId }: Announcement): boolean =>
     user?.role === 'SCHOOL_ADMIN' || (canWrite && authorId === user.id);
+  const write = (): void => setEdited(NEW);
+  // One filled button on the page: in an empty list, it is the one that fills it.
+  const isEmpty = !list.isLoading && !list.isError && list.total === 0;
 
   return (
     <div className="space-y-6">
@@ -44,7 +51,7 @@ export function AnnouncementsClient(): JSX.Element {
         description={t(canWrite ? 'intro' : 'familyIntro')}
         actions={
           canWrite && (
-            <Button type="button" onClick={() => setEdited(NEW)}>
+            <Button type="button" variant={isEmpty ? 'outline' : 'default'} onClick={write}>
               {t('new')}
             </Button>
           )
@@ -56,6 +63,7 @@ export function AnnouncementsClient(): JSX.Element {
       <Announcements
         list={list}
         whenEmpty={t(canWrite ? 'publishFirst' : 'noneForReaders')}
+        onWrite={canWrite ? write : undefined}
         actionsOf={(announcement) =>
           canChange(announcement)
             ? { onEdit: () => setEdited(announcement), onDelete: () => setToDelete(announcement) }
@@ -88,26 +96,16 @@ export function AnnouncementsClient(): JSX.Element {
 interface ListProps {
   list: ReturnType<typeof usePagedList<Announcement>>;
   whenEmpty: string;
+  /** For those who publish: what the empty list offers to do. */
+  onWrite?: () => void;
   actionsOf: (
     announcement: Announcement,
   ) => { onEdit: () => void; onDelete: () => void } | undefined;
 }
 
-function Announcements({ list, whenEmpty, actionsOf }: ListProps): JSX.Element {
+function Announcements({ list, whenEmpty, onWrite, actionsOf }: ListProps): JSX.Element {
   const t = useTranslations('announcements');
-  if (list.isLoading) {
-    return (
-      <div
-        role="status"
-        aria-label={t('loading')}
-        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-      >
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-44 w-full rounded-xl" />
-        ))}
-      </div>
-    );
-  }
+  if (list.isLoading) return <Loading />;
   if (list.isError) return <ErrorRetry message={t('notLoaded')} onRetry={list.refetch} />;
   if (list.total === 0) {
     return (
@@ -115,16 +113,13 @@ function Announcements({ list, whenEmpty, actionsOf }: ListProps): JSX.Element {
         illustration="aucune-annonce"
         title={t('none')}
         description={whenEmpty}
+        action={onWrite && { label: t('write'), onClick: onWrite }}
       />
     );
   }
   return (
     <>
-      {/* Each card keeps its own height: one opened to be read does not stretch its neighbours. */}
-      <div
-        aria-busy={list.isStale}
-        className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3"
-      >
+      <div aria-busy={list.isStale} className={LIST_CLASS}>
         {list.items.map((announcement) => (
           <AnnouncementCard
             key={announcement.id}
@@ -135,5 +130,29 @@ function Announcements({ list, whenEmpty, actionsOf }: ListProps): JSX.Element {
       </div>
       <ListPagination {...list} counted={t('count', { count: list.total })} />
     </>
+  );
+}
+
+/** Lines to the shape of those that come; none for an answer that comes at once. */
+function Loading(): JSX.Element {
+  const t = useTranslations('announcements');
+  const isShown = useDelayedFlag(true);
+  return (
+    <div role="status" aria-busy="true" aria-label={t('loading')}>
+      {isShown && (
+        <div className={LIST_CLASS}>
+          {SKELETON_LINES.map((line) => (
+            <div key={line} className="flex gap-4 p-4 sm:p-5">
+              <Skeleton className="h-10 w-10 flex-none rounded-md" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-4 w-1/3" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-2/3" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

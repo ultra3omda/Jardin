@@ -61,7 +61,7 @@ export function NewMessageModal({ onClose }: { onClose: () => void }): JSX.Eleme
           <ContactPicker ref={pickerRef} value={recipient} onChange={setRecipient} />
         </FormField>
         {open.error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-negative">
             {errorText(open.error)}
           </p>
         )}
