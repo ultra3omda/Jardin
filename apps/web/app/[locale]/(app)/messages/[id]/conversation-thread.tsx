@@ -13,6 +13,7 @@ import { fullName, otherParticipant, roleName } from '@/lib/messaging/conversati
 import { useConversation, useThread } from '@/lib/messaging/use-thread';
 
 import { NewMessageModal } from '../new-message-modal';
+import { THREAD_TITLE_ID } from '../thread-title';
 import { MessageComposer } from './message-composer';
 import { MessageLog } from './message-log';
 
@@ -41,7 +42,11 @@ export function ConversationThread({ conversationId }: Props): JSX.Element {
         <div className="lg:hidden">
           <BackLink href="/messages" label={t('title')} />
         </div>
-        <h1 className="mt-1 text-lg font-semibold leading-[1.625rem] text-foreground lg:mt-0">
+        <h1
+          id={THREAD_TITLE_ID}
+          tabIndex={-1}
+          className="mt-1 w-fit rounded-sm text-lg font-semibold leading-[1.625rem] text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:mt-0"
+        >
           {name}
         </h1>
         {other && <p className="text-sm text-muted-foreground">{roleName(other, tFields)}</p>}

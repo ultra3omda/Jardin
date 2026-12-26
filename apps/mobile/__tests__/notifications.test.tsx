@@ -108,10 +108,10 @@ it('lists what was already read, not only what is new', async () => {
 it('opens the screen a notification is about and keeps it in the list, marked as read', async () => {
   const screen = await openInbox();
 
-  await screen.press(`Non lue. Nouvelle facture. ${INVOICE.body} Il y a 1 h`);
+  await screen.press(`Non lue. Nouvelle facture. ${INVOICE.body} 10:00`);
 
   expect(router.navigate).toHaveBeenCalledWith('/(app)/parent/payments', { withAnchor: false });
-  expect(screen.byRole('button', `Nouvelle facture. ${INVOICE.body} Il y a 1 h`)).toBeDefined();
+  expect(screen.byRole('button', `Nouvelle facture. ${INVOICE.body} 10:00`)).toBeDefined();
 });
 
 it('leads a teacher to the appointments they manage', async () => {
@@ -126,16 +126,27 @@ it('leads a teacher to the appointments they manage', async () => {
   await openSession(sessionOf({ ...PARENT, role: 'TEACHER' }, 'current'));
   const screen = await openInbox();
 
-  await screen.press(`Non lue. Rendez-vous demandé. ${request.body} Il y a 1 h`);
+  await screen.press(`Non lue. Rendez-vous demandé. ${request.body} 10:00`);
 
   expect(router.navigate).toHaveBeenCalledWith('/(app)/manage/appointments', { withAnchor: true });
+});
+
+it('says the day once, above the notifications of that day, and the hour on each of them', async () => {
+  stored = [INVOICE, { ...ABSENCE, createdAt: '2026-03-10T15:30:00.000Z' }];
+  const screen = await openInbox();
+
+  expect(screen.allByRole('header').map((header) => header.children.join(''))).toEqual(
+    expect.arrayContaining(["Aujourd'hui", 'Mardi 10 mars']),
+  );
+  expect(screen.texts()).toEqual(expect.arrayContaining(['10:00', '16:30']));
+  expect(screen.texts().join(' ')).not.toContain('Il y a');
 });
 
 it('does not pretend that a notification with nothing to open is a button', async () => {
   const screen = await openInbox();
 
   expect(screen.allByRole('button').map((b) => b.props.accessibilityLabel)).not.toContain(
-    `Absence signalée. ${ABSENCE.body} Il y a 1 h`,
+    `Absence signalée. ${ABSENCE.body} 10:00`,
   );
 });
 

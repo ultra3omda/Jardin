@@ -37,7 +37,7 @@ export function FamilyHomework() {
     >
       <div className="space-y-8">
         {inDueGroups(items, today).map(([group, ofGroup]) => (
-          <section key={`${group}-${lineOfChild(ofGroup[0]!)}`} className="space-y-3">
+          <section key={group} className="space-y-3">
             <h2 className="text-lg font-semibold text-foreground">{t(`groups.${group}`)}</h2>
             <div className="grid gap-4 md:grid-cols-2">
               {ofGroup.map((homework) => (

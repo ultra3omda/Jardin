@@ -52,9 +52,12 @@ export default function SchedulePage() {
       ) : isError ? (
         <ErrorRetry message={t('notLoaded')} onRetry={refetch} />
       ) : isOwnWeek ? (
-        <MyWeek schoolYear={year} />
+        <MyWeek schoolYear={year} isCurrent={year === currentYear} />
       ) : (
-        <ClassWeek classes={classes.filter(({ schoolYear }) => schoolYear === year)} />
+        <ClassWeek
+          classes={classes.filter(({ schoolYear }) => schoolYear === year)}
+          isCurrent={year === currentYear}
+        />
       )}
     </div>
   );

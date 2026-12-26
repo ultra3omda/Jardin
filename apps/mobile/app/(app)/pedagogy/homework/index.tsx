@@ -2,13 +2,12 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
-import { isoDateIn } from '@ecole-saas/shared';
 import { Card, Fab, Icon, StatusChip, Text, semantic } from '@klasso/ui-mobile';
 import { DueHeading } from '@/components/homework/due-heading';
 import { PagedCards } from '@/components/school-life/paged-cards';
 import { useHomeworkList, type Homework } from '@/lib/api/homework';
-import { formatDay, useSchoolTimeZone } from '@/lib/api/school-day';
-import { dueHeadings } from '@/lib/homework/due-groups';
+import { formatDay } from '@/lib/api/school-day';
+import { useDueOrder } from '@/lib/homework/use-due-order';
 import { SPOTS } from '@/lib/illustrations';
 import { useRefreshControl } from '@/lib/use-refresh-control';
 
@@ -17,15 +16,9 @@ const ROOM_FOR_BUTTON = 96;
 
 export default function HomeworkListScreen() {
   const { t } = useTranslation();
-  const list = useHomeworkList();
-  const refreshControl = useRefreshControl(list.refetch);
-  const today = isoDateIn(useSchoolTimeZone());
-  const headings = dueHeadings(
-    list.data?.items ?? [],
-    ({ id }) => id,
-    ({ dueDate }) => dueDate,
-    today,
-  );
+  const homework = useHomeworkList();
+  const refreshControl = useRefreshControl(homework.refetch);
+  const { list, headings } = useDueOrder(homework, ({ id }) => id);
   return (
     <View style={{ flex: 1, backgroundColor: semantic.page }}>
       <ScrollView

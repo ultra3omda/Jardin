@@ -2,20 +2,27 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View, type ViewStyle } from 'react-native';
 
-import { Card, Notice, Text, semantic, useTheme } from '@klasso/ui-mobile';
+import { RADIUS_PX } from '@ecole-saas/shared';
+import { Notice, Tap, Text, semantic, useTheme } from '@klasso/ui-mobile';
 import { PersonMark } from '@/components/messages/person-mark';
 import { SearchableList } from '@/components/ui/searchable-list';
 import { describeContact, fullNameOf, useContacts, type Contact } from '@/lib/api/messaging';
 import { listOf } from '@/lib/i18n/punctuation';
 import { useOpenConversation } from '@/lib/messaging/use-open-conversation';
 
+/** A row laid on the paper, as a card is: a hairline and no shadow. */
 const ROW: ViewStyle = {
   flexDirection: 'row',
   alignItems: 'center',
   gap: 12,
   minHeight: 64,
   paddingVertical: 12,
+  paddingHorizontal: 16,
   marginBottom: 8,
+  backgroundColor: semantic.card,
+  borderWidth: 1,
+  borderColor: semantic.hairline,
+  borderRadius: RADIUS_PX.container,
 };
 
 /**
@@ -82,9 +89,11 @@ function ContactRow({
   const name = fullNameOf(contact);
   const about = describeContact(contact);
   return (
-    <Card
+    <Tap
       onPress={onPress}
       accessibilityLabel={listOf([t('conversations.writeTo', { name }), about])}
+      // `aria-busy` rather than `accessibilityState`, which the web build ignores.
+      aria-busy={isOpening}
       style={ROW}
     >
       <PersonMark firstName={contact.firstName} lastName={contact.lastName} />
@@ -96,6 +105,6 @@ function ContactRow({
       </View>
       {/* The row is the button: its wheel turns while the conversation opens. */}
       {isOpening ? <ActivityIndicator size="small" color={theme.primaryText} /> : null}
-    </Card>
+    </Tap>
   );
 }

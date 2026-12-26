@@ -51,7 +51,9 @@ describe("the report card of a pupil, from the pupil's page", () => {
     expect(await screen.findByRole('row', { name: /BEN ALI Lina/ })).toHaveTextContent('Prêt');
     expect(screen.getByRole('heading', { name: 'Bulletin de BEN ALI Lina' })).toBeInTheDocument();
     expect(screen.queryByText(/MANSOUR/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Générer tous' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Publier les bulletins de CP-A' }),
+    ).not.toBeInTheDocument();
     expect(screen.getByLabelText('Période')).toHaveValue('t2');
 
     await user.selectOptions(screen.getByLabelText('Période'), 't3');
@@ -66,8 +68,8 @@ describe("the report card of a pupil, from the pupil's page", () => {
     });
     const user = open();
 
-    await user.click(await screen.findByRole('button', { name: /^Générer/ }));
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Générer' }));
+    await user.click(await screen.findByRole('button', { name: /^Publier/ }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Publier' }));
 
     await waitFor(() =>
       expect(sent.map(({ body }) => body)).toEqual([

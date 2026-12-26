@@ -27,30 +27,44 @@ interface Props<T> {
   detailOf: (lesson: T) => ReactNode;
   /** Left out for those who can only read. */
   onRemove?: (lesson: T) => void;
+  /**
+   * The week being lived: today and the lesson in progress are marked. Left out for the timetable
+   * of another school year, and for one that is being filled.
+   */
+  isCurrent?: boolean;
 }
 
 /**
  * The lessons of a week. There is a row for each time a lesson starts, so none is left out
  * whatever the hours of the school; Saturday and Sunday show when something is taught then;
- * lessons that start together share a cell. Today's column has its heading in the colour that
- * acts, and a line across it at the hour it is.
+ * lessons that start together share a cell. In the week being lived, today's column has its
+ * heading in the colour that acts, and a line above the lesson in progress: none during a break.
  */
-export function TimetableGrid<T extends GridLesson>({ lessons, detailOf, onRemove }: Props<T>) {
+export function TimetableGrid<T extends GridLesson>({
+  lessons,
+  detailOf,
+  onRemove,
+  isCurrent = false,
+}: Props<T>) {
   const t = useTranslations('schedule');
   const now = useSchoolNow();
+  const today = isCurrent ? now.dayOfWeek : undefined;
   const times = [...new Set(lessons.map((lesson) => lesson.periodStart))].sort();
   const days = daysOf(lessons);
   const colours = subjectColours(lessons.map((lesson) => lesson.subject));
-  const isSchoolOpen = lessons.some((lesson) => now.time < lesson.periodEnd);
-  /** The row in progress: the last one that has started. */
-  const timeNow = isSchoolOpen ? times.filter((time) => time <= now.time).at(-1) : undefined;
+  /** Whether a lesson that starts at this time is being given today, at the hour it is. */
+  const isGivenNow = (time: string) =>
+    lessons.some(
+      ({ dayOfWeek, periodStart, periodEnd }) =>
+        dayOfWeek === today && periodStart === time && time <= now.time && now.time < periodEnd,
+    );
 
   return (
     <Table label={t('title')} className="min-w-[40rem]">
       <TableHead>
         <Th className="w-16">{t('hour')}</Th>
         {days.map((dayOfWeek) => (
-          <DayHeading key={dayOfWeek} dayOfWeek={dayOfWeek} isToday={dayOfWeek === now.dayOfWeek} />
+          <DayHeading key={dayOfWeek} dayOfWeek={dayOfWeek} isToday={dayOfWeek === today} />
         ))}
       </TableHead>
       <TableBody>
@@ -62,7 +76,7 @@ export function TimetableGrid<T extends GridLesson>({ lessons, detailOf, onRemov
               time={time}
               end={end}
               days={days}
-              today={time === timeNow ? now.dayOfWeek : undefined}
+              today={isGivenNow(time) ? today : undefined}
               lessonsAt={(dayOfWeek) =>
                 lessons
                   .filter((l) => l.periodStart === time && l.dayOfWeek === dayOfWeek)
@@ -113,7 +127,7 @@ interface TimeRowProps {
   /** When its lessons end, when they end together. */
   end?: string;
   days: readonly number[];
-  /** Today, when this row is the one in progress: its cell gets the line of the hour. */
+  /** Today, while one of its lessons of today is given: that cell gets the line of the hour. */
   today?: number;
   lessonsAt: (dayOfWeek: number) => ReactNode;
 }

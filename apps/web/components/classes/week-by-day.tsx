@@ -15,20 +15,27 @@ interface Props<T> {
   lessons: readonly T[];
   /** What is written under the subject: who teaches, or in which class. */
   detailOf: (lesson: T) => ReactNode;
+  /** The week being lived: it opens on today, which is told from the other days. */
+  isCurrent?: boolean;
 }
 
 /**
  * The week on a phone: one day at a time, as a list, so that nothing scrolls sideways. It opens
  * on today when something is taught today, on the first day with a lesson otherwise.
  */
-export function WeekByDay<T extends GridLesson>({ lessons, detailOf }: Props<T>) {
+export function WeekByDay<T extends GridLesson>({
+  lessons,
+  detailOf,
+  isCurrent = false,
+}: Props<T>) {
   const t = useSchoolTexts('schedule');
   const { weekdayTitle } = useFormats();
-  const { dayOfWeek: today } = useSchoolNow();
+  const now = useSchoolNow();
+  const today = isCurrent ? now.dayOfWeek : undefined;
   const taught = lessons.map((lesson) => lesson.dayOfWeek);
   const [chosen, setChosen] = useState<number | null>(null);
-  const firstTaught = taught.length > 0 ? Math.min(...taught) : today;
-  const day = chosen ?? (taught.includes(today) ? today : firstTaught);
+  const firstTaught = taught.length > 0 ? Math.min(...taught) : 1;
+  const day = chosen ?? (today !== undefined && taught.includes(today) ? today : firstTaught);
   const colours = subjectColours(lessons.map((lesson) => lesson.subject));
   const ofDay = lessons
     .filter((lesson) => lesson.dayOfWeek === day)
@@ -72,7 +79,8 @@ function LessonDetail({ children }: { children: ReactNode }) {
 interface DayPillsProps {
   days: readonly number[];
   chosen: number;
-  today: number;
+  /** Left out when the week shown is not the one being lived. */
+  today?: number;
   onChoose: (dayOfWeek: number) => void;
 }
 
