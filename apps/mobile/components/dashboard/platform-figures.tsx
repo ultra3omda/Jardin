@@ -1,38 +1,34 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Card, ErrorState, colors } from '@klasso/ui-mobile';
+import { ErrorState, Notice } from '@klasso/ui-mobile';
 import { ADMIN_OVERVIEW_KEY, getPlatformOverview, type PlatformOverview } from '@/lib/api/admin';
 import { currentIntlLocale } from '@/lib/i18n';
 import { formatAmount } from '@/lib/school/money';
 import { FIGURE_GRID } from './figure-grid';
+import { FiguresWaiting } from './figures-waiting';
 import { PlainFigure } from './plain-figure';
 
-/** How many schools and people use Klasso, and what they bring in. */
+/** Four counts, two on a line; then two amounts, each on its own. */
+const COUNTS = 4;
+const AMOUNTS = 2;
+
+/** What waits for the team, then how many schools and people use Klasso and what they bring in. */
 export function PlatformFigures() {
   const { t } = useTranslation();
   const { data, isLoading, refetch } = useQuery({
     queryKey: ADMIN_OVERVIEW_KEY,
     queryFn: getPlatformOverview,
   });
-  if (isLoading) {
-    return (
-      <ActivityIndicator
-        accessibilityLabel={t('common.loading')}
-        color={colors.action}
-        style={{ marginVertical: 32 }}
-      />
-    );
-  }
+  if (isLoading) return <FiguresWaiting halves={COUNTS} wholes={AMOUNTS} />;
   if (!data) {
     return <ErrorState message={t('home.platform.notLoaded')} onRetry={() => void refetch()} />;
   }
   return (
     <>
-      <Figures overview={data} />
       {data.pendingDemoRequests > 0 ? <WaitingDemos count={data.pendingDemoRequests} /> : null}
+      <Figures overview={data} />
     </>
   );
 }
@@ -61,14 +57,12 @@ function Figures({ overview }: { overview: PlatformOverview }) {
   );
 }
 
+/** Schools that asked to be shown Klasso and wait for an answer: read before the figures. */
 function WaitingDemos({ count }: { count: number }) {
   const { t } = useTranslation();
   return (
-    <Card style={{ marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <Ionicons name="mail-unread-outline" size={18} color={colors.ambre[500]} />
-      <Text style={{ flex: 1, fontSize: 13, color: colors.ink[700] }}>
-        {t('home.platform.demoRequests', { count })}
-      </Text>
-    </Card>
+    <Notice role="caution" style={{ marginBottom: 16 }}>
+      {t('home.platform.demoRequests', { count })}
+    </Notice>
   );
 }

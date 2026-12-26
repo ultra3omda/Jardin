@@ -1,0 +1,11 @@
+[
+  "app/(app)/commercial/index.tsx",
+  "app/(app)/commercial/new.tsx",
+  "app/(app)/commercial/[id].tsx",
+  "components/commercial",
+  "components/dashboard/commercial-dashboard.tsx",
+  "components/dashboard/figures-waiting.tsx",
+  "components/dashboard/platform-events.tsx",
+  "components/dashboard/platform-figures.tsx",
+  "components/dashboard/super-admin-dashboard.tsx"
+]
