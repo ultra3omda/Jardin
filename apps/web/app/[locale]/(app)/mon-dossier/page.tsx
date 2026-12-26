@@ -4,7 +4,7 @@ import { Elsewhere, wayTo } from '@/components/ui/elsewhere';
 import { MyContract } from '@/components/hr/my-contract';
 import { MyLeaves } from '@/components/hr/my-leaves';
 import { MyPayslips } from '@/components/hr/my-payslips';
-import { SectionTabs } from '@/components/hr/section-tabs';
+import { SectionTabs } from '@/components/crud/section-tabs';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 

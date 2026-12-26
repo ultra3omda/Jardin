@@ -1,6 +1,6 @@
 import type { ReactNode, TdHTMLAttributes } from 'react';
 
-import { WideTable } from '@/components/ui/wide-table';
+import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
 import { cn } from '@/lib/utils';
 
 export interface DataColumn {
@@ -24,48 +24,41 @@ export interface DataTableProps {
 }
 
 /** Less space between the columns where a table may be wider than the screen. */
-const PADDING = 'px-2 py-3 xl:px-4';
+const PADDING = 'px-2 xl:px-4';
 
-/** The table of the pages about money. */
+/**
+ * The table of the pages about money, with many columns. It is drawn by the table of the site
+ * (`components/ui/data-table.tsx`): the one header, the hairlines and the numbers of every list.
+ */
 export function DataTable({ label, columns, children }: DataTableProps) {
   return (
-    <WideTable label={label}>
-      <thead>
-        <tr className="border-b bg-slate-50 text-xs font-semibold text-navy-700">
-          {columns.map(({ name, isNumber, isActions, control, className }) => (
-            <th
-              key={name}
-              scope="col"
-              className={cn(PADDING, isNumber ? 'text-end' : 'text-start', className)}
-            >
-              {control ?? (isActions ? <span className="sr-only">{name}</span> : name)}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>{children}</tbody>
-    </WideTable>
+    <Table label={label}>
+      <TableHead>
+        {columns.map(({ name, isNumber, isActions, control, className }) => (
+          <Th
+            key={name}
+            isNumber={isNumber}
+            isActions={isActions && !control}
+            className={cn(PADDING, className)}
+          >
+            {control ?? name}
+          </Th>
+        ))}
+      </TableHead>
+      <TableBody>{children}</TableBody>
+    </Table>
   );
 }
 
 export function DataRow({ children }: { children: ReactNode }) {
-  return <tr className="border-b last:border-0 hover:bg-slate-50">{children}</tr>;
+  return <Tr>{children}</Tr>;
 }
 
 interface DataCellProps extends TdHTMLAttributes<HTMLTableCellElement> {
   isNumber?: boolean;
 }
 
+/** A cell that may hold two lines: it starts at the top, with room above and under. */
 export function DataCell({ isNumber, className, ...props }: DataCellProps) {
-  return (
-    <td
-      className={cn(
-        PADDING,
-        'align-top',
-        isNumber && 'whitespace-nowrap text-end tabular-nums',
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <Td isNumber={isNumber} className={cn(PADDING, 'py-3 align-top', className)} {...props} />;
 }
