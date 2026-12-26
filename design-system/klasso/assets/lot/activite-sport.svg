@@ -1,0 +1,58 @@
+<svg viewBox="0 0 2688 1520" xmlns="http://www.w3.org/2000/svg" width="2688" height="1520">
+  <title>Quiet schoolyard with play hoops and a ball</title>
+  <g id="schoolyard" transform="translate(220 145)" stroke="#14262E" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+    <path id="yard" d="M105 815H2110Q2220 815 2220 910V1110Q2220 1160 2160 1160H110Q35 1160 35 1090V905Q35 815 105 815Z" fill="#E5E0D5" stroke="none" />
+    <g id="school">
+      <path d="M1450 420H2130Q2150 420 2150 445V910H1450Z" fill="#F8F6F1" />
+      <path d="M310 420H690V910H310Z" fill="#F8F6F1" />
+      <path d="M565 345H965C1025 203 1365 203 1420 345H1740Q1765 345 1765 375V895H565Z" fill="#F8F6F1" />
+      <path d="M318 758H565V910H318ZM1765 758H2142V902H1765Z" fill="#E5E0D5" stroke="none" />
+      <path d="M1180 233V70" fill="none" />
+      <path d="M1180 80C1250 48 1290 115 1360 85V190C1287 225 1250 157 1180 188Z" fill="#BFE0DD" />
+      <g id="arcade">
+        <path d="M630 850V590C630 413 950 413 950 590V850Z" fill="#E5E0D5" />
+        <path d="M1005 850V587C1005 397 1335 397 1335 587V850Z" fill="#E5E0D5" />
+        <path d="M1390 850V590C1390 413 1710 413 1710 590V850Z" fill="#E5E0D5" />
+        <path d="M1058 850V643C1058 518 1282 518 1282 643V850Z" fill="#0B7375" />
+        <path d="M1170 556V850" fill="none" />
+        <g id="windows" fill="#FFFFFF">
+          <rect x="360" y="585" width="142" height="155" rx="9" />
+          <rect x="700" y="570" width="163" height="170" rx="9" />
+          <rect x="1464" y="570" width="163" height="170" rx="9" />
+          <rect x="1870" y="565" width="163" height="175" rx="9" />
+        </g>
+        <path d="M431 590V735M365 660H497M781 576V734M706 650H857M1546 576V734M1470 650H1621M1952 571V734M1876 650H2027" fill="none" />
+        <g id="columns" fill="#F8F6F1">
+          <path d="M565 622H630V855H565Z" />
+          <path d="M950 622H1005V855H950Z" />
+          <path d="M1335 622H1390V855H1335Z" />
+          <path d="M1710 622H1765V855H1710Z" />
+          <rect x="554" y="592" width="87" height="40" rx="12" />
+          <rect x="939" y="592" width="77" height="40" rx="12" />
+          <rect x="1324" y="592" width="77" height="40" rx="12" />
+          <rect x="1699" y="592" width="77" height="40" rx="12" />
+          <path d="M589 838H1740Q1765 838 1765 863V880H565V863Q565 838 589 838Z" />
+          <path d="M557 880H1773Q1796 880 1796 905V922H534V905Q534 880 557 880Z" />
+        </g>
+      </g>
+      <path d="M1835 916C1814 882 1844 850 1874 861C1866 816 1910 797 1940 828C1940 755 2045 750 2048 832C2086 802 2123 840 2107 875C2132 882 2134 902 2120 916Z" fill="#BFE0DD" />
+    </g>
+    <g id="tree">
+      <path d="M90 912C90 875 510 875 510 912V991C510 1042 90 1042 90 991Z" fill="#F8F6F1" />
+      <path d="M129 916C118 879 148 856 180 868C176 815 232 798 262 834C282 797 337 811 343 849C373 807 426 834 426 870C465 853 488 887 475 916Z" fill="#BFE0DD" />
+      <path d="M265 895C282 742 280 604 244 437L298 429L329 581L412 499L454 517C364 603 331 633 339 758L351 897Q305 863 265 895Z" fill="#0B7375" />
+      <path d="M119 491C47 512 5 439 60 381C19 318 55 244 123 241C114 158 199 105 268 137C327 7 517 40 537 162C629 119 716 220 674 310C775 353 723 519 621 501C604 575 521 589 450 551C398 568 346 542 323 493C286 515 251 503 225 473C257 564 145 590 119 491Z" fill="#0B7375" />
+      <path d="M225 473C248 505 288 516 323 493M382 547C417 553 449 541 471 513" fill="none" />
+      <path d="M90 912C168 941 432 941 510 912" fill="none" />
+    </g>
+    <g id="play-hoops">
+      <path d="M640 1050A165 56 0 1 0 970 1050A165 56 0 1 0 640 1050ZM673 1050A132 30 0 1 1 937 1050A132 30 0 1 1 673 1050Z" fill="#BFE0DD" fill-rule="evenodd" stroke-width="12" />
+      <path d="M1175 1023A160 54 0 1 0 1495 1023A160 54 0 1 0 1175 1023ZM1207 1023A128 28 0 1 1 1463 1023A128 28 0 1 1 1207 1023Z" fill="#BFE0DD" fill-rule="evenodd" stroke-width="12" />
+      <path d="M943 1138A171 57 0 1 0 1285 1138A171 57 0 1 0 943 1138ZM977 1138A137 30 0 1 1 1251 1138A137 30 0 1 1 977 1138Z" fill="#0B7375" fill-rule="evenodd" stroke-width="12" />
+    </g>
+    <g id="ball">
+      <circle cx="1607" cy="1095" r="91" fill="#F2683F" />
+      <path d="M1525 1132C1561 1086 1598 1048 1645 1013M1572 1179C1630 1155 1644 1099 1668 1028" fill="none" stroke-width="12" />
+    </g>
+  </g>
+</svg>

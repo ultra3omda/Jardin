@@ -1,0 +1,13 @@
+<svg viewBox="0 0 1024 1024" width="1024" height="1024" xmlns="http://www.w3.org/2000/svg">
+  <title>New notebook in a protective cover</title>
+  <g id="notebook" stroke="#14262E" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M330 206H697Q742 206 742 252V776Q742 820 697 820H330Q286 820 286 776V252Q286 206 330 206Z" fill="#BFE0DD" />
+    <path d="M337 228H683Q720 228 720 265V756Q720 791 684 791H337Z" fill="#0B7375" stroke="none" />
+    <path d="M337 206V787H323Q298 787 288 803" fill="none" />
+    <path d="M337 787H685" fill="none" stroke="#BFE0DD" stroke-width="10" />
+    <path d="M630 206V245Q630 251 636 251H653Q659 251 659 245V206" fill="#F2683F" stroke-width="8" />
+    <rect x="397" y="334" width="270" height="135" rx="23" fill="#FFFFFF" />
+    <path d="M315 360L415 248" fill="none" stroke="#FFFFFF" stroke-width="22" />
+    <path d="M609 755L695 657" fill="none" stroke="#FFFFFF" stroke-width="22" />
+  </g>
+</svg>

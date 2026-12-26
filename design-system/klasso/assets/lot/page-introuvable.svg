@@ -1,0 +1,57 @@
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">
+  <title>A quiet school corridor with a door left ajar</title>
+  <defs>
+    <clipPath id="corridor-clip">
+      <path d="M112 882V452C112 234 286 120 512 120S912 252 912 452V882Z" />
+    </clipPath>
+  </defs>
+  <g stroke="#14262E" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <g clip-path="url(#corridor-clip)">
+      <path d="M112 882V452C112 234 286 120 512 120S912 252 912 452V882Z" fill="#F8F6F1" />
+      <path d="M112 665L377 570H706L912 640V882H112Z" fill="#0B7375" />
+      <path d="M112 882L377 676H706L912 860V882Z" fill="#E5E0D5" />
+      <path d="M240 203L377 355V676" fill="none" />
+      <path d="M377 570H421" fill="none" />
+      <path d="M421 676V371C430 300 490 247 560 247S691 299 700 371V676Z" fill="#0B7375" />
+      <path d="M421 371C430 300 490 247 560 247S691 299 700 371Z" fill="#FFFFFF" />
+      <path d="M560 251V371M485 271L560 371L635 271" fill="none" stroke-width="10" />
+      <path d="M449 676V401H672V676" fill="#F8F6F1" />
+      <path d="M449 561H672V635H449Z" fill="#BFE0DD" stroke="none" />
+      <path d="M449 635H672V676H449Z" fill="#E5E0D5" stroke="none" />
+      <g stroke-width="6">
+        <path d="M451 461Q550 501 650 457" fill="none" />
+        <path d="M464 467L481 505L507 479" fill="#BFE0DD" />
+        <path d="M515 482L538 511L557 483" fill="#0B7375" />
+        <path d="M570 481L594 502L608 474" fill="#BFE0DD" />
+      </g>
+      <g fill="#0B7375" stroke-width="5">
+        <path d="M473 608L466 636Q465 642 472 642Q477 642 478 637L485 609M501 609L505 638Q506 644 513 641L514 636L510 605" />
+        <path d="M475 606L466 565Q464 554 475 552L487 551Q498 551 499 561L503 604Z" fill="#BFE0DD" />
+        <path d="M480 575L485 602M496 574L499 602" fill="none" />
+        <ellipse cx="491" cy="608" rx="25" ry="8" />
+        <path d="M579 606L574 636Q573 643 580 642L585 637L589 608M607 608L611 637Q611 644 618 642L619 637L616 605" />
+        <path d="M588 604L592 562Q593 551 604 552L615 554Q623 555 622 565L617 607Z" fill="#BFE0DD" />
+        <path d="M596 575L594 604M612 577L609 604" fill="none" />
+        <path d="M537 587V635Q537 642 544 642Q551 642 551 635V587Z" />
+        <ellipse cx="544" cy="584" rx="46" ry="12" />
+        <ellipse cx="596" cy="608" rx="23" ry="8" />
+      </g>
+      <g fill="#FFFFFF">
+        <path d="M157 551V409C157 348 182 298 209 298S260 348 260 409V535Z" />
+        <path d="M296 526V425C296 388 309 371 322 371S349 395 349 433V518Z" />
+      </g>
+      <g fill="none" stroke-width="10">
+        <path d="M210 301V542M158 407L260 436" />
+        <path d="M322 375V523M297 447L349 464" />
+      </g>
+      <path d="M155 549L261 534Q272 533 272 545V552Q272 561 262 563L159 580Q146 582 146 569V561Q146 552 155 549Z" fill="#BFE0DD" />
+      <path d="M296 525L349 517Q360 516 360 527Q360 536 351 538L298 546Q288 547 288 537V534Q288 528 296 525Z" fill="#BFE0DD" stroke-width="9" />
+    </g>
+    <path d="M112 882V452C112 234 286 120 512 120S912 252 912 452V882Z" fill="none" stroke-width="14" />
+    <g id="ajar-door">
+      <path d="M611 419Q606 420 606 430V687Q606 696 615 699L723 737Q738 742 738 727V382Q738 369 725 373Z" fill="#BFE0DD" />
+      <path d="M633 449L706 425V553L633 563Z" fill="#FFFFFF" stroke-width="10" />
+      <circle cx="705" cy="598" r="15" fill="#F2683F" stroke-width="8" />
+    </g>
+  </g>
+</svg>

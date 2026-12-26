@@ -1,0 +1,62 @@
+<svg viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">
+  <title>Lunch boxes and water bottles on a classroom shelf</title>
+  <g stroke="#14262E" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+    <g id="shelf">
+      <path d="M199 732V782C199 809 236 809 236 782V732Z" fill="#BFE0DD" />
+      <path d="M788 732V782C788 809 825 809 825 782V732Z" fill="#BFE0DD" />
+      <path d="M184 738V367C184 336 206 313 237 313H787C818 313 840 336 840 367V738C840 749 832 757 821 757H203C192 757 184 749 184 738Z" fill="#F8F6F1" />
+      <path d="M185 491H839V521H185Z" fill="#E5E0D5" />
+      <path d="M185 701H839V731H185Z" fill="#E5E0D5" />
+    </g>
+    <g id="upper-lunch-boxes">
+      <path d="M252 402V394C252 381 262 371 275 371H292C305 371 315 381 315 394V402" fill="#F8F6F1" />
+      <rect x="215" y="398" width="138" height="93" rx="25" fill="#0B7375" />
+      <path d="M217 438H352" />
+      <rect x="269" y="428" width="29" height="29" rx="7" fill="#FFFFFF" />
+      <path d="M455 402V395C455 382 465 373 478 373H497C510 373 520 382 520 395V402" fill="#F8F6F1" />
+      <rect x="420" y="401" width="135" height="90" rx="24" fill="#BFE0DD" />
+      <path d="M422 441H553" />
+      <rect x="474" y="432" width="28" height="29" rx="7" fill="#FFFFFF" />
+      <path d="M659 404V397C659 384 669 375 682 375H699C712 375 722 384 722 397V404" fill="#F8F6F1" />
+      <rect x="624" y="403" width="132" height="88" rx="23" fill="#0B7375" />
+      <path d="M626 443H754" />
+      <rect x="677" y="433" width="28" height="29" rx="7" fill="#F2683F" />
+    </g>
+    <g id="upper-bottles">
+      <path d="M370 357V349C370 328 401 328 401 349V357" fill="#F8F6F1" />
+      <path d="M369 370C369 385 356 389 356 412V473C356 484 363 491 374 491H397C408 491 415 484 415 473V412C415 389 402 385 402 370Z" fill="#BFE0DD" />
+      <rect x="363" y="354" width="45" height="20" rx="5" fill="#0B7375" />
+      <path d="M574 357V350C574 329 605 329 605 350V357" fill="#F8F6F1" />
+      <path d="M573 371C573 385 560 391 560 412V473C560 484 567 491 578 491H601C612 491 619 484 619 473V412C619 391 606 385 606 371Z" fill="#FFFFFF" />
+      <rect x="567" y="355" width="45" height="20" rx="5" fill="#0B7375" />
+      <path d="M774 359V352C774 331 805 331 805 352V359" fill="#F8F6F1" />
+      <path d="M773 373C773 388 760 393 760 414V473C760 484 767 491 778 491H801C812 491 819 484 819 473V414C819 393 806 388 806 373Z" fill="#0B7375" />
+      <rect x="767" y="357" width="45" height="20" rx="5" fill="#BFE0DD" />
+    </g>
+    <g id="lower-lunch-boxes">
+      <path d="M241 610V602C241 589 251 580 264 580H283C296 580 306 589 306 602V610" fill="#F8F6F1" />
+      <rect x="207" y="608" width="138" height="93" rx="24" fill="#BFE0DD" />
+      <path d="M209 649H343" />
+      <rect x="261" y="638" width="29" height="30" rx="7" fill="#FFFFFF" />
+      <path d="M452 613V606C452 593 462 584 475 584H492C505 584 515 593 515 606V613" fill="#F8F6F1" />
+      <rect x="418" y="612" width="135" height="89" rx="24" fill="#0B7375" />
+      <path d="M420 651H551" />
+      <rect x="471" y="641" width="29" height="29" rx="7" fill="#FFFFFF" />
+      <path d="M657 613V605C657 592 667 583 680 583H698C711 583 721 592 721 605V613" fill="#F8F6F1" />
+      <rect x="623" y="611" width="134" height="90" rx="24" fill="#FFFFFF" />
+      <path d="M625 651H755" />
+      <rect x="676" y="641" width="29" height="29" rx="7" fill="#BFE0DD" />
+    </g>
+    <g id="lower-bottles">
+      <path d="M362 564V557C362 536 393 536 393 557V564" fill="#F8F6F1" />
+      <path d="M361 579C361 593 348 598 348 620V683C348 694 355 701 366 701H389C400 701 407 694 407 683V620C407 598 394 593 394 579Z" fill="#0B7375" />
+      <rect x="355" y="562" width="45" height="20" rx="5" fill="#BFE0DD" />
+      <path d="M573 566V559C573 538 604 538 604 559V566" fill="#F8F6F1" />
+      <path d="M572 580C572 595 559 600 559 622V683C559 694 566 701 577 701H600C611 701 618 694 618 683V622C618 600 605 595 605 580Z" fill="#BFE0DD" />
+      <rect x="566" y="564" width="45" height="20" rx="5" fill="#0B7375" />
+      <path d="M777 565V558C777 537 808 537 808 558V565" fill="#F8F6F1" />
+      <path d="M776 580C776 595 763 600 763 622V683C763 694 770 701 781 701H804C815 701 822 694 822 683V622C822 600 809 595 809 580Z" fill="#0B7375" />
+      <rect x="770" y="563" width="45" height="20" rx="5" fill="#BFE0DD" />
+    </g>
+  </g>
+</svg>

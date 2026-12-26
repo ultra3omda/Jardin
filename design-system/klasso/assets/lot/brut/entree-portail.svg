@@ -1,0 +1,57 @@
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">
+<title>Tunisian school gate with bougainvillea</title>
+<g id="school-gate" transform="translate(102 78) scale(.8)" stroke="#14262E" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+<path d="M92 902V214H932V902Z" fill="#E5E0D5" />
+<rect x="74" y="187" width="878" height="39" rx="20" fill="#F8F6F1" />
+<g id="school-windows" fill="#BFE0DD">
+<path d="M160 402V320A58 58 0 0 1 276 320V402Z" />
+<path d="M750 402V320A58 58 0 0 1 866 320V402Z" />
+</g>
+<path d="M218 265V402M162 332H274M808 265V402M752 332H864" fill="none" />
+<path d="M24 576C7 562 12 535 32 525C19 499 35 472 62 473C60 440 87 421 111 424C135 423 153 439 157 459C183 440 206 455 207 481C229 477 246 494 244 514L250 592H24Z" fill="#0B7375" />
+<path d="M8 902V587Q8 575 22 575H245V902ZM786 575H1000Q1016 575 1016 589V890Q1016 902 1002 902H786Z" fill="#F8F6F1" />
+<path d="M224 903V565C224 474 273 396 346 375C344 349 360 332 382 332H400C419 281 462 251 511 251C562 251 605 280 626 332H642C667 332 681 350 678 375C748 400 792 477 792 565V903Z" fill="#F8F6F1" />
+<path d="M307 902V619C307 517 398 447 511 447C624 447 713 517 713 619V902Z" fill="#0B7375" />
+<path d="M511 451V901" fill="none" />
+<g id="door-panels" fill="none" stroke-width="12">
+<path d="M350 735V627C350 558 404 510 468 502Q480 500 480 513V733Q480 744 469 744H361Q350 744 350 735Z" />
+<path d="M542 733V514Q542 501 555 503C621 514 669 561 669 627V734Q669 744 658 744H553Q542 744 542 733Z" />
+<rect x="350" y="774" width="130" height="81" rx="11" />
+<rect x="542" y="774" width="127" height="81" rx="11" />
+</g>
+<g id="door-rings" fill="none" stroke-width="12">
+<circle cx="420" cy="690" r="24" />
+<circle cx="605" cy="690" r="24" />
+</g>
+<g fill="#14262E" stroke="none">
+<ellipse cx="420" cy="666" rx="12" ry="15" />
+<ellipse cx="605" cy="666" rx="12" ry="15" />
+</g>
+<g id="gate-pillars" fill="#E5E0D5">
+<path d="M224 644H307V902H224Z" />
+<path d="M713 644H792V902H713Z" />
+</g>
+<g fill="#F8F6F1">
+<rect x="205" y="607" width="123" height="43" rx="21" />
+<rect x="690" y="607" width="123" height="43" rx="21" />
+</g>
+<g id="bougainvillea">
+<path d="M811 855C805 792 836 763 861 728C886 693 868 655 853 618C838 578 845 534 817 493C789 451 757 425 722 407C684 388 650 368 607 365" fill="none" stroke-width="17" />
+<path d="M849 585Q876 554 909 544M850 622Q819 601 794 585M866 675Q893 665 918 677M816 493Q814 460 834 436M760 437Q742 462 717 475M679 390Q665 422 648 437" fill="none" stroke-width="11" />
+<g fill="#0B7375" stroke-width="11">
+<path d="M608 366Q579 331 553 325Q598 308 626 336Q630 354 608 366Z" />
+<path d="M649 433Q626 407 641 381Q676 399 649 433Z" />
+<path d="M718 475Q720 438 754 431Q759 465 718 475Z" />
+<path d="M812 483Q796 449 836 435Q840 464 812 483Z" />
+<path d="M903 546Q928 514 958 549Q928 566 903 546Z" />
+<path d="M799 581Q773 584 767 617Q804 614 818 593Z" />
+<path d="M867 675Q898 647 934 680Q900 709 867 675Z" />
+<path d="M859 638Q821 640 823 681Q854 674 859 638Z" />
+<path d="M559 382Q527 356 496 383Q529 408 559 382Z" />
+<path d="M518 397Q480 385 465 422Q506 425 518 397Z" />
+</g>
+<path d="M695 391C678 379 681 358 699 355C696 334 720 326 731 342C746 324 768 339 761 356C784 358 786 382 766 388C770 407 748 420 734 404C718 421 698 412 700 396Z" fill="#F2683F" stroke-width="11" />
+</g>
+<path d="M796 902V854Q809 831 828 841C837 807 878 813 882 842C905 827 925 845 920 866C941 863 954 883 946 902Z" fill="#0B7375" />
+</g>
+</svg>

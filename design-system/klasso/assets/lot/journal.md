@@ -47,3 +47,57 @@ Ce qui a été appris en route :
 | `aucun-groupe` | GPT Image 2.6, SVG, 1:1, 1k | 1 | **Réussi.** Salle vue de la porte, chaises sur les tables, un pot corail, 4,8 Ko. Image la plus chargée du paquet, encore lisible à 150 px. | Reprise |
 | `rien-a-traiter` | GPT Image 2.6, SVG, 1:1, 1k | 1 | **Réussi.** Carnet, verre de thé, plante, un marque-page corail, 2,4 Ko. | Reprise |
 | `journal-en-attente` | GPT Image 2.6, SVG, 1:1, 1k | 1 | **Réussi.** Cahier fermé sur un banc, crayon corail, 1,4 Ko. | Reprise |
+
+### Paquet 2
+
+| Fichier | Modèle | Crédits | Contrôle | Reprise |
+|---|---|---|---|---|
+| `premiere-journee` | GPT Image 2.6, SVG, 1:1, 1k | 1 | **Réussi.** Cahier dans son protège-cahier, étiquette vierge, un onglet corail, 0,9 Ko. | Non |
+| `aucune-note` | GPT Image 2.6, SVG, 1:1, 1k | 1 | **Réussi.** Ardoise, craie, éponge, un point corail très petit, 1,1 Ko. | Non |
+| `aucun-devoir` | GPT Image 2.6, SVG, 1:1, 1k | 1 | **Réussi.** Cartable contre un mur, ballon, une languette corail, 2,5 Ko. | Non |
+| `semaine-vide` | GPT Image 2.6, SVG, 1:1, 1k | 1 | **Réussi.** Cour, arbre, banc, un fanion corail uni, 3,4 Ko. | Non |
+| `aucun-rendez-vous` | GPT Image 2.6, SVG, 1:1, 1k | 1 | **Réussi.** Deux chaises face à face, petite table, un pot corail, 2,3 Ko. | Non |
+| `menu-a-venir` | GPT Image 2.6, SVG, 1:1, 1k | 1 | **Réussi.** Assiette vide, couverts, verre, un point corail très petit, 1,5 Ko. | Non |
+
+## Arrêt demandé par l'utilisateur
+
+Pendant le contrôle du paquet 3, l'utilisateur a rejeté ce style : il veut des illustrations et des
+animations réalistes, proches du monde réel. Les 20 images ci-dessous étaient déjà lancées et payées.
+Elles sont rangées et nettoyées, mais **pas contrôlées une par une** : seuls les contrôles automatiques
+ont tourné (palette exacte, une seule forme corail, ni dégradé ni texte, poids), sans anomalie, plus un
+coup d'œil d'ensemble. Aucune animation n'a été générée.
+
+À regarder si ce style est repris un jour : `premiere-ecole` porte un drapeau avec croissant et étoile ;
+`accueil-messages` et `scene-direction` montrent de petits personnages de face, au loin.
+
+| Fichier | Modèle | Crédits | Contrôle | Reprise |
+|---|---|---|---|---|
+| `cantine-service` | GPT Image 2.6, SVG, 1:1, 1k | 1 | Automatique seulement, 4,3 Ko. | Non |
+| `transport-arret` | GPT Image 2.6, SVG, 1:1, 1k | 1 | Automatique seulement, 1,3 Ko. | Non |
+| `aucune-facture` | GPT Image 2.6, SVG, 1:1, 1k | 1 | Automatique seulement, 1,5 Ko. | Non |
+| `tout-est-regle` | GPT Image 2.6, SVG, 1:1, 1k | 1 | Automatique seulement, 1,4 Ko. | Non |
+| `aucun-import` | GPT Image 2.6, SVG, 1:1, 1k | 1 | Automatique seulement, 2,0 Ko. | Non |
+| `premiere-ecole` | GPT Image 2.6, SVG, 1:1, 1k | 1 | Automatique seulement, 3,3 Ko. Drapeau à revoir. | Non |
+| `lien-expire` | GPT Image 2.6, SVG, 1:1, 1k | 1 | Automatique seulement, 0,9 Ko. | Non |
+| `adresse-verifiee` | GPT Image 2.6, SVG, 1:1, 1k | 1 | Automatique seulement, 0,6 Ko. | Non |
+| `ecole-prete` | GPT Image 2.6, SVG, 1:1, 1k | 1 | Automatique seulement, 4,2 Ko. | Non |
+| `page-introuvable` | GPT Image 2.6, SVG, 1:1, 1k | 1 | Automatique seulement, 3,3 Ko. | Non |
+| `entree-portail` | GPT Image 2.6, SVG, 1:1, 1k | 1 | Automatique seulement, 3,4 Ko. | Non |
+| `entree-portail-haut` | GPT Image 2.6, SVG, 4:5, 2k | 1,75 | Automatique seulement, 4,2 Ko. | Non |
+| `accueil-messages` | GPT Image 2.6, SVG, 4:5, 2k | 1,75 | Automatique seulement, 5,4 Ko. | Non |
+| `accueil-factures` | GPT Image 2.6, SVG, 4:5, 2k | 1,75 | Automatique seulement, 3,5 Ko. | Non |
+| `activite-art` | GPT Image 2.6, SVG, 16:9, 2k | 1,75 | Automatique seulement, 3,6 Ko. | Non |
+| `activite-musique` | GPT Image 2.6, SVG, 16:9, 2k | 1,75 | Automatique seulement, 3,9 Ko. | Non |
+| `activite-sport` | GPT Image 2.6, SVG, 16:9, 2k | 1,75 | Automatique seulement, 4,2 Ko. | Non |
+| `activite-sortie` | GPT Image 2.6, SVG, 16:9, 2k | 1,75 | Automatique seulement, 6,9 Ko. | Non |
+| `scene-direction` | GPT Image 2.6, SVG, 3:2, 2k | 1,75 | Automatique seulement, 8,1 Ko. | Non |
+| `scene-famille` | GPT Image 2.6, SVG, 3:2, 2k | 1,75 | Automatique seulement, 6,5 Ko. | Non |
+
+Total dépensé pour les images de ce cahier des charges : 97,25 crédits, dont 55 pour les essais Recraft écartés.
+
+## Essai réaliste, hors cahier des charges
+
+Trois rendus de la même scène de cantine, enfants de face, pour que l'utilisateur dise ce que « réel »
+veut dire pour lui. Modèle choisi par Higgsfield (`auto` → Nano Banana 3), 4:5, 2k, 0,75 crédit l'image,
+soit 2,25 crédits. Fichiers réduits à 1400 px dans `../essai-realiste/` :
+`cantine-photo.jpg`, `cantine-peinture.jpg`, `cantine-3d.jpg`.

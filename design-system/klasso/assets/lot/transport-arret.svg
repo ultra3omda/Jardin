@@ -1,0 +1,25 @@
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">
+  <title>School bus stop with a small bench</title>
+  <g stroke="#14262E" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <g id="stop-pole">
+      <path d="M723 473V751" fill="none" stroke-width="20" />
+      <path d="M693 760H753" fill="none" stroke-width="16" />
+      <rect x="637" y="264" width="172" height="212" rx="29" fill="#F8F6F1" />
+      <g id="bus">
+        <rect x="674" y="302" width="98" height="124" rx="21" fill="#0B7375" stroke-width="10" />
+        <rect x="691" y="321" width="64" height="45" rx="7" fill="#FFFFFF" stroke="none" />
+        <path d="M691 426V438M755 426V438" fill="none" stroke-width="15" />
+        <circle cx="696" cy="397" r="8" fill="#FFFFFF" stroke="none" />
+        <circle cx="750" cy="397" r="8" fill="#FFFFFF" stroke="none" />
+      </g>
+      <circle cx="723" cy="455" r="7" fill="#F2683F" stroke="none" />
+    </g>
+    <g id="bench">
+      <path d="M259 621V750M552 621V750" fill="none" stroke-width="20" />
+      <rect x="226" y="493" width="359" height="109" rx="16" fill="#BFE0DD" />
+      <path d="M229 548H582" fill="none" />
+      <path d="M270 603V640M541 603V640" fill="none" />
+      <rect x="211" y="631" width="388" height="49" rx="21" fill="#E5E0D5" />
+    </g>
+  </g>
+</svg>

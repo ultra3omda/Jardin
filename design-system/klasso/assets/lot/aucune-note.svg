@@ -1,0 +1,16 @@
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">
+  <title>Clean classroom slate with chalk and sponge</title>
+  <g id="slate" stroke="#14262E" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="198" y="266" width="628" height="478" rx="44" fill="#E5E0D5" />
+    <rect x="236" y="305" width="552" height="400" rx="19" fill="#0B7375" />
+    <rect x="178" y="707" width="670" height="46" rx="23" fill="#F8F6F1" />
+  </g>
+  <g id="chalk" stroke="#14262E" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M433 690 527 674Q546 671 549 688 552 704 534 708L438 724Q420 727 416 710 412 694 433 690Z" fill="#FFFFFF" />
+  </g>
+  <g id="sponge" stroke="#14262E" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M589 704V677Q589 647 620 647H710Q743 647 743 679V704Q743 722 725 722H608Q589 722 589 704Z" fill="#BFE0DD" />
+    <path d="M590 699H742V705Q742 722 724 722H608Q590 722 590 705Z" fill="#E5E0D5" />
+  </g>
+  <circle id="coral-accent" cx="718" cy="674" r="8" fill="#F2683F" />
+</svg>

@@ -1,0 +1,35 @@
+<svg viewBox="0 0 1024 1024" width="1024" height="1024" xmlns="http://www.w3.org/2000/svg">
+  <title>Closed school bag and ball beside a classroom wall</title>
+  <g stroke="#14262E" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+    <g id="classroom-wall">
+      <path d="M210 765V242Q210 202 250 202H801Q841 202 841 242V765Z" fill="#F8F6F1" stroke="none" />
+      <path d="M211 711H841V786H211Z" fill="#E5E0D5" stroke="none" />
+      <path d="M177 787H859" fill="none" />
+      <g id="classroom-window">
+        <path d="M630 278H841V492H612V296Q612 278 630 278Z" fill="#FFFFFF" />
+        <path d="M649 309H841V465H645V313Q645 309 649 309Z" fill="#BFE0DD" />
+        <path d="M742 311V464M647 386H841" fill="none" />
+        <path d="M616 465H841V499H616Q600 499 600 482Q600 465 616 465Z" fill="#E5E0D5" />
+      </g>
+    </g>
+    <g id="school-bag">
+      <path d="M431 431C432 392 455 373 487 373C521 373 544 395 545 431L521 434C521 410 509 398 488 398C468 398 457 409 456 433Z" fill="#0B7375" />
+      <path d="M355 474C339 527 321 606 303 674C292 717 281 751 298 774C308 787 331 788 353 777L383 545Z" fill="#0B7375" />
+      <path d="M586 460C606 492 623 584 641 650L663 744Q673 781 632 785L607 785L572 537Z" fill="#0B7375" />
+      <path d="M356 516C347 570 336 687 335 737C334 772 350 804 387 804H580C614 804 630 782 628 744C625 681 615 572 598 512Z" fill="#0B7375" />
+      <path d="M420 431H548C583 431 602 450 605 481L593 541C584 582 553 599 518 599H418C373 599 342 578 337 541C328 479 359 431 405 431Z" fill="#0B7375" />
+      <path d="M460 575H489Q500 575 500 587V617C500 632 489 643 475 643C461 643 449 632 449 617V588Q449 575 460 575Z" fill="#F2683F" />
+      <path d="M409 647H550C573 647 588 664 588 686V733C588 756 572 771 549 771H409C386 771 371 756 371 733V686C371 664 387 647 409 647Z" fill="#BFE0DD" />
+    </g>
+    <g id="ball">
+      <circle cx="718" cy="718" r="94" fill="#FFFFFF" />
+      <path d="M689 629L711 661L751 665L764 637C741 625 714 623 689 629Z" fill="#0B7375" />
+      <path d="M637 683L651 704L646 749L630 759C621 734 623 705 637 683Z" fill="#BFE0DD" />
+      <path d="M711 661L687 696L709 735L751 738L775 698L751 665Z" fill="#F8F6F1" />
+      <path d="M651 704L687 696L709 735L685 767L646 749Z" fill="#0B7375" />
+      <path d="M775 698L808 711C810 737 800 762 783 781L764 773L751 738Z" fill="#0B7375" />
+      <path d="M685 767L704 810M764 773L741 809" fill="none" />
+      <path d="M704 810L685 788L685 767L709 735L751 738L764 773L741 809C729 812 716 812 704 810Z" fill="#F8F6F1" />
+    </g>
+  </g>
+</svg>
