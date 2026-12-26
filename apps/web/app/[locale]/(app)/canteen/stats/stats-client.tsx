@@ -65,21 +65,21 @@ export function StatsClient() {
         </div>
       </div>
 
-      {isLoading ? (
-        <WaitingList cols={3} rows={4} />
-      ) : isError ? (
-        <ErrorRetry message={t('figuresNotLoaded')} onRetry={refetch} />
-      ) : !data || (data.perDay.length === 0 && data.regimes.length === 0) ? (
-        <EmptyState
-          icon={<ChartNoAxesColumn className="h-8 w-8" aria-hidden="true" />}
-          title={t('nothingInPeriod')}
-        />
-      ) : (
-        <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-2">
-          <MealsPerDay perDay={data.perDay} />
-          <MealsPerDiet regimes={data.regimes} />
-        </div>
-      )}
+      <WaitingList isLoading={isLoading} cols={3} rows={4}>
+        {isError ? (
+          <ErrorRetry message={t('figuresNotLoaded')} onRetry={refetch} />
+        ) : !data || (data.perDay.length === 0 && data.regimes.length === 0) ? (
+          <EmptyState
+            icon={<ChartNoAxesColumn className="h-8 w-8" aria-hidden="true" />}
+            title={t('nothingInPeriod')}
+          />
+        ) : (
+          <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-2">
+            <MealsPerDay perDay={data.perDay} />
+            <MealsPerDiet regimes={data.regimes} />
+          </div>
+        )}
+      </WaitingList>
     </div>
   );
 }

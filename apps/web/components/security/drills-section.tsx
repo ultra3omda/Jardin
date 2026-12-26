@@ -108,6 +108,8 @@ export function DrillsSection() {
         errorMessage={t('drillsNotLoaded')}
         emptyTitle={t('noDrill')}
         emptyDescription={t('noDrillText')}
+        // The head holds the button that fills the list and nothing that must stay.
+        hidesActionWhenEmpty
         emptyAction={{ label: t('newDrill'), onClick: () => setCreateOpen(true) }}
         skeletonCols={4}
       >

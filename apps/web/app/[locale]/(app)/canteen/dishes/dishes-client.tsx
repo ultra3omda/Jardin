@@ -47,6 +47,8 @@ export function DishesClient() {
         errorMessage={t('dishesNotLoaded')}
         emptyIllustration="cantine-service"
         emptyTitle={t('noDish')}
+        // The head holds the button that fills the list and nothing that must stay.
+        hidesActionWhenEmpty
         emptyAction={{ label: t('firstDish'), onClick: () => setCreateOpen(true) }}
         skeletonCols={5}
       >

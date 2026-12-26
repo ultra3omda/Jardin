@@ -47,6 +47,8 @@ export function ContractsSection() {
         errorMessage={t('contracts.notLoaded')}
         emptyTitle={t('contracts.none')}
         emptyDescription={t('contracts.noneText')}
+        // The head holds the button that fills the list and nothing that must stay.
+        hidesActionWhenEmpty
         emptyAction={create}
         skeletonCols={columns.length}
       >

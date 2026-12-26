@@ -50,6 +50,8 @@ export function MyLeaves() {
         errorMessage={t('own.leave.notLoaded')}
         emptyTitle={t('leave.none')}
         emptyDescription={`${t('own.leave.noneText')} ${daysLeft}`}
+        // The head holds the button that fills the list and nothing that must stay.
+        hidesActionWhenEmpty
         emptyAction={request}
         skeletonCols={columns.length}
       >

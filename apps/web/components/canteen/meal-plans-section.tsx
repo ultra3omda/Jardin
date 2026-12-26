@@ -102,6 +102,8 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
         errorMessage={t('dietsNotLoaded')}
         emptyTitle={t('noDiet')}
         emptyDescription={t('noDietText')}
+        // The head holds the button that fills the list and nothing that must stay.
+        hidesActionWhenEmpty
         emptyAction={
           canManage ? { label: t('addDiet'), onClick: () => setCreateOpen(true) } : undefined
         }

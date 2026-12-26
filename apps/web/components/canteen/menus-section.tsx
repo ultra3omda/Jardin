@@ -103,6 +103,8 @@ export function MenusSection({ canManage }: { canManage: boolean }) {
         emptyIllustration="menu-a-venir"
         emptyTitle={t('noMenu')}
         emptyDescription={t('menusToCome')}
+        // The head holds the button that fills the list and nothing that must stay.
+        hidesActionWhenEmpty
         emptyAction={
           canManage ? { label: t('addMenu'), onClick: () => setCreateOpen(true) } : undefined
         }
