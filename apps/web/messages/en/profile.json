@@ -62,7 +62,7 @@
     "file": "my-klasso-data-{day}",
     "saved": "Your data is in the file <ltr>{file}</ltr>.",
     "closing": "Deleting the account",
-    "closingText": "Your devices will be signed out and you will no longer be able to enter Klasso. This cannot be undone.",
+    "closingText": "Your devices will be signed out and you will no longer be able to enter Klasso. Your account is closed at once. You cannot reopen it yourself: only the management of your school can.",
     "sensitive": "Danger zone"
   },
   "security": "Security"
