@@ -1,17 +1,13 @@
 import { RADIUS_PX } from '@ecole-saas/shared';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, type ViewStyle } from 'react-native';
 
-import { Choice, Icon, StatusChip, Text, haptic, semantic, useTheme } from '@klasso/ui-mobile';
+import { StatusChip, Text, semantic, useTheme } from '@klasso/ui-mobile';
+import { TickBox } from '@/components/ui/tick-box';
 import type { UnpaidInstalment } from '@/lib/api/fees';
 import { formatDay } from '@/lib/api/school-day';
 import { listOf } from '@/lib/i18n/punctuation';
 import { formatAmount } from '@/lib/school/money';
-
-/** Side of the box that is ticked; the row around it is what a finger presses. */
-const BOX = 24;
-const TICK = 16;
 
 const CARD: ViewStyle = {
   borderRadius: RADIUS_PX.container,
@@ -131,46 +127,5 @@ export function EveryUnpaid({ instalments, isTicked, onToggle }: EveryUnpaidProp
         {summary}
       </Text>
     </TickBox>
-  );
-}
-
-interface TickBoxProps {
-  /** All that is written beside the box: a screen reader says it at once. */
-  name: string;
-  isTicked: boolean;
-  onToggle: () => void;
-  style: ViewStyle;
-  children: ReactNode;
-}
-
-function TickBox({ name, isTicked, onToggle, style, children }: TickBoxProps) {
-  const theme = useTheme();
-  return (
-    <Choice
-      role="checkbox"
-      isChosen={isTicked}
-      onPress={() => {
-        haptic('selection');
-        onToggle();
-      }}
-      accessibilityLabel={name}
-      style={[{ flexDirection: 'row', alignItems: 'center', gap: 12 }, style]}
-    >
-      <View
-        style={{
-          width: BOX,
-          height: BOX,
-          borderRadius: RADIUS_PX.mark,
-          borderWidth: 2,
-          borderColor: isTicked ? theme.primary : semantic.control,
-          backgroundColor: isTicked ? theme.primary : semantic.card,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {isTicked ? <Icon name="check" size={TICK} color={theme.onPrimary} /> : null}
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>{children}</View>
-    </Choice>
   );
 }

@@ -2,9 +2,9 @@ import { isoDateIn } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, FormField, FormSheet, Picker, colors } from '@klasso/ui-mobile';
+import { Button, FormField, FormSheet, Picker, Text } from '@klasso/ui-mobile';
 import { StudentPicker } from '@/components/students/student-picker';
 import {
   DISCIPLINE_KEY,
@@ -75,9 +75,9 @@ export function IncidentSheet({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       isBusy={saving.isPending}
       footer={
-        <View style={{ gap: 10 }}>
+        <View style={{ gap: 12 }}>
           {saving.error ? (
-            <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.danger }}>
+            <Text variant="hint" tone="negative" accessibilityRole="alert">
               {t('discipline.notSaved', { reason: saving.error.message })}
             </Text>
           ) : null}

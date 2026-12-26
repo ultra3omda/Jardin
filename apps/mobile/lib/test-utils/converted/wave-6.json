@@ -30,7 +30,6 @@
   "components/ui/card-actions.tsx",
   "components/ui/coming.tsx",
   "components/ui/searchable-list.tsx",
-  "lib/grades/grade-tone.ts",
   "lib/homework",
   "lib/messaging/last-time.ts",
   "lib/timetable",

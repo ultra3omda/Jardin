@@ -7,7 +7,7 @@ jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 import { I18nManager, StyleSheet, type ViewStyle } from 'react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
 
-import { colors } from '@klasso/ui-mobile';
+import { semantic } from '@klasso/ui-mobile';
 
 import GradeEntryScreen from '@/app/(app)/pedagogy/evaluations/[id]';
 import { endSession, openSession } from '@/lib/auth/session';
@@ -375,7 +375,7 @@ describe('the sheet', () => {
     });
     const screen = await openSheet();
     const { placeholderTextColor } = screen.field('Note de Lina Ben Ali').props;
-    expect(contrast(placeholderTextColor as string, colors.white)).toBeGreaterThanOrEqual(READABLE);
+    expect(contrast(placeholderTextColor as string, semantic.card)).toBeGreaterThanOrEqual(READABLE);
 
     await screen.type('Note de Lina Ben Ali', '14');
     expect(contrastOf(screen, "n'est pas encore enregistrée")).toBeGreaterThanOrEqual(READABLE);
