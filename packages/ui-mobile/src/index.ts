@@ -5,17 +5,19 @@ export { UiTextsProvider, useUiTexts, type UiTexts } from './texts';
 export {
   typography,
   textVariants,
+  arabicTextVariants,
   hasArabic,
   type TypographyTokens,
   type TextVariant,
 } from './tokens/typography';
-export { fonts, type FontTokens } from './tokens/fonts';
+export { fonts, arabicFonts, type FontTokens, type ArabicFontTokens } from './tokens/fonts';
 export { spacing, radius, type SpacingTokens, type RadiusTokens } from './tokens/spacing';
 export { parseDecimal, plainDigits, sanitizeDecimal } from './decimal';
 export { haptic, type Haptic } from './lib/haptics';
 export { useReducedMotion } from './lib/use-reduced-motion';
 export { useDelayedFlag } from './lib/use-delayed-flag';
 export { DirectionProvider, useIsRtl } from './lib/direction';
+export { ArabicFacesProvider, useArabicFaces, useFace, type Face } from './lib/arabic-faces';
 
 export { AboveKeyboard } from './components/AboveKeyboard';
 export { Button } from './components/Button';
