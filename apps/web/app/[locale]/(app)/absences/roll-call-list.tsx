@@ -1,103 +1,162 @@
+'use client';
+
+import { statusRoleOf } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
+import type { KeyboardEvent } from 'react';
 
 import {
   ATTENDANCE_STATUSES,
   AttendanceStatusBadge,
   type AttendanceStatus,
 } from '@/components/attendance/attendance-status-badge';
+import { StudentAvatar } from '@/components/students/student-avatar';
+import { STATUS_SOFT_CLASS } from '@/components/ui/status-chip';
+import { StatusIcon } from '@/components/ui/status-icon';
 import type { SheetLine } from '@/lib/api/attendance';
-import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { cn } from '@/lib/utils';
 
-export interface RollCallTableProps {
+export interface RollCallListProps {
   lines: SheetLine[];
   statusOf: (line: SheetLine) => AttendanceStatus;
   /** Left out for those who may only read the sheet. */
   onMark?: (line: SheetLine, status: AttendanceStatus) => void;
 }
 
-export function RollCallTable({ lines, statusOf, onMark }: RollCallTableProps) {
-  const t = useTranslations('rollCall.status');
-  const tField = useSchoolTexts('fields');
+/** A shape of 16 pixels needs a thicker line to be told from its neighbours. */
+const SHAPE_STROKE = 2.5;
+
+const nameOf = ({ firstName, lastName }: SheetLine) => `${firstName} ${lastName}`;
+
+/**
+ * The pupils of a sheet, one line each, on two columns when the screen has the room: who it is,
+ * then the four states as segments, each with its shape. The keyboard goes from pupil to pupil
+ * with the up and down arrows, and marks with a letter or a figure.
+ */
+export function RollCallList({ lines, statusOf, onMark }: RollCallListProps) {
   return (
-    <table className="w-full text-sm">
-      <thead>
-        {/* Tight on a phone, so that the four choices fit without scrolling sideways. */}
-        <tr className="border-b bg-slate-50 text-start text-[11px] font-semibold uppercase text-navy-700 sm:text-xs sm:tracking-wide">
-          <th scope="col" className="px-3 py-3 sm:px-4">
-            {tField('student')}
-          </th>
-          {onMark ? (
-            ATTENDANCE_STATUSES.map((status) => (
-              <th key={status} scope="col" className="px-1 py-3 text-center sm:px-2">
-                {t(status)}
-              </th>
-            ))
+    // `-mb-px`: the line under the last pupil goes under the edge of the card, which clips it.
+    <ul className="-mb-px xl:columns-2 xl:gap-x-0 xl:[column-rule:1px_solid_var(--border-hairline)]">
+      {lines.map((line) => (
+        <li
+          key={line.studentId}
+          className="flex min-h-14 break-inside-avoid flex-wrap items-center gap-x-3 gap-y-1 border-b border-hairline px-3 py-1.5 sm:px-4"
+        >
+          <StudentAvatar student={{ ...line, photoUrl: null }} />
+          <div className="min-w-0 flex-1 basis-28">
+            <p className="break-words text-sm font-medium text-foreground">{nameOf(line)}</p>
+            {line.notes && <p className="text-sm text-muted-foreground">{line.notes}</p>}
+          </div>
+          {onMark && !line.recordedIn ? (
+            <StatusChoice line={line} chosen={statusOf(line)} onMark={onMark} />
           ) : (
-            <th scope="col" className="px-4 py-3">
-              {tField('status')}
-            </th>
+            <StoredStatus line={line} />
           )}
-        </tr>
-      </thead>
-      <tbody>
-        {lines.map((line) => (
-          <tr key={line.studentId} className="border-b last:border-0 hover:bg-slate-50">
-            <th scope="row" className="px-3 py-3 text-start font-medium sm:px-4">
-              {line.lastName} {line.firstName}
-              {line.notes && (
-                <span className="block text-xs font-normal text-muted-foreground">
-                  {line.notes}
-                </span>
-              )}
-            </th>
-            {onMark && !line.recordedIn ? (
-              ATTENDANCE_STATUSES.map((status) => (
-                <td key={status} className="px-1 py-1.5 text-center sm:px-2">
-                  <StatusChoice
-                    line={line}
-                    status={status}
-                    isChosen={statusOf(line) === status}
-                    onChoose={() => onMark(line, status)}
-                  />
-                </td>
-              ))
-            ) : (
-              <td colSpan={onMark ? ATTENDANCE_STATUSES.length : 1} className="px-4 py-3">
-                <StoredStatus line={line} />
-              </td>
-            )}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+        </li>
+      ))}
+    </ul>
   );
 }
 
-function StatusChoice({
-  line: { studentId, lastName, firstName },
-  status,
-  isChosen,
-  onChoose,
-}: {
+/** The status a key stands for: its place in the line, or the letter of its word. */
+function useStatusOfKey(): (key: string) => AttendanceStatus | undefined {
+  const t = useTranslations('rollCall.key');
+  return (key) =>
+    ATTENDANCE_STATUSES.find(
+      (status, index) =>
+        key === String(index + 1) || key.toLocaleLowerCase() === t(status).toLocaleLowerCase(),
+    );
+}
+
+/** The choices of the pupil above or under this one. Nothing at either end of the sheet. */
+function neighbour(choices: HTMLElement, step: 1 | -1): HTMLElement | undefined {
+  const all = Array.from(
+    choices.closest('ul')?.querySelectorAll<HTMLElement>('[data-choices]') ?? [],
+  );
+  return all[all.indexOf(choices) + step];
+}
+
+const focusChosen = (choices: HTMLElement | undefined) =>
+  choices?.querySelector<HTMLInputElement>('input:checked')?.focus();
+
+interface StatusChoiceProps {
+  line: SheetLine;
+  chosen: AttendanceStatus;
+  onMark: (line: SheetLine, status: AttendanceStatus) => void;
+}
+
+function StatusChoice({ line, chosen, onMark }: StatusChoiceProps) {
+  const statusOfKey = useStatusOfKey();
+
+  function keyPressed(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const choices = event.currentTarget;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      // The arrows of a group of radios would change the status: here they change the pupil.
+      event.preventDefault();
+      focusChosen(neighbour(choices, event.key === 'ArrowDown' ? 1 : -1));
+      return;
+    }
+    const status = statusOfKey(event.key);
+    if (!status) return;
+    event.preventDefault();
+    onMark(line, status);
+    // The focus follows the mark, so that a screen reader says what was chosen.
+    choices.querySelector<HTMLInputElement>(`input[value="${status}"]`)?.focus();
+  }
+
+  return (
+    <div
+      data-choices
+      onKeyDown={keyPressed}
+      className="ms-auto inline-flex divide-x divide-hairline overflow-hidden rounded-md border border-control bg-card rtl:divide-x-reverse"
+    >
+      {ATTENDANCE_STATUSES.map((status) => (
+        <Segment
+          key={status}
+          line={line}
+          status={status}
+          isChosen={chosen === status}
+          onChoose={() => onMark(line, status)}
+        />
+      ))}
+    </div>
+  );
+}
+
+interface SegmentProps {
   line: SheetLine;
   status: AttendanceStatus;
   isChosen: boolean;
   onChoose: () => void;
-}) {
+}
+
+/** One state of a pupil. The chosen one says its word; the others show their shape, 44 pixels wide. */
+function Segment({ line, status, isChosen, onChoose }: SegmentProps) {
   const t = useTranslations('rollCall.status');
   const tCommon = useTranslations('common');
+  const role = statusRoleOf('attendance', status);
   return (
     // The label is there for the size of the target; the input carries the name.
-    <label className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-md hover:bg-slate-100">
+    <label
+      title={t(status)}
+      className={cn(
+        'relative inline-flex h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 px-3 text-sm font-semibold duration-press ease-standard has-[:disabled]:cursor-not-allowed has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-ring motion-safe:transition-colors',
+        isChosen
+          ? STATUS_SOFT_CLASS[role]
+          : 'text-muted-foreground hover:bg-sunken hover:text-foreground',
+      )}
+    >
       <input
         type="radio"
-        name={`status-${studentId}`}
+        name={`status-${line.studentId}`}
         value={status}
-        aria-label={tCommon('labelled', { label: `${lastName} ${firstName}`, value: t(status) })}
+        aria-label={tCommon('labelled', { label: nameOf(line), value: t(status) })}
         checked={isChosen}
         onChange={onChoose}
-        className="h-4 w-4 scroll-mb-28 accent-ambre-500"
+        className="sr-only scroll-mb-28"
       />
+      <StatusIcon role={role} className="h-4 w-4 shrink-0" strokeWidth={SHAPE_STROKE} />
+      {isChosen && <span aria-hidden="true">{t(status)}</span>}
     </label>
   );
 }
@@ -105,16 +164,16 @@ function StatusChoice({
 function StoredStatus({ line: { status, recordedIn } }: { line: SheetLine }) {
   const t = useTranslations('rollCall');
   return (
-    <span className="flex flex-wrap items-center gap-2">
+    <span className="ms-auto flex flex-wrap items-center justify-end gap-2">
+      {recordedIn && (
+        <span className="text-sm text-muted-foreground">
+          {t('markedIn', { name: recordedIn.name, year: recordedIn.schoolYear })}
+        </span>
+      )}
       {status ? (
         <AttendanceStatusBadge status={status} />
       ) : (
-        <span className="text-muted-foreground">{t('notMarkedYet')}</span>
-      )}
-      {recordedIn && (
-        <span className="text-xs text-muted-foreground">
-          {t('markedIn', { name: recordedIn.name, year: recordedIn.schoolYear })}
-        </span>
+        <span className="text-sm text-muted-foreground">{t('notMarkedYet')}</span>
       )}
     </span>
   );

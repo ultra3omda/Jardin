@@ -26,5 +26,14 @@
     "notLoaded": "Impossible de charger les présences.",
     "empty": "Aucun relevé de présence",
     "emptyHint": "Les présences de vos enfants apparaîtront ici."
-  }
+  },
+  "update": "Mettre à jour l'appel",
+  "keysHint": "{schoolType, select, kindergarten {Au clavier : les flèches haut et bas changent d'enfant ; P, A, R, E ou 1 à 4 choisissent le statut.} other {Au clavier : les flèches haut et bas changent d'élève ; P, A, R, E ou 1 à 4 choisissent le statut.}}",
+  "key": {
+    "PRESENT": "P",
+    "ABSENT": "A",
+    "LATE": "R",
+    "EXCUSED": "E"
+  },
+  "counts": "Compte de l'appel"
 }
