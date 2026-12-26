@@ -25,13 +25,20 @@ const schoolClass = (id: string, name: string, schoolYear: string) => ({
 
 /** The staff reads the roll calls that the others take. */
 const ROLL_CALL = {
-  TEACHER: "Faire l'appel de CP-A",
-  SCHOOL_ADMIN: "Faire l'appel de CP-A",
-  STAFF: "Voir l'appel de CP-A",
+  TEACHER: "Faire l'appel de",
+  SCHOOL_ADMIN: "Faire l'appel de",
+  STAFF: "Voir l'appel de",
 };
 
-// A card is one button, made of several components that all take the press.
-const rollCalls = () => [...new Set(buttonNames())].filter((name) => name.includes("l'appel"));
+/**
+ * The roll calls offered, one per card. A card is one button made of several components, one
+ * inside the other, that all take the press: they follow each other under the same name. Two
+ * cards never do, since no two classes of these tests have the same name.
+ */
+const rollCalls = () =>
+  buttonNames()
+    .filter((name) => name.includes("l'appel"))
+    .filter((name, place, names) => name !== names[place - 1]);
 
 beforeEach(() => itIs('2027-01-05T09:00:00Z'));
 afterEach(async () => {
@@ -85,8 +92,9 @@ describe.each(['TEACHER', 'SCHOOL_ADMIN', 'STAFF'] as const)('Classes of a %s', 
     signIn(role);
     const classes = [
       schoolClass('now', 'CP-A', '2026-2027'),
-      schoolClass('old', 'CP-A', '2025-2026'),
+      schoolClass('old', 'CP-B', '2025-2026'),
     ];
+    const [thisYear, lastYear] = [`${ROLL_CALL[role]} CP-A`, `${ROLL_CALL[role]} CP-B`];
     fakeSchoolApi({ 'GET /api/classes': () => ({ items: classes, total: 2 }) });
     await open(
       <SafeAreaProvider initialMetrics={PHONE}>
@@ -94,16 +102,16 @@ describe.each(['TEACHER', 'SCHOOL_ADMIN', 'STAFF'] as const)('Classes of a %s', 
       </SafeAreaProvider>,
     );
 
-    expect(rollCalls()).toEqual([ROLL_CALL[role]]);
-    await press(ROLL_CALL[role]);
+    expect(rollCalls()).toEqual([thisYear]);
+    await press(thisYear);
     expect(router.push).toHaveBeenLastCalledWith(
       expect.objectContaining({ params: { id: 'now' } }),
     );
 
     await press('Année scolaire. 2026-2027');
     await press('2025-2026');
-    expect(rollCalls()).toEqual([ROLL_CALL[role]]);
-    await press(ROLL_CALL[role]);
+    expect(rollCalls()).toEqual([lastYear]);
+    await press(lastYear);
     expect(router.push).toHaveBeenLastCalledWith(
       expect.objectContaining({ params: { id: 'old' } }),
     );
