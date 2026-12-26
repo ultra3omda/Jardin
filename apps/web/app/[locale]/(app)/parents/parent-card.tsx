@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { PhoneLink } from '@/components/ui/phone-link';
 import { updateParent, type ParentAccount } from '@/lib/api/parents';
 import { useFormats } from '@/lib/i18n/use-formats';
+import { initialsOf } from '@/lib/ui/initials';
 import { cn } from '@/lib/utils';
 
 import type { ParentQuestion } from './parent-dialogs';
@@ -38,7 +39,7 @@ export function ParentCard({ parent, canManage, onAsk }: Props) {
         aria-hidden="true"
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary"
       >
-        {`${parent.firstName[0] ?? ''}${parent.lastName[0] ?? ''}`.toUpperCase()}
+        {initialsOf(parent.firstName, parent.lastName)}
       </span>
       <div className="min-w-0 flex-1 basis-64 space-y-0.5">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1">

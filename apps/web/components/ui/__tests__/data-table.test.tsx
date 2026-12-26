@@ -128,6 +128,49 @@ describe('DataTable', () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['Ctrl', { ctrlKey: true }],
+    ['⌘', { metaKey: true }],
+    ['Shift', { shiftKey: true }],
+  ])('opens the page of a row elsewhere for a click with %s, as a link does', (_key, held) => {
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    render(<Invoices />);
+
+    fireEvent.click(screen.getByText('Gharbi'), held);
+
+    // The address carries the language, as the links of the site do.
+    expect(opened).toHaveBeenCalledWith('/fr/billing/42', '_blank', 'noopener,noreferrer');
+    expect(router.push).not.toHaveBeenCalled();
+    opened.mockRestore();
+  });
+
+  it('opens the page of a row in another tab for a click of the middle button', () => {
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    render(<Invoices />);
+
+    fireEvent(screen.getByText('Gharbi'), new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+    // The right button is for the menu of the browser.
+    fireEvent(screen.getByText('Gharbi'), new MouseEvent('auxclick', { bubbles: true, button: 2 }));
+
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(opened).toHaveBeenCalledWith('/fr/billing/42', '_blank', 'noopener,noreferrer');
+    expect(router.push).not.toHaveBeenCalled();
+    opened.mockRestore();
+  });
+
+  it('keeps a held key away from a row that opens a panel, and from the buttons of a row', () => {
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    render(<Invoices />);
+
+    fireEvent.click(screen.getByText('Ben Ali'), { ctrlKey: true });
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Relancer' }), { ctrlKey: true });
+
+    expect(opened).not.toHaveBeenCalled();
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    opened.mockRestore();
+  });
+
   it('goes to the page of a row that has an address, by click and by Enter', async () => {
     const user = userEvent.setup();
     render(<Invoices />);

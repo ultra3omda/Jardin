@@ -28,7 +28,7 @@
     "emptyHint": "Your children's attendance will appear here."
   },
   "update": "Update the roll call",
-  "keysHint": "{schoolType, select, kindergarten {With the keyboard: the up and down arrows go to another child; P, A, L, E or 1 to 4 choose the status.} other {With the keyboard: the up and down arrows go to another student; P, A, L, E or 1 to 4 choose the status.}}",
+  "keysHint": "{schoolType, select, kindergarten {With the keyboard: the up and down arrows go to another child; P, L, A, E or 1 to 4 choose the status.} other {With the keyboard: the up and down arrows go to another student; P, L, A, E or 1 to 4 choose the status.}}",
   "key": {
     "PRESENT": "P",
     "ABSENT": "A",
