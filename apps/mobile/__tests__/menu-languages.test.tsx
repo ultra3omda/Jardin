@@ -27,7 +27,11 @@ describe('the management menu', () => {
 
     expect(latinWordsOn(screen)).toEqual([]);
     expect(screen.texts()).toContain('الحياة المدرسية');
-    expect(screen.texts()).toContain('خطوط الحافلات والسائقون');
+    // What a tool holds is no longer written under its name: a screen reader still says it.
+    expect(screen.texts()).not.toContain('خطوط الحافلات والسائقون');
+    expect(screen.byRole('button', 'النقل').props.accessibilityHint).toBe(
+      'خطوط الحافلات والسائقون',
+    );
   });
 
   it('opens the page touched', async () => {
@@ -70,7 +74,13 @@ describe('the headers', () => {
     const headers = await openIn('fr', <ManageLayout />);
 
     // These are pages of other folders, and « Mon dossier » is for the rest of the team.
-    const ELSEWHERE = ['Notes et devoirs', 'Journal', 'Absences et présences', 'Calendrier', 'Profil'];
+    const ELSEWHERE = [
+      'Notes et devoirs',
+      'Journal',
+      'Absences et présences',
+      'Calendrier',
+      'Profil',
+    ];
     const inTheFolder = names.filter((name) => !ELSEWHERE.includes(String(name)));
     expect(names).toHaveLength(23);
     expect(headers.texts().filter((title) => title !== 'Mon dossier')).toEqual([
