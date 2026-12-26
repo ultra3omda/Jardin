@@ -23,6 +23,7 @@ export const ICON_GLYPHS = {
   'chevron-down': 'chevron-down-outline',
   'chevron-up': 'chevron-up-outline',
   more: 'ellipsis-horizontal-outline',
+  grid: 'grid-outline',
   external: 'open-outline',
   logout: 'log-out-outline',
   // Acting.
@@ -44,6 +45,8 @@ export const ICON_GLYPHS = {
   user: 'person-outline',
   users: 'people-outline',
   book: 'book-outline',
+  journal: 'reader-outline',
+  building: 'business-outline',
   document: 'document-text-outline',
   calendar: 'calendar-outline',
   message: 'chatbubble-outline',
