@@ -68,5 +68,11 @@ Planche 1,75 + lot A 24 + lots B et C 19,25 + sept reprises 10 = 55 crédits.
 
 ## Animations
 
-Aucune dans ce style. Une seule animation d'essai existe, en 3D (`../essai-realiste/anim-cantine-3d.mp4`,
-28 crédits). Aucune autre sans accord de l'utilisateur, prix affiché avant.
+Une animation d'essai dans ce style, prix annoncé avant : `animations/anim-accueil-journee.mp4`,
+Seedance 2.6, départ et arrivée sur `accueil-journee`, 4 s, 834 × 1112, 24 images par seconde, sans son,
+0,8 Mo, 28 crédits (64 en 1080p, non retenu). Le dessin reste en 2D, les personnages ne se déforment pas.
+Deux réserves, vues sur des images extraites : le cadrage se resserre légèrement après la première image,
+et la dernière image n'est pas identique à la première, donc la boucle peut marquer un léger saut.
+
+L'essai précédent, en 3D, est dans `../essai-realiste/anim-cantine-3d.mp4` (28 crédits).
+Aucune autre animation sans accord de l'utilisateur, prix affiché avant.
