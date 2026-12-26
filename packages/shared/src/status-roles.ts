@@ -97,7 +97,7 @@ const FILLED: Partial<Record<StatusDomain, readonly string[]>> = {
  */
 export function statusRoleOf(domain: StatusDomain, value: string): StatusRole {
   const roles: Record<string, StatusRole> = STATUS_ROLE[domain];
-  return roles[value] ?? 'neutral';
+  return Object.hasOwn(roles, value) ? (roles[value] ?? 'neutral') : 'neutral';
 }
 
 /** Whether the chip of this status is filled. */

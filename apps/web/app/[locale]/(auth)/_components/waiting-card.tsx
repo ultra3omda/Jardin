@@ -9,7 +9,7 @@ export function WaitingCard({ children }: { children: string }) {
       <CardContent
         role="status"
         aria-busy="true"
-        className="flex items-center gap-2 pt-6 text-sm text-muted-foreground"
+        className="flex items-center gap-2 pt-6 text-sm text-muted-foreground sm:pt-6"
       >
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
         {children}

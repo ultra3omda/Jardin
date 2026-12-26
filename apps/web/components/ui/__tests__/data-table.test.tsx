@@ -98,6 +98,36 @@ describe('DataTable', () => {
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
+  it('opens a row that is not a page with the space bar too, as a button does', async () => {
+    const user = userEvent.setup();
+    render(<Invoices />);
+
+    row('Ben Ali').focus();
+    await user.keyboard(' ');
+
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not open the row for a click inside a dialog that the row holds', async () => {
+    render(
+      <Table label="Factures">
+        <TableBody>
+          <Tr onOpen={onOpen}>
+            <Td>
+              <div role="dialog" aria-label="Relancer">
+                <p>Relancer la famille ?</p>
+              </div>
+            </Td>
+          </Tr>
+        </TableBody>
+      </Table>,
+    );
+
+    await userEvent.click(screen.getByText('Relancer la famille ?'));
+
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
   it('goes to the page of a row that has an address, by click and by Enter', async () => {
     const user = userEvent.setup();
     render(<Invoices />);

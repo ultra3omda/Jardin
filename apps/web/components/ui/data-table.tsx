@@ -14,7 +14,8 @@ import { useRouter } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
 
 /** What already answers a click by itself inside a row. */
-const OWN_CONTROLS = 'a, button, input, select, textarea, label, summary, [role="button"]';
+const OWN_CONTROLS =
+  'a, button, input, select, textarea, label, summary, dialog, [role="button"], [role="dialog"], [role="menu"]';
 
 interface TableProps {
   /** What the rows are, for screen readers: « Factures ». */
@@ -128,7 +129,14 @@ export function Tr({ href, onOpen, className, onClick, onKeyDown, ...props }: Tr
   function keyPressed(event: KeyboardEvent<HTMLTableRowElement>) {
     onKeyDown?.(event);
     // Enter on a button of the row is for that button.
-    if (event.key === 'Enter' && event.target === event.currentTarget) open();
+    if (event.target !== event.currentTarget) return;
+    // A row that leads to a page answers Enter, as a link does; one that opens a panel answers
+    // the space bar too, as a button does.
+    if (event.key === 'Enter') open();
+    else if (event.key === ' ' && onOpen) {
+      event.preventDefault();
+      open();
+    }
   }
 
   if (!opens) {

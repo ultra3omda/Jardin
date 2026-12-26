@@ -50,6 +50,7 @@ describe('The meaning of a status', () => {
 
   it('is « without follow-up » for a state the screens do not know yet', () => {
     expect(statusRoleOf('invoice', 'DISPUTED')).toBe('neutral');
+    expect(statusRoleOf('invoice', 'constructor')).toBe('neutral');
   });
 
   it('has a shape, so that the colour never speaks alone', () => {

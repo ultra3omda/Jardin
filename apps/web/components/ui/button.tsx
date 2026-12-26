@@ -58,8 +58,12 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const busy = loading && {
       'aria-busy': true,
       'aria-disabled': true,
-      // A click on a submit button sends its form: it is stopped before that.
-      onClick: (event: React.MouseEvent<HTMLButtonElement>) => event.preventDefault(),
+      // A click on a submit button sends its form, and a link under `asChild` has a click of its
+      // own: both are stopped before they are heard.
+      onClickCapture: (event: React.MouseEvent<HTMLButtonElement>) => {
+        event.preventDefault();
+        event.stopPropagation();
+      },
     };
     return (
       <Comp
