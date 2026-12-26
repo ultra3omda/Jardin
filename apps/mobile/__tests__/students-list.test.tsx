@@ -135,7 +135,7 @@ describe('Children of a parent', () => {
 
     isDown = false;
     await press('Réessayer');
-    expect(texts()).toEqual(expect.arrayContaining(['Zouari Ali', 'Sans classe']));
+    expect(texts()).toEqual(expect.arrayContaining(['Ali Zouari', 'Sans classe']));
   });
 });
 
