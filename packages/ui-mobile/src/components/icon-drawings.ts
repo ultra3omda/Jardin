@@ -184,5 +184,8 @@ export const ICON_DRAWINGS = {
 
 export type IconName = keyof typeof ICON_DRAWINGS;
 
-/** These point the way people read: they are turned over where the page reads from the right. */
+/**
+ * These point the way people read: they are turned over where the page reads from the right. As on
+ * the website, what merely has a side (a bubble, a megaphone, a notebook, a page) keeps it.
+ */
 export const DIRECTIONAL: readonly IconName[] = ['back', 'forward', 'send', 'logout', 'external'];

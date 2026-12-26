@@ -159,15 +159,19 @@ describe('where the page reads from the right', () => {
     });
   });
 
-  it('leaves alone what points nowhere', async () => {
-    const screen = await render(
-      <DirectionProvider value>
-        <Icon name="clock" />
-      </DirectionProvider>,
-    );
+  // The website turns over its arrows and its way out, never a bubble, a megaphone or a page.
+  it.each(['clock', 'message', 'megaphone', 'journal', 'document', 'walk'] as const)(
+    'leaves « %s » alone, which points nowhere',
+    async (name) => {
+      const screen = await render(
+        <DirectionProvider value>
+          <Icon name={name} />
+        </DirectionProvider>,
+      );
 
-    expect(turned(screen)).toBeUndefined();
-  });
+      expect(turned(screen)).toBeUndefined();
+    },
+  );
 
   it('turns nothing over from the left', async () => {
     const screen = await render(<Icon name="back" />);
