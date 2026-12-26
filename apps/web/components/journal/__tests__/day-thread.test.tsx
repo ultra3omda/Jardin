@@ -160,6 +160,12 @@ describe('A nap', () => {
 });
 
 describe('The mood', () => {
+  it('is left out when it is one this version of the site does not know', () => {
+    open({ mood: 'DREAMY' as never });
+
+    expect(stations()).not.toContain('mood');
+  });
+
   it.each<[ChildMood, string]>([
     ['HAPPY', 'Joyeux'],
     ['CALM', 'Calme'],
