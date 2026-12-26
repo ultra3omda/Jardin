@@ -2,7 +2,7 @@
 
 > **Ce fichier est lu automatiquement par Claude Code au démarrage de chaque session dans ce repo.**
 > Il contient le contexte projet, les standards de qualité et la méthode de travail. Ne pas le supprimer.
-> **Dernière mise à jour : 2026-12-26** (tout est servi par le VPS — voir « Hébergement & déploiement » ; programme d'amélioration en production depuis le 2026-12-25 ; illustrations et films en préprod depuis le 2026-12-26 — voir `docs/roadmap.md`).
+> **Dernière mise à jour : 2026-12-26** (tout est servi par le VPS — voir « Hébergement & déploiement » ; programme d'amélioration en production depuis le 2026-12-25 ; finances, contrôles GitHub, illustrations et films en production depuis le 2026-12-26 — voir `docs/roadmap.md`).
 
 ---
 
@@ -56,7 +56,7 @@
 
 ---
 
-## 📍 État actuel du projet (2026-12-25)
+## 📍 État actuel du projet (2026-12-26)
 
 Le projet est en **phase GTM/consolidation** — bien au-delà de la roadmap initiale. Livré en prod :
 
@@ -72,12 +72,13 @@ Le projet est en **phase GTM/consolidation** — bien au-delà de la roadmap ini
 ### Travaux les plus récents (décembre 2026)
 - **Migration sur le VPS** (PR #228-237) : voir « Hébergement & déploiement »
 - **Programme « Amélioration générale »** (PR #238-254), en production depuis le 2026-12-25 : comptes et sessions, tous les modules de l'école, quatre langues, application mobile — voir `docs/roadmap.md`
-- **Illustrations et films kawaii** (PR #257-259, ADR 0019), en préprod depuis le 2026-12-26 : pages vides du site et de l'application, page d'accueil publique, connexion, premiers pas de l'application en trois films. Sources et journal : `design-system/klasso/assets/` sur la branche `design/illustrations`
+- **Illustrations et films kawaii** (PR #257-260, ADR 0019), en production depuis le 2026-12-26 (PR #262, avec les finances #248 et leur migration `invoice_numbers`, et les contrôles GitHub #242) : pages vides du site et de l'application, page d'accueil publique, connexion, premiers pas de l'application en trois films. Sources et journal : `design-system/klasso/assets/` sur la branche `design/illustrations`
 - Sur le serveur, activés le 2026-12-25 : redémarrage automatique, surveillance toutes les cinq minutes, restauration d'essai chaque mois, remise à neuf des démonstrations et ménage des sessions chaque nuit
 
 ### Prochaines étapes probables (à confirmer avec l'utilisateur)
-- **En préprod depuis le 2026-12-25, à mettre en production sur accord explicite** : finances (PR #248, avec migration) et contrôles GitHub (PR #242 ; `uptime.yml`, `dependabot.yml` et le formulaire `backfill-student-links.yml` ne servent qu'une fois sur `main`)
-- **En préprod depuis le 2026-12-26, à mettre en production sur accord explicite** : illustrations et films (PR #257-259). Les films de l'application (`expo-video`, bibliothèque native) n'arrivent sur les téléphones qu'avec une nouvelle version pour les stores ; rien n'a encore été vérifié sur un vrai téléphone. `apps/web/components/landing/atoms/hero-mockup.tsx` n'est plus affiché : à supprimer sur accord
+- **En préprod depuis le 2026-12-26, à mettre en production sur accord explicite** : refonte V8, vague 1 (PR #256, ADR 0020 — socle de couleurs commun au site et au mobile). Elle est entrée dans `fatma` après l'accord donné pour la PR #262, qui s'arrête juste avant elle
+- **Films de l'application sur les téléphones** : `expo-video` est une bibliothèque native, ils n'arrivent qu'avec une nouvelle version pour les stores ; rien n'a encore été vérifié sur un vrai téléphone. `apps/web/components/landing/atoms/hero-mockup.tsx` n'est plus affiché : à supprimer sur accord
+- **Test lent à élucider** : `school-boundaries.e2e-spec.ts` a bloqué deux déploiements de préprod le 2026-12-26 (`GET /dashboard/overview` et `GET /messaging/contacts` en plus de 20 s, lot « RLS session off, 3/4 »), puis a passé à la relance. Cause non trouvée : des statistiques périmées de la base de test ne reproduisent pas la lenteur
 - Bibliothèques à mettre à jour, puis Next.js 15 à part
 - Soumission stores réelle (EAS Submit — credentials Apple/Google à fournir)
 - Activation subdomain wildcard `*.klasso.tn` (V1.7-B, voir D25) · protection par ligne de PostgreSQL (RLS), chantier à part
