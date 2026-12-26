@@ -286,9 +286,9 @@ describe('in Arabic, no French word is left', () => {
     const screen = await open(<HomeworkDetailScreen />, {
       'PUT /api/homework/h1/submissions': refusal,
     });
-    await screen.press('علي: متأخر', 'radio');
+    await screen.press('علي: تم التسليم متأخرًا', 'radio');
 
-    expect(screen.shows('لم يُحفظ «متأخر». سبب الرفض.')).toBe(true);
+    expect(screen.shows('لم يُحفظ «تم التسليم متأخرًا». سبب الرفض.')).toBe(true);
     expect(latinWordsOn(screen)).toEqual([]);
   });
 });

@@ -9,7 +9,7 @@
   "status": {
     "PENDING": "À rendre",
     "SUBMITTED": "Rendu",
-    "LATE": "En retard"
+    "LATE": "Rendu en retard"
   },
   "openAttachment": "Ouvrir la pièce jointe",
   "attachmentNotSent": "La pièce jointe n'a pas été envoyée. Réessayez.",

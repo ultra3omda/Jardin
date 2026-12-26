@@ -14,22 +14,16 @@ import {
   type ChildHomework,
 } from '@/lib/api/homework';
 import { formatLongDay, useSchoolTimeZone } from '@/lib/api/school-day';
-import { dueHeadings } from '@/lib/homework/due-groups';
+import { useDueOrder } from '@/lib/homework/use-due-order';
 import { SPOTS } from '@/lib/illustrations';
 import { useRefreshControl } from '@/lib/use-refresh-control';
 
 /** Devoirs des enfants du parent, avec l'échéance et le statut de chacun. */
 export default function ParentHomeworkScreen() {
   const { t } = useTranslation();
-  const list = useChildrenHomework();
-  const refreshControl = useRefreshControl(list.refetch);
-  const today = isoDateIn(useSchoolTimeZone());
-  const headings = dueHeadings(
-    list.data?.items ?? [],
-    lineOfChild,
-    ({ dueDate }) => dueDate,
-    today,
-  );
+  const homework = useChildrenHomework();
+  const refreshControl = useRefreshControl(homework.refetch);
+  const { list, headings } = useDueOrder(homework, lineOfChild);
   return (
     <ScrollView
       // Texts alone: in a browser, nothing else would let the keyboard scroll the page.
