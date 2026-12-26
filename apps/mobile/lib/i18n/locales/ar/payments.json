@@ -24,6 +24,7 @@
   "openReceipt": "فتح الوصل",
   "receiptNotOpened": "لم يُفتح الوصل.",
   "history": "الدفوعات المقبوضة",
+  "paidOnes": "مدفوعة من قبل ({{number}})",
   "download": "تنزيل الفاتورة",
   "notDownloaded": "لم تُنزَّل الفاتورة.",
   "open": "فتح الفاتورة",

@@ -9,7 +9,7 @@
   "due": "Vencimiento: {{day}}",
   "payAtSchool": "El pago en línea aún no está disponible: paga en el centro.",
   "status": {
-    "PENDING": "Pendiente",
+    "PENDING": "Pendiente de pago",
     "PARTIAL": "Pagada en parte",
     "PAID": "Pagada",
     "OVERDUE": "Vencida",
@@ -24,6 +24,7 @@
   "openReceipt": "Abrir el recibo",
   "receiptNotOpened": "El recibo no se ha abierto.",
   "history": "Pagos recibidos",
+  "paidOnes": "Ya pagadas ({{number}})",
   "download": "Descargar la factura",
   "notDownloaded": "La factura no se ha descargado.",
   "open": "Abrir la factura",

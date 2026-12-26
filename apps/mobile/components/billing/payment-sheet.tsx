@@ -1,8 +1,9 @@
 import { PAYMENT_METHODS, isPaymentMethod, type PaymentMethod } from '@ecole-saas/shared';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, FormField, FormSheet, Picker, colors } from '@klasso/ui-mobile';
+import { Button, FormField, FormSheet, Picker, Text, haptic } from '@klasso/ui-mobile';
 import { AmountField } from '@/components/ui/amount-field';
 import { Notice } from '@/components/ui/notice';
 import { SheetButtons } from '@/components/ui/sheet-buttons';
@@ -42,6 +43,11 @@ export function PaymentSheet({
   // Read again when it opens: a colleague may have recorded a payment since the list was.
   const { data: invoice = listed } = useInvoice(listed.id);
   const form = usePaymentForm(invoice, method);
+  const isReceived = Boolean(form.received);
+  // The hand is told too, once the payment is recorded (MASTER.md § 8).
+  useEffect(() => {
+    if (isReceived) haptic('success');
+  }, [isReceived]);
 
   if (form.received) {
     return (
@@ -96,13 +102,15 @@ function WhatIsPaid({ invoice }: { invoice: Invoice }) {
     [t('payments.left'), balance],
   ];
   return (
-    <View style={{ gap: 4, marginBottom: 14 }}>
-      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>
-        {invoiceName(invoice)}
-      </Text>
-      {studentName ? <Text style={{ fontSize: 13, color: colors.ink[500] }}>{title}</Text> : null}
+    <View style={{ gap: 4, marginBottom: 16 }}>
+      <Text variant="cardTitle">{invoiceName(invoice)}</Text>
+      {studentName ? (
+        <Text variant="hint" tone="muted">
+          {title}
+        </Text>
+      ) : null}
       {sums.map(([label, sum]) => (
-        <Text key={label} style={{ fontSize: 13, color: colors.ink[700] }}>
+        <Text key={label} variant="hint">
           {t('common.labelled', { label, value: formatAmount(sum, currency) })}
         </Text>
       ))}
