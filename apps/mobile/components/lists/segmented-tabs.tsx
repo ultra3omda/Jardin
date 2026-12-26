@@ -1,6 +1,7 @@
-import { Text, View } from 'react-native';
+import { RADIUS_PX, TOUCH_TARGET_PX } from '@ecole-saas/shared';
+import { View } from 'react-native';
 
-import { Choice, colors, radius } from '@klasso/ui-mobile';
+import { Choice, Text, semantic } from '@klasso/ui-mobile';
 
 interface SegmentedTabsProps<T extends string> {
   tabs: readonly { value: T; label: string }[];
@@ -8,16 +9,18 @@ interface SegmentedTabsProps<T extends string> {
   onChange: (value: T) => void;
 }
 
-/** Switches between the parts of a list. */
+const TRACK_PADDING = 4;
+
+/** Switches between the parts of a list: the chosen part is a card on the sunken track. */
 export function SegmentedTabs<T extends string>({ tabs, value, onChange }: SegmentedTabsProps<T>) {
   return (
     <View
       accessibilityRole="tablist"
       style={{
         flexDirection: 'row',
-        backgroundColor: colors.paper[100],
-        borderRadius: radius.md,
-        padding: 4,
+        backgroundColor: semantic.sunken,
+        borderRadius: RADIUS_PX.control,
+        padding: TRACK_PADDING,
       }}
     >
       {tabs.map((tab) => {
@@ -30,18 +33,19 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange }: Segme
             onPress={() => onChange(tab.value)}
             style={{
               flex: 1,
+              minHeight: TOUCH_TARGET_PX.mobile - 2 * TRACK_PADDING,
               paddingVertical: 8,
-              borderRadius: radius.sm,
-              backgroundColor: isActive ? colors.surface : 'transparent',
+              paddingHorizontal: 8,
+              borderRadius: RADIUS_PX.mark,
+              backgroundColor: isActive ? semantic.card : 'transparent',
               alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
             <Text
-              style={{
-                fontSize: 13,
-                fontWeight: '600',
-                color: isActive ? colors.ink[900] : colors.ink[500],
-              }}
+              variant={isActive ? 'hintStrong' : 'hint'}
+              tone={isActive ? 'default' : 'muted'}
+              style={{ textAlign: 'center' }}
             >
               {tab.label}
             </Text>
