@@ -20,9 +20,9 @@ export function UserPill() {
   return (
     <div className="flex items-center gap-3 px-3 py-1">
       <Identity
-        initialsClassName="bg-night-active text-on-night"
-        nameClassName="text-on-night"
-        roleClassName="text-on-night-muted"
+        initialsClassName="bg-primary/10 text-primary"
+        nameClassName="text-foreground"
+        roleClassName="text-muted-foreground"
       />
     </div>
   );

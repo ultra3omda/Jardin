@@ -46,7 +46,10 @@ import {
   Wallet,
 } from 'lucide-react';
 
-/** The pages of the menu, each with its icon. */
+/**
+ * The pages of the menu. Only their names are read, and none of these icons is sent to the
+ * browser: the menu shows the signs of its domains (ADR 0024).
+ */
 export const ICONS = {
   dashboard: LayoutDashboard,
 

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 import { useIsPagePart } from './page-part';
+import { usePageSign } from './page-sign';
 
 /**
  * 24 / 32 on a phone, 30 / 38 beyond. Arabic has its own title font, one size up, and taller
@@ -30,16 +31,22 @@ export interface PageHeaderProps {
  * place where that font writes, one sentence of help, and the actions at the end. On a phone the
  * actions go under the title when there is no room beside it.
  *
+ * In the back-office, the sign of its domain stands before the title, as on the menu.
+ *
  * What a tab shows brings a head too: the page has its title already, so this one steps down.
  */
 export function PageHeader({ title, description, actions, className }: PageHeaderProps) {
   const isPart = useIsPagePart();
+  const sign = usePageSign();
   const Title = isPart ? 'h2' : 'h1';
   return (
     <div className={cn('flex flex-wrap items-center justify-between gap-4', className)}>
       {/* A long description goes on two lines before it pushes the actions under the title. */}
       <div className={cn(description && 'min-w-0 flex-1 basis-60')}>
-        <Title className={isPart ? PART_TITLE_CLASS : PAGE_TITLE_CLASS}>{title}</Title>
+        <div className="flex items-center gap-3">
+          {!isPart && sign}
+          <Title className={isPart ? PART_TITLE_CLASS : PAGE_TITLE_CLASS}>{title}</Title>
+        </div>
         {description && (
           <p
             className={cn(

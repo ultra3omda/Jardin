@@ -271,5 +271,12 @@ de `EmptyState` (mobile).
 
 ## Icônes
 
-Les icônes d'interface ne viennent pas de ce pack : Lucide, au trait, sur les deux plateformes
-(`../MASTER.md` § 7.3). Elles ne prennent pas le style kawaii.
+Ce que l'on presse garde Lucide, au trait, sur les deux plateformes (`../MASTER.md` § 7.3), sans style kawaii.
+
+Ce dont on parle a, sur le site, l'un des 33 signes dessinés pour Klasso (ADR 0024). Ce sont des tracés écrits
+dans `apps/web/components/pictos/`, pas des images générées :
+
+- un carré de 32, des formes pleines aux coins ronds, sans contour ni dégradé ;
+- les neuf couleurs `--picto-*` de `globals.css`, deux au moins par signe ;
+- aucun texte, chiffre, logo, drapeau ni édifice religieux, comme toute image du cahier ;
+- montrés dans une porte (`PictoArch`), sur la teinte de leur sujet.

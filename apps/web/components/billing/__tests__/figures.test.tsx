@@ -1,4 +1,3 @@
-import { Wallet } from 'lucide-react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -11,9 +10,9 @@ describe('The figures that sum up a page about money', () => {
       <Figures
         label="Totaux des factures"
         figures={[
-          { icon: Wallet, label: 'Facturé', value: '1 450,500 TND' },
+          { picto: 'purse', label: 'Facturé', value: '1 450,500 TND' },
           {
-            icon: Wallet,
+            picto: 'purse',
             label: 'En retard',
             value: '350,500 TND',
             note: '2 factures',
@@ -41,8 +40,8 @@ describe('The figures that sum up a page about money', () => {
       <Figures
         label="Totaux"
         figures={[
-          { icon: Wallet, label: 'Facturé', value: '1 450,500 TND' },
-          { icon: Wallet, label: 'En retard', value: '350,500 TND', role: 'negative' },
+          { picto: 'purse', label: 'Facturé', value: '1 450,500 TND' },
+          { picto: 'purse', label: 'En retard', value: '350,500 TND', role: 'negative' },
         ]}
       />,
     );
@@ -61,9 +60,9 @@ describe('The figures that sum up a page about money', () => {
       <Figures
         label="Totaux"
         figures={[
-          { icon: Wallet, label: 'En attente', value: '500,000 TND', note: '3 factures' },
+          { picto: 'purse', label: 'En attente', value: '500,000 TND', note: '3 factures' },
           {
-            icon: Wallet,
+            picto: 'purse',
             label: 'En retard',
             value: '350,500 TND',
             note: '2 factures',

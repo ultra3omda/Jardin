@@ -8,7 +8,9 @@ import { useSchoolClock } from '@/lib/api/school-clock';
 import type { AuthUser, UserRole } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import type { DashboardConfig } from '@/lib/dashboard/config';
+import { dayInWords } from '@/lib/dashboard/day-in-words';
 import { headingOf } from '@/lib/dashboard/heading';
+import { partOfDay } from '@/lib/dashboard/part-of-day';
 import { useHomeWords } from '@/lib/dashboard/use-home-words';
 import { useResource } from '@/lib/hooks/use-resource';
 
@@ -16,9 +18,6 @@ import { FigureCardsLoading } from './figure-cards';
 import { FamilyHome, TeacherHome, TeamHome, type HomeProps } from './home-layouts';
 import { useMyChildren } from './use-my-children';
 import { Welcome } from './welcome';
-
-/** How many lines the skeleton of « à traiter » draws, for those who open on it. */
-const TO_DO_SKELETON_LINES = 3;
 
 /** In which order each role reads its first screen: it opens on what concerns it. */
 const HOMES: Partial<Record<UserRole, (props: HomeProps) => ReactNode>> = {
@@ -46,23 +45,23 @@ export function SchoolDashboard({ user, dashboard }: Props) {
   } = useResource(['dashboard', 'overview', user.id], getDashboardOverview);
   const day = overview?.today ?? clock.today();
   const Home = HOMES[user.role] ?? TeamHome;
-  const opensOnToDo = Home === TeamHome;
+  const now = partOfDay(clock);
+  const school = tenant?.type ?? null;
 
   const waiting = overview ? null : isError ? (
     <ErrorRetry message={t('notLoaded')} onRetry={refetch} />
   ) : (
-    <FigureCardsLoading
-      count={dashboard.kpis.length}
-      lines={opensOnToDo ? TO_DO_SKELETON_LINES : 0}
-    />
+    <FigureCardsLoading count={dashboard.kpis.length} />
   );
 
   return (
     <div className="space-y-8">
       <Welcome
         role={user.role}
-        school={tenant?.type}
-        title={headingOf(user, tenant?.type ?? null, children, t)}
+        school={school}
+        partOfDay={now}
+        title={headingOf(user, school, children, t, now)}
+        summary={overview ? dayInWords({ role: user.role, school }, overview, words) : null}
         description={
           <>
             <span className="inline-block first-letter:capitalize">{formats.longDay(day)}</span>
@@ -82,6 +81,7 @@ export function SchoolDashboard({ user, dashboard }: Props) {
         overview={overview}
         day={day}
         words={words}
+        isLoading={!overview && !isError}
         waiting={waiting}
       />
     </div>

@@ -4,7 +4,7 @@ import { Link } from '@/i18n/routing';
 import type { Look } from '@/lib/dashboard/figure-looks';
 import { cn } from '@/lib/utils';
 
-import { LookMark } from './look-mark';
+import { ArchGauge } from './arch-gauge';
 
 interface Props {
   label: string;
@@ -16,34 +16,45 @@ interface Props {
   name?: string;
   /** With its sign, the figure is a card of a first screen; without, a cell of a band. */
   look?: Look;
+  /** How much of the whole the figure is, from 0 to 1: the edge of its door fills up as much. */
+  share?: number;
   /** Alone on its line of a phone: the sign stands beside the words, and the card stays low. */
   isLine?: boolean;
 }
 
 /** A cell of the band: it lies on the paper, between hairlines. */
 const CELL = 'block h-full bg-page px-4 py-4';
-const CARD = 'block h-full rounded-lg border border-hairline bg-card p-4 sm:p-5';
+/** A card has the colour of its subject: no outline, and the corners of what is friendly. */
+const CARD = 'flex h-full gap-3 rounded-2xl p-4 sm:flex-row-reverse sm:justify-between sm:p-5';
 
 /**
  * One figure (design-system/klasso/pages/accueil-direction.md): its name, the number in tabular
- * figures, a note. Its sign tells what is counted; the number itself has no colour, for a figure
- * informs and is not a status.
+ * figures, a note. Its card has the colour of what is counted; the number itself has none, for a
+ * figure informs and is not a status.
  */
-export function KpiCard({ label, value, sub, href, name, look, isLine = false }: Props) {
-  const shape = look ? cn(CARD, isLine && 'flex items-center gap-4 sm:block') : CELL;
+export function KpiCard({ label, value, sub, href, name, look, share, isLine = false }: Props) {
+  const shape = look
+    ? cn(CARD, look.tint, isLine ? 'items-center sm:items-start' : 'flex-col')
+    : CELL;
+  const quiet = look ? undefined : 'text-muted-foreground';
   const words = (
     <>
-      <span className="block text-sm leading-5 text-muted-foreground">{label}</span>
-      <span className="mt-1 block text-2xl font-semibold leading-8 tabular-nums text-foreground">
+      <span className={cn('block text-sm leading-5', quiet, look && 'font-medium')}>{label}</span>
+      <span
+        className={cn(
+          'mt-1 block font-semibold tabular-nums text-foreground',
+          look ? 'text-3xl leading-9' : 'text-2xl leading-8',
+        )}
+      >
         {value}
       </span>
-      {sub && <span className="mt-1 block text-sm leading-5 text-muted-foreground">{sub}</span>}
+      {sub && <span className={cn('mt-1 block text-sm leading-5', quiet)}>{sub}</span>}
     </>
   );
   const inner = look ? (
     <>
-      <LookMark look={look} />
-      <span className={cn('block min-w-0', isLine ? 'sm:mt-3' : 'mt-3')}>{words}</span>
+      <ArchGauge picto={look.picto} share={share} />
+      <span className="block min-w-0">{words}</span>
     </>
   ) : (
     words

@@ -16,6 +16,8 @@ function hexVar(name: string): string {
   return color as unknown as string;
 }
 
+const PICTO_COLOURS = ['ink', 'teal', 'mint', 'coral', 'peach', 'sun', 'amber', 'cream', 'sky'];
+
 /** `text-positive`, `bg-positive-soft`, `bg-positive-dot`, `bg-positive-solid text-positive-on-solid`. */
 function statusVars(role: string) {
   return {
@@ -74,6 +76,8 @@ const config: Config = {
         info: statusVars('info'),
         rest: statusVars('rest'),
         neutral: statusVars('neutral'),
+        // The signs drawn for Klasso: `fill-picto-coral`.
+        picto: Object.fromEntries(PICTO_COLOURS.map((name) => [name, hexVar(`picto-${name}`)])),
         // What is a category and not a status: `bg-category-3 text-category-3-ink border-category-3-edge`.
         category: CATEGORY_COLOURS,
         border: 'hsl(var(--border))',

@@ -1,9 +1,18 @@
 {
   "heading": {
-    "hello": "Bonjour, {name}.",
+    "morning": "Bonjour, {name}.",
+    "afternoon": "Bonjour, {name}.",
+    "evening": "Bonsoir, {name}.",
     "today": "Aujourd'hui",
     "childToday": "{name} aujourd'hui",
     "childrenToday": "Vos enfants aujourd'hui"
+  },
+  "summary": {
+    "lessons": "{count, plural, =0 {Aucun cours aujourd'hui} one {{count} cours aujourd'hui} other {{count} cours aujourd'hui}}",
+    "toGrade": "{count, plural, one {{count} évaluation à noter} other {{count} évaluations à noter}}",
+    "newGrades": "{count, plural, one {{count} nouvelle note} other {{count} nouvelles notes}}",
+    "newPhotos": "{count, plural, one {{count} nouvelle photo aujourd'hui} other {{count} nouvelles photos aujourd'hui}}",
+    "upToDate": "Tout est à jour"
   },
   "notLoaded": "Impossible de charger votre tableau de bord. Vérifiez votre connexion, puis réessayez.",
   "shortcuts": "Raccourcis",

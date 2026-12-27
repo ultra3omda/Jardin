@@ -1,11 +1,12 @@
 import type { StatusRole } from '@ecole-saas/shared';
-import { ChevronRight, type LucideIcon } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { LookMark } from '@/components/dashboard/look-mark';
+import type { PictoName } from '@/components/pictos/drawings';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusIcon } from '@/components/ui/status-icon';
-import { TINTS } from '@/lib/dashboard/figure-looks';
+import { TINTS } from '@/lib/dashboard/tints';
 import { cn } from '@/lib/utils';
 
 export interface Figure {
@@ -14,7 +15,7 @@ export interface Figure {
   /** How many it is made of: « 3 factures ». */
   note?: string;
   /** Its sign, on the tint of money: the figures of a page are told apart before they are read. */
-  icon: LucideIcon;
+  picto: PictoName;
   /** What it means, when it means something: its shape and its colour stand before its name. */
   role?: StatusRole;
   /** Shows what the figure counts in the list under it: its note is then the button. */
@@ -53,7 +54,7 @@ export function Figures({ label, figures }: { label: string; figures: Figure[] }
  */
 const CARDS = 'grid gap-3 min-[400px]:grid-cols-2 sm:gap-4 xl:grid-cols-4';
 const CARD =
-  'relative rounded-lg border border-hairline bg-card p-4 max-[399px]:min-h-[4.5rem] max-[399px]:ps-[4.5rem]';
+  'relative rounded-2xl border border-hairline bg-card p-4 max-[399px]:min-h-[4.5rem] max-[399px]:ps-[4.5rem]';
 /** Its sign: over the name, or before it on a narrow phone, so that the card stays low. */
 const SIGN = 'block max-[399px]:absolute max-[399px]:start-4 max-[399px]:top-4';
 /** Alone on the last line of two columns, it takes the whole line. */
@@ -71,7 +72,7 @@ export function FiguresSkeleton({ isShown = true }: { isShown?: boolean }) {
       <div className={CARDS}>
         {Array.from({ length: 4 }, (_, place) => (
           <div key={place} className={CARD}>
-            <span className={cn(SIGN, 'h-10 w-10 rounded-lg bg-sunken')} />
+            <span className={cn(SIGN, 'h-12 w-11 rounded-b-md rounded-t-[1.375rem] bg-sunken')} />
             <div className="flex h-5 items-center min-[400px]:mt-3">
               {isShown && <Skeleton className="h-3 w-2/5" />}
             </div>
@@ -85,12 +86,12 @@ export function FiguresSkeleton({ isShown = true }: { isShown?: boolean }) {
   );
 }
 
-function FigureCard({ label, value, note, icon, role, show }: Figure) {
+function FigureCard({ label, value, note, picto, role, show }: Figure) {
   return (
     <div className={cn(CARD, LAST_ALONE)}>
       <dt className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
         <span className={cn(SIGN, 'min-[400px]:mb-1.5 min-[400px]:w-full')}>
-          <LookMark look={{ icon, tint: TINTS.money }} />
+          <LookMark look={{ picto, tint: TINTS.money }} />
         </span>
         {role && <StatusIcon role={role} className={cn('h-4 w-4 shrink-0', SHAPE_COLOUR[role])} />}
         {label}

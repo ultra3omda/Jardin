@@ -1,24 +1,10 @@
-import type { LucideIcon } from 'lucide-react';
-import {
-  BookOpen,
-  Bus,
-  Calendar,
-  ClipboardList,
-  CreditCard,
-  FileText,
-  Mail,
-  Megaphone,
-  PlusCircle,
-  ShieldAlert,
-  Sparkles,
-  Stethoscope,
-  Utensils,
-} from 'lucide-react';
 import type { Messages } from 'next-intl';
 
+import type { PictoName } from '@/components/pictos/drawings';
 import type { TenantType, UserRole } from '@/lib/auth/types';
-import { TINTS } from './figure-looks';
+
 import type { FigureId } from './figures';
+import { TINTS } from './tints';
 
 /** A figure of the first screen: a name, a number and a note. Its sign is in `figure-looks.ts`. */
 export interface KpiConfig {
@@ -32,7 +18,7 @@ export interface ActionConfig {
   /** Its name is in `home.actions`. */
   label: keyof Messages['home']['actions'];
   href: string;
-  icon: LucideIcon;
+  picto: PictoName;
   /** Of its subject, as on the figures (`TINTS`). */
   tint: string;
   /** The one thing this role comes to do: the only filled button of the screen. */
@@ -54,43 +40,43 @@ export const LATE_INVOICES = '/billing?status=OVERDUE';
 const JOURNAL: ActionConfig = {
   label: 'journal',
   href: '/journal',
-  icon: BookOpen,
+  picto: 'journal',
   tint: TINTS.family,
 };
 const MESSAGES: ActionConfig = {
   label: 'messages',
   href: '/messages',
-  icon: Mail,
+  picto: 'mail',
   tint: TINTS.care,
 };
 const REGISTER: ActionConfig = {
   label: 'rollCall',
   href: '/absences',
-  icon: ClipboardList,
+  picto: 'rollcall',
   tint: TINTS.presence,
 };
 const ACTIVITIES: ActionConfig = {
   label: 'activities',
   href: '/activities',
-  icon: Sparkles,
+  picto: 'palette',
   tint: TINTS.activity,
 };
 const ANNOUNCE: ActionConfig = {
   label: 'announce',
   href: '/announcements',
-  icon: Megaphone,
+  picto: 'megaphone',
   tint: TINTS.family,
 };
 const INVOICES: ActionConfig = {
   label: 'invoices',
   href: '/payments',
-  icon: CreditCard,
+  picto: 'invoice',
   tint: TINTS.money,
 };
 const REPORT_CARDS: ActionConfig = {
   label: 'reportCards',
   href: '/bulletins',
-  icon: FileText,
+  picto: 'report',
   tint: TINTS.study,
 };
 
@@ -109,8 +95,8 @@ const DIRECTION_OF_A_PRIMARY: DashboardConfig = {
   ],
   actions: [
     REGISTER,
-    { label: 'payments', href: '/payments', icon: CreditCard, tint: TINTS.money },
-    { label: 'addPupil', href: '/students/new', icon: PlusCircle, tint: TINTS.people },
+    { label: 'payments', href: '/payments', picto: 'coins', tint: TINTS.money },
+    { label: 'addPupil', href: '/students/new', picto: 'newPupil', tint: TINTS.people },
     ANNOUNCE,
   ],
   panels: ['absences', 'grades'],
@@ -135,7 +121,7 @@ const TEACHER_OF_A_PRIMARY: DashboardConfig = {
   ],
   actions: [
     CALL_THE_REGISTER,
-    { label: 'evaluations', href: '/evaluations', icon: PlusCircle, tint: TINTS.study },
+    { label: 'evaluations', href: '/evaluations', picto: 'pencil', tint: TINTS.study },
     MESSAGES,
     REPORT_CARDS,
   ],
@@ -158,7 +144,7 @@ const PARENT_OF_A_PUPIL: DashboardConfig = {
     REPORT_CARDS,
     INVOICES,
     MESSAGES,
-    { label: 'schedule', href: '/schedule', icon: Calendar, tint: TINTS.people },
+    { label: 'schedule', href: '/schedule', picto: 'calendar', tint: TINTS.people },
   ],
   panels: ['grades'],
 };
@@ -180,10 +166,10 @@ const STAFF: DashboardConfig = {
     { figure: 'infirmary', href: '/health' },
   ],
   actions: [
-    { label: 'canteen', href: '/canteen', icon: Utensils, tint: TINTS.money },
-    { label: 'transport', href: '/transport', icon: Bus, tint: TINTS.activity },
-    { label: 'health', href: '/health', icon: Stethoscope, tint: TINTS.care },
-    { label: 'reportIncident', href: '/security', icon: ShieldAlert, tint: TINTS.family },
+    { label: 'canteen', href: '/canteen', picto: 'meal', tint: TINTS.money },
+    { label: 'transport', href: '/transport', picto: 'bus', tint: TINTS.activity },
+    { label: 'health', href: '/health', picto: 'heart', tint: TINTS.care },
+    { label: 'reportIncident', href: '/security', picto: 'shield', tint: TINTS.family },
   ],
   panels: ['incidents'],
 };

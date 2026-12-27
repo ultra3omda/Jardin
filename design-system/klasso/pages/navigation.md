@@ -17,19 +17,20 @@
 
 ## Disposition
 
-**Site, ordinateur.** Menu à deux niveaux conservé, fond `--surface-nav`. Rail : icône de 24 px et libellé de
-12 px ; domaine choisi sur `--surface-nav-active`, texte blanc. Volet : titre du domaine en casse de phrase,
-14 px, `--text-on-nav-muted` ; page choisie sur `--surface-nav-active`.
+**Site, ordinateur** (ADR 0024). Une seule colonne de 272 px, claire, au bord arrondi. Chaque domaine a son signe
+dans une porte de sa couleur (`lib/nav/domain-looks.ts`) et son nom. Sous le domaine ouvert, ses pages ; la page
+où l'on est est pleine, en couleur d'action. Le menu garde sa largeur partout et rien ne s'ouvre par-dessus la page.
 
-Un domaine d'une seule page est un lien vers elle, sous le nom de cette page (« Mes factures ») : il n'ouvre pas de volet, et le menu se réduit
-alors au rail. De là, choisir un autre domaine ouvre son volet **par-dessus** la page ; Échap, un appui
-ailleurs ou le choix d'une page le referme. Dans un domaine de plusieurs pages, le volet reste en place.
+Un seul domaine est ouvert à la fois : celui de la page, puis celui que l'on choisit. Un second appui le referme.
+Un domaine d'une seule page est un lien vers elle, sous le nom de cette page (« Mes factures »).
 
-Un volet de plus de six pages est rangé par sujet, sous de petits titres (« Familles », « Caisse et dépenses »,
+Un domaine long est rangé par sujet, sous de petits titres (« Familles », « Caisse et dépenses »,
 « Klasso »). Les pages d'une même chose partagent une seule entrée : la cantine en a une, et ses cinq pages
 sont des liens sous son titre (`LinkTabs`). Chaque page garde son adresse (ADR 0023).
 
-**Site, téléphone.** Le tiroir (`phone-menu.tsx`) garde sa forme ; il reprend les mêmes couleurs et s'ouvre
+Le titre d'une page porte le signe de son domaine (`SignedPage`).
+
+**Site, téléphone.** Le tiroir (`phone-menu.tsx`) garde sa forme ; il reprend la même colonne et s'ouvre
 en 240 ms.
 
 **Barre du haut.** Posée sur le papier, sans carte autour : recherche (ouvre la palette, `Ctrl K`), cloche,
@@ -54,19 +55,19 @@ page) et écran de pile (barre native avec retour et titre de 18 px).
 
 ## États
 
-- Menu en cours de chargement : squelette de six lignes sur fond nuit, pas de menu vide.
+- Menu en cours de chargement : squelette de six lignes, chacune avec sa porte, pas de menu vide.
 - Hors ligne (mobile) : bandeau « Pas de connexion. Ce que vous voyez date de 14 h 05. »
 - Écran d'attente avant l'entrée : fond papier, logo, sans roue pendant la première seconde.
 
 ## Mouvement
 
-Changement de domaine dans le rail : le volet change sans glisser. Palette : fondu de 180 ms. Onglets du
+Domaine ouvert : ses pages apparaissent en fondu de 180 ms, sans glisser. Palette : fondu de 180 ms. Onglets du
 mobile : fondu de 120 ms et vibration « sélection ».
 
 ## C'est fini quand
 
 - [ ] Aucune couleur en dur dans `components/app-shell/` ni `components/tab-bar.tsx`.
 - [ ] Aucun libellé sous 12 px, aucun en capitales.
-- [ ] Le menu se lit à 4,5 : 1 sur fond nuit, y compris avec la couleur d'une école.
+- [ ] Le menu se lit à 4,5 : 1, y compris avec la couleur d'une école.
 - [ ] Cinq onglets au plus sur un téléphone de 360 px, en français et en arabe.
 - [ ] Un seul modèle de haut d'écran par plateforme.

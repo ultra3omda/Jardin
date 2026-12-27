@@ -1,6 +1,4 @@
-import { School } from 'lucide-react';
-
-import { cn } from '@/lib/utils';
+import { PictoArch } from '@/components/pictos/arch';
 
 import { colourOf } from './subject-colours';
 
@@ -9,15 +7,5 @@ import { colourOf } from './subject-colours';
  * level stands beside it in words.
  */
 export function ClassSign({ level }: { level: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        'flex h-12 w-12 shrink-0 items-center justify-center rounded-lg',
-        colourOf(level),
-      )}
-    >
-      <School className="h-6 w-6" />
-    </span>
-  );
+  return <PictoArch picto="school" tint={colourOf(level)} />;
 }

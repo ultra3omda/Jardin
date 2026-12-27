@@ -288,9 +288,8 @@ readsInArabic('the expenses', {
     '/api/suppliers': () => [supplier({ name: 'المكتبة المركزية' })],
   },
   open: async (user) => {
-    await user.click(
-      document.querySelector('h1')!.closest('div')!.parentElement!.querySelector('button')!,
-    );
+    // The one filled button of the page, beside its title.
+    await user.click(document.querySelector('button.bg-primary')!);
     await user.click(document.querySelector('dialog button[type="submit"]')!);
     await waitFor(() => expect(document.querySelector('[aria-invalid="true"]')).not.toBeNull());
   },

@@ -12,6 +12,8 @@ export interface Figure {
   note?: string;
   /** Both in one sentence, where one after the other they are not one to who hears them. */
   said?: string;
+  /** How much of the whole it is, from 0 to 1, when it is a part of one: a gauge shows it. */
+  share?: number;
   /** Longer than any count: at the same size, it would come out of its card on a phone. */
   isAmount?: boolean;
 }
@@ -21,8 +23,15 @@ type ReadFigure = (overview: DashboardOverview, words: HomeWords) => Figure;
 /** Dinars are counted in thousandths. */
 const DINARS = { minimumFractionDigits: 3, maximumFractionDigits: 3 };
 
+/** The averages of a school are out of twenty. */
+const BEST_AVERAGE = 20;
+
 const notCalled = ({ t }: HomeWords): Figure => ({ value: null, note: t('notes.notCalled') });
 const notKnown = ({ t }: HomeWords): Figure => ({ value: null, note: t('notes.notKnown') });
+
+/** `undefined` when there is no whole to be a part of. */
+const shareOf = (part: number | null, whole: number): number | undefined =>
+  part === null || whole <= 0 ? undefined : Math.min(1, Math.max(0, part / whole));
 
 function counted(count: number | null, words: HomeWords, note?: string): Figure {
   return count === null ? notKnown(words) : { value: words.formats.number(count), note };
@@ -60,6 +69,7 @@ function childAttendance(
     return {
       value: t('notes.outOf', { count: presentToday, total: totalStudents }),
       note: t('notes.childrenPresent'),
+      share: shareOf(presentToday, totalStudents),
     };
   }
   const marked = markedIn(todayAttendance);
@@ -91,7 +101,11 @@ function average(
   { t, formats }: HomeWords,
 ): Figure {
   if (averageGrade !== null) {
-    return { value: formats.average(averageGrade), note: averageTerm ?? undefined };
+    return {
+      value: formats.average(averageGrade),
+      note: averageTerm ?? undefined,
+      share: shareOf(averageGrade, BEST_AVERAGE),
+    };
   }
   return { value: null, note: averageTerm ? t('notes.noMark') : t('notes.noTerm') };
 }
@@ -111,11 +125,15 @@ export const FIGURES = {
       : {
           value: words.formats.number(attendanceRate / 100, { style: 'percent' }),
           note: words.t('notes.calledIn', { count: classesMarked, total: classesCount }),
+          share: shareOf(attendanceRate, 100),
         },
   present: ({ presentToday, totalStudents }, words) =>
     presentToday === null
       ? notCalled(words)
-      : counted(presentToday, words, words.t('notes.ofChildren', { count: totalStudents })),
+      : {
+          ...counted(presentToday, words, words.t('notes.ofChildren', { count: totalStudents })),
+          share: shareOf(presentToday, totalStudents),
+        },
   childAttendance,
 
   average,
@@ -128,8 +146,10 @@ export const FIGURES = {
     ),
   lessons: ({ todayLessons }, words) => counted(todayLessons, words),
 
-  journal: ({ journalToday, totalStudents }, words) =>
-    counted(journalToday, words, words.t('notes.ofChildren', { count: totalStudents })),
+  journal: ({ journalToday, totalStudents }, words) => ({
+    ...counted(journalToday, words, words.t('notes.ofChildren', { count: totalStudents })),
+    share: shareOf(journalToday, totalStudents),
+  }),
   photos: ({ photosToday }, words) => counted(photosToday, words),
   activities: ({ activitiesToday }, words) => counted(activitiesToday, words),
 

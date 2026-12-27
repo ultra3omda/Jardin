@@ -124,14 +124,16 @@ const comesBefore = (first: Element, second: Element) =>
   Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
 
 describe('each role opens on what concerns it', () => {
-  it('the direction reads what is to be handled, then the figures, then the shortcuts', async () => {
+  it('the direction reads what is to be handled, the shortcuts beside it, then the figures', async () => {
     openAs('SCHOOL_ADMIN', 'PRIMARY_SCHOOL', { overview: FULL_DAY });
     const toDo = await panel("À traiter aujourd'hui");
     const shortcuts = screen.getByRole('navigation', { name: 'Raccourcis' });
 
-    expect(comesBefore(toDo, card('Élèves'))).toBe(true);
-    expect(comesBefore(card('Élèves'), shortcuts)).toBe(true);
-    expect(comesBefore(shortcuts, await panel('Absences du jour'))).toBe(true);
+    expect(comesBefore(toDo, shortcuts)).toBe(true);
+    expect(comesBefore(shortcuts, card('Élèves'))).toBe(true);
+    expect(comesBefore(card('Élèves'), await panel('Absences du jour'))).toBe(true);
+    // The day in a sentence, under the greeting.
+    expect(screen.getByText("2 absences ou retards aujourd'hui. 1 facture en retard.")).toBeVisible();
     // No filled button here: what is to be handled opens with outlines.
     expect(document.querySelector('a.bg-primary, button.bg-primary')).toBeNull();
   });

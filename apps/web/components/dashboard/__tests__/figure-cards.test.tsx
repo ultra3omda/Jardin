@@ -25,9 +25,25 @@ describe('the figures of the first screen', () => {
 
     for (const link of screen.getAllByRole('link')) {
       const sign = link.querySelector('svg');
-      expect(sign).toHaveAttribute('aria-hidden', 'true');
-      expect(sign?.parentElement?.className).toMatch(/bg-category-\d text-category-\d-ink/);
+      expect(sign?.closest('[aria-hidden="true"]')).not.toBeNull();
+      expect(link.className).toMatch(/bg-category-\d text-category-\d-ink/);
     }
+  });
+
+  it('fill the edge of their door when they are a part of a whole', () => {
+    renderScreen(
+      <FigureCards
+        cards={dashboardOf('SCHOOL_ADMIN', 'PRIMARY_SCHOOL')!.kpis}
+        overview={{ ...FULL_DAY, attendanceRate: 92, averageGrade: 12.5 }}
+      />,
+    );
+    const filled = (name: RegExp) =>
+      screen.getByRole('link', { name }).querySelector('[data-share]')?.getAttribute('data-share');
+
+    expect(filled(/^Présence/)).toBe('0.92');
+    expect(filled(/^Moyenne/)).toBe('0.625');
+    // How many pupils there are is a part of nothing.
+    expect(filled(/^Élèves/)).toBeUndefined();
   });
 });
 
@@ -35,13 +51,13 @@ describe('what a parent has left to pay', () => {
   it('is written smaller than a count: at the same size it would come out of its card', () => {
     openForParent({ amountDue: 1234567.89 });
 
-    expect(card(/^Reste à payer/).getByText(/^1\s234\s567,890$/)).toHaveClass('text-lg');
-    expect(card(/^Nouvelles notes/).getByText('3')).toHaveClass('text-2xl');
+    expect(card(/^Reste à payer/).getByText(/^1\s234\s567,890$/)).toHaveClass('text-xl');
+    expect(card(/^Nouvelles notes/).getByText('3')).toHaveClass('text-3xl');
   });
 
   it('is written as a count when it is nothing', () => {
     openForParent({ pendingPayments: 0, amountDue: 0, overduePayments: 0 });
 
-    expect(card(/^Reste à payer/).getByText('0')).toHaveClass('text-2xl');
+    expect(card(/^Reste à payer/).getByText('0')).toHaveClass('text-3xl');
   });
 });

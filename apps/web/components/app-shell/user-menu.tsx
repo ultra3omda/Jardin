@@ -74,7 +74,7 @@ export function UserMenu({ onLogout }: { onLogout: () => void }) {
             {t('pages.profile')}
           </Link>
           <div className="my-2 border-y border-hairline py-2">
-            <LanguageChoice surface="card" />
+            <LanguageChoice />
           </div>
           <button type="button" onClick={onLogout} className={LINE}>
             <LogOut

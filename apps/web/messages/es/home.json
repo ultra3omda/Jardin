@@ -1,9 +1,18 @@
 {
   "heading": {
-    "hello": "Hola, {name}.",
+    "morning": "Buenos días, {name}.",
+    "afternoon": "Buenas tardes, {name}.",
+    "evening": "Buenas noches, {name}.",
     "today": "Hoy",
     "childToday": "{name} hoy",
     "childrenToday": "Tus hijos hoy"
+  },
+  "summary": {
+    "lessons": "{count, plural, =0 {Ninguna sesión hoy} one {{count} sesión hoy} other {{count} sesiones hoy}}",
+    "toGrade": "{count, plural, one {{count} evaluación por corregir} other {{count} evaluaciones por corregir}}",
+    "newGrades": "{count, plural, one {{count} nota nueva} other {{count} notas nuevas}}",
+    "newPhotos": "{count, plural, one {{count} foto nueva hoy} other {{count} fotos nuevas hoy}}",
+    "upToDate": "Todo está al día"
   },
   "notLoaded": "No se ha podido cargar tu panel de control. Comprueba tu conexión y vuelve a intentarlo.",
   "shortcuts": "Accesos directos",
