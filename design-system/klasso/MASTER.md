@@ -78,7 +78,7 @@ Valeurs exactes et rapports de contraste : `tokens.json`, `preview.html`.
 | Papier | `--surface-page` | `#F8F6F1` | fond de page, site et mobile |
 | Carte | `--surface-card` | `#FFFFFF` | cartes, champs, feuilles |
 | En retrait | `--surface-sunken` | `#F1EEE6` | en-tête de tableau, piste d'onglets, squelette |
-| Nuit | `--surface-nav` | `#0F2A32` | menu latéral du site, blocs sombres, notification |
+| Nuit | `--surface-nav` | `#0F2A32` | accueil du soir, blocs sombres, notification |
 | Encre | `--text-default` | `#14262E` | titres et texte (15,6 : 1) |
 | Encre douce | `--text-muted` | `#4A5A63` | aides, dates, légendes (7,2 : 1) |
 | Filet | `--border-hairline` | `#E5E0D5` | contour de carte, séparateur |
@@ -263,8 +263,13 @@ L'inactif se dit par la couleur, jamais par une opacité (0,4, 0,5 et 0,6 se cô
   `PageHeader` sur le site, `ScreenHeader` sur le mobile, et rien d'autre.
 - **Photo d'un enfant ou initiales** : fond `--action-primary-soft`, lettres action. Plus de pastels tirés au sort.
 - **Bandeau de démonstration** : `Notice` « prévu » (bleu), pas un bandeau rose qui ressemble à une erreur.
-- **Icônes** : Lucide, trait de 2 px, 20 px dans le texte, 24 px dans un bouton rond. Une icône seule a un nom
-  lisible par un lecteur d'écran. Aucun emoji ne sert d'icône (il change d'un téléphone à l'autre).
+- **Ce que l'on presse** (fermer, chercher, `⋯`) : icône Lucide, trait de 2 px, 20 px dans le texte, 24 px dans
+  un bouton rond. Une icône seule a un nom lisible par un lecteur d'écran. Aucun emoji ne sert d'icône (il
+  change d'un téléphone à l'autre).
+- **Ce dont on parle** (domaine du menu, chiffre, raccourci, classe, titre de page), sur le site : un signe de
+  Klasso, en couleurs, dans sa porte (`PictoArch`, `components/pictos/`). Il ne se presse pas seul et le mot est
+  toujours à côté (ADR 0024).
+- **Une part d'un tout** remplit le bord de la porte (`ArchGauge`), et le chiffre est écrit à côté.
 
 ### 7.4 Le fil du jour
 

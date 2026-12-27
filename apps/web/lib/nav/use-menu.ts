@@ -1,19 +1,18 @@
 'use client';
 
-import type { LucideIcon } from 'lucide-react';
 import { useMemo } from 'react';
 
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
-import { ICONS, type PageId } from './icons';
+import type { DomainId } from './domain-looks';
+import type { PageId } from './icons';
 import { getNavForUser } from './menu';
 
 export interface NavItem {
   id: PageId;
   label: string;
   href: string;
-  icon: LucideIcon;
   /** The subject it stands under in its domain. */
   group?: string;
   /** Reached by the tabs of this page rather than from the menu. */
@@ -21,7 +20,7 @@ export interface NavItem {
 }
 
 export interface NavSection {
-  id: string;
+  id: DomainId;
   label: string;
   items: NavItem[];
 }
@@ -41,7 +40,6 @@ export function useMenu(): NavSection[] {
         id: page.id,
         label: t(`pages.${page.name}`),
         href: page.href,
-        icon: ICONS[page.id],
         group: page.group && t(`groups.${page.group}`),
         under: page.under,
       })),

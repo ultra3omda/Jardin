@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownToLine, ArrowUpFromLine, Scale, Wallet } from 'lucide-react';
+import { Wallet } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Figures } from '@/components/billing/figures';
@@ -57,10 +57,10 @@ function ClosureView({ closure }: { closure: ClosureDetail }) {
       <Figures
         label={t('figures')}
         figures={[
-          { label: t('float'), icon: Wallet, value: money(closure.openingFloat) },
-          { label: t('totals.INCOME'), icon: ArrowDownToLine, value: money(closure.totalIncome) },
-          { label: t('totals.EXPENSE'), icon: ArrowUpFromLine, value: money(closure.totalExpense) },
-          { label: t('expected'), icon: Scale, value: known(expectedAmount) },
+          { label: t('float'), picto: 'purse', value: money(closure.openingFloat) },
+          { label: t('totals.INCOME'), picto: 'moneyIn', value: money(closure.totalIncome) },
+          { label: t('totals.EXPENSE'), picto: 'moneyOut', value: money(closure.totalExpense) },
+          { label: t('expected'), picto: 'scales', value: known(expectedAmount) },
         ]}
       />
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">

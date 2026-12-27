@@ -12,7 +12,7 @@
     --surface-page:        #f8f6f1;   /* page background */
     --surface-card:        #ffffff;   /* cards, fields, sheets */
     --surface-sunken:      #f1eee6;   /* table header, tab track, skeleton */
-    --surface-nav:         #0f2a32;   /* side menu, dark blocks, toast */
+    --surface-nav:         #0f2a32;   /* evening greeting, dark blocks, toast */
     --surface-nav-active:  #1c4049;
     --surface-scrim:       rgb(11 32 39 / 0.48);   /* the veil behind a dialog */
     --text-default:        #14262e;
@@ -34,6 +34,18 @@
     --brand-spark:      #f2683f;
     --brand-spark-soft: #fdede6;
     --brand-spark-text: #b8431d;
+
+    /* ── The nine colours of the signs drawn for Klasso (components/pictos). ──
+          They are those of its pictures: never a text, a button or a state. ── */
+    --picto-ink: #17424b;
+    --picto-teal: #1d9a93;
+    --picto-mint: #a4d9d2;
+    --picto-coral: #ee6a45;
+    --picto-peach: #ffc4a8;
+    --picto-sun: #f8bd45;
+    --picto-amber: #d98c1f;
+    --picto-cream: #fff8ea;
+    --picto-sky: #4b8bcd;
 
     /* ── The six meanings of a status: text, background, dot, filled ─────── */
     --status-positive-fg: #1b6b3f;  --status-positive-bg: #e4f3e9;
@@ -147,6 +159,37 @@
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* One picture seen through the arches of a courtyard, side by side. The mask is made of a
+     round top and an upright, repeated: the picture runs behind them, whatever their number. */
+  .arcade {
+    --arch: 5rem;
+    --pillar: 0px;
+    --round: calc(var(--arch) / 2);
+    --step: calc(var(--arch) + var(--pillar));
+    mask-image:
+      radial-gradient(
+        circle var(--round) at var(--round) var(--round),
+        black calc(var(--round) - 0.5px),
+        transparent var(--round)
+      ),
+      linear-gradient(90deg, black var(--arch), transparent 0);
+    mask-size:
+      var(--step) var(--round),
+      var(--step) calc(100% - var(--round) + 1px);
+    mask-position:
+      0 0,
+      0 100%;
+    mask-repeat: repeat-x;
+  }
+  @media (min-width: 640px) {
+    .arcade {
+      --arch: 8rem;
+      --pillar: 1rem;
     }
   }
 }

@@ -19,16 +19,18 @@ secondes ce qui demande son attention.
 
 De haut en bas, sur le site :
 
-1. **Bienvenue** (`welcome.tsx`) : « Bonjour, Hatem », la date et le nom de l'école, sur une teinte de la
-   couleur de l'école, avec une grande scène du lieu de travail de chacun. C'est la seule bande de couleur du back-office, et la même pour
-   tous les rôles, chacun avec son image.
+1. **Bienvenue** (`welcome.tsx`) : « Bonjour, Hatem » ou, dès 18 h, « Bonsoir, Hatem » sur fond de nuit ; la date
+   et le nom de l'école ; la journée en une phrase, tirée des chiffres déjà lus. À côté, la cour de l'école vue par
+   trois arcs (un seul sur un téléphone). **Jamais un adulte** : on le prendrait pour la personne saluée (ADR 0024).
+   C'est la seule bande de couleur du back-office, la même pour tous les rôles, chacun avec son image.
 2. **À traiter aujourd'hui** : une carte. Une ligne par sujet : point de statut, titre, une
    précision, un bouton de contour qui dit quoi faire (« Relancer », « Voir », « Répondre »). Cinq lignes au
    plus, les plus graves en haut. Vide : « Rien à traiter ce matin. » et l'illustration `rien-a-traiter`.
-3. **Quatre chiffres**, une carte chacun : une icône dans une teinte de catégorie qui dit ce que l'on compte,
-   libellé, chiffre en Public Sans de 24 px, précision. Le chiffre lui-même reste à l'encre : il informe, ce
-   n'est pas un statut. La carte est un lien vers sa page. La console de Klasso garde la bande à filets.
-4. **Raccourcis** : une ligne de tuiles à icône (« Faire l'appel », « Ajouter un élève »…).
+3. **Raccourcis**, à côté sur un grand écran, dessous sinon : des tuiles, un signe et deux ou trois mots.
+4. **Quatre chiffres**, une carte chacun, sur la teinte de ce qu'elle compte : libellé, chiffre, précision, et le
+   signe dans sa porte. Quand le chiffre est une part d'un tout (présence, moyenne sur 20), le bord de la porte se
+   remplit d'autant. Le chiffre lui-même reste à l'encre : il informe, ce n'est pas un statut. La carte est un lien
+   vers sa page. La console de Klasso garde la bande à filets.
 5. **Deux colonnes** : absences du jour (compte par statut en pastilles, puis les noms) et annonces.
 
 Sur le mobile : 1, 2, puis les chiffres en grille de deux, les absences, les annonces. « Mes outils » devient
