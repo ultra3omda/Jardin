@@ -105,7 +105,7 @@ describe('What the journal says of the staff file', () => {
     expect(read(LINE_ADDED, 'ar').slice(1)).toEqual([
       'الشهر : نوفمبر 2026',
       // What was typed in French keeps its order inside the Arabic sentence.
-      'السطر : البيان: \u2068Prime de rentrée\u2069؛ النوع: استحقاق؛ المبلغ: 120,125',
+      'السطر : البيان: \u2068Prime de rentrée\u2069؛ النوع: \u2068استحقاق\u2069؛ المبلغ: \u2068120,125\u2069',
       'الصافي قبل التعديل : 1.450,750',
       'الصافي بعد التعديل : 1.570,875',
     ]);

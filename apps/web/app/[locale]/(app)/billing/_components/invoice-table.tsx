@@ -30,7 +30,7 @@ export function InvoiceTable({ invoices, onReceive }: Props) {
         { name: tFields('student'), className: WIDE_ONLY },
         { name: t('dueDate'), className: WIDE_ONLY },
         { name: t('amount'), isNumber: true, className: WIDE_ONLY },
-        { name: t('left'), isNumber: true },
+        { name: t('left'), isNumber: true, className: WIDE_ONLY },
         { name: tFields('status'), className: WIDE_ONLY },
         { name: tCommon('actions'), isActions: true },
       ]}
@@ -66,7 +66,12 @@ function InvoiceRow({ invoice, onReceive }: { invoice: Invoice; onReceive: () =>
         </p>
         <p className="text-muted-foreground">{title}</p>
         <UnderName>{list([studentName, day(invoice.dueDate)])}</UnderName>
-        <UnderName>{status}</UnderName>
+        <UnderName>
+          <p className="font-medium tabular-nums text-foreground">
+            {tCommon('labelled', { label: t('left'), value: money(invoice.balance, currency) })}
+          </p>
+          {status}
+        </UnderName>
       </DataCell>
       <DataCell className={WIDE_ONLY}>
         <p>{studentName ?? '—'}</p>
@@ -76,7 +81,7 @@ function InvoiceRow({ invoice, onReceive }: { invoice: Invoice; onReceive: () =>
       <DataCell isNumber className={WIDE_ONLY}>
         {money(invoice.amount, currency)}
       </DataCell>
-      <DataCell isNumber className="font-medium text-foreground">
+      <DataCell isNumber className={cn(WIDE_ONLY, 'font-medium text-foreground')}>
         {money(invoice.balance, currency)}
       </DataCell>
       <DataCell className={WIDE_ONLY}>{status}</DataCell>

@@ -47,11 +47,17 @@ export function Figures({ label, figures }: { label: string; figures: Figure[] }
   );
 }
 
-/** Two by two, from a phone to a tablet; the four side by side beyond. */
-const CARDS = 'grid gap-3 min-[360px]:grid-cols-2 sm:gap-4 xl:grid-cols-4';
-const CARD = 'rounded-lg border border-hairline bg-card p-4';
+/**
+ * One under the other on a narrow phone, where half a line would cut an amount; then two by two,
+ * and the four side by side on a wide screen.
+ */
+const CARDS = 'grid gap-3 min-[400px]:grid-cols-2 sm:gap-4 xl:grid-cols-4';
+const CARD =
+  'relative rounded-lg border border-hairline bg-card p-4 max-[399px]:min-h-[4.5rem] max-[399px]:ps-[4.5rem]';
+/** Its sign: over the name, or before it on a narrow phone, so that the card stays low. */
+const SIGN = 'block max-[399px]:absolute max-[399px]:start-4 max-[399px]:top-4';
 /** Alone on the last line of two columns, it takes the whole line. */
-const LAST_ALONE = 'min-[360px]:max-xl:last:odd:col-span-2';
+const LAST_ALONE = 'min-[400px]:max-xl:last:odd:col-span-2';
 
 /**
  * The cards while their amounts are on their way: their edges and their heights are there at once,
@@ -65,8 +71,8 @@ export function FiguresSkeleton({ isShown = true }: { isShown?: boolean }) {
       <div className={CARDS}>
         {Array.from({ length: 4 }, (_, place) => (
           <div key={place} className={CARD}>
-            <span className="block h-10 w-10 rounded-lg bg-sunken" />
-            <div className="mt-3 flex h-5 items-center">
+            <span className={cn(SIGN, 'h-10 w-10 rounded-lg bg-sunken')} />
+            <div className="flex h-5 items-center min-[400px]:mt-3">
               {isShown && <Skeleton className="h-3 w-2/5" />}
             </div>
             <div className="mt-1 flex h-8 items-center xl:h-7 2xl:h-8">
@@ -83,14 +89,14 @@ function FigureCard({ label, value, note, icon, role, show }: Figure) {
   return (
     <div className={cn(CARD, LAST_ALONE)}>
       <dt className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
-        <span className="mb-1.5 block w-full">
+        <span className={cn(SIGN, 'min-[400px]:mb-1.5 min-[400px]:w-full')}>
           <LookMark look={{ icon, tint: TINTS.money }} />
         </span>
         {role && <StatusIcon role={role} className={cn('h-4 w-4 shrink-0', SHAPE_COLOUR[role])} />}
         {label}
       </dt>
       {/* An amount is long: two beside each other on a phone leave less room than on a tablet. */}
-      <dd className="mt-1 break-words text-base font-semibold tabular-nums text-foreground min-[430px]:text-lg sm:text-2xl xl:text-xl 2xl:text-2xl">
+      <dd className="mt-1 break-words text-lg font-semibold tabular-nums text-foreground min-[400px]:max-[429px]:text-base sm:text-2xl xl:text-xl 2xl:text-2xl">
         {value}
       </dd>
       {note && (

@@ -61,7 +61,8 @@ describe.each([
     money: '1.450,500 د.ت',
     number: '1.234,5',
     marks: ['12,5', '8', '12,50'],
-    list: 'gluten، lait',
+    // Each word is set apart, so that a date never mixes with the number before it.
+    list: '\u2068gluten\u2069، \u2068lait\u2069',
     ago: ['الآن', 'قبل 5 دقائق', 'قبل ساعتين', 'قبل يوم واحد', 'قبل 3 أيام'],
   },
 ])('what is written for a reader of $locale', ({ locale, ...expected }) => {
@@ -92,6 +93,8 @@ describe.each([
     expect(formats.list(['gluten', 'lait'])).toBe(expected.list);
     // What is not known leaves no comma behind.
     expect(formats.list(['gluten', null, 'lait', undefined])).toBe(expected.list);
+    // What is already set apart is not twice.
+    expect(formats.list([formats.list(['gluten'])])).toBe(formats.list(['gluten']));
   });
 
   it('says how long ago something happened', () => {
