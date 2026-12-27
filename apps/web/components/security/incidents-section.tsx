@@ -1,9 +1,11 @@
 'use client';
 
+import { Check } from 'lucide-react';
 import { changedFields, onlyChanged } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { EditMenu } from '@/components/ui/edit-menu';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
@@ -14,7 +16,16 @@ import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { SecurityIncidentForm } from '@/components/crud/security-incident-form';
-import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import {
+  Table,
+  TableBody,
+  TableHead,
+  Td,
+  Th,
+  Tr,
+  UnderName,
+  WIDE_ONLY,
+} from '@/components/ui/data-table';
 import { StatusChip } from '@/components/ui/status-chip';
 import {
   listSecurityIncidents,
@@ -27,6 +38,7 @@ import {
 import { useSchoolClock, type SchoolClock } from '@/lib/api/school-clock';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { cn } from '@/lib/utils';
 import type { SecurityIncidentValues } from '@/lib/validation/security.schemas';
 
 const INCIDENTS_KEY = ['security-incidents', 'list'] as const;
@@ -110,6 +122,11 @@ export function IncidentsSection() {
 
   const about = ({ type, occurredAt }: SecurityIncident) =>
     listed([t(`types.${type}`), moment(occurredAt)]);
+  const severityOf = ({ severity }: SecurityIncident) => (
+    <StatusChip domain="security" value={severity}>
+      {t(`severities.${severity}`)}
+    </StatusChip>
+  );
 
   return (
     <>
@@ -130,70 +147,47 @@ export function IncidentsSection() {
       >
         <Table label={t('incidentsTitle')}>
           <TableHead>
-            <Th>{tField('date')}</Th>
+            <Th className={WIDE_ONLY}>{tField('date')}</Th>
             <Th>{tField('type')}</Th>
-            <Th>{t('severity')}</Th>
-            <Th>{tField('place')}</Th>
+            <Th className={WIDE_ONLY}>{t('severity')}</Th>
+            <Th className={WIDE_ONLY}>{tField('place')}</Th>
             <Th>{tField('status')}</Th>
             <Th isActions>{tCommon('actions')}</Th>
           </TableHead>
           <TableBody>
             {incidents.map((inc) => (
               <Tr key={inc.id}>
-                <Td className="whitespace-nowrap tabular-nums text-muted-foreground">
+                <Td
+                  className={cn(WIDE_ONLY, 'whitespace-nowrap tabular-nums text-muted-foreground')}
+                >
                   {moment(inc.occurredAt)}
                 </Td>
-                <Td className="font-medium">{t(`types.${inc.type}`)}</Td>
-                <Td>
-                  <StatusChip domain="security" value={inc.severity}>
-                    {t(`severities.${inc.severity}`)}
-                  </StatusChip>
+                <Td className="py-2 font-medium">
+                  {t(`types.${inc.type}`)}
+                  <UnderName>{listed([moment(inc.occurredAt), inc.location])}</UnderName>
+                  <UnderName>{severityOf(inc)}</UnderName>
                 </Td>
-                <Td className="text-muted-foreground">{inc.location ?? '—'}</Td>
+                <Td className={WIDE_ONLY}>{severityOf(inc)}</Td>
+                <Td className={cn(WIDE_ONLY, 'text-muted-foreground')}>{inc.location ?? '—'}</Td>
                 <Td>
                   <StatusChip domain="incident" value={inc.status}>
                     {t(`status.${inc.status}`)}
                   </StatusChip>
                 </Td>
-                <Td>
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      aria-label={tCommon('labelled', {
-                        label: tCommon('edit'),
-                        value: about(inc),
-                      })}
-                      onClick={() => setEditing(inc)}
-                    >
-                      {tCommon('edit')}
-                    </Button>
-                    {inc.status === 'OPEN' && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        aria-label={tCommon('labelled', {
-                          label: t('resolve'),
-                          value: about(inc),
-                        })}
-                        onClick={() => resolveMut.mutate(inc.id)}
-                        disabled={resolveMut.isPending}
-                      >
-                        {t('resolve')}
-                      </Button>
-                    )}
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      aria-label={tCommon('labelled', {
-                        label: tCommon('delete'),
-                        value: about(inc),
-                      })}
-                      onClick={() => setDeleting(inc)}
-                    >
-                      {tCommon('delete')}
-                    </Button>
-                  </div>
+                <Td className="text-end">
+                  <EditMenu
+                    name={about(inc)}
+                    onEdit={() => setEditing(inc)}
+                    others={[
+                      inc.status === 'OPEN' && {
+                        label: t('resolve'),
+                        icon: Check,
+                        onSelect: () => resolveMut.mutate(inc.id),
+                        isDisabled: resolveMut.isPending,
+                      },
+                    ]}
+                    onDelete={() => setDeleting(inc)}
+                  />
                 </Td>
               </Tr>
             ))}

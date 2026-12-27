@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { inMenu } from '@/lib/test-utils/row-menu';
 import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { fakeSchoolRoutes } from '@/lib/api/__tests__/fake-school-routes';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
@@ -57,7 +58,7 @@ const OWED: FeeAssignment = {
 async function open(owed: FeeAssignment, answer: () => unknown = () => owed) {
   const sent = fakeSchoolRoutes({ 'PATCH /api/billing/fee-assignments/a1': answer });
   const { rerender } = renderScreen(<OneLine owed={owed} />);
-  await userEvent.click(screen.getByRole('button', { name: /^Modifier le montant/ }));
+  await userEvent.click(await inMenu(userEvent, 'Modifier le montant'));
   const dialog = within(screen.getByRole('dialog'));
   const total = dialog.getByLabelText(/^Montant total/);
   return {

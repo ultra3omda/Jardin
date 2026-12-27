@@ -1,11 +1,23 @@
 'use client';
 
+import { Archive, Pencil, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import { SubjectName } from '@/components/classes/subject-mark';
+import {
+  Table,
+  TableBody,
+  TableHead,
+  Td,
+  Th,
+  Tr,
+  UnderName,
+  WIDE_ONLY,
+} from '@/components/ui/data-table';
+import { RowMenu } from '@/components/ui/row-menu';
 import type { SchoolSubject } from '@/lib/api/subjects';
 import { useFormats } from '@/lib/i18n/use-formats';
+import { cn } from '@/lib/utils';
 
 interface SubjectsTableProps {
   subjects: SchoolSubject[];
@@ -22,7 +34,7 @@ export function SubjectsTable({ subjects, ...actions }: SubjectsTableProps): JSX
     <Table label={t('title')}>
       <TableHead>
         <Th>{tField('subject')}</Th>
-        <Th>{t('levels')}</Th>
+        <Th className={WIDE_ONLY}>{t('levels')}</Th>
         <Th isNumber>{t('coefficient')}</Th>
         <Th isActions>{tCommon('actions')}</Th>
       </TableHead>
@@ -36,45 +48,40 @@ export function SubjectsTable({ subjects, ...actions }: SubjectsTableProps): JSX
 }
 
 /** The name of a row, said with each of its cells: the look of `Td`, in a heading. */
-const ROW_NAME = 'h-11 border-t border-hairline px-4 text-start font-medium text-foreground';
+const ROW_NAME =
+  'h-11 border-t border-hairline px-3 py-2 text-start font-medium text-foreground md:px-4';
 
 type SubjectRowProps = Omit<SubjectsTableProps, 'subjects'> & { subject: SchoolSubject };
 
 function SubjectRow({ subject, onEdit, onRemove }: SubjectRowProps): JSX.Element {
   const t = useTranslations('subjects');
   const tCommon = useTranslations('common');
-  const { mark } = useFormats();
-  const nameOf = (label: string) => tCommon('labelled', { label, value: subject.name });
-  const removal = subject.isUsed ? t('archive') : tCommon('delete');
+  const { list, mark } = useFormats();
   return (
     <Tr>
       <th scope="row" className={ROW_NAME}>
-        {subject.emoji && <span aria-hidden="true">{subject.emoji} </span>}
-        {subject.name}
+        <SubjectName subject={subject.name} emoji={subject.emoji} />
+        <UnderName>{list(subject.levels) || t('allLevels')}</UnderName>
       </th>
-      <Td className="py-2">
+      <Td className={cn(WIDE_ONLY, 'py-2')}>
         <Levels levels={subject.levels} />
       </Td>
       <Td isNumber>{mark(subject.coefficient)}</Td>
-      <Td className="py-1">
-        <div className="flex justify-end gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label={nameOf(tCommon('edit'))}
-            onClick={() => onEdit(subject)}
-          >
-            {tCommon('edit')}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label={nameOf(removal)}
-            onClick={() => onRemove(subject)}
-          >
-            {removal}
-          </Button>
-        </div>
+      <Td className="py-1 text-end">
+        <RowMenu
+          name={subject.name}
+          actions={[
+            { label: tCommon('edit'), icon: Pencil, onSelect: () => onEdit(subject) },
+            subject.isUsed
+              ? { label: t('archive'), icon: Archive, onSelect: () => onRemove(subject) }
+              : {
+                  label: tCommon('delete'),
+                  icon: Trash2,
+                  onSelect: () => onRemove(subject),
+                  isDestructive: true,
+                },
+          ]}
+        />
       </Td>
     </Tr>
   );

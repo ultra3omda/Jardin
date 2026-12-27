@@ -14,6 +14,9 @@ const COLOURS = [
 const rankOf = (subject: string) =>
   [...subject].reduce((rank, letter) => (rank * 31 + letter.charCodeAt(0)) % 9973, 0);
 
+/** The colour of one name alone, out of a timetable: a subject of a list, the level of a class. */
+export const colourOf = (name: string): string => COLOURS[rankOf(name) % COLOURS.length]!;
+
 /**
  * A colour for each subject of a timetable, whatever the language the school writes them in.
  * Two subjects share one only when there are more subjects than colours.

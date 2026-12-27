@@ -4,12 +4,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  latinWords,
-  LOCALES,
-  MESSAGES,
-  renderInLocale,
-} from '@/lib/test-utils/render-in-locale';
+import { latinWords, LOCALES, MESSAGES, renderInLocale } from '@/lib/test-utils/render-in-locale';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 
 import { DemoAccountsBlock } from '../demo-accounts-block';

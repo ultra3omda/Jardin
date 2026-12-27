@@ -13,7 +13,7 @@ import {
   type FeeType,
 } from '@/lib/api/fees';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
-import { openWindow, sendAsItIs } from '@/lib/test-utils/without-words';
+import { openFromMenu, openWindow, sendAsItIs } from '@/lib/test-utils/without-words';
 
 import AssignFeePage from '../affectation/new/page';
 import FeeAssignmentsPage from '../affectation/page';
@@ -120,9 +120,11 @@ const direction = {
   },
 } as const;
 
-/** The buttons of the first line: change, deactivate, delete. The page has one before them. */
 const catalogue = { ...direction, page: () => <FeeTypesPage /> };
-const [NEW, EDIT, , DELETE_UNUSED, , , DELETE] = [0, 1, 2, 3, 4, 5, 6];
+const NEW = 0;
+/** In the menu of a line: change, deactivate, delete. */
+const [EDIT, DELETE] = [0, -1];
+const [UNUSED, USED] = [0, 1];
 
 readsInArabic('A new fee, sent without anything', {
   ...catalogue,
@@ -131,30 +133,29 @@ readsInArabic('A new fee, sent without anything', {
 
 readsInArabic('A fee being changed', {
   ...catalogue,
-  open: async (user: UserEvent) => openWindow(user, EDIT),
+  open: async (user: UserEvent) => openFromMenu(user, EDIT),
 });
 
 readsInArabic('A fee that nobody has, about to be deleted', {
   ...catalogue,
-  open: async (user: UserEvent) => openWindow(user, DELETE_UNUSED),
+  open: async (user: UserEvent) => openFromMenu(user, DELETE, UNUSED),
 });
 
 readsInArabic('A fee that pupils have, about to be deleted', {
   ...catalogue,
-  open: async (user: UserEvent) => openWindow(user, DELETE),
+  open: async (user: UserEvent) => openFromMenu(user, DELETE, USED),
 });
 
 readsInArabic('The catalogue, closed to a teacher', { ...catalogue, role: 'TEACHER' });
 
-/** Two buttons a line: change the amount, take the fee back. */
+/** In the menu of a line: change the amount, take the fee back. */
 const assignments = { ...direction, page: () => <FeeAssignmentsPage /> };
-const amountOf = (line: number) => 2 * line;
-const takeBackOf = (line: number) => amountOf(line) + 1;
+const [AMOUNT, TAKE_BACK] = [0, -1];
 
 readsInArabic('What a pupil owes, sent without an amount', {
   ...assignments,
   open: async (user: UserEvent) => {
-    const dialog = await openWindow(user, amountOf(2));
+    const dialog = await openFromMenu(user, AMOUNT, 2);
     await user.clear(dialog.getByRole('textbox'));
     await sendAsItIs(user, dialog);
   },
@@ -163,7 +164,7 @@ readsInArabic('What a pupil owes, sent without an amount', {
 for (const [line, what] of ['is not invoiced', 'is invoiced'].entries()) {
   readsInArabic(`A fee that ${what}, about to be taken back`, {
     ...assignments,
-    open: async (user: UserEvent) => openWindow(user, takeBackOf(line)),
+    open: async (user: UserEvent) => openFromMenu(user, TAKE_BACK, line),
   });
 }
 
@@ -178,7 +179,7 @@ readsInArabic('What the invoices of a fee that was taken back asked for besides'
     }),
   },
   open: async (user: UserEvent) => {
-    const dialog = await openWindow(user, takeBackOf(1));
+    const dialog = await openFromMenu(user, TAKE_BACK, 1);
     await waitFor(() => expect(dialog.getAllByRole('button')).toHaveLength(2));
     await user.click(dialog.getAllByRole('button').at(-1)!);
     expect(await screen.findByText(/90,000/)).toHaveTextContent('لينا بن علي');
@@ -202,7 +203,7 @@ for (const [what, read] of Object.entries(held)) {
   readsInArabic(`A fee that ${what}, which stays`, {
     ...assignments,
     routes: { ...direction.routes, '/api/billing/fee-assignments/paid/invoices': paidInvoices },
-    open: async (user: UserEvent) => openWindow(user, takeBackOf(2)),
+    open: async (user: UserEvent) => openFromMenu(user, TAKE_BACK, 2),
   });
 }
 
@@ -219,7 +220,7 @@ readsInArabic('An amount under what is invoiced', {
       }),
   },
   open: async (user: UserEvent) => {
-    const dialog = await openWindow(user, amountOf(2));
+    const dialog = await openFromMenu(user, AMOUNT, 2);
     await user.type(dialog.getByRole('textbox'), '{Control>}a{/Control}50');
     await sendAsItIs(user, dialog);
     expect(dialog.getAllByRole('link')).toHaveLength(3);
@@ -243,7 +244,7 @@ function expectYearsInOrder() {
 readsInArabic('A scholarship', {
   ...assignments,
   open: async (user: UserEvent) => {
-    await openWindow(user, amountOf(3));
+    await openFromMenu(user, AMOUNT, 3);
     expectYearsInOrder();
   },
 });

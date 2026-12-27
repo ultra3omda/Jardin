@@ -1,12 +1,24 @@
 'use client';
 
+import { Eye, EyeOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
+import { cn } from '@/lib/utils';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import {
+  Table,
+  TableBody,
+  TableHead,
+  Td,
+  Th,
+  Tr,
+  UnderName,
+  WIDE_ONLY,
+} from '@/components/ui/data-table';
+import { EditMenu } from '@/components/ui/edit-menu';
 import { StatusChip } from '@/components/ui/status-chip';
 import {
   deleteDish,
@@ -55,9 +67,9 @@ export function DishesClient() {
         <Table label={t('dishesTitle')}>
           <TableHead>
             <Th>{t('dish')}</Th>
-            <Th>{t('ingredients')}</Th>
+            <Th className={WIDE_ONLY}>{t('ingredients')}</Th>
             <Th>{t('courses.allergens')}</Th>
-            <Th>{tField('status')}</Th>
+            <Th className={WIDE_ONLY}>{tField('status')}</Th>
             <Th isActions>{tCommon('actions')}</Th>
           </TableHead>
           <TableBody>
@@ -119,50 +131,40 @@ function DishRow({ dish, toggle, onEdit, onDelete }: DishRowProps) {
   const t = useTranslations('canteen');
   const tCommon = useTranslations('common');
   const { list } = useFormats();
-  const named = (label: string) => tCommon('labelled', { label, value: dish.name });
-  const toggleName = t(dish.active ? 'disable' : 'enable');
+  const status = (
+    <StatusChip role={dish.active ? 'positive' : 'neutral'}>
+      {t(dish.active ? 'active' : 'inactive')}
+    </StatusChip>
+  );
 
   return (
     <Tr className="[&>td]:py-2">
-      <Td className="font-medium">{dish.name}</Td>
-      <Td className="text-muted-foreground">{list(dish.ingredients) || '—'}</Td>
+      <Td className="font-medium">
+        {dish.name}
+        <UnderName>{list(dish.ingredients)}</UnderName>
+        {/* On a phone, only what is out of the ordinary: a dish that is no longer served. */}
+        {!dish.active && <UnderName>{status}</UnderName>}
+      </Td>
+      <Td className={cn(WIDE_ONLY, 'text-muted-foreground')}>{list(dish.ingredients) || '—'}</Td>
       {/* In full, in ink: what a dish contains is read before it is served. */}
       <Td className={dish.allergens.length > 0 ? 'font-medium' : 'text-muted-foreground'}>
         {list(dish.allergens) || '—'}
       </Td>
-      <Td>
-        <StatusChip role={dish.active ? 'positive' : 'neutral'}>
-          {t(dish.active ? 'active' : 'inactive')}
-        </StatusChip>
-      </Td>
-      <Td>
-        <div className="flex items-center justify-end gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label={named(tCommon('edit'))}
-            onClick={() => onEdit(dish)}
-          >
-            {tCommon('edit')}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label={named(toggleName)}
-            disabled={toggle.isBusy}
-            onClick={() => toggle.run(dish)}
-          >
-            {toggleName}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label={named(tCommon('delete'))}
-            onClick={() => onDelete(dish)}
-          >
-            {tCommon('delete')}
-          </Button>
-        </div>
+      <Td className={WIDE_ONLY}>{status}</Td>
+      <Td className="text-end">
+        <EditMenu
+          name={dish.name}
+          onEdit={() => onEdit(dish)}
+          others={[
+            {
+              label: t(dish.active ? 'disable' : 'enable'),
+              icon: dish.active ? EyeOff : Eye,
+              onSelect: () => toggle.run(dish),
+              isDisabled: toggle.isBusy,
+            },
+          ]}
+          onDelete={() => onDelete(dish)}
+        />
       </Td>
     </Tr>
   );

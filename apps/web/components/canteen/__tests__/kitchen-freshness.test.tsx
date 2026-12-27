@@ -9,6 +9,7 @@ import { HealthRecordsSection } from '@/components/health/health-records-section
 import { fakeRegister } from '@/lib/api/__tests__/fake-register';
 import { closeSchool, fakeSchoolApi, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
+import { inMenu } from '@/lib/test-utils/row-menu';
 import { MealPlansSection } from '../meal-plans-section';
 import { MenusSection } from '../menus-section';
 
@@ -74,11 +75,11 @@ describe('The meals of the day in the kitchen', () => {
         </>,
       );
 
-      await user.click(await screen.findByRole('button', { name: /^Modifier/ }));
+      await user.click(await inMenu(user, 'Modifier'));
       await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
       await waitFor(() => expect(timesRead()).toBe(2));
 
-      await user.click(await screen.findByRole('button', { name: /^Supprimer/ }));
+      await user.click(await inMenu(user, 'Supprimer'));
       const dialog = within(screen.getByRole('dialog'));
       await user.click(dialog.getByRole('button', { name: 'Supprimer' }));
       await waitFor(() => expect(timesRead()).toBe(3));

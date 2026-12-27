@@ -10,6 +10,7 @@ import {
   type SentRequest,
 } from '@/lib/api/__tests__/fake-school-routes';
 import type { SchoolClass } from '@/lib/api/classes';
+import { inMenu } from '@/lib/test-utils/row-menu';
 import { useToastStore } from '@/lib/ui/use-toast';
 import { ClassesList } from '../classes-list';
 
@@ -89,12 +90,29 @@ describe('Classes of the school', () => {
     const year = screen.getByLabelText('Année scolaire');
 
     expect(names()).toEqual([expect.stringContaining('CP-A')]);
-    expect(screen.getByRole('link', { name: /CP-A/ })).toHaveAttribute('href', '/classes/c1');
+    expect(screen.getByRole('link', { name: 'CP-A' })).toHaveAttribute('href', '/classes/c1');
     expect(optionsOf(year)).toEqual(['2026-2027', '2027-2028', '2025-2026']);
 
     await user.selectOptions(year, '2025-2026');
 
-    expect(screen.getByRole('link', { name: /CP-A/ })).toHaveAttribute('href', '/classes/c0');
+    expect(screen.getByRole('link', { name: 'CP-A' })).toHaveAttribute('href', '/classes/c0');
+  });
+
+  it('leads from a class of the year in progress to what is done every day for it', async () => {
+    school([THIS_YEAR, NEXT_YEAR]);
+    const user = await openList();
+
+    const addressOf = (name: string) =>
+      screen.queryByRole('link', { name })?.getAttribute('href') ?? null;
+    expect([addressOf('Appel : CP-A'), addressOf('Emploi du temps : CP-A')]).toEqual([
+      '/absences?class=c1',
+      '/schedule?class=c1',
+    ]);
+
+    // Nobody calls the roll of a year that has not begun.
+    await user.selectOptions(screen.getByLabelText('Année scolaire'), '2027-2028');
+    expect(addressOf('CE1-A')).toBe('/classes/c2');
+    expect(addressOf('Appel : CE1-A')).toBeNull();
   });
 
   it('says how many pupils each class has', async () => {
@@ -131,7 +149,7 @@ describe('Classes of the school', () => {
     await user.type(within(dialog).getByLabelText(/Niveau/), 'CP');
     await user.click(within(dialog).getByRole('button', { name: 'Créer la classe' }));
 
-    expect(await screen.findByRole('link', { name: /CP-C/ })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'CP-C' })).toBeInTheDocument();
     expect(written(sent).map((r) => r.body)).toEqual([
       { name: 'CP-C', level: 'CP', schoolYear: '2026-2027' },
     ]);
@@ -181,7 +199,7 @@ describe('Classes of the school', () => {
     const user = await openList();
     await user.selectOptions(screen.getByLabelText('Année scolaire'), '2027-2028');
 
-    await user.click(screen.getByRole('button', { name: 'Modifier : CE1-A' }));
+    await user.click(await inMenu(user, 'Modifier', 'CE1-A'));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByLabelText(/Année scolaire/)).toHaveValue('2027-2028');
     await user.selectOptions(within(dialog).getByLabelText(/Année scolaire/), '2026-2027');
@@ -200,7 +218,7 @@ describe('Classes of the school', () => {
     });
     const user = await openList();
 
-    await user.click(screen.getByRole('button', { name: 'Modifier : CP-A' }));
+    await user.click(await inMenu(user, 'Modifier', 'CP-A'));
     await user.selectOptions(
       within(screen.getByRole('dialog')).getByLabelText(/Année scolaire/),
       '2027-2028',
@@ -217,7 +235,7 @@ describe('Classes of the school', () => {
     });
     const user = await openList();
 
-    await user.click(screen.getByRole('button', { name: 'Supprimer : CP-A' }));
+    await user.click(await inMenu(user, 'Supprimer', 'CP-A'));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer' }));
 
     await waitFor(() =>

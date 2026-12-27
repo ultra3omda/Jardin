@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 import { Toaster } from '@/components/ui/toaster';
 import { goTo } from '@/lib/api/__tests__/fake-address';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
+import { chooseByPlace } from '@/lib/test-utils/row-menu';
 import { ARABIC_STUDENTS } from '../../students/__tests__/an-arabic-student';
 
 import ParentsPage from '../page';
@@ -29,11 +30,11 @@ const parents = {
   ),
 } as const;
 
-/** What can be asked on the first card, in this order, after writing to the parent. */
-const [CHILDREN, EDIT, CLOSE] = [1, 2, 3];
+/** What can be asked on the first card, in the order of its menu. */
+const [CHILDREN, EDIT, CLOSE] = [0, 1, 2];
 const ask = async (user: UserEvent, question: number) => {
   const [card] = within(await screen.findByRole('list')).getAllByRole('listitem');
-  await user.click(within(card as HTMLElement).getAllByRole('button')[question] as HTMLElement);
+  await chooseByPlace(user, question, { inside: card });
   return within(await screen.findByRole('dialog'));
 };
 

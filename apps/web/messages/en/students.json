@@ -141,5 +141,8 @@
     "count": "{schoolType, select, kindergarten {{count, plural, one {{count} child enrolled} other {{count} children enrolled}}} other {{count, plural, one {{count} student enrolled} other {{count} students enrolled}}}}"
   },
   "photo": "Photo",
-  "activeFilters": "Filters applied"
+  "activeFilters": "Filters applied",
+  "notFilled": "Not filled in: {fields}.",
+  "reportCard": "Report card",
+  "owed": "Amounts owed"
 }

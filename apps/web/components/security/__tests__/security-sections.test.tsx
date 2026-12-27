@@ -8,6 +8,7 @@ import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import type { SafetyDrill, SecurityIncident, VisitorLog } from '@/lib/api/security';
 import type { AuthTenant } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { inMenu } from '@/lib/test-utils/row-menu';
 import { DrillsSection } from '../drills-section';
 import { IncidentsSection } from '../incidents-section';
 import { VisitorsSection } from '../visitors-section';
@@ -72,7 +73,7 @@ afterEach(closeSchool);
 describe('Visiteurs', () => {
   it('records the arrival on the clock of the school, without a departure', async () => {
     const { user, writes } = open('/api/visitor-logs', VISITOR, <VisitorsSection />);
-    expect(await screen.findByText(AT_THE_SCHOOL)).toBeInTheDocument();
+    expect(await screen.findAllByText(AT_THE_SCHOOL)).not.toEqual([]);
 
     await user.click(screen.getByRole('button', { name: 'Nouveau visiteur' }));
     await user.type(screen.getByLabelText('Visiteur'), 'M. Trabelsi');
@@ -87,7 +88,7 @@ describe('Visiteurs', () => {
 
   it('erases a departure typed by mistake', async () => {
     const { user, writes } = open('/api/visitor-logs', VISITOR, <VisitorsSection />);
-    await user.click(await screen.findByRole('button', { name: /^Modifier/ }));
+    await user.click(await inMenu(user, 'Modifier'));
     expect(screen.getByLabelText('Entrée')).toHaveValue('2026-12-23T08:30');
     expect(screen.getByLabelText('Sortie')).toHaveValue('2026-12-23T09:00');
 
@@ -102,8 +103,8 @@ describe('Visiteurs', () => {
 describe('Incidents', () => {
   it('shows, edits and records the time of the school', async () => {
     const { user, writes } = open('/api/security-incidents', INCIDENT, <IncidentsSection />);
-    expect(await screen.findByText(AT_THE_SCHOOL)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /^Modifier/ }));
+    expect(await screen.findAllByText(AT_THE_SCHOOL)).not.toEqual([]);
+    await user.click(await inMenu(user, 'Modifier'));
     expect(screen.getByLabelText('Date et heure')).toHaveValue('2026-12-23T08:30');
 
     setField('Date et heure', '2026-12-23T09:30');
@@ -117,8 +118,8 @@ describe('Incidents', () => {
 describe('Exercices', () => {
   it('shows and edits the time of the school, and can remove the duration', async () => {
     const { user, writes } = open('/api/safety-drills', DRILL, <DrillsSection />);
-    expect(await screen.findByText(AT_THE_SCHOOL)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /^Modifier/ }));
+    expect(await screen.findAllByText(AT_THE_SCHOOL)).not.toEqual([]);
+    await user.click(await inMenu(user, 'Modifier'));
     expect(screen.getByLabelText('Date et heure')).toHaveValue('2026-12-23T08:30');
 
     await user.clear(screen.getByLabelText('Durée (minutes)'));

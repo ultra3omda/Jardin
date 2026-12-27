@@ -9,6 +9,7 @@ import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import type { ChildHomework, Homework } from '@/lib/api/homework';
 import type { AuthTenant } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { named } from '@/lib/test-utils/row-menu';
 import HomeworkPage from '../page';
 
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
@@ -89,8 +90,8 @@ function sent() {
     }));
 }
 
-const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
-const open = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
+const press = async (name: string) => userEvent.click(await named(userEvent, name));
+const open = async (name: string) => userEvent.click(await named(userEvent, name));
 
 function type(label: string | RegExp, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });

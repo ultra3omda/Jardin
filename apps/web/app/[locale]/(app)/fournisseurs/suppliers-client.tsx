@@ -7,6 +7,8 @@ import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
 import { QuestionModal } from '@/components/crud/question-modal';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { Button } from '@/components/ui/button';
+import { WIDE_ONLY } from '@/components/ui/data-table';
+import { EditMenu } from '@/components/ui/edit-menu';
 import { WrittenText } from '@/components/ui/written-text';
 import { deleteSupplier, useSuppliers, type Supplier } from '@/lib/api/cash-register';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -61,16 +63,15 @@ function SupplierTable({ suppliers, onEdit, onDelete }: TableProps) {
   const tCommon = useTranslations('common');
   const tFields = useTranslations('fields');
   const { number } = useFormats();
-  const about = (label: string, value: string) => tCommon('labelled', { label, value });
   return (
     <DataTable
       label={t('title')}
       columns={[
         { name: tFields('name') },
         { name: t('phone') },
-        { name: t('email') },
-        { name: t('taxId') },
-        { name: t('expenses'), isNumber: true },
+        { name: t('email'), className: WIDE_ONLY },
+        { name: t('taxId'), className: WIDE_ONLY },
+        { name: t('expenses'), isNumber: true, className: WIDE_ONLY },
         { name: tCommon('actions'), isActions: true },
       ]}
     >
@@ -87,30 +88,17 @@ function SupplierTable({ suppliers, onEdit, onDelete }: TableProps) {
           <DataCell className="whitespace-nowrap" dir="ltr">
             {supplier.phone}
           </DataCell>
-          <DataCell>{supplier.email}</DataCell>
-          <DataCell>{supplier.taxId}</DataCell>
-          <DataCell isNumber>{number(supplier.expenseCount)}</DataCell>
-          <DataCell>
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-label={about(tCommon('edit'), supplier.name)}
-                onClick={() => onEdit(supplier)}
-              >
-                {tCommon('edit')}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-label={about(tCommon('delete'), supplier.name)}
-                onClick={() => onDelete(supplier)}
-              >
-                {tCommon('delete')}
-              </Button>
-            </div>
+          <DataCell className={WIDE_ONLY}>{supplier.email}</DataCell>
+          <DataCell className={WIDE_ONLY}>{supplier.taxId}</DataCell>
+          <DataCell isNumber className={WIDE_ONLY}>
+            {number(supplier.expenseCount)}
+          </DataCell>
+          <DataCell className="py-0.5 text-end">
+            <EditMenu
+              name={supplier.name}
+              onEdit={() => onEdit(supplier)}
+              onDelete={() => onDelete(supplier)}
+            />
           </DataCell>
         </DataRow>
       ))}

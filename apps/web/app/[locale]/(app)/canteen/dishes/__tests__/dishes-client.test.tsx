@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { closeSchool, fakeSchoolApi, refuse, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import type { Dish } from '@/lib/api/canteen-reservation';
+import { inMenu } from '@/lib/test-utils/row-menu';
 import { useToastStore } from '@/lib/ui/use-toast';
 import fr from '@/messages/fr/index';
 import { DishesClient } from '../dishes-client';
@@ -66,8 +67,9 @@ describe('Plats de la cantine', () => {
     const served = within(couscous).getByText('Actif');
     expect(served).toHaveAttribute('data-status', 'positive');
     expect(served.querySelector('svg')).not.toBeNull();
-    const aside = within(screen.getByRole('row', { name: /Yaourt/ })).getByText('Inactif');
-    expect(aside).toHaveAttribute('data-status', 'neutral');
+    // Said under the name on a phone, and in its column on a wide screen.
+    const aside = within(screen.getByRole('row', { name: /Yaourt/ })).getAllByText('Inactif');
+    expect(aside.map((chip) => chip.getAttribute('data-status'))).toEqual(['neutral', 'neutral']);
     expect(screen.getByRole('button', { name: 'Nouveau plat' })).toBeVisible();
   });
 
@@ -113,7 +115,7 @@ describe('Plats de la cantine', () => {
 
   it('corrects the allergens of a dish, down to none', async () => {
     const { user, writes } = openCatalogue([COUSCOUS]);
-    await user.click(await screen.findByRole('button', { name: 'Modifier : Couscous royal' }));
+    await user.click(await inMenu(user, 'Modifier', 'Couscous royal'));
 
     expect(inDialog().getByLabelText('Nom du plat')).toHaveValue('Couscous royal');
     expect(inDialog().getByLabelText('Ingrédients')).toHaveValue('semoule, agneau');
@@ -132,7 +134,7 @@ describe('Plats de la cantine', () => {
 
   it('asks for a name, and refuses one that the API would refuse', async () => {
     const { user, writes } = openCatalogue([COUSCOUS]);
-    await user.click(await screen.findByRole('button', { name: 'Modifier : Couscous royal' }));
+    await user.click(await inMenu(user, 'Modifier', 'Couscous royal'));
     const name = inDialog().getByLabelText('Nom du plat');
 
     await user.clear(name);
@@ -160,7 +162,7 @@ describe('Plats de la cantine', () => {
 
   it('asks before removing a dish and says that the menus keep it', async () => {
     const { user, writes } = openCatalogue([COUSCOUS], () => null);
-    await user.click(await screen.findByRole('button', { name: 'Supprimer : Couscous royal' }));
+    await user.click(await inMenu(user, 'Supprimer', 'Couscous royal'));
 
     const dialog = screen.getByRole('dialog', { name: 'Supprimer « Couscous royal » ?' });
     expect(dialog).toHaveTextContent(/menus qui le servent déjà le gardent/);
@@ -174,7 +176,7 @@ describe('Plats de la cantine', () => {
   it('puts a dish aside, and says why when it cannot', async () => {
     const { user, writes } = openCatalogue([COUSCOUS], () => refuse(404));
 
-    await user.click(await screen.findByRole('button', { name: 'Désactiver : Couscous royal' }));
+    await user.click(await inMenu(user, 'Désactiver', 'Couscous royal'));
 
     await waitFor(() => expect(lastToast()?.message).toBe(fr.errors.status['404']));
     expect(writes[0]).toMatchObject({ method: 'PATCH', body: { active: false } });

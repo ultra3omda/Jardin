@@ -16,6 +16,11 @@
     "sales": "Ventas",
     "system": "Sistema"
   },
+  "groups": {
+    "families": "Familias",
+    "cash": "Caja y gastos",
+    "klasso": "Klasso"
+  },
   "pages": {
     "dashboard": "Panel de control",
     "myDay": "Mi día",

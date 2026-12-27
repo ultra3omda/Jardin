@@ -1,11 +1,14 @@
 'use client';
 
+import { CalendarX2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
+import { cn } from '@/lib/utils';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { Button } from '@/components/ui/button';
-import { Td, Tr } from '@/components/ui/data-table';
+import { Td, Tr, UnderName, WIDE_ONLY } from '@/components/ui/data-table';
+import { EditMenu } from '@/components/ui/edit-menu';
 import { HR_KEY, listContracts, type EmploymentContract } from '@/lib/api/hr';
 import { useSchoolClock } from '@/lib/api/school-clock';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
@@ -28,9 +31,9 @@ export function ContractsSection() {
   const create = { label: t('contracts.new'), onClick: () => setQuestion({ kind: 'create' }) };
   const columns: StaffColumn[] = [
     t('employee'),
-    tFields('type'),
-    { name: t('contracts.baseSalary'), isNumber: true },
-    t('contracts.dates'),
+    { name: tFields('type'), className: WIDE_ONLY },
+    { name: t('contracts.baseSalary'), isNumber: true, className: WIDE_ONLY },
+    { name: t('contracts.dates'), className: WIDE_ONLY },
     tFields('status'),
     { name: tCommon('actions'), isActions: true },
   ];
@@ -70,46 +73,41 @@ interface RowProps {
 
 function ContractRow({ contract, onAsk }: RowProps) {
   const t = useTranslations('hr');
-  const tCommon = useTranslations('common');
-  const { money } = useFormats();
+  const { list, money } = useFormats();
   const contractDays = useContractDays();
   const { type, baseSalary, currency, employeeName } = contract;
+  const salary = money(baseSalary, currency);
   const standing = standingOf(contract, useSchoolClock().today());
-  const actions = (
-    [
-      { kind: 'edit', label: tCommon('edit') },
-      { kind: 'end', label: t('contracts.end') },
-      { kind: 'delete', label: tCommon('delete') },
-    ] as const
-  ).filter(({ kind }) => kind !== 'end' || standing === 'RUNNING');
   return (
     <Tr>
-      <Td className="whitespace-nowrap font-medium text-foreground">
+      <Td className="py-2 font-medium text-foreground">
         <EmployeeName of={contract} />
+        <UnderName>{list([nameOf(CONTRACT_TYPES, type, t), contractDays(contract)])}</UnderName>
+        <UnderName>{salary}</UnderName>
       </Td>
-      <Td>{nameOf(CONTRACT_TYPES, type, t)}</Td>
-      <Td isNumber>{money(baseSalary, currency)}</Td>
-      <Td className="tabular-nums text-muted-foreground first-letter:capitalize">
+      <Td className={WIDE_ONLY}>{nameOf(CONTRACT_TYPES, type, t)}</Td>
+      <Td isNumber className={WIDE_ONLY}>
+        {salary}
+      </Td>
+      <Td className={cn(WIDE_ONLY, 'tabular-nums text-muted-foreground first-letter:capitalize')}>
         {contractDays(contract)}
       </Td>
       <Td>
         <ContractChip standing={standing} />
       </Td>
       <Td className="py-1.5">
-        <div className="flex justify-end gap-2">
-          {actions.map(({ kind, label }) => (
-            <Button
-              key={kind}
-              type="button"
-              variant="outline"
-              size="sm"
-              aria-label={tCommon('labelled', { label, value: employeeName })}
-              onClick={() => onAsk({ kind, contract })}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
+        <EditMenu
+          name={employeeName}
+          onEdit={() => onAsk({ kind: 'edit', contract })}
+          others={[
+            standing === 'RUNNING' && {
+              label: t('contracts.end'),
+              icon: CalendarX2,
+              onSelect: () => onAsk({ kind: 'end', contract }),
+            },
+          ]}
+          onDelete={() => onAsk({ kind: 'delete', contract })}
+        />
       </Td>
     </Tr>
   );

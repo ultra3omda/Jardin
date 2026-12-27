@@ -11,6 +11,7 @@ import {
   type SentRequest,
 } from '@/lib/api/__tests__/fake-school-routes';
 import { useToastStore } from '@/lib/ui/use-toast';
+import { choicesOf, inMenu } from '@/lib/test-utils/row-menu';
 import HrPage from '../page';
 import { aContract, allOf, ofRim, peopleRoutes } from './staff-file';
 
@@ -36,8 +37,7 @@ async function openContracts() {
 }
 
 const rowOf = (name: string) => screen.getByRole('row', { name: new RegExp(name) });
-const inRow = (name: string, button: string) =>
-  within(rowOf(name)).getByRole('button', { name: new RegExp(`^${button}`) });
+const inRow = (name: string, button: string) => inMenu(userEvent, button, name);
 const inWindow = () => within(screen.getByRole('dialog'));
 const written = (sent: SentRequest[]) =>
   sent
@@ -91,9 +91,8 @@ describe('the contracts of the staff', () => {
       meaningOf('Amine', 'Terminé'),
       meaningOf('Nour', 'À venir'),
     ]).toEqual(['positive', 'neutral', 'info']);
-    expect(screen.getByRole('button', { name: /^Clôturer/ })).toHaveAccessibleName(
-      'Clôturer : Salma Gharbi',
-    );
+    expect(await choicesOf(userEvent, 'Salma Gharbi')).toContain('Clôturer');
+    expect(await choicesOf(userEvent, 'Amine Gharbi')).not.toContain('Clôturer');
   });
 
   it('are asked for one page at a time, and found by name', async () => {
@@ -165,7 +164,7 @@ describe('the contracts of the staff', () => {
     const sent = school();
     const user = await openContracts();
 
-    await user.click(inRow('Salma', 'Modifier'));
+    await user.click(await inRow('Salma', 'Modifier'));
     await user.clear(inWindow().getByLabelText(field));
     await user.type(inWindow().getByLabelText(field), typed);
     await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
@@ -180,7 +179,7 @@ describe('the contracts of the staff', () => {
     const sent = school([fixedTerm], { 'PATCH /api/hr/contracts/contract-1': () => aContract() });
     const user = await openContracts();
 
-    await user.click(inRow('Salma', 'Modifier'));
+    await user.click(await inRow('Salma', 'Modifier'));
     expect(inWindow().getByLabelText('Fin (facultatif)')).toHaveValue('2027-06-30');
     expect(inWindow().queryByText(/Ce contrat est terminé/)).not.toBeInTheDocument();
     await user.selectOptions(inWindow().getByLabelText('Type de contrat'), 'CDI');
@@ -205,7 +204,7 @@ describe('the contracts of the staff', () => {
     const sent = school([over], { 'PATCH /api/hr/contracts/contract-1': () => over });
     const user = await openContracts();
 
-    await user.click(inRow('Rim', 'Modifier'));
+    await user.click(await inRow('Rim', 'Modifier'));
     const end = inWindow().getByLabelText('Fin (facultatif)');
     expect(end).toHaveAccessibleDescription(
       "Ce contrat est terminé. Il reprend si vous mettez une fin à venir, ou si vous l'effacez.",
@@ -227,7 +226,7 @@ describe('the contracts of the staff', () => {
     });
     const user = await openContracts();
 
-    await user.click(inRow('Salma', 'Modifier'));
+    await user.click(await inRow('Salma', 'Modifier'));
     await user.clear(inWindow().getByLabelText('Salaire de base (TND)'));
     await user.type(inWindow().getByLabelText('Salaire de base (TND)'), '1300');
     await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
@@ -246,7 +245,7 @@ describe('the contracts of the staff', () => {
     const sent = school([aContract()], { [`${method} ${path}`]: () => null });
     const user = await openContracts();
 
-    await user.click(inRow('Salma', button));
+    await user.click(await inRow('Salma', button));
     expect(screen.getByRole('dialog')).toHaveAccessibleDescription(/^Salma Gharbi/);
     expect(written(sent)).toEqual([]);
     await user.click(inWindow().getByRole('button', { name: button }));
@@ -278,6 +277,8 @@ describe('the staff file', () => {
     await user.keyboard('{ArrowLeft}');
 
     expect(screen.getByRole('tab', { name: 'Personnel' })).toHaveAttribute('aria-selected', 'true');
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Personnel');
+    expect(await screen.findByRole('heading', { level: 2 })).toHaveTextContent('Personnel');
+    // The title of the page itself does not move.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Contrats, congés et paie');
   });
 });

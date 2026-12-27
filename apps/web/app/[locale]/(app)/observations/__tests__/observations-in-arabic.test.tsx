@@ -4,6 +4,7 @@ import { expect, vi } from 'vitest';
 
 import type { Observation } from '@/lib/api/observations';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
+import { chooseByPlace } from '@/lib/test-utils/row-menu';
 
 import ObservationsPage from '../page';
 
@@ -41,10 +42,15 @@ const ROUTES = {
 };
 const staff = { role: 'TEACHER', page: () => <ObservationsPage />, routes: ROUTES } as const;
 
-/** The buttons under an observation: show or hide, change, remove. */
+/** The buttons under an observation: show or hide; in its menu: change, remove. */
 const pressUnder = async (user: UserEvent, card: number, button: number) => {
   const shown = (await screen.findAllByRole('article'))[card] as HTMLElement;
   await user.click(within(shown).getAllByRole('button')[button] as HTMLElement);
+  return within(await screen.findByRole('dialog'));
+};
+const chooseUnder = async (user: UserEvent, card: number, item: number) => {
+  const inside = (await screen.findAllByRole('article'))[card];
+  await chooseByPlace(user, item, { inside });
   return within(await screen.findByRole('dialog'));
 };
 const openNew = async (user: UserEvent) => {
@@ -66,13 +72,13 @@ readsInArabic('An observation about to be hidden from the parents', {
 
 readsInArabic('An observation that the parents read, about to be removed', {
   ...staff,
-  open: async (user) => pressUnder(user, 1, 2),
+  open: async (user) => chooseUnder(user, 1, -1),
 });
 
 readsInArabic('An observation being corrected, without a title', {
   ...staff,
   open: async (user) => {
-    const dialog = await pressUnder(user, 0, 1);
+    const dialog = await chooseUnder(user, 0, 0);
     fireEvent.change(dialog.getAllByRole('textbox')[0] as HTMLElement, { target: { value: '' } });
     await pressLast(user, dialog);
     await dialog.findAllByRole('alert');

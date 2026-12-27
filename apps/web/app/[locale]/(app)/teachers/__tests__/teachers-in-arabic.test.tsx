@@ -3,6 +3,7 @@ import type { UserEvent } from '@testing-library/user-event';
 
 import { anAccount, closed } from '@/components/accounts/__tests__/an-account';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
+import { chooseByPlace } from '@/lib/test-utils/row-menu';
 
 import TeachersPage from '../page';
 
@@ -28,7 +29,7 @@ const teachers = {
 const [SUBJECTS, CLOSE] = [1, -1];
 const ask = async (user: UserEvent, question: number) => {
   const row = await screen.findByRole('row', { name: /ليلى/ });
-  await user.click(within(row).getAllByRole('button').at(question) as HTMLElement);
+  await chooseByPlace(user, question, { inside: row });
   return within(await screen.findByRole('dialog'));
 };
 

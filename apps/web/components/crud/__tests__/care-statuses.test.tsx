@@ -21,7 +21,8 @@ function open(path: string, entries: Record<string, unknown>[], section: JSX.Ele
 
 /** The chip that says this word: what it means, whether it is filled, and its shape. */
 function chip(word: string) {
-  const found = screen.getByText(word);
+  // The same chip stands under the name on a phone, and in its column on a wide screen.
+  const [found] = screen.getAllByText(word) as [HTMLElement];
   return {
     meaning: found.getAttribute('data-status'),
     isFilled: /-solid\b/.test(found.className),
@@ -147,7 +148,7 @@ describe('An allergy asks for an action: it is told from the rest by a shape and
     expect(allergy).toHaveClass('text-negative');
     expect(allergy.querySelector('svg')).not.toBeNull();
     // A diet is a kind of meal: no chip, no colour.
-    expect(lina.getByText('Halal')).not.toHaveAttribute('data-status');
+    for (const diet of lina.getAllByText('Halal')) expect(diet).not.toHaveAttribute('data-status');
     expect(lina.getByText('Actif')).toHaveAttribute('data-status', 'positive');
     const omar = within(screen.getByRole('row', { name: /Omar Mejri/ }));
     expect(omar.getByText('Inactif')).toHaveAttribute('data-status', 'neutral');

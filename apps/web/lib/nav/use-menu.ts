@@ -14,6 +14,10 @@ export interface NavItem {
   label: string;
   href: string;
   icon: LucideIcon;
+  /** The subject it stands under in its domain. */
+  group?: string;
+  /** Reached by the tabs of this page rather than from the menu. */
+  under?: PageId;
 }
 
 export interface NavSection {
@@ -38,6 +42,8 @@ export function useMenu(): NavSection[] {
         label: t(`pages.${page.name}`),
         href: page.href,
         icon: ICONS[page.id],
+        group: page.group && t(`groups.${page.group}`),
+        under: page.under,
       })),
     }));
   }, [user, tenant, t]);

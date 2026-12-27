@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 
 import { YearSelect } from '@/components/classes/year-select';
 import { ErrorRetry } from '@/components/ui/error-retry';
@@ -54,10 +54,12 @@ export default function SchedulePage() {
       ) : isOwnWeek ? (
         <MyWeek schoolYear={year} isCurrent={year === currentYear} />
       ) : (
-        <ClassWeek
-          classes={classes.filter(({ schoolYear }) => schoolYear === year)}
-          isCurrent={year === currentYear}
-        />
+        <Suspense>
+          <ClassWeek
+            classes={classes.filter(({ schoolYear }) => schoolYear === year)}
+            isCurrent={year === currentYear}
+          />
+        </Suspense>
       )}
     </div>
   );

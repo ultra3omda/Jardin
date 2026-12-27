@@ -1,15 +1,17 @@
 'use client';
 
+import { Pencil, Undo2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
-import { Button } from '@/components/ui/button';
+import { WIDE_ONLY } from '@/components/ui/data-table';
+import { RowMenu } from '@/components/ui/row-menu';
 import { StatusChip } from '@/components/ui/status-chip';
 import type { FeeAssignment } from '@/lib/api/fees';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
-import { FeeActions, OwedForCell, PupilCell } from '../_components/fee-cells';
+import { OwedForCell, PupilCell, YearInText } from '../_components/fee-cells';
 import type { Correction } from './fee-window';
 
 interface Props {
@@ -18,15 +20,15 @@ interface Props {
   onAct: (asked: Correction) => void;
 }
 
-/** What each pupil owes, and the buttons that correct it. */
+/** What each pupil owes, and the menu that corrects it. */
 export function FeeAssignmentRows({ assignments, onAct }: Props) {
   const t = useSchoolTexts('fees');
   const tField = useSchoolTexts('fields');
   const tCommon = useTranslations('common');
   const columns = [
     { name: tField('student') },
-    { name: t('fee') },
-    { name: t('owed.total'), isNumber: true },
+    { name: t('fee'), className: WIDE_ONLY },
+    { name: t('owed.total'), isNumber: true, className: WIDE_ONLY },
     { name: t('owed.left'), isNumber: true },
     { name: tField('status') },
     { name: tCommon('actions'), isActions: true },
@@ -74,40 +76,44 @@ interface RowProps {
 
 function Row({ assignment, onAct }: RowProps) {
   const t = useSchoolTexts('fees');
-  const tCommon = useTranslations('common');
   const { list, money } = useFormats();
   const { studentName, feeName, schoolYear, status, totalAmount } = assignment;
   const isTakenBack = status === 'CANCELLED';
   const isFree = totalAmount === 0 && !isTakenBack;
   return (
     <DataRow>
-      <PupilCell {...assignment} />
+      <PupilCell
+        {...assignment}
+        under={
+          <>
+            {feeName} <YearInText year={schoolYear} />
+          </>
+        }
+      />
       <OwedForCell what={feeName} schoolYear={schoolYear} />
-      <DataCell isNumber>{money(totalAmount)}</DataCell>
+      <DataCell isNumber className={WIDE_ONLY}>
+        {money(totalAmount)}
+      </DataCell>
       <LeftCell {...assignment} />
       <DataCell>
         <StatusChip domain="feeAssignment" value={status}>
           {t(isFree ? 'owed.scholarship' : `owed.status.${status}`)}
         </StatusChip>
       </DataCell>
-      <DataCell>
+      <DataCell className="py-1.5 text-end">
         {!isTakenBack && (
-          <FeeActions areLong>
-            {(['change', 'takeBack'] as const).map((action) => (
-              <Button
-                key={action}
-                variant="outline"
-                size="sm"
-                aria-label={tCommon('labelled', {
-                  label: t(`${action}.action`),
-                  value: list([studentName, feeName]),
-                })}
-                onClick={() => onAct(action)}
-              >
-                {t(`${action}.action`)}
-              </Button>
-            ))}
-          </FeeActions>
+          <RowMenu
+            name={list([studentName, feeName])}
+            actions={[
+              { label: t('change.action'), icon: Pencil, onSelect: () => onAct('change') },
+              {
+                label: t('takeBack.action'),
+                icon: Undo2,
+                onSelect: () => onAct('takeBack'),
+                isDestructive: true,
+              },
+            ]}
+          />
         )}
       </DataCell>
     </DataRow>

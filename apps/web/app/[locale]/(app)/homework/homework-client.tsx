@@ -7,7 +7,6 @@ import { ListPagination } from '@/components/crud/list-pagination';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
-import { SELECT_CLASS } from '@/components/ui/field-styles';
 import { PageHeader } from '@/components/ui/page-header';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { useTaughtClasses } from '@/lib/api/classroom';
@@ -110,7 +109,7 @@ function ClassFilter({ classId, onClass }: { classId: string; onClass: (id: stri
         noClass={tStudents('allClasses')}
         value={classId}
         onChange={onClass}
-        className={`${SELECT_CLASS} sm:w-72`}
+        boxClassName="sm:w-72"
       />
     </div>
   );

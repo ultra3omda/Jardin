@@ -12,6 +12,7 @@ import {
 } from '@/lib/api/__tests__/fake-school-api';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import type { BusRoute } from '@/lib/api/transport';
+import { inMenu } from '@/lib/test-utils/row-menu';
 import { useToastStore } from '@/lib/ui/use-toast';
 import fr from '@/messages/fr/index';
 import { AssignmentsSection } from '../assignments-section';
@@ -66,13 +67,13 @@ describe('Lignes de bus', () => {
     renderScreen(<RoutesSection canManage />);
     expect((await screen.findByText('247 TU 1234')).tagName).toBe('BDI');
 
-    await userEvent.click(screen.getByRole('button', { name: /^Modifier/ }));
+    await userEvent.click(await inMenu(userEvent, 'Modifier'));
     expect(screen.getByLabelText('Immatriculation')).toHaveAttribute('dir', 'auto');
   });
 
   it('erases the return time and the number of seats of a line', async () => {
     const { user, writes } = openLines();
-    await user.click(await screen.findByRole('button', { name: /^Modifier/ }));
+    await user.click(await inMenu(user, 'Modifier'));
 
     fireEvent.change(screen.getByLabelText('Retour'), { target: { value: '' } });
     await user.clear(screen.getByLabelText('Capacité (places)'));

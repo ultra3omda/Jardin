@@ -13,6 +13,7 @@ import {
   TERMS,
   todayIs,
 } from '@/lib/grades/__tests__/fake-gradebook';
+import { inMenu } from '@/lib/test-utils/row-menu';
 import EvaluationsPage from '../page';
 
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
@@ -167,7 +168,7 @@ describe('the list of evaluations', () => {
     fakeGradebook(school([dictation()]));
     const user = await openPage();
 
-    await user.click(await screen.findByRole('button', { name: 'Modifier : Dictée 4' }));
+    await user.click(await inMenu(user, 'Modifier', 'Dictée 4'));
 
     expect(dialog().getByLabelText(/Titre/)).toHaveValue('Dictée 4');
     expect(router.push).not.toHaveBeenCalled();
@@ -314,7 +315,7 @@ describe('a new evaluation', () => {
 describe('correcting an evaluation', () => {
   async function openCorrection(evaluation: Evaluation) {
     const user = await openPage();
-    await user.click(await screen.findByRole('button', { name: `Modifier : ${evaluation.title}` }));
+    await user.click(await inMenu(user, 'Modifier', `${evaluation.title}`));
     return user;
   }
 
@@ -368,7 +369,7 @@ describe('deleting an evaluation', () => {
       'DELETE /api/evaluations/e1': accepts(),
     });
     const user = await openPage();
-    await user.click(await screen.findByRole('button', { name: 'Supprimer : Dictée 4' }));
+    await user.click(await inMenu(user, 'Supprimer', 'Dictée 4'));
 
     expect(dialog().getByText(/Les 24 notes saisies seront supprimées/)).toBeInTheDocument();
     expect(sent).toEqual([]);

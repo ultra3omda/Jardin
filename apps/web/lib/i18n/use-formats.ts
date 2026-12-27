@@ -57,8 +57,8 @@ export interface Formats {
   mark: (score: number, decimals?: number) => string;
   /** An average, always with two decimals as on the report card: « 12,50 ». */
   average: (average: number | null) => string;
-  /** « gluten, lait », with the comma of the language. */
-  list: (items: readonly string[]) => string;
+  /** « gluten, lait », with the comma of the language. What is not known is left out. */
+  list: (items: readonly (string | null | undefined)[]) => string;
   /** « la direction, le personnel et les parents », inside a sentence. */
   and: (items: readonly string[]) => string;
 }
@@ -89,7 +89,7 @@ export function formatsOf(locale: Locale, timeZone: string): Formats {
     mark: (score, decimals) =>
       withDecimals(decimals === undefined ? String(score) : score.toFixed(decimals)),
     average: (average) => (average === null ? '—' : withDecimals(average.toFixed(2))),
-    list: (items) => items.join(locale === 'ar' ? '، ' : ', '),
+    list: (items) => items.filter((item) => item != null).join(locale === 'ar' ? '، ' : ', '),
     and: (items) => new Intl.ListFormat(intlLocale, { type: 'conjunction' }).format(items),
   };
 }

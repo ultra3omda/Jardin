@@ -9,6 +9,7 @@ import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import type { InfirmaryVisit, Vaccination } from '@/lib/api/health';
 import type { AuthTenant } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { inMenu } from '@/lib/test-utils/row-menu';
 import { HealthRecordsSection } from '../health-records-section';
 import { InfirmaryVisitsSection } from '../infirmary-visits-section';
 import { VaccinationsSection } from '../vaccinations-section';
@@ -75,7 +76,7 @@ afterEach(closeSchool);
 describe('Infirmerie', () => {
   it('records and shows the time of a visit on the clock of the school', async () => {
     const { user, writes } = openInfirmary(VISIT);
-    expect(await screen.findByText(/23 déc\. 2026.* 08:30/)).toBeInTheDocument();
+    expect(await screen.findAllByText(/23 déc\. 2026.* 08:30/)).not.toEqual([]);
 
     await user.click(screen.getByRole('button', { name: 'Nouveau passage' }));
     await choosePupil(user);
@@ -98,7 +99,7 @@ describe('Infirmerie', () => {
 
   it('edits a visit without moving its time, and can remove the temperature', async () => {
     const { user, writes } = openInfirmary(VISIT);
-    await user.click(await screen.findByRole('button', { name: /^Modifier/ }));
+    await user.click(await inMenu(user, 'Modifier'));
     expect(
       screen.getByRole('dialog', { name: 'Modifier le passage de Lina Ben Ali' }),
     ).toBeVisible();
@@ -133,7 +134,7 @@ describe('Infirmerie', () => {
         </>,
       );
       const user = userEvent.setup();
-      await user.click(await screen.findByRole('button', { name: /^Modifier/ }));
+      await user.click(await inMenu(user, 'Modifier'));
       await user.selectOptions(screen.getByLabelText('Suite donnée'), 'SENT_HOME');
       await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -182,7 +183,7 @@ describe('Vaccinations', () => {
   it('removes a booster date that is emptied', async () => {
     const { user, writes } = openVaccinations(VACCINE);
     const row = await screen.findByRole('row', { name: /DTP 05\/01\/2026 05\/01\/2027/ });
-    await user.click(within(row).getByRole('button', { name: /^Modifier/ }));
+    await user.click(await inMenu(user, 'Modifier', '', within(row)));
     expect(
       screen.getByRole('dialog', { name: 'Modifier la vaccination de Lina Ben Ali' }),
     ).toBeVisible();

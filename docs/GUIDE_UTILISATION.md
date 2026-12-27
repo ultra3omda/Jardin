@@ -102,8 +102,8 @@ bulletins, ni discipline, et parle d'**enfants**, de **groupes** et d'**animateu
 - **Communication** : messages, annonces, calendrier, rendez-vous.
 - **Paramètres** : établissement (adresses à donner aux familles), matières, périodes, apparence, import de données, journal d'activité.
 
-**De la rentrée au paiement** : un frais se crée dans *Référentiel de frais*, puis s'affecte à une classe
-ou à un niveau, avec ses échéances, dans *Affectations de frais* : avant de confirmer, on décoche les élèves
+**De la rentrée au paiement** : un frais se crée dans *Types de frais*, puis s'affecte à une classe
+ou à un niveau, avec ses échéances, dans *Frais attribués* : avant de confirmer, on décoche les élèves
 qu'il ne concerne pas (la cantine ou le bus, par exemple). Retirer un frais déjà facturé annule aussi ses
 factures : si elles contenaient d'autres frais, la page dit combien il reste à facturer. Si la famille en a
 déjà payé une partie, le frais reste, et la fenêtre dit quelles factures annuler et à combien ramener le

@@ -11,6 +11,7 @@ import {
   type SentRequest,
 } from '@/lib/api/__tests__/fake-school-routes';
 import type { SchoolClass } from '@/lib/api/classes';
+import { inMenu } from '@/lib/test-utils/row-menu';
 import { useToastStore } from '@/lib/ui/use-toast';
 import { ClassDetail } from '../[id]/class-detail';
 import { aClassPage, aLesson, anAssignment, RIM, SAMI } from './a-class';
@@ -120,7 +121,7 @@ describe('Timetable of a class', () => {
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer' }));
     await waitFor(() => expect(toasts()).toContain("Ce créneau n'existe plus."));
 
-    await user.click(screen.getByRole('button', { name: 'Retirer : Rim Gharbi' }));
+    await user.click(await inMenu(user, 'Retirer', 'Rim Gharbi'));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Retirer' }));
     await waitFor(() => expect(toasts()).toContain("Cette affectation n'existe plus."));
 

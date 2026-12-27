@@ -41,5 +41,10 @@
   "noSubject": "لم تُحدَّد أي مادة لهذا المستوى.",
   "leaveQuestion": "{schoolType, select, kindergarten {إزالة {name} من المجموعة {className}؟} other {إزالة {name} من القسم {className}؟}}",
   "leaveText": "{schoolType, select, kindergarten {ينتهي إسناد «{subject}». تبقى الأنشطة المبرمجة في جدول الأوقات.} other {ينتهي إسناد «{subject}». تبقى الحصص المبرمجة في جدول الأوقات.}}",
-  "left": "لم يعد هذا الإسناد لدى {name}."
+  "left": "لم يعد هذا الإسناد لدى {name}.",
+  "daily": {
+    "rollCall": "المناداة",
+    "marks": "الأعداد",
+    "timetable": "جدول الأوقات"
+  }
 }

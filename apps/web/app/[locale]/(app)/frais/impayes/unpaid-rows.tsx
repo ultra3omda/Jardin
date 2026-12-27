@@ -4,10 +4,12 @@ import { useTranslations } from 'next-intl';
 
 import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
 import { Button } from '@/components/ui/button';
+import { WIDE_ONLY } from '@/components/ui/data-table';
 import { Link } from '@/i18n/routing';
 import type { UnpaidInstalment } from '@/lib/api/fees';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { cn } from '@/lib/utils';
 
 import { OwedForCell, PupilCell } from '../_components/fee-cells';
 
@@ -44,8 +46,8 @@ export function UnpaidRows(props: Props) {
       ),
     },
     { name: tField('student') },
-    { name: tFees('fee') },
-    { name: t('dueDate') },
+    { name: tFees('fee'), className: WIDE_ONLY },
+    { name: t('dueDate'), className: WIDE_ONLY },
     { name: t('left'), isNumber: true },
     { name: tCommon('actions'), isActions: true },
   ];
@@ -89,9 +91,11 @@ function Row({ instalment, isChosen, onChoose, onInvoice }: RowProps) {
           onChange={(event) => onChoose(event.target.checked)}
         />
       </DataCell>
-      <PupilCell {...instalment} />
+      <PupilCell {...instalment} under={list([feeName, label, day(dueDate)])} />
       <OwedForCell what={list([feeName, label])} schoolYear={instalment.schoolYear} />
-      <DataCell className="whitespace-nowrap tabular-nums">{day(dueDate)}</DataCell>
+      <DataCell className={cn(WIDE_ONLY, 'whitespace-nowrap tabular-nums')}>
+        {day(dueDate)}
+      </DataCell>
       <DataCell isNumber>
         <p className="font-medium">{money(amount)}</p>
         {amount < installmentAmount && (

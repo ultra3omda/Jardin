@@ -6,6 +6,7 @@ import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { fakeSchoolRoutes, refuseWith } from '@/lib/api/__tests__/fake-school-routes';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import type { FeeType } from '@/lib/api/fees';
+import { choicesOf, inMenu } from '@/lib/test-utils/row-menu';
 import { useToastStore } from '@/lib/ui/use-toast';
 
 import FeeTypesPage from '../page';
@@ -204,7 +205,7 @@ describe('A new fee', () => {
 describe('A fee being changed', () => {
   async function edit(routes: Routes = {}) {
     const school = open([{ ...TUITION, assignedCount: 3 }], routes);
-    await school.user.click(await screen.findByRole('button', { name: 'Modifier : Scolarité' }));
+    await school.user.click(await inMenu(school.user, 'Modifier', 'Scolarité'));
     return { ...school, dialog: within(await screen.findByRole('dialog')) };
   }
 
@@ -264,12 +265,10 @@ describe('A fee being changed', () => {
     renderScreen(<FeeTypesPage />);
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Désactiver : Scolarité' }));
-    await user.click(await screen.findByRole('button', { name: 'Activer : Scolarité' }));
+    await user.click(await inMenu(user, 'Désactiver', 'Scolarité'));
+    await user.click(await inMenu(user, 'Activer', 'Scolarité'));
 
-    expect(
-      await screen.findByRole('button', { name: 'Désactiver : Scolarité' }),
-    ).toBeInTheDocument();
+    expect(await choicesOf(user, 'Scolarité')).toContain('Désactiver');
     expect(said()).toEqual(["Frais désactivé : il n'est plus proposé.", 'Frais activé.']);
   });
 });
@@ -277,7 +276,7 @@ describe('A fee being changed', () => {
 describe('A fee being deleted', () => {
   async function remove(fee: FeeType, routes: Routes = {}) {
     const school = open([fee], routes);
-    await school.user.click(await screen.findByRole('button', { name: 'Supprimer : Scolarité' }));
+    await school.user.click(await inMenu(school.user, 'Supprimer', 'Scolarité'));
     return { ...school, dialog: within(await screen.findByRole('dialog')) };
   }
   const asked = (sent: ReturnType<typeof fakeSchoolRoutes>) =>

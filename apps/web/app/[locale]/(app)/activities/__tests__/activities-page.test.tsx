@@ -14,6 +14,7 @@ import type { Activity } from '@/lib/api/activities';
 import type { AuthTenant } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { browserThatDraws } from '@/lib/test-utils/browser-that-draws';
+import { named } from '@/lib/test-utils/row-menu';
 import ActivitiesPage from '../page';
 
 const PHOTO = 'https://assets.example.test/activity-reports/t1/a1/photo.jpg';
@@ -122,8 +123,7 @@ function sent() {
 }
 
 const press = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
-const open = async (name: string | RegExp) =>
-  userEvent.click(await screen.findByRole('button', { name }));
+const open = async (name: string | RegExp) => userEvent.click(await named(userEvent, name));
 
 /** Two clicks before the page is drawn again, as with a double click on a slow computer. */
 function clickTwice(button: HTMLElement) {

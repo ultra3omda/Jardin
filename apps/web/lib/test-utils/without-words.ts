@@ -1,6 +1,8 @@
 import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 
+import { chooseByPlace } from './row-menu';
+
 /**
  * Finds its way through a page by roles and places, never by a text: the same steps then
  * open the same windows in every language.
@@ -17,6 +19,12 @@ export async function press(user: UserEvent, place: number): Promise<void> {
 /** The same, for a button that opens a window: gives it back. */
 export async function openWindow(user: UserEvent, place: number): Promise<Scope> {
   await press(user, place);
+  return within(await screen.findByRole('dialog'));
+}
+
+/** The same, from the menu of a line, both counted from the top: the last choice is `-1`. */
+export async function openFromMenu(user: UserEvent, item: number, menu = 0): Promise<Scope> {
+  await chooseByPlace(user, item, { menu });
   return within(await screen.findByRole('dialog'));
 }
 

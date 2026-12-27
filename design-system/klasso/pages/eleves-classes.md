@@ -35,8 +35,13 @@ jour. L'enseignant, qui consulte sa classe.
 **Fiche (élève, classe).** Un modèle : en-tête avec photo, nom en titre, pastille de statut, actions ;
 onglets ; contenu en sections sur le papier, pas en cartes. `DetailPage` devient ce modèle partout.
 
-**Classes.** Liste de lignes : nom, niveau, enseignant, nombre d'élèves sur la capacité. Pas de couleur par
-niveau.
+**Classes** (ADR 0023). Des cartes : signe, nom, niveau et nombre d'élèves, un menu `⋯`, puis les liens de tous
+les jours (appel, notes, emploi du temps ; pas de notes au jardin d'enfants). Les classes d'un même niveau ont la
+même teinte ; le niveau est écrit à côté.
+
+**Fiche d'un élève** (ADR 0023). La santé d'abord, puis deux colonnes : les parents et la famille, l'identité et la
+scolarité. En haut, « Bulletin », « Sommes dues » et « Modifier » ; « Archiver » est dans le menu. Ce que personne
+n'a rempli tient en une ligne : « Non renseigné : … ».
 
 **Passage de classe.** Les étapes existantes ne changent pas ; elles prennent le modèle d'assistant de
 `premiers-pas.md` (une étape par écran, « Étape 2 sur 3 »).

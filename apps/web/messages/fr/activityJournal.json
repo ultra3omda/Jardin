@@ -426,7 +426,7 @@
     "calendar_event": "Calendrier",
     "appointment": "Rendez-vous",
     "appointment_slot": "Créneaux de rendez-vous",
-    "fee_type": "Référentiel de frais",
+    "fee_type": "Types de frais",
     "fee": "Frais affectés et relances",
     "fee_assignment": "Frais corrigés ou retirés",
     "invoice": "Factures",

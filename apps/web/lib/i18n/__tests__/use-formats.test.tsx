@@ -90,6 +90,8 @@ describe.each([
     expect(plain(formats.money('1450.500'))).toBe(expected.money);
     expect(plain(formats.number(1234.5))).toBe(expected.number);
     expect(formats.list(['gluten', 'lait'])).toBe(expected.list);
+    // What is not known leaves no comma behind.
+    expect(formats.list(['gluten', null, 'lait', undefined])).toBe(expected.list);
   });
 
   it('says how long ago something happened', () => {

@@ -275,7 +275,8 @@ describe('the totals above the invoices', () => {
 
     const figures = await screen.findByRole('group', { name: 'Totaux des factures' });
     expect(within(figures).queryByRole('button')).toBeNull();
-    expect(figures.querySelector('svg')).toBeNull();
+    // Only the signs of the cards: no shape that says something is wrong.
+    expect(figures.querySelector('.text-negative')).toBeNull();
   });
 
   it('are not zeros when they could not be loaded', async () => {

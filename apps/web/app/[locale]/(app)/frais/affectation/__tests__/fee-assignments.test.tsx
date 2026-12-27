@@ -41,9 +41,12 @@ describe('What each pupil owes', () => {
 
     const row = await rowOf(/Lina Ben Ali/);
 
-    for (const text of ['Ancien élève', 'CP A', 'Scolarité', '2026-2027', 'Payé en partie']) {
+    for (const text of ['Ancien élève', 'CP A', 'Payé en partie']) {
       expect(row.getByText(text)).toBeInTheDocument();
     }
+    // In its column on a wide screen, under the name on a phone.
+    expect(row.getAllByText('Scolarité')).toHaveLength(2);
+    expect(row.getAllByText('2026-2027')).toHaveLength(2);
     for (const amount of [/^300,000.TND$/, /^260,000.TND$/, /^Déjà payé : 40,000.TND$/]) {
       expect(row.getByText(amount)).toBeInTheDocument();
     }

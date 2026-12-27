@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
 import { refuse } from '@/lib/api/__tests__/fake-school-api';
+import { chooseByPlace } from '@/lib/test-utils/row-menu';
 
 import HomeworkDetailPage from '../[id]/page';
 import HomeworkPage from '../page';
@@ -55,7 +56,7 @@ readsInArabic('The homework of the classes, one being removed', {
   routes: ROUTES,
   open: async (user) => {
     const [, row] = await screen.findAllByRole('row');
-    await user.click(lastButton(within(row as HTMLElement)));
+    await chooseByPlace(user, -1, { inside: row });
     await screen.findByRole('dialog');
   },
 });
@@ -66,7 +67,7 @@ readsInArabic('Homework being corrected', {
   routes: ROUTES,
   open: async (user) => {
     const [, row] = await screen.findAllByRole('row');
-    await user.click(lastButton(within(row as HTMLElement), 2));
+    await chooseByPlace(user, 0, { inside: row });
     const dialog = within(await screen.findByRole('dialog'));
     dialog.getAllByRole('textbox').forEach((field) => {
       fireEvent.change(field, { target: { value: '' } });

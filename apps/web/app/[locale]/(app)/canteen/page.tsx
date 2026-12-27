@@ -1,28 +1,25 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 
 import { MealPlansSection } from '@/components/canteen/meal-plans-section';
 import { MenusSection } from '@/components/canteen/menus-section';
-import { SectionTabs } from '@/components/crud/section-tabs';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 
-/** The menus and the diets of the canteen. `?tab=diets` opens the diets. */
+/** The menus of the canteen, and its diets: `?tab=diets`. The tabs are those of `CanteenPages`. */
 export default function CanteenPage() {
-  const t = useTranslations('canteen');
-  const user = useAuthStore((s) => s.user);
-
-  // The parents read what the direction and the staff write.
-  const canManage = user?.role === 'SCHOOL_ADMIN' || user?.role === 'STAFF';
-
   return (
-    <SectionTabs
-      label={t('title')}
-      sections={{
-        menus: { label: t('tabs.menus'), Section: MenusSection },
-        diets: { label: t('tabs.diets'), Section: MealPlansSection },
-      }}
-      sectionProps={{ canManage }}
-    />
+    <Suspense>
+      <PartOfTheAddress />
+    </Suspense>
   );
+}
+
+function PartOfTheAddress() {
+  const role = useAuthStore((s) => s.user?.role);
+  // The parents read what the direction and the staff write.
+  const canManage = role === 'SCHOOL_ADMIN' || role === 'STAFF';
+  const Part = useSearchParams()?.get('tab') === 'diets' ? MealPlansSection : MenusSection;
+  return <Part canManage={canManage} />;
 }

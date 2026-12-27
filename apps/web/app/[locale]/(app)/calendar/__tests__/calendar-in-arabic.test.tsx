@@ -3,7 +3,7 @@ import { fireEvent } from '@testing-library/react';
 import { refuse } from '@/lib/api/__tests__/fake-school-api';
 import { CALENDAR_EVENT_TYPES } from '@/lib/api/calendar';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
-import { openWindow, sendAsItIs } from '@/lib/test-utils/without-words';
+import { openFromMenu, openWindow, sendAsItIs } from '@/lib/test-utils/without-words';
 
 import CalendarPage from '../page';
 
@@ -28,11 +28,11 @@ const calendar = {
   },
 } as const;
 
-const [NEW, DELETE] = [0, 1];
+const NEW = 0;
 
 readsInArabic('The calendar, an event about to be deleted', {
   ...calendar,
-  open: async (user) => openWindow(user, DELETE),
+  open: async (user) => openFromMenu(user, -1),
 });
 
 readsInArabic('An event to add, sent without anything', {

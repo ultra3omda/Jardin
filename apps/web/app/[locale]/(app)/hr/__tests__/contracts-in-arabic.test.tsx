@@ -8,6 +8,7 @@ import { closeSchool, fakeSchoolApi, refuse, signIn } from '@/lib/api/__tests__/
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
 import { openWindow, sendAsItIs } from '@/lib/test-utils/without-words';
+import { chooseByPlace } from '@/lib/test-utils/row-menu';
 
 import HrPage from '../page';
 import { aContract, allOf, ofLeila, ofSami } from './staff-file';
@@ -44,7 +45,7 @@ const contracts = {
 const [CORRECT, END, DELETE] = [0, 1, 2];
 const ask = async (user: UserEvent, name: RegExp, question: number) => {
   const [row] = await screen.findAllByRole('row', { name });
-  await user.click(within(row).getAllByRole('button')[question] as HTMLElement);
+  await chooseByPlace(user, question, { inside: row });
   return within(await screen.findByRole('dialog'));
 };
 

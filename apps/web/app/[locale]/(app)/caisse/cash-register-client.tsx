@@ -1,6 +1,6 @@
 'use client';
 
-import { Wallet } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, Scale, Wallet } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -92,10 +92,10 @@ function TillContent({ till }: { till: OpenTill }) {
       <Figures
         label={t('figures')}
         figures={[
-          { label: t('float'), value: money(till.openingFloat) },
-          { label: t('totals.INCOME'), value: money(till.totalIncome) },
-          { label: t('totals.EXPENSE'), value: money(till.totalExpense) },
-          { label: t('expected'), value: money(till.liveExpected) },
+          { label: t('float'), icon: Wallet, value: money(till.openingFloat) },
+          { label: t('totals.INCOME'), icon: ArrowDownToLine, value: money(till.totalIncome) },
+          { label: t('totals.EXPENSE'), icon: ArrowUpFromLine, value: money(till.totalExpense) },
+          { label: t('expected'), icon: Scale, value: money(till.liveExpected) },
         ]}
       />
       <section className="space-y-3">

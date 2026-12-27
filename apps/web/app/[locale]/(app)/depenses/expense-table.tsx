@@ -2,8 +2,10 @@
 
 import { useTranslations } from 'next-intl';
 
+import { WIDE_ONLY, UnderName } from '@/components/ui/data-table';
+import { cn } from '@/lib/utils';
 import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
-import { Button } from '@/components/ui/button';
+import { EditMenu } from '@/components/ui/edit-menu';
 import { WrittenText } from '@/components/ui/written-text';
 import type { Expense } from '@/lib/api/cash-register';
 import { usePaymentWords } from '@/lib/billing/use-payment-words';
@@ -25,10 +27,10 @@ export function ExpenseTable({ expenses, onEdit, onDelete }: Props) {
     <DataTable
       label={t('title')}
       columns={[
-        { name: tFields('date') },
+        { name: tFields('date'), className: WIDE_ONLY },
         { name: tFields('category') },
-        { name: t('supplier') },
-        { name: tInvoices('method') },
+        { name: t('supplier'), className: WIDE_ONLY },
+        { name: tInvoices('method'), className: WIDE_ONLY },
         { name: tInvoices('amount'), isNumber: true },
         { name: tCommon('actions'), isActions: true },
       ]}
@@ -43,49 +45,33 @@ export function ExpenseTable({ expenses, onEdit, onDelete }: Props) {
 function ExpenseRow({ expense, onEdit, onDelete }: Omit<Props, 'expenses'> & { expense: Expense }) {
   const t = useTranslations('expenses');
   const tCommon = useTranslations('common');
-  const { day, money } = useFormats();
+  const { day, list, money } = useFormats();
+  const { methodOf } = usePaymentWords();
   const { category, amount, paidAt, notes, supplierName, isSupplierDeleted } = expense;
-  const about = (label: string) => tCommon('labelled', { label, value: category });
 
   return (
     <DataRow>
-      <DataCell className="whitespace-nowrap">{day(paidAt)}</DataCell>
+      <DataCell className={cn(WIDE_ONLY, 'whitespace-nowrap')}>{day(paidAt)}</DataCell>
       <DataCell>
         <p className="font-medium text-foreground">{category}</p>
+        <UnderName>{list([day(paidAt), supplierName, methodOf(expense.method)])}</UnderName>
         {notes && <WrittenText className="text-muted-foreground">{notes}</WrittenText>}
       </DataCell>
-      <DataCell>
+      <DataCell className={WIDE_ONLY}>
         {supplierName && isSupplierDeleted
           ? t('supplierGone', { name: supplierName })
           : supplierName}
       </DataCell>
-      <DataCell>
+      <DataCell className={WIDE_ONLY}>
         <PaidWith expense={expense} />
       </DataCell>
       <DataCell isNumber>{money(amount)}</DataCell>
-      <DataCell>
-        <div className="flex justify-end gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            aria-label={about(tCommon('edit'))}
-            onClick={() => onEdit(expense)}
-          >
-            {tCommon('edit')}
-          </Button>
-          {onDelete && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              aria-label={about(tCommon('delete'))}
-              onClick={() => onDelete(expense)}
-            >
-              {tCommon('delete')}
-            </Button>
-          )}
-        </div>
+      <DataCell className="py-0.5 text-end">
+        <EditMenu
+          name={category}
+          onEdit={() => onEdit(expense)}
+          onDelete={onDelete && (() => onDelete(expense))}
+        />
       </DataCell>
     </DataRow>
   );
