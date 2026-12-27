@@ -67,9 +67,16 @@ function InvoiceRow({ invoice, onReceive }: { invoice: Invoice; onReceive: () =>
         <p className="text-muted-foreground">{title}</p>
         <UnderName>{list([studentName, day(invoice.dueDate)])}</UnderName>
         <UnderName>
-          <p className="font-medium tabular-nums text-foreground">
-            {tCommon('labelled', { label: t('left'), value: money(invoice.balance, currency) })}
-          </p>
+          {invoice.balance > 0 && (
+            <p className="font-medium tabular-nums text-foreground">
+              {tCommon('labelled', { label: t('left'), value: money(invoice.balance, currency) })}
+            </p>
+          )}
+          {invoice.balance !== invoice.amount && (
+            <p className="tabular-nums">
+              {tCommon('labelled', { label: t('amount'), value: money(invoice.amount, currency) })}
+            </p>
+          )}
           {status}
         </UnderName>
       </DataCell>

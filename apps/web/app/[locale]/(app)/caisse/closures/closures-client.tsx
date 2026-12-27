@@ -31,7 +31,7 @@ export function ClosuresClient() {
           { name: t('closedDay') },
           { name: t('closer'), className: WIDE_ONLY },
           { name: t('expected'), isNumber: true, className: WIDE_ONLY },
-          { name: t('counted'), isNumber: true },
+          { name: t('counted'), isNumber: true, className: WIDE_ONLY },
           { name: t('difference'), isNumber: true },
         ]}
       >
@@ -57,13 +57,19 @@ function ClosureRow({ closure }: { closure: Closure }) {
     <DataRow href={`/caisse/closures/${id}`}>
       <DataCell className="md:whitespace-nowrap">
         <RowLink label={tCommon('labelled', { label: t('view'), value: closed })}>{closed}</RowLink>
-        <UnderName>{closedByName ?? t('unknown')}</UnderName>
+        <UnderName>
+          <p>{closedByName ?? t('unknown')}</p>
+          <p>{tCommon('labelled', { label: t('expected'), value: known(expectedAmount) })}</p>
+          <p>{tCommon('labelled', { label: t('counted'), value: known(countedAmount) })}</p>
+        </UnderName>
       </DataCell>
       <DataCell className={WIDE_ONLY}>{closedByName ?? t('unknown')}</DataCell>
       <DataCell isNumber className={WIDE_ONLY}>
         {known(expectedAmount)}
       </DataCell>
-      <DataCell isNumber>{known(countedAmount)}</DataCell>
+      <DataCell isNumber className={WIDE_ONLY}>
+        {known(countedAmount)}
+      </DataCell>
       <DataCell isNumber>
         <TillGap variance={variance} />
       </DataCell>

@@ -6,7 +6,16 @@ import { useState } from 'react';
 
 import { ListPagination } from '@/components/crud/list-pagination';
 import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import {
+  Table,
+  TableBody,
+  TableHead,
+  Td,
+  Th,
+  Tr,
+  UnderName,
+  WIDE_ONLY,
+} from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { LongText } from '@/components/ui/long-text';
@@ -84,8 +93,10 @@ function AgendaPage({ period }: { period: Period }): JSX.Element {
     <div className="space-y-4">
       <Table label={t('title')} isStale={list.isStale}>
         <TableHead>
-          {columns.map((column) => (
-            <Th key={column}>{column}</Th>
+          {columns.map((column, index) => (
+            <Th key={column} className={cn(index > 0 && WIDE_ONLY)}>
+              {column}
+            </Th>
           ))}
           <Th isActions>{tCommon('actions')}</Th>
         </TableHead>
@@ -123,6 +134,21 @@ function AgendaRow({ appointment, onCancel }: RowProps): JSX.Element {
   const { slot, status, note, typeName, studentName } = appointment;
   const { day, hours } = slotTime(slot, useFormats());
   const parent = appointment.parentName ?? t('deletedAccount');
+  const about = (
+    <>
+      <p>{typeName ?? '—'}</p>
+      {note && <LongText text={note} about={parent} className="mt-1 text-muted-foreground" />}
+    </>
+  );
+  const when = (
+    <>
+      <p className="first-letter:capitalize">{day}</p>
+      <p className="tabular-nums">{hours}</p>
+      {!keepsOneAgenda && slot.staffName && (
+        <p className="text-muted-foreground">{t('with', { name: slot.staffName })}</p>
+      )}
+    </>
+  );
   return (
     <Tr className="align-top">
       <Td className={cn(CELL, 'min-w-40')}>
@@ -130,19 +156,15 @@ function AgendaRow({ appointment, onCancel }: RowProps): JSX.Element {
         {studentName && (
           <p className="text-muted-foreground">{t('about', { name: studentName })}</p>
         )}
+        <UnderName>
+          {when}
+          {about}
+          <StatusBadge status={status} />
+        </UnderName>
       </Td>
-      <Td className={cn(CELL, 'min-w-48 max-w-xs')}>
-        <p>{typeName ?? '—'}</p>
-        {note && <LongText text={note} about={parent} className="mt-1 text-muted-foreground" />}
-      </Td>
-      <Td className={cn(CELL, 'whitespace-nowrap')}>
-        <p className="first-letter:capitalize">{day}</p>
-        <p className="tabular-nums">{hours}</p>
-        {!keepsOneAgenda && slot.staffName && (
-          <p className="text-muted-foreground">{t('with', { name: slot.staffName })}</p>
-        )}
-      </Td>
-      <Td className={CELL}>
+      <Td className={cn(CELL, WIDE_ONLY, 'min-w-48 max-w-xs')}>{about}</Td>
+      <Td className={cn(CELL, WIDE_ONLY, 'whitespace-nowrap')}>{when}</Td>
+      <Td className={cn(CELL, WIDE_ONLY)}>
         <StatusBadge status={status} />
       </Td>
       <Td className="py-2">
