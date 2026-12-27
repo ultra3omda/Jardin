@@ -200,15 +200,18 @@ describe('the invoices of a school', () => {
     });
 
     const [awaited, late, paid, cancelled] = await rows();
+    // Under the number on a phone, in its column on a wide screen: the same chip.
+    const chip = (row: HTMLElement | undefined, word: string) =>
+      within(row!).getAllByText(word)[0]!;
     const meaningOf = (row: HTMLElement | undefined, word: string) =>
-      within(row!).getByText(word).getAttribute('data-status');
+      chip(row, word).getAttribute('data-status');
     expect(meaningOf(awaited, 'À régler')).toBe('info');
     expect(meaningOf(late, 'Payée en partie')).toBe('caution');
     expect(meaningOf(late, 'En retard')).toBe('negative');
     expect(meaningOf(paid, 'Payée')).toBe('positive');
     expect(meaningOf(cancelled, 'Annulée')).toBe('neutral');
     // A shape goes with each word: the colour never speaks alone.
-    expect(within(late!).getByText('En retard').querySelector('svg')).not.toBeNull();
+    expect(chip(late, 'En retard').querySelector('svg')).not.toBeNull();
   });
 
   it('say what to do when nothing matches', async () => {
@@ -275,7 +278,8 @@ describe('the totals above the invoices', () => {
 
     const figures = await screen.findByRole('group', { name: 'Totaux des factures' });
     expect(within(figures).queryByRole('button')).toBeNull();
-    expect(figures.querySelector('svg')).toBeNull();
+    // Only the signs of the cards: no shape that says something is wrong.
+    expect(figures.querySelector('.text-negative')).toBeNull();
   });
 
   it('are not zeros when they could not be loaded', async () => {

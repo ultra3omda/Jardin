@@ -8,6 +8,7 @@ import { supplier } from '@/lib/api/__tests__/fake-till';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
 import { useToastStore } from '@/lib/ui/use-toast';
+import { chooseByPlace, named } from '@/lib/test-utils/row-menu';
 
 import SuppliersPage from '../page';
 
@@ -31,8 +32,7 @@ function open(list: unknown = [supplier()], then: () => unknown = () => supplier
   return sent;
 }
 
-const press = async (name: string | RegExp) =>
-  userEvent.click(await screen.findByRole('button', { name }));
+const press = async (name: string | RegExp) => userEvent.click(await named(userEvent, name));
 const inWindow = () => within(screen.getByRole('dialog'));
 const field = (label: string) => inWindow().getByLabelText(label);
 const confirm = (name: string) => userEvent.click(inWindow().getByRole('button', { name }));
@@ -127,6 +127,6 @@ readsInArabic('the suppliers', {
   page: () => <SuppliersPage />,
   routes: { [SUPPLIERS]: () => [supplier({ name: 'المكتبة المركزية' })] },
   open: async (user) => {
-    await user.click(document.querySelectorAll('td button')[1]!);
+    await chooseByPlace(user, -1);
   },
 });

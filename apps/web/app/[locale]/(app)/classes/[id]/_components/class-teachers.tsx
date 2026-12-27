@@ -1,12 +1,12 @@
 'use client';
 
-import { Star } from 'lucide-react';
+import { Star, UserMinus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { ClosedAccountBadge } from '@/components/accounts/closed-account-badge';
 import { ConfirmAction } from '@/components/crud/confirm-action';
-import { Button } from '@/components/ui/button';
+import { RowMenu } from '@/components/ui/row-menu';
 import { removeClassTeacher, type ClassTeacher, type SchoolClass } from '@/lib/api/classes';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
@@ -48,19 +48,17 @@ export function ClassTeachers({ schoolClass, canManage }: Props) {
             >
               <Assignment assignment={assignment} />
               {canManage && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="text-negative hover:bg-negative-soft"
-                  aria-label={tCommon('labelled', {
-                    label: tCommon('remove'),
-                    value: nameOf(assignment),
-                  })}
-                  onClick={() => setLeaving(assignment)}
-                >
-                  {tCommon('remove')}
-                </Button>
+                <RowMenu
+                  name={nameOf(assignment)}
+                  actions={[
+                    {
+                      label: tCommon('remove'),
+                      icon: UserMinus,
+                      onSelect: () => setLeaving(assignment),
+                      isDestructive: true,
+                    },
+                  ]}
+                />
               )}
             </li>
           ))}

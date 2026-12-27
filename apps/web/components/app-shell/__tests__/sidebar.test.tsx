@@ -201,14 +201,30 @@ describe('the menu at the side', () => {
     expect(pages('Finance')).toBeInTheDocument();
   });
 
-  it('marks the entry of the page only, not the one above it', () => {
+  it('marks the entry of a page that is under it: the dishes are in the canteen', () => {
     page.pathname = '/fr/canteen/dishes';
     showBackOffice();
 
-    expect(screen.getByRole('link', { name: 'Plats de la cantine' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
-    expect(screen.getByRole('link', { name: 'Cantine' })).not.toHaveAttribute('aria-current');
+    expect(screen.queryByRole('link', { name: 'Plats de la cantine' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Cantine' })).toHaveAttribute('aria-current');
+  });
+
+  it('marks the entry of the page only, not the one above it', () => {
+    page.pathname = '/fr/frais/types';
+    showBackOffice();
+
+    const marked = within(pages('Finance')!)
+      .getAllByRole('link')
+      .filter((link) => link.hasAttribute('aria-current'));
+    expect(marked.map((link) => link.textContent)).toEqual(['Types de frais']);
+  });
+
+  it('puts the pages of a long domain under short names of groups', () => {
+    page.pathname = '/fr/billing';
+    showBackOffice();
+
+    const groups = within(pages('Finance')!).getAllByRole('group');
+    expect(groups.length).toBeGreaterThan(1);
+    groups.forEach((group) => expect(group).toHaveAccessibleName());
   });
 });

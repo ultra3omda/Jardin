@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 
 import type { HealthRecord, InfirmaryVisit, Vaccination } from '@/lib/api/health';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
-import { openWindow, sendAsItIs } from '@/lib/test-utils/without-words';
+import { openFromMenu, openWindow, sendAsItIs } from '@/lib/test-utils/without-words';
 import { OUTCOMES } from '@/lib/validation/health.schemas';
 import { HealthRecordsSection } from '@/components/health/health-records-section';
 import { VaccinationsSection } from '@/components/health/vaccinations-section';
@@ -67,12 +67,12 @@ const records = { ...staff, page: () => <HealthRecordsSection canManage /> };
 
 readsInArabic('The infirmary, a visit about to be removed', {
   ...infirmary,
-  open: async (user) => openWindow(user, 2),
+  open: async (user) => openFromMenu(user, -1),
 });
 
 readsInArabic('A visit to the infirmary being corrected', {
   ...infirmary,
-  open: async (user) => openWindow(user, 1),
+  open: async (user) => openFromMenu(user, 0),
 });
 
 readsInArabic('A visit to the infirmary, sent without anything', {
@@ -82,12 +82,12 @@ readsInArabic('A visit to the infirmary, sent without anything', {
 
 readsInArabic('The vaccinations, one about to be removed', {
   ...vaccinations,
-  open: async (user) => openWindow(user, 2),
+  open: async (user) => openFromMenu(user, -1),
 });
 
 readsInArabic('A vaccination being corrected', {
   ...vaccinations,
-  open: async (user) => openWindow(user, 1),
+  open: async (user) => openFromMenu(user, 0),
 });
 
 readsInArabic('A vaccination, sent without anything', {
@@ -97,12 +97,12 @@ readsInArabic('A vaccination, sent without anything', {
 
 readsInArabic('The health records, one about to be removed', {
   ...records,
-  open: async (user) => openWindow(user, 2),
+  open: async (user) => openFromMenu(user, -1),
 });
 
 readsInArabic('A health record being corrected', {
   ...records,
-  open: async (user) => openWindow(user, 1),
+  open: async (user) => openFromMenu(user, 0),
 });
 
 readsInArabic('A health record, sent without anything', {

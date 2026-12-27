@@ -3,7 +3,7 @@ import type { UserEvent } from '@testing-library/user-event';
 
 import { refuse } from '@/lib/api/__tests__/fake-school-api';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
-import { openWindow, press } from '@/lib/test-utils/without-words';
+import { openFromMenu, openWindow, press } from '@/lib/test-utils/without-words';
 
 import { StudentDetail } from '../[id]/student-detail';
 import { ARABIC_STUDENTS, LINA, LINK } from './an-arabic-student';
@@ -14,22 +14,18 @@ const file = {
   page: () => <StudentDetail id="s1" />,
 } as const;
 
-/** The buttons of the header come first: correct, archive. Those of the parents come last. */
+/** The first button of the page corrects; the header has a menu, and each parent too. */
 const CORRECT = 0;
-const ARCHIVE = 1;
-const lastWindow = async (user: UserEvent) => {
-  await user.click((await screen.findAllByRole('button')).at(-1) as HTMLElement);
-  return within(await screen.findByRole('dialog'));
-};
+const [OF_THE_FILE, OF_A_PARENT] = [0, 1];
 
 readsInArabic('The file of a pupil, about to be archived', {
   ...file,
-  open: async (user) => openWindow(user, ARCHIVE),
+  open: async (user) => openFromMenu(user, -1, OF_THE_FILE),
 });
 
 readsInArabic('The file of a pupil whose parent is about to be unlinked', {
   ...file,
-  open: lastWindow,
+  open: async (user) => openFromMenu(user, -1, OF_A_PARENT),
 });
 
 readsInArabic('A file whose main contact has closed their account', {

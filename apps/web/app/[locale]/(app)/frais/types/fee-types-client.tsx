@@ -1,12 +1,14 @@
 'use client';
 
-import { Tags } from 'lucide-react';
+import { Eye, EyeOff, Tags } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
 import { FilterSelect } from '@/components/crud/filter-select';
 import { Button } from '@/components/ui/button';
+import { WIDE_ONLY } from '@/components/ui/data-table';
+import { EditMenu } from '@/components/ui/edit-menu';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
@@ -16,7 +18,7 @@ import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
 
-import { FeeActions, NameCell, YearInText } from '../_components/fee-cells';
+import { NameCell, YearInText } from '../_components/fee-cells';
 import { FeePage } from '../_components/fee-page';
 import { FeeTypeWindow } from './create-fee-type-modal';
 import { RemoveFeeWindow } from './remove-fee-window';
@@ -89,10 +91,10 @@ function FeeRows({ fees, ...actions }: { fees: FeeType[] } & RowActions) {
   const tCommon = useTranslations('common');
   const columns = [
     { name: tField('name') },
-    { name: tField('category') },
+    { name: tField('category'), className: WIDE_ONLY },
     { name: t('amount') },
-    { name: tField('level') },
-    { name: tField('students'), isNumber: true },
+    { name: tField('level'), className: WIDE_ONLY },
+    { name: tField('students'), isNumber: true, className: WIDE_ONLY },
     { name: tCommon('actions'), isActions: true },
   ];
   return (
@@ -106,42 +108,41 @@ function FeeRows({ fees, ...actions }: { fees: FeeType[] } & RowActions) {
 
 function FeeRow({ fee, onEdit, onRemove }: { fee: FeeType } & RowActions) {
   const t = useSchoolTexts('fees');
-  const tCommon = useTranslations('common');
-  const { money, number } = useFormats();
+  const tStudents = useSchoolTexts('students');
+  const { list, money, number } = useFormats();
+  const category = t(`categories.${fee.category}`);
+  const level = fee.level ?? t('everyLevel');
   const { isPending, toggle } = useOffered(fee);
-  const actions = [
-    { label: tCommon('edit'), act: () => onEdit(fee) },
-    { label: t(fee.active ? 'disable' : 'enable'), act: toggle, disabled: isPending },
-    { label: tCommon('delete'), act: () => onRemove(fee) },
-  ];
   return (
     <DataRow>
       <NameCell
         name={fee.name}
         detail={<YearInText year={fee.schoolYear} />}
         state={!fee.active && t('inactive')}
+        under={list([category, level, tStudents('count', { count: fee.assignedCount })])}
       />
-      <DataCell>{t(`categories.${fee.category}`)}</DataCell>
+      <DataCell className={WIDE_ONLY}>{category}</DataCell>
       <DataCell className="tabular-nums">
         {t(`amountPer.${fee.recurrence}`, { amount: money(fee.defaultAmount) })}
       </DataCell>
-      <DataCell>{fee.level ?? t('everyLevel')}</DataCell>
-      <DataCell isNumber>{number(fee.assignedCount)}</DataCell>
-      <DataCell>
-        <FeeActions>
-          {actions.map(({ label, act, disabled }) => (
-            <Button
-              key={label}
-              variant="outline"
-              size="sm"
-              aria-label={tCommon('labelled', { label, value: fee.name })}
-              disabled={disabled}
-              onClick={act}
-            >
-              {label}
-            </Button>
-          ))}
-        </FeeActions>
+      <DataCell className={WIDE_ONLY}>{level}</DataCell>
+      <DataCell isNumber className={WIDE_ONLY}>
+        {number(fee.assignedCount)}
+      </DataCell>
+      <DataCell className="py-0.5 text-end">
+        <EditMenu
+          name={fee.name}
+          onEdit={() => onEdit(fee)}
+          others={[
+            {
+              label: t(fee.active ? 'disable' : 'enable'),
+              icon: fee.active ? EyeOff : Eye,
+              onSelect: toggle,
+              isDisabled: isPending,
+            },
+          ]}
+          onDelete={() => onRemove(fee)}
+        />
       </DataCell>
     </DataRow>
   );

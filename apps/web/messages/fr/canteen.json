@@ -4,7 +4,10 @@
   "title": "Cantine",
   "tabs": {
     "menus": "Menus",
-    "diets": "Régimes"
+    "diets": "Régimes",
+    "dishes": "Plats",
+    "reservations": "Réservations",
+    "stats": "Statistiques"
   },
   "menusTitle": "Menus de la cantine",
   "menusIntro": "Ce qui est servi, jour par jour.",

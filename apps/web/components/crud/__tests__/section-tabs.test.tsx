@@ -49,4 +49,16 @@ describe('the parts of a file', () => {
 
     expect(shown()).toEqual(['Les congés', 'Congés']);
   });
+
+  it('has the title of the page above its tabs, the same for every part', async () => {
+    openAt('/fr/hr');
+    const title = screen.getByRole('heading', { level: 1, name: 'Dossier' });
+    const isBefore = (one: Element, other: Element) =>
+      Boolean(one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(isBefore(title, screen.getByRole('tablist'))).toBe(true);
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Fiches de paie' }));
+
+    expect(screen.getByRole('heading', { level: 1 })).toBe(title);
+  });
 });

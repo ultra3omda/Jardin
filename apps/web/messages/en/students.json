@@ -110,7 +110,7 @@
   "noAccountToLink": "No account to link. Create it on the Parents page.",
   "relationTo": "Relationship to {name}",
   "mainContact": "Main contact",
-  "makeMainContact": "Make {name} the main contact",
+  "makeMainContact": "Make the main contact",
   "noMainContact": "No main contact can read the school's messages.",
   "noParent": "No linked parents yet.",
   "unlink": "Unlink",
@@ -141,5 +141,8 @@
     "count": "{schoolType, select, kindergarten {{count, plural, one {{count} child enrolled} other {{count} children enrolled}}} other {{count, plural, one {{count} student enrolled} other {{count} students enrolled}}}}"
   },
   "photo": "Photo",
-  "activeFilters": "Filters applied"
+  "activeFilters": "Filters applied",
+  "notFilled": "Not filled in: {fields}.",
+  "reportCard": "Report card",
+  "owed": "Amounts owed"
 }

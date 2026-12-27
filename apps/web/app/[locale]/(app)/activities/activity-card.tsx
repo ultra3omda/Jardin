@@ -45,9 +45,11 @@ export function useScheduleOf({ scheduledAt, durationMin }: Activity): string | 
 export interface ActivityCardProps {
   activity: Activity;
   actions?: ReactNode;
+  /** Beside the name: how to correct it. */
+  menu?: ReactNode;
 }
 
-export function ActivityCard({ activity, actions }: ActivityCardProps) {
+export function ActivityCard({ activity, actions, menu }: ActivityCardProps) {
   const t = useTranslations('activities');
   const tCommon = useTranslations('common');
   const tField = useSchoolTexts('fields');
@@ -57,7 +59,12 @@ export function ActivityCard({ activity, actions }: ActivityCardProps) {
     <Surface asChild>
       <article aria-label={name} className="flex flex-col gap-3">
         {/* Its type is the title of the section it stands in: it is not said twice. */}
-        <h3 className="break-words text-base font-semibold leading-6 text-foreground">{name}</h3>
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="min-w-0 break-words text-base font-semibold leading-6 text-foreground">
+            {name}
+          </h3>
+          {menu}
+        </div>
         {activity.description && (
           <LongText
             text={activity.description}

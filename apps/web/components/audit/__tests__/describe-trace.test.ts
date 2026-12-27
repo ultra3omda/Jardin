@@ -140,8 +140,11 @@ describe('The details of a trace', () => {
       ['Overall average', '12.5'],
     ]);
     expect(lines({ studentIds: [PUPIL], changes }, forDirector('ar'), { studentIds: 4 })).toEqual([
-      ['التلاميذ', 'Lina Haddad و3 آخرون'],
-      ['التصحيحات', 'التلميذ: Lina Haddad؛ الحالة: من غائب إلى متأخر'],
+      ['التلاميذ', '\u2068Lina Haddad\u2069 و3 آخرون'],
+      [
+        'التصحيحات',
+        '\u2068التلميذ: \u2068Lina Haddad\u2069؛ الحالة: من \u2068غائب\u2069 إلى \u2068متأخر\u2069\u2069',
+      ],
     ]);
   });
 

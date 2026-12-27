@@ -12,6 +12,7 @@ import {
   type SentRequest,
 } from '@/lib/api/__tests__/fake-school-routes';
 import { useToastStore } from '@/lib/ui/use-toast';
+import { choicesOf, inMenu } from '@/lib/test-utils/row-menu';
 import TeachersPage from '../page';
 
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
@@ -53,8 +54,7 @@ async function openPage() {
 }
 
 const rowOf = (name: string) => screen.getByRole('row', { name: new RegExp(name) });
-const buttonOf = (row: string, name: string) =>
-  within(rowOf(row)).getByRole('button', { name: new RegExp(`^${name}`) });
+const buttonOf = (row: string, name: string) => inMenu(userEvent, name, row);
 const changesOf = (sent: SentRequest[]) =>
   sent
     .filter(({ method }) => method !== 'GET')
@@ -72,14 +72,13 @@ describe('The subjects of a teacher', () => {
     ['PRIMARY_SCHOOL', 'Matières', 1],
     ['KINDERGARTEN', 'Matières', 0],
     ['KINDERGARTEN', 'Modifier', 1],
-  ] as const)('in a %s, a line has the button "%s": %i', async (type, name, count) => {
+  ] as const)('in a %s, the menu of a line has « %s »: %i', async (type, name, count) => {
     inSchoolOf(type);
     school();
     await openPage();
 
-    const found = within(rowOf('Rim')).queryAllByRole('button', { name: new RegExp(`^${name}`) });
-
-    expect(found).toHaveLength(count);
+    const choices = await choicesOf(userEvent, 'Rim');
+    expect(choices.filter((choice) => choice === name)).toHaveLength(count);
   });
 });
 
@@ -88,7 +87,7 @@ describe('Closing the account of a teacher', () => {
     const sent = school();
     const user = await openPage();
 
-    await user.click(buttonOf('Rim', 'Désactiver'));
+    await user.click(await buttonOf('Rim', 'Désactiver'));
 
     const dialog = screen.getByRole('dialog', { name: /Rim Gharbi/ });
     expect(dialog).toHaveTextContent(/À réattribuer/);
@@ -114,9 +113,9 @@ describe('Closing the account of a teacher', () => {
     ]);
     expect(within(rowOf('Rim')).getAllByRole('button')).toHaveLength(1);
 
-    await user.click(buttonOf('Rim', 'Réactiver'));
+    await user.click(within(rowOf('Rim')).getByRole('button', { name: /^Réactiver/ }));
 
-    await waitFor(() => expect(buttonOf('Rim', 'Désactiver')).toBeInTheDocument());
+    expect(await buttonOf('Rim', 'Désactiver')).toBeInTheDocument();
     expect(changesOf(sent)).toEqual([['PATCH', '/api/teachers/rim', { isActive: true }]]);
   });
 
@@ -126,7 +125,7 @@ describe('Closing the account of a teacher', () => {
     });
     const user = await openPage();
 
-    await user.click(buttonOf('Rim', 'Désactiver'));
+    await user.click(await buttonOf('Rim', 'Désactiver'));
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Désactiver' }),
     );
@@ -142,7 +141,7 @@ describe('Correcting the account of a teacher', () => {
     const sent = school();
     const user = await openPage();
 
-    await user.click(buttonOf('Rim', 'Modifier'));
+    await user.click(await buttonOf('Rim', 'Modifier'));
     const address = inWindow().getByLabelText('E-mail');
     expect(address).toHaveAccessibleDescription(/elle en choisit un autre/);
     await user.clear(address);
@@ -159,7 +158,7 @@ describe('Correcting the account of a teacher', () => {
     const sent = school([anAccount('sami', 'Sami', { email: 'sami@ecole.invalid' })]);
     const user = await openPage();
 
-    await user.click(buttonOf('Sami', 'Modifier'));
+    await user.click(await buttonOf('Sami', 'Modifier'));
     const address = inWindow().getByLabelText('E-mail');
     expect(address).toHaveValue('');
     expect(address).toHaveAccessibleDescription(/pas encore d'adresse e-mail/);
@@ -175,7 +174,7 @@ describe('Correcting the account of a teacher', () => {
     school(undefined, { 'PATCH /api/teachers/rim': () => refuseWith(409, 'EMAIL_ALREADY_USED') });
     const user = await openPage();
 
-    await user.click(buttonOf('Rim', 'Modifier'));
+    await user.click(await buttonOf('Rim', 'Modifier'));
     await user.type(inWindow().getByLabelText('Prénom'), 'a');
     await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
 
@@ -187,7 +186,7 @@ describe('Correcting the account of a teacher', () => {
     const sent = school();
     const user = await openPage();
 
-    await user.click(buttonOf('Rim', 'Modifier'));
+    await user.click(await buttonOf('Rim', 'Modifier'));
     await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -257,7 +256,7 @@ describe('Subjects of a teacher', () => {
   };
 
   async function openSubjects(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(buttonOf('Rim', 'Matières'));
+    await user.click(await buttonOf('Rim', 'Matières'));
     return screen.getByRole('dialog', { name: /Rim Gharbi/ });
   }
 

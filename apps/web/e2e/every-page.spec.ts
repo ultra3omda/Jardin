@@ -23,11 +23,9 @@ const PARENTS_TITLE_OTHERWISE = [...TITLED_OTHERWISE, 'absences'];
 /** Some forty pages for the direction. */
 const WHOLE_MENU_TIMEOUT_MS = 120_000;
 
-/** A page is named by its title, or by its list of tabs when each of them has a title. */
-function named(page: Page, name: string): Locator {
-  const title = page.getByRole('heading', { level: 1, name, exact: true });
-  return title.or(page.getByRole('tablist', { name, exact: true }));
-}
+/** The title of a page stands above its tabs, and says the words of the menu. */
+const named = (page: Page, name: string): Locator =>
+  page.getByRole('heading', { level: 1, name, exact: true });
 
 /** What goes wrong behind the pages from now on: calls that fail, and errors of the scripts. */
 function failuresOf(page: Page): string[] {
@@ -52,9 +50,20 @@ for (const [role, code] of MENUS) {
 
     for (const { name, items } of schoolMenu(code, 'PRIMARY_SCHOOL')) {
       const domain = fr.shell.domains[name];
-      for (const [place, { name: entry, href }] of items.entries()) {
+      const entries = items.filter(({ under }) => !under);
+      for (const { name: entry, href, under } of items) {
+        // Not in the menu: a tab of the page before it, whose title it keeps.
+        if (under) {
+          await page.getByRole('main').locator(`a[href$="${href}"]`).first().click();
+          await expect(page).toHaveURL(new RegExp(`${href}$`));
+          await expect(title).toBeVisible();
+          await expectLoaded(page);
+          expect(failures, `behind ${href}`).toEqual([]);
+          continue;
+        }
         // A domain of one page is itself the way to that page.
-        const isAlone = items.length === 1;
+        const isAlone = entries.length === 1;
+        const place = entries.findIndex((one) => one.href === href);
         if (!isAlone) await domains.getByRole('button', { name: domain, exact: true }).click();
         const link = isAlone
           ? domains.locator(`a[href$="${href}"]`)

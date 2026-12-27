@@ -1,6 +1,6 @@
 {
   "onlySchool": "Seule la direction peut gérer les frais.",
-  "title": "Référentiel de frais",
+  "title": "Types de frais",
   "intro": "Ce que l'établissement demande aux familles chaque année : scolarité, inscription, options.",
   "notLoaded": "Impossible de charger les frais.",
   "none": "Aucun frais",
@@ -59,7 +59,7 @@
     "deactivate": "Désactivez-le pour ne plus le proposer."
   },
   "owed": {
-    "title": "Affectations de frais",
+    "title": "Frais attribués",
     "intro": "{schoolType, select, kindergarten {Ce que chaque enfant doit pour chaque frais. Corrigez un montant, ou retirez un frais donné par erreur.} other {Ce que chaque élève doit pour chaque frais. Corrigez un montant, ou retirez un frais donné par erreur.}}",
     "notLoaded": "Impossible de charger les affectations.",
     "none": "Aucun frais affecté",

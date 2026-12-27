@@ -14,6 +14,7 @@ import { AssignmentsSection } from '@/components/transport/assignments-section';
 import { fakeRegister } from '@/lib/api/__tests__/fake-register';
 import { closeSchool, fakeSchoolApi, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
+import { inMenu } from '@/lib/test-utils/row-menu';
 
 const AT = '2026-12-23T08:30:00.000Z';
 /** Three pages of 25. */
@@ -187,7 +188,7 @@ describe('Long lists of care, canteen, bus and safety entries', () => {
     await user.click(await screen.findByRole('button', { name: 'Suivant' }));
     await screen.findByText(nameOf(26));
 
-    await user.click(press(`Supprimer : ${nameOf(26)}`));
+    await user.click(await inMenu(user, 'Supprimer', nameOf(26)));
     await user.click(screen.getAllByRole('button', { name: 'Supprimer' }).at(-1)!);
 
     expect(await screen.findByText('25 visites')).toBeInTheDocument();

@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { goTo } from '@/lib/api/__tests__/fake-address';
 import { closeSchool, fakeSchoolApi, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
-import CanteenPage from '../canteen/page';
 import HealthPage from '../health/page';
 import SecurityPage from '../security/page';
 import TransportPage from '../transport/page';
@@ -15,7 +14,6 @@ import TransportPage from '../transport/page';
 vi.mock('next/navigation', () => import('@/lib/api/__tests__/fake-address'));
 
 const PAGES: [name: string, Page: ComponentType, tabs: string[]][] = [
-  ['cantine', CanteenPage, ['Menus', 'Régimes']],
   ['santé', HealthPage, ['Infirmerie', 'Vaccinations', 'Dossiers de santé']],
   ['sécurité', SecurityPage, ['Incidents', 'Visiteurs', 'Exercices']],
   ['transport', TransportPage, ['Lignes', 'Affectations']],
@@ -23,7 +21,6 @@ const PAGES: [name: string, Page: ComponentType, tabs: string[]][] = [
 
 /** What `?tab=` calls the last tab of each page. */
 const LAST_TAB: Record<string, string> = {
-  cantine: 'diets',
   santé: 'records',
   sécurité: 'drills',
   transport: 'assignments',

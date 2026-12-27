@@ -12,6 +12,7 @@ import {
   type SentRequest,
 } from '@/lib/api/__tests__/fake-school-routes';
 import { useToastStore } from '@/lib/ui/use-toast';
+import { inMenu } from '@/lib/test-utils/row-menu';
 import HrPage from '../page';
 import { aContract, aLeave, allOf, AMINE } from './staff-file';
 
@@ -40,9 +41,9 @@ it('says that somebody has no address, rather than show the one an import had to
   school({ [`GET ${ACCOUNTS}`]: () => allOf(sami) });
   await openStaff();
 
-  const row = within(screen.getByRole('row', { name: /Sami/ }));
-  expect(row.getByText("Pas d'adresse e-mail")).toBeInTheDocument();
-  expect(row.queryByText(/invalid/)).toBeNull();
+  const row = screen.getByRole('row', { name: /Sami/ });
+  expect(row).toHaveTextContent("Pas d'adresse e-mail");
+  expect(row).not.toHaveTextContent('invalid');
 });
 
 async function openStaff() {
@@ -53,10 +54,7 @@ async function openStaff() {
   return user;
 }
 
-const inRow = (name: string, button: string) =>
-  within(screen.getByRole('row', { name: new RegExp(name) })).getByRole('button', {
-    name: new RegExp(`^${button}`),
-  });
+const inRow = (name: string, button: string) => inMenu(userEvent, button, name);
 const inWindow = () => within(screen.getByRole('dialog'));
 const written = (sent: SentRequest[]) =>
   sent
@@ -76,9 +74,9 @@ describe('the accounts of the staff', () => {
     const user = await openStaff();
 
     const names = screen.getAllByRole('row').map((row) => row.textContent);
-    expect(names[1]).toMatch(/^Amine Gharbi/);
-    expect(names[2]).toMatch(/^Monia Gharbi.*Compte désactivé/);
-    await user.click(inRow('Monia', 'Réactiver'));
+    expect(names[1]).toMatch(/Amine Gharbi/);
+    expect(names[2]).toMatch(/Monia Gharbi.*Compte désactivé/);
+    await user.click(screen.getByRole('button', { name: /^Réactiver : Monia/ }));
 
     await waitFor(() => expect(toasts()).toEqual(['Monia Gharbi peut se connecter de nouveau.']));
     expect(written(sent)).toEqual([['PATCH', `${ACCOUNTS}/monia`, { isActive: true }]]);
@@ -106,7 +104,7 @@ describe('the accounts of the staff', () => {
     const sent = school();
     const user = await openStaff();
 
-    await user.click(inRow('Amine', 'Modifier'));
+    await user.click(await inRow('Amine', 'Modifier'));
     expect(inWindow().getByText(/elle en choisit un autre/)).toBeInTheDocument();
     await user.clear(inWindow().getByLabelText('E-mail'));
     await user.type(inWindow().getByLabelText('E-mail'), 'a.gharbi@ecole.test');
@@ -126,7 +124,7 @@ describe('the accounts of the staff', () => {
     });
     const user = await openStaff();
 
-    await user.click(inRow('Sami', 'Modifier'));
+    await user.click(await inRow('Sami', 'Modifier'));
     expect(inWindow().getByLabelText('E-mail')).toHaveValue('');
     expect(inWindow().getByText(/pas encore d'adresse e-mail/)).toBeInTheDocument();
     await user.type(inWindow().getByLabelText('Nom'), ' Trabelsi');
@@ -140,7 +138,7 @@ describe('the accounts of the staff', () => {
     school({ [`PATCH ${ACCOUNTS}/amine`]: () => refuseWith(409, 'EMAIL_ALREADY_USED') });
     const user = await openStaff();
 
-    await user.click(inRow('Amine', 'Modifier'));
+    await user.click(await inRow('Amine', 'Modifier'));
     await user.clear(inWindow().getByLabelText('E-mail'));
     await user.type(inWindow().getByLabelText('E-mail'), 'rim@ecole.test');
     await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
@@ -161,7 +159,7 @@ describe('closing the account of an employee', () => {
     });
     const user = await openStaff();
 
-    await user.click(inRow('Amine', 'Désactiver'));
+    await user.click(await inRow('Amine', 'Désactiver'));
     const question = screen.getByRole('dialog', {
       name: "Désactiver le compte d'Amine Gharbi ?",
     });
@@ -203,7 +201,7 @@ describe('closing the account of an employee', () => {
     });
     const user = await openStaff();
 
-    await user.click(inRow('Amine', 'Désactiver'));
+    await user.click(await inRow('Amine', 'Désactiver'));
 
     await waitFor(() => {
       const question = screen.getByRole('dialog');
@@ -222,7 +220,7 @@ describe('closing the account of an employee', () => {
     });
     const user = await openStaff();
 
-    await user.click(inRow('Amine', 'Désactiver'));
+    await user.click(await inRow('Amine', 'Désactiver'));
 
     expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
       /Ses contrats en cours s'arrêtent aujourd'hui et ses demandes de congé en attente sont retirées/,

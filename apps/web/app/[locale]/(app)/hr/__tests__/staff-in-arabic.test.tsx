@@ -7,6 +7,7 @@ import { goTo } from '@/lib/api/__tests__/fake-address';
 import { refuse } from '@/lib/api/__tests__/fake-school-api';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
 import { openWindow, sendAsItIs } from '@/lib/test-utils/without-words';
+import { chooseByPlace } from '@/lib/test-utils/row-menu';
 
 import HrPage from '../page';
 import { aContract, aLeave, allOf } from './staff-file';
@@ -39,7 +40,7 @@ const staff = {
 const [CORRECT, CLOSE] = [0, 1];
 const ask = async (user: UserEvent, question: number) => {
   const row = await screen.findByRole('row', { name: /ليلى/ });
-  await user.click(within(row).getAllByRole('button')[question] as HTMLElement);
+  await chooseByPlace(user, question, { inside: row });
   return within(await screen.findByRole('dialog'));
 };
 

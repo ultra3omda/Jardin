@@ -10,6 +10,18 @@ export interface TabDef {
   label: string;
 }
 
+/** The sunken track, which goes on two lines rather than out of a phone. */
+export const TAB_LIST_CLASS = 'flex w-fit max-w-full flex-wrap gap-0.5 rounded-lg bg-sunken p-1';
+
+/** One of them: the active one is laid on the track like a card. */
+export const tabClass = (isActive: boolean): string =>
+  cn(
+    'inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+    isActive
+      ? 'bg-card text-foreground shadow-raised'
+      : 'text-muted-foreground hover:text-foreground',
+  );
+
 interface Props {
   /** What the tabs are about, for screen readers. */
   label: string;
@@ -47,12 +59,7 @@ export function Tabs({ label, tabs, active, onChange, children }: Props) {
 
   return (
     <>
-      <div
-        role="tablist"
-        aria-label={label}
-        onKeyDown={onKeyDown}
-        className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-lg bg-sunken p-1"
-      >
+      <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className={TAB_LIST_CLASS}>
         {tabs.map((tab) => {
           const isActive = tab.id === active;
           return (
@@ -65,12 +72,7 @@ export function Tabs({ label, tabs, active, onChange, children }: Props) {
               aria-controls={isActive ? panelId : undefined}
               tabIndex={isActive ? 0 : -1}
               onClick={() => onChange(tab.id)}
-              className={cn(
-                'min-h-11 rounded-md px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-                isActive
-                  ? 'bg-card text-foreground shadow-raised'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
+              className={tabClass(isActive)}
             >
               {tab.label}
             </button>

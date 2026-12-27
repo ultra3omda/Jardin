@@ -1,3 +1,4 @@
+import { Wallet } from 'lucide-react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -5,13 +6,19 @@ import { describe, expect, it, vi } from 'vitest';
 import { Figures } from '../figures';
 
 describe('The figures that sum up a page about money', () => {
-  it('stand in one band, each amount in ink and in tabular figures', () => {
+  it('stand in one card each, with their sign, the amount in ink and in tabular figures', () => {
     render(
       <Figures
         label="Totaux des factures"
         figures={[
-          { label: 'Facturé', value: '1 450,500 TND' },
-          { label: 'En retard', value: '350,500 TND', note: '2 factures', role: 'negative' },
+          { icon: Wallet, label: 'Facturé', value: '1 450,500 TND' },
+          {
+            icon: Wallet,
+            label: 'En retard',
+            value: '350,500 TND',
+            note: '2 factures',
+            role: 'negative',
+          },
         ]}
       />,
     );
@@ -19,9 +26,14 @@ describe('The figures that sum up a page about money', () => {
     const band = screen.getByRole('group', { name: 'Totaux des factures' });
     const late = within(band).getByText('350,500 TND');
     expect(late).toHaveClass('tabular-nums', 'text-foreground');
-    // A hairline above and under, none of the cards of before.
-    expect(band.querySelector('dl')).toHaveClass('border-y', 'border-hairline');
-    expect(band.querySelector('.rounded-xl, .shadow-raised')).toBeNull();
+    // Flat cards, one for each amount: a sign, a hairline, no shadow.
+    const cards = [...band.querySelectorAll('dl > div')];
+    expect(cards).toHaveLength(2);
+    cards.forEach((card) => {
+      expect(card).toHaveClass('border', 'border-hairline', 'bg-card');
+      expect(card.querySelector('dt svg')).toHaveAttribute('aria-hidden', 'true');
+    });
+    expect(band.querySelector('.shadow-raised')).toBeNull();
   });
 
   it('mark what asks for an action with a shape before its name, never the amount', () => {
@@ -29,15 +41,17 @@ describe('The figures that sum up a page about money', () => {
       <Figures
         label="Totaux"
         figures={[
-          { label: 'Facturé', value: '1 450,500 TND' },
-          { label: 'En retard', value: '350,500 TND', role: 'negative' },
+          { icon: Wallet, label: 'Facturé', value: '1 450,500 TND' },
+          { icon: Wallet, label: 'En retard', value: '350,500 TND', role: 'negative' },
         ]}
       />,
     );
 
-    const name = screen.getByText('En retard');
-    expect(name.querySelector('svg')).toHaveClass('text-negative');
-    expect(screen.getByText('Facturé').querySelector('svg')).toBeNull();
+    // The sign of the card, then the shape of what it means.
+    const [, shape, ...others] = screen.getByText('En retard').querySelectorAll('svg');
+    expect(shape).toHaveClass('text-negative');
+    expect(others).toEqual([]);
+    expect(screen.getByText('Facturé').querySelectorAll('svg')).toHaveLength(1);
     expect(screen.getByText('350,500 TND')).not.toHaveClass('text-negative');
   });
 
@@ -47,8 +61,9 @@ describe('The figures that sum up a page about money', () => {
       <Figures
         label="Totaux"
         figures={[
-          { label: 'En attente', value: '500,000 TND', note: '3 factures' },
+          { icon: Wallet, label: 'En attente', value: '500,000 TND', note: '3 factures' },
           {
+            icon: Wallet,
             label: 'En retard',
             value: '350,500 TND',
             note: '2 factures',
@@ -68,14 +83,15 @@ describe('The figures that sum up a page about money', () => {
   });
 });
 
-describe('The band while its amounts are on their way', () => {
-  it('says that the figures are loading, with the hairlines of the band already there', async () => {
+describe('The cards while their amounts are on their way', () => {
+  it('says that the figures are loading, with the edges of the cards already there', async () => {
     const { FiguresSkeleton } = await import('../figures');
     render(<FiguresSkeleton />);
 
     const waiting = screen.getByRole('status', { name: 'Chargement des indicateurs' });
     expect(waiting).toHaveAttribute('aria-busy', 'true');
-    expect(waiting.firstElementChild).toHaveClass('border-y', 'border-hairline');
+    const cards = [...waiting.firstElementChild!.children];
+    cards.forEach((card) => expect(card).toHaveClass('border', 'border-hairline'));
     expect(waiting.querySelectorAll('[aria-hidden="true"]')).toHaveLength(8);
   });
 

@@ -1,9 +1,20 @@
 'use client';
 
+import { Lock, LockOpen } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import { cn } from '@/lib/utils';
+import {
+  Table,
+  TableBody,
+  TableHead,
+  Td,
+  Th,
+  Tr,
+  UnderName,
+  WIDE_ONLY,
+} from '@/components/ui/data-table';
+import { EditMenu } from '@/components/ui/edit-menu';
 import { StatusChip } from '@/components/ui/status-chip';
 import type { GradePeriod } from '@/lib/api/grade-periods';
 import { useSchoolToday } from '@/lib/grades/school-terms';
@@ -25,12 +36,16 @@ export function TermsTable({ terms, onEdit, onAct }: TermsTableProps): JSX.Eleme
   const tCommon = useTranslations('common');
   const tField = useTranslations('fields');
   const { day } = useFormats();
-  const columns = [tField('term'), tField('schoolYear'), tField('start'), tField('end')];
+  const tCalendar = useTranslations('calendar');
+  const columns = [tField('schoolYear'), tField('start'), tField('end')];
   return (
     <Table label={t('title')}>
       <TableHead>
+        <Th>{tField('term')}</Th>
         {columns.map((column) => (
-          <Th key={column}>{column}</Th>
+          <Th key={column} className={WIDE_ONLY}>
+            {column}
+          </Th>
         ))}
         <Th>{tField('status')}</Th>
         <Th isActions>{tCommon('actions')}</Th>
@@ -40,14 +55,19 @@ export function TermsTable({ terms, onEdit, onAct }: TermsTableProps): JSX.Eleme
           <Tr key={term.id}>
             <th scope="row" className={ROW_NAME}>
               {term.name}
+              <UnderName>
+                {tCalendar('fromTo', { start: day(term.startDate), end: day(term.endDate) })}
+              </UnderName>
             </th>
-            <Td className="whitespace-nowrap tabular-nums">{term.schoolYear}</Td>
-            <Td className="whitespace-nowrap tabular-nums">{day(term.startDate)}</Td>
-            <Td className="whitespace-nowrap tabular-nums">{day(term.endDate)}</Td>
+            <Td className={cn(WIDE_ONLY, 'whitespace-nowrap tabular-nums')}>{term.schoolYear}</Td>
+            <Td className={cn(WIDE_ONLY, 'whitespace-nowrap tabular-nums')}>
+              {day(term.startDate)}
+            </Td>
+            <Td className={cn(WIDE_ONLY, 'whitespace-nowrap tabular-nums')}>{day(term.endDate)}</Td>
             <Td>
               <Status term={term} />
             </Td>
-            <Td className="py-1">
+            <Td className="py-1 text-end">
               <Actions term={term} onEdit={onEdit} onAct={onAct} />
             </Td>
           </Tr>
@@ -72,28 +92,17 @@ function Status({ term }: { term: GradePeriod }): JSX.Element {
 
 function Actions({ term, onEdit, onAct }: { term: GradePeriod } & Omit<TermsTableProps, 'terms'>) {
   const t = useTranslations('terms');
-  const tCommon = useTranslations('common');
   const value = `${term.name} ${term.schoolYear}`;
-  const actions: [label: string, run: () => void][] = [
-    term.isClosed
-      ? [t('reopen'), () => onAct('reopen', term)]
-      : [t('close'), () => onAct('close', term)],
-    [tCommon('edit'), () => onEdit(term)],
-    [tCommon('delete'), () => onAct('delete', term)],
-  ];
   return (
-    <div className="flex justify-end gap-2">
-      {actions.map(([label, run]) => (
-        <Button
-          key={label}
-          variant="outline"
-          size="sm"
-          aria-label={tCommon('labelled', { label, value })}
-          onClick={run}
-        >
-          {label}
-        </Button>
-      ))}
-    </div>
+    <EditMenu
+      name={value}
+      onEdit={() => onEdit(term)}
+      others={[
+        term.isClosed
+          ? { label: t('reopen'), icon: LockOpen, onSelect: () => onAct('reopen', term) }
+          : { label: t('close'), icon: Lock, onSelect: () => onAct('close', term) },
+      ]}
+      onDelete={() => onAct('delete', term)}
+    />
   );
 }

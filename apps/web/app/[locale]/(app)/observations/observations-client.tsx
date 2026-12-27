@@ -8,6 +8,7 @@ import { ClassSelect } from '@/components/attendance/class-select';
 import { FilterSelect } from '@/components/crud/filter-select';
 import { ListPagination } from '@/components/crud/list-pagination';
 import { Button } from '@/components/ui/button';
+import { EditMenu } from '@/components/ui/edit-menu';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { SELECT_CLASS } from '@/components/ui/field-styles';
@@ -177,11 +178,7 @@ function StaffFooter({
   const t = useTranslations('observations');
   const tCommon = useTranslations('common');
   const Audience = visibleToParent ? Eye : EyeOff;
-  const actions: { action: ObservationAction; label: string }[] = [
-    { action: 'share', label: t(visibleToParent ? 'hide' : 'share') },
-    { action: 'edit', label: tCommon('edit') },
-    { action: 'delete', label: tCommon('delete') },
-  ];
+  const sharing = t(visibleToParent ? 'hide' : 'share');
   return (
     <>
       <p className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
@@ -189,18 +186,21 @@ function StaffFooter({
         {t(visibleToParent ? 'visible' : 'staffOnly')}
       </p>
       {canChange && (
-        <div className="flex flex-wrap gap-2">
-          {actions.map(({ action, label }) => (
-            <Button
-              key={action}
-              variant="outline"
-              size="sm"
-              aria-label={tCommon('labelled', { label, value: title })}
-              onClick={() => onOpen(action)}
-            >
-              {label}
-            </Button>
-          ))}
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={tCommon('labelled', { label: sharing, value: title })}
+            onClick={() => onOpen('share')}
+          >
+            {sharing}
+          </Button>
+          <EditMenu
+            name={title}
+            className="-me-2"
+            onEdit={() => onOpen('edit')}
+            onDelete={() => onOpen('delete')}
+          />
         </div>
       )}
     </>

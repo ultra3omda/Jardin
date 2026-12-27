@@ -4,7 +4,10 @@
   "title": "Comedor",
   "tabs": {
     "menus": "Menús",
-    "diets": "Dietas"
+    "diets": "Dietas",
+    "dishes": "Platos",
+    "reservations": "Reservas",
+    "stats": "Estadísticas"
   },
   "menusTitle": "Menús del comedor",
   "menusIntro": "Lo que se sirve, día a día.",

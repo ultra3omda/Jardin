@@ -13,6 +13,7 @@ import {
 import type { StudentFile } from '@/lib/api/students';
 import * as images from '@/lib/ui/resize-image';
 import { useToastStore } from '@/lib/ui/use-toast';
+import { inMenu } from '@/lib/test-utils/row-menu';
 import { StudentDetail } from '../[id]/student-detail';
 import { aStudentFile, CLASSES } from './a-student';
 
@@ -309,12 +310,47 @@ describe('The photo of a pupil', () => {
   });
 });
 
+describe('What is opened from a file', () => {
+  const addressOf = (name: string) =>
+    screen.queryByRole('link', { name })?.getAttribute('href') ?? null;
+
+  it('is the report card and what is owed, for the direction', async () => {
+    school();
+    await openFile();
+
+    expect([addressOf('Bulletin'), addressOf('Sommes dues')]).toEqual([
+      '/students/s1/bulletin',
+      '/frais/impayes?student=s1',
+    ]);
+  });
+
+  it('is nothing for a teacher, who reads the file', async () => {
+    signIn('TEACHER');
+    school();
+    await openFile();
+
+    expect([addressOf('Bulletin'), addressOf('Sommes dues')]).toEqual([null, null]);
+    expect(screen.queryByRole('button', { name: /^Actions : / })).not.toBeInTheDocument();
+  });
+
+  it('starts with the health of the child, and says in one line what nobody filled in', async () => {
+    school(aStudentFile({ medicalNotes: 'Allergie aux arachides', addressLine: null, city: null }));
+    await openFile();
+
+    const health = screen.getByText('Allergie aux arachides');
+    const parents = screen.getByRole('heading', { name: 'Parents et tuteurs' });
+    expect(health.compareDocumentPosition(parents)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getByText('Non renseigné : Adresse, Ville.')).toBeInTheDocument();
+    expect(screen.queryByText('—')).not.toBeInTheDocument();
+  });
+});
+
 describe('Archiving a pupil', () => {
   it('asks first, says that nothing is erased, then goes back to the list', async () => {
     const sent = school();
     const user = await openFile();
 
-    await user.click(screen.getByRole('button', { name: 'Archiver' }));
+    await user.click(await inMenu(user, 'Archiver'));
     const dialog = within(screen.getByRole('dialog', { name: 'Archiver Lina Ben Ali ?' }));
     expect(dialog.getByText(/Rien n'est effacé/)).toBeInTheDocument();
     expect(sent.some((r) => r.method === 'DELETE')).toBe(false);
@@ -332,7 +368,7 @@ describe('Archiving a pupil', () => {
     });
     const user = await openFile();
 
-    await user.click(screen.getByRole('button', { name: 'Archiver' }));
+    await user.click(await inMenu(user, 'Archiver'));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Archiver' }));
 
     await waitFor(() => expect(toasts()).toEqual(['Réservé à la direction.']));

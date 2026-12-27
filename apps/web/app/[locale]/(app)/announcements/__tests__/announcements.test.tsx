@@ -11,6 +11,7 @@ import {
   type SentRequest,
 } from '@/lib/api/__tests__/fake-school-routes';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
+import { choicesOf, inMenu } from '@/lib/test-utils/row-menu';
 import AnnouncementsPage from '../page';
 
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
@@ -177,7 +178,7 @@ describe('Announcements', () => {
     const openForm = async (title: string) => {
       const user = userEvent.setup();
       renderScreen(<AnnouncementsPage />);
-      await user.click((await card(title)).getByRole('button', { name: `Modifier : ${title}` }));
+      await user.click(await inMenu(user, 'Modifier', `${title}`, await card(title)));
       return { user, form: within(screen.getByRole('dialog')) };
     };
 
@@ -240,11 +241,9 @@ describe('Announcements', () => {
       ]);
       renderScreen(<AnnouncementsPage />);
 
-      const mine = await card('Sortie au musée');
       const theirs = await card('Cantine');
-      expect(mine.getByRole('button', { name: /Modifier/ })).toBeInTheDocument();
-      expect(mine.getByRole('button', { name: /Supprimer/ })).toBeInTheDocument();
-      expect(theirs.queryByRole('button', { name: /Modifier|Supprimer/ })).not.toBeInTheDocument();
+      expect(await choicesOf(userEvent, 'Sortie au musée')).toEqual(['Modifier', 'Supprimer']);
+      expect(theirs.queryByRole('button', { name: /^Actions/ })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Nouvelle annonce/ })).toBeInTheDocument();
     });
   });
@@ -364,7 +363,7 @@ describe('Announcements', () => {
     const user = userEvent.setup();
     renderScreen(<AnnouncementsPage />);
 
-    await user.click((await card('Kermesse')).getByRole('button', { name: /Supprimer/ }));
+    await user.click(await inMenu(user, 'Supprimer', '', await card('Kermesse')));
     expect(sentBy(sent, 'DELETE')).toEqual([]);
     const question = within(screen.getByRole('dialog'));
     await user.click(question.getByRole('button', { name: "Supprimer l'annonce" }));

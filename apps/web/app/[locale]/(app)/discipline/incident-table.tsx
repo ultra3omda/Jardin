@@ -1,9 +1,20 @@
 'use client';
 
+import { Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import { cn } from '@/lib/utils';
+import {
+  Table,
+  TableBody,
+  TableHead,
+  Td,
+  Th,
+  Tr,
+  UnderName,
+  WIDE_ONLY,
+} from '@/components/ui/data-table';
+import { EditMenu } from '@/components/ui/edit-menu';
 import { LongText } from '@/components/ui/long-text';
 import { StatusChip } from '@/components/ui/status-chip';
 import type { DisciplineIncident } from '@/lib/api/discipline';
@@ -28,19 +39,19 @@ export function IncidentTable({ incidents, onOpen }: IncidentTableProps) {
   const tCommon = useTranslations('common');
   const tField = useSchoolTexts('fields');
   const columns = [
-    tField('date'),
-    tField('student'),
-    t('severityOf'),
-    tField('description'),
-    t('sanction'),
-    tField('status'),
+    { name: tField('date'), className: WIDE_ONLY },
+    { name: tField('student') },
+    { name: t('severityOf'), className: WIDE_ONLY },
+    { name: tField('description'), className: WIDE_ONLY },
+    { name: t('sanction'), className: WIDE_ONLY },
+    { name: tField('status') },
   ];
   return (
     <Table label={t('title')}>
       <TableHead>
-        {columns.map((column) => (
-          <Th key={column} className={COLUMN}>
-            {column}
+        {columns.map(({ name, className }) => (
+          <Th key={name} className={cn(COLUMN, className)}>
+            {name}
           </Th>
         ))}
         {onOpen && (
@@ -65,29 +76,36 @@ function IncidentRow({
   const t = useTranslations('discipline');
   const { day, list } = useFormats();
   const { occurredAt, studentName, type, description, sanction, status } = incident;
+  // Read by teachers too, who have no window to open: a phone shows it as well.
+  const story = <LongText text={description} about={list([studentName, day(occurredAt)])} />;
+  const severity = (
+    <StatusChip domain="discipline" value={type}>
+      {t(`severity.${type}`)}
+    </StatusChip>
+  );
   return (
     <Tr>
-      <Td className={`${CELL} whitespace-nowrap tabular-nums text-muted-foreground`}>
+      <Td className={cn(CELL, WIDE_ONLY, 'whitespace-nowrap tabular-nums text-muted-foreground')}>
         {day(occurredAt)}
       </Td>
-      <Td className={`${CELL} whitespace-nowrap font-medium`}>{studentName}</Td>
-      <Td className={CELL}>
-        <StatusChip domain="discipline" value={type}>
-          {t(`severity.${type}`)}
-        </StatusChip>
+      <Td className={`${CELL} font-medium`}>
+        {studentName}
+        <UnderName>{list([day(occurredAt), sanction])}</UnderName>
+        <UnderName>
+          {severity}
+          <div className="mt-1">{story}</div>
+        </UnderName>
       </Td>
-      <Td className={`${CELL} max-w-xs text-muted-foreground`}>
-        <LongText text={description} about={list([studentName, day(occurredAt)])} />
-      </Td>
-      <Td className={`${CELL} text-muted-foreground`}>{sanction ?? '—'}</Td>
+      <Td className={cn(CELL, WIDE_ONLY)}>{severity}</Td>
+      <Td className={cn(CELL, WIDE_ONLY, 'max-w-xs text-muted-foreground')}>{story}</Td>
+      <Td className={cn(CELL, WIDE_ONLY, 'text-muted-foreground')}>{sanction ?? '—'}</Td>
       <Td className={CELL}>
         <StatusChip domain="incident" value={status}>
           {t(`status.${status}`)}
         </StatusChip>
       </Td>
       {onOpen && (
-        // Room for two buttons side by side: the third goes under them.
-        <Td className={`${CELL} min-w-[13.5rem]`}>
+        <Td className={`${COLUMN} py-0 align-top`}>
           <IncidentActions incident={incident} onOpen={(action) => onOpen(action, incident)} />
         </Td>
       )}
@@ -103,27 +121,20 @@ function IncidentActions({
   onOpen: (action: IncidentAction) => void;
 }) {
   const t = useTranslations('discipline');
-  const tCommon = useTranslations('common');
   const { day, list } = useFormats();
   const about = list([studentName, day(occurredAt)]);
-  const actions: { action: IncidentAction; label: string }[] = [
-    { action: 'edit', label: tCommon('edit') },
-    ...(status === 'OPEN' ? [{ action: 'resolve' as const, label: t('resolve') }] : []),
-    { action: 'delete', label: tCommon('delete') },
-  ];
   return (
-    <div className="flex flex-wrap justify-end gap-2">
-      {actions.map(({ action, label }) => (
-        <Button
-          key={action}
-          variant="outline"
-          size="sm"
-          aria-label={tCommon('labelled', { label, value: about })}
-          onClick={() => onOpen(action)}
-        >
-          {label}
-        </Button>
-      ))}
-    </div>
+    <EditMenu
+      name={about}
+      onEdit={() => onOpen('edit')}
+      others={[
+        status === 'OPEN' && {
+          label: t('resolve'),
+          icon: Check,
+          onSelect: () => onOpen('resolve'),
+        },
+      ]}
+      onDelete={() => onOpen('delete')}
+    />
   );
 }

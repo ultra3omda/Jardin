@@ -3,7 +3,7 @@ import { vi } from 'vitest';
 import { AssignmentsSection } from '@/components/transport/assignments-section';
 import type { BusRoute, TransportAssignment } from '@/lib/api/transport';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
-import { openWindow, sendAsItIs } from '@/lib/test-utils/without-words';
+import { openFromMenu, openWindow, sendAsItIs } from '@/lib/test-utils/without-words';
 import { DIRECTIONS } from '@/lib/validation/transport.schemas';
 
 import TransportPage from '../page';
@@ -62,27 +62,27 @@ const assignments = { ...staff, page: () => <AssignmentsSection canManage /> };
 
 readsInArabic('A line with pupils, about to be removed', {
   ...lines,
-  open: async (user) => openWindow(user, 4),
+  open: async (user) => openFromMenu(user, -1),
 });
 
 readsInArabic('A line without anybody, about to be removed', {
   ...lines,
-  open: async (user) => openWindow(user, 7),
+  open: async (user) => openFromMenu(user, -1, 1),
 });
 
 readsInArabic('A stop about to be removed', {
   ...lines,
-  open: async (user) => openWindow(user, 1),
+  open: async (user) => openWindow(user, 2),
 });
 
 readsInArabic('A stop to add, sent without anything', {
   ...lines,
-  open: async (user) => sendAsItIs(user, await openWindow(user, 2)),
+  open: async (user) => sendAsItIs(user, await openWindow(user, 3)),
 });
 
 readsInArabic('A line being corrected', {
   ...lines,
-  open: async (user) => openWindow(user, 3),
+  open: async (user) => openFromMenu(user, 0),
 });
 
 readsInArabic('A line, sent without anything', {
@@ -92,7 +92,7 @@ readsInArabic('A line, sent without anything', {
 
 readsInArabic('The seats of the pupils, one about to be removed', {
   ...assignments,
-  open: async (user) => openWindow(user, 1),
+  open: async (user) => openFromMenu(user, -1),
 });
 
 readsInArabic('A seat to give, sent without anything', {

@@ -1,10 +1,13 @@
+import { BookOpen, Pencil, UserX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { ClosedAccountBadge } from '@/components/accounts/closed-account-badge';
+import { PersonCell } from '@/components/accounts/person-cell';
 import { ReopenButton } from '@/components/accounts/reopen-button';
 import { useEmailText } from '@/components/accounts/use-email-text';
-import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import { Table, TableBody, TableHead, Td, Th, Tr, WIDE_ONLY } from '@/components/ui/data-table';
+import { RowMenu } from '@/components/ui/row-menu';
+import { StatusChip } from '@/components/ui/status-chip';
 import { updateTeacher, type StaffUser } from '@/lib/api/staff';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -19,9 +22,6 @@ interface Props {
   onAsk: (question: TeacherQuestion) => void;
 }
 
-/** Shown from the width of a tablet: a phone keeps the name, the status and the buttons. */
-const WIDE_ONLY = 'hidden md:table-cell';
-
 export function TeachersTable({ teachers, canManage, onAsk }: Props) {
   const t = useSchoolTexts('teachers');
   const tFields = useTranslations('fields');
@@ -35,7 +35,7 @@ export function TeachersTable({ teachers, canManage, onAsk }: Props) {
         <Th className={WIDE_ONLY}>{tFields('email')}</Th>
         <Th>{tFields('status')}</Th>
         <Th className={WIDE_ONLY}>{tAccounts('createdOn')}</Th>
-        {canManage && <Th>{tCommon('actions')}</Th>}
+        {canManage && <Th isActions>{tCommon('actions')}</Th>}
       </TableHead>
       <TableBody>
         {teachers.map((teacher) => (
@@ -57,19 +57,18 @@ function TeacherRow({ teacher, canManage, onAsk }: RowProps) {
   const isClosed = teacher.deletedAt !== null;
   return (
     <Tr className={cn(isClosed && 'bg-sunken')}>
-      <Td className={cn('font-medium', isClosed ? 'text-muted-foreground' : 'text-foreground')}>
-        {teacher.firstName} {teacher.lastName}
-      </Td>
+      <PersonCell person={teacher} isClosed={isClosed} detail={emailText(teacher.email)} />
       <Td className={cn(WIDE_ONLY, 'break-all text-muted-foreground')}>
         {emailText(teacher.email)}
       </Td>
-      {/* An open account says so plainly; only the one that is closed takes a chip. */}
-      <Td>{isClosed ? <ClosedAccountBadge /> : t('active')}</Td>
+      <Td>
+        {isClosed ? <ClosedAccountBadge /> : <StatusChip role="positive">{t('active')}</StatusChip>}
+      </Td>
       <Td className={cn(WIDE_ONLY, 'whitespace-nowrap tabular-nums text-muted-foreground')}>
         {dayOf(teacher.createdAt)}
       </Td>
       {canManage && (
-        <Td className="py-1">
+        <Td className="py-1 text-end">
           <TeacherActions teacher={teacher} isClosed={isClosed} onAsk={onAsk} />
         </Td>
       )}
@@ -97,25 +96,27 @@ function TeacherActions({ teacher, isClosed, onAsk }: ActionsProps) {
       />
     );
   }
-  const actions = [
-    { kind: 'edit', label: tCommon('edit') },
-    ...(isNursery ? [] : ([{ kind: 'subjects', label: tSubjects('title') }] as const)),
-    { kind: 'close', label: tAccounts('close') },
-  ] as const;
   return (
-    <div className="flex flex-wrap gap-2">
-      {actions.map(({ kind, label }) => (
-        <Button
-          key={kind}
-          type="button"
-          variant="outline"
-          size="sm"
-          aria-label={tCommon('labelled', { label, value: name })}
-          onClick={() => onAsk({ kind, teacher })}
-        >
-          {label}
-        </Button>
-      ))}
-    </div>
+    <RowMenu
+      name={name}
+      actions={[
+        {
+          label: tCommon('edit'),
+          icon: Pencil,
+          onSelect: () => onAsk({ kind: 'edit', teacher }),
+        },
+        !isNursery && {
+          label: tSubjects('title'),
+          icon: BookOpen,
+          onSelect: () => onAsk({ kind: 'subjects', teacher }),
+        },
+        {
+          label: tAccounts('close'),
+          icon: UserX,
+          onSelect: () => onAsk({ kind: 'close', teacher }),
+          isDestructive: true,
+        },
+      ]}
+    />
   );
 }

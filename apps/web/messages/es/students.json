@@ -110,7 +110,7 @@
   "noAccountToLink": "No hay ninguna cuenta que vincular. Créala en la página Familias.",
   "relationTo": "Parentesco con {name}",
   "mainContact": "Contacto principal",
-  "makeMainContact": "Elegir a {name} como contacto principal",
+  "makeMainContact": "Elegir como contacto principal",
   "noMainContact": "Ningún contacto principal puede leer los mensajes del centro.",
   "noParent": "Todavía no hay familiares vinculados.",
   "unlink": "Desvincular",
@@ -141,5 +141,8 @@
     "count": "{schoolType, select, kindergarten {{count, plural, one {{count} niño inscrito} other {{count} niños inscritos}}} other {{count, plural, one {{count} alumno inscrito} other {{count} alumnos inscritos}}}}"
   },
   "photo": "Foto",
-  "activeFilters": "Filtros aplicados"
+  "activeFilters": "Filtros aplicados",
+  "notFilled": "Sin rellenar: {fields}.",
+  "reportCard": "Boletín",
+  "owed": "Importes pendientes"
 }

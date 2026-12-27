@@ -13,6 +13,8 @@ export type StaffColumn =
       isNumber?: boolean;
       /** The buttons of a row: their heading is heard, not seen. */
       isActions?: boolean;
+      /** For a column that a phone leaves out, the same as its cells. */
+      className?: string;
     };
 
 interface Props {

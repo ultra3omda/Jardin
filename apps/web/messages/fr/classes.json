@@ -41,5 +41,10 @@
   "noSubject": "Aucune matière n'est définie pour ce niveau.",
   "leaveQuestion": "{schoolType, select, kindergarten {Retirer {name} du groupe {className} ?} other {Retirer {name} de la classe {className} ?}}",
   "leaveText": "{schoolType, select, kindergarten {L'affectation « {subject} » prend fin. Les activités déjà placées restent dans l'emploi du temps.} other {L'affectation « {subject} » prend fin. Les cours déjà placés restent dans l'emploi du temps.}}",
-  "left": "{name} n'a plus cette affectation."
+  "left": "{name} n'a plus cette affectation.",
+  "daily": {
+    "rollCall": "Appel",
+    "marks": "Notes",
+    "timetable": "Emploi du temps"
+  }
 }

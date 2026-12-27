@@ -15,6 +15,7 @@ import { RoutesSection } from '@/components/transport/routes-section';
 import { fakeRegister } from '@/lib/api/__tests__/fake-register';
 import { closeSchool, fakeSchoolApi, refuse, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
+import { inMenu } from '@/lib/test-utils/row-menu';
 import { useToastStore } from '@/lib/ui/use-toast';
 
 const LINA = { studentId: 's1', studentName: 'Lina Ben Ali' };
@@ -162,19 +163,18 @@ describe('Deleting an entry of the care and safety registers', () => {
   it.each(DELETIONS)(
     'asks first for $what, says what happens, and sends nothing until confirmed',
     async ({ path, entry, section, about, question, consequence }) => {
-      const remove = `Supprimer : ${about}`;
       const user = userEvent.setup();
       const register = fakeRegister(path, [entry]);
       fakeSchoolApi(register.routes);
       renderScreen(section);
 
-      await user.click(await screen.findByRole('button', { name: remove }));
+      await user.click(await inMenu(user, 'Supprimer', about));
       expect(screen.getByRole('dialog', { name: question })).toHaveTextContent(consequence);
       await user.click(press('Annuler'));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       expect(register.writes).toEqual([]);
 
-      await user.click(press(remove));
+      await user.click(await inMenu(user, 'Supprimer', about));
       await user.click(
         within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer' }),
       );
@@ -184,7 +184,7 @@ describe('Deleting an entry of the care and safety registers', () => {
       ]);
       expect(lastToast()?.variant).toBe('success');
       await waitFor(() =>
-        expect(screen.queryByRole('button', { name: remove })).not.toBeInTheDocument(),
+        expect(screen.queryByRole('button', { name: /^Actions : / })).not.toBeInTheDocument(),
       );
     },
   );
@@ -220,7 +220,7 @@ describe('Deleting an entry of the care and safety registers', () => {
     });
     renderScreen(<RoutesSection canManage />);
 
-    await user.click(await screen.findByRole('button', { name: 'Supprimer : Ligne Nord' }));
+    await user.click(await inMenu(user, 'Supprimer', 'Ligne Nord'));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer' }));
 
     await waitFor(() => expect(lastToast()?.variant).toBe('error'));

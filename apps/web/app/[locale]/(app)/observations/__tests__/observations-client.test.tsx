@@ -16,6 +16,7 @@ import type { AuthTenant } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { browserThatDraws } from '@/lib/test-utils/browser-that-draws';
 import { useToastStore } from '@/lib/ui/use-toast';
+import { named } from '@/lib/test-utils/row-menu';
 import ObservationsPage from '../page';
 
 const LINA = pupil('s1', 'Lina', 'Ben Ali', 'c1');
@@ -116,8 +117,8 @@ async function hearAlert(text: string) {
   });
 }
 
-const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
-const open = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
+const press = async (name: string) => userEvent.click(await named(userEvent, name));
+const open = async (name: string) => userEvent.click(await named(userEvent, name));
 const inDialog = () => within(screen.getByRole('dialog'));
 
 function type(label: string | RegExp, value: string) {

@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { TillGap } from '@/components/till/till-gap';
-import { RowLink } from '@/components/ui/data-table';
+import { RowLink, UnderName, WIDE_ONLY } from '@/components/ui/data-table';
 import { CLOSURES_KEY, listClosures, type Closure } from '@/lib/api/cash-register';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -29,9 +29,9 @@ export function ClosuresClient() {
         label={t('closuresTitle')}
         columns={[
           { name: t('closedDay') },
-          { name: t('closer') },
-          { name: t('expected'), isNumber: true },
-          { name: t('counted'), isNumber: true },
+          { name: t('closer'), className: WIDE_ONLY },
+          { name: t('expected'), isNumber: true, className: WIDE_ONLY },
+          { name: t('counted'), isNumber: true, className: WIDE_ONLY },
           { name: t('difference'), isNumber: true },
         ]}
       >
@@ -55,12 +55,21 @@ function ClosureRow({ closure }: { closure: Closure }) {
     // A click anywhere on the row opens the closure, with the movements of its day; its day is the
     // link that the keyboard and a screen reader find.
     <DataRow href={`/caisse/closures/${id}`}>
-      <DataCell className="whitespace-nowrap">
+      <DataCell className="md:whitespace-nowrap">
         <RowLink label={tCommon('labelled', { label: t('view'), value: closed })}>{closed}</RowLink>
+        <UnderName>
+          <p>{closedByName ?? t('unknown')}</p>
+          <p>{tCommon('labelled', { label: t('expected'), value: known(expectedAmount) })}</p>
+          <p>{tCommon('labelled', { label: t('counted'), value: known(countedAmount) })}</p>
+        </UnderName>
       </DataCell>
-      <DataCell>{closedByName ?? t('unknown')}</DataCell>
-      <DataCell isNumber>{known(expectedAmount)}</DataCell>
-      <DataCell isNumber>{known(countedAmount)}</DataCell>
+      <DataCell className={WIDE_ONLY}>{closedByName ?? t('unknown')}</DataCell>
+      <DataCell isNumber className={WIDE_ONLY}>
+        {known(expectedAmount)}
+      </DataCell>
+      <DataCell isNumber className={WIDE_ONLY}>
+        {known(countedAmount)}
+      </DataCell>
       <DataCell isNumber>
         <TillGap variance={variance} />
       </DataCell>

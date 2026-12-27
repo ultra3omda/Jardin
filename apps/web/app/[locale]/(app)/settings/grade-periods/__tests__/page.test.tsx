@@ -11,6 +11,7 @@ import {
   TERMS,
   todayIs,
 } from '@/lib/grades/__tests__/fake-gradebook';
+import { choicesOf, named } from '@/lib/test-utils/row-menu';
 import GradePeriodsSettingsPage from '../page';
 
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
@@ -22,8 +23,7 @@ const open = () => {
   render(<GradePeriodsSettingsPage />, { wrapper: gradebookTab() });
   return userEvent.setup();
 };
-const press = async (user: UserEvent, name: string | RegExp) =>
-  user.click(await screen.findByRole('button', { name }));
+const press = async (user: UserEvent, name: string | RegExp) => user.click(await named(user, name));
 const answer = (user: UserEvent, name: string) =>
   user.click(within(screen.getByRole('dialog')).getByRole('button', { name }));
 async function fill(user: UserEvent, label: RegExp, value: string) {
@@ -47,11 +47,13 @@ describe('the terms of a school', () => {
 
     const rows = (await screen.findAllByRole('row')).slice(1).map((row) => row.textContent);
     expect(rows).toEqual([
-      expect.stringContaining('Trimestre 12026-202715/09/202619/12/2026Clôturée'),
-      expect.stringContaining('Trimestre 22026-202704/01/202720/03/2027En cours'),
-      expect.stringContaining('Trimestre 32026-202705/04/202730/06/2027Ouverte'),
-      expect.stringContaining('Trimestre 32025-202606/04/202630/06/2026Ouverte'),
+      expect.stringContaining('2026-202715/09/202619/12/2026Clôturée'),
+      expect.stringContaining('2026-202704/01/202720/03/2027En cours'),
+      expect.stringContaining('2026-202705/04/202730/06/2027Ouverte'),
+      expect.stringContaining('2025-202606/04/202630/06/2026Ouverte'),
     ]);
+    // On a phone the dates are under the name, in one line.
+    expect(rows[0]).toContain('Trimestre 1du 15/09/2026 au 19/12/2026');
   });
 
   it('are closed once confirmed', async () => {
@@ -71,7 +73,7 @@ describe('the terms of a school', () => {
     const { sent } = fakeGradebook(terms, { [`PATCH ${LIST}/t1`]: accepts() });
     const user = open();
     expect(await screen.findByRole('row', { name: /Trimestre 1/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Clôturer Trimestre 1/ })).not.toBeInTheDocument();
+    expect(await choicesOf(user, 'Trimestre 1 2026-2027')).not.toContain('Clôturer');
 
     await press(user, 'Rouvrir : Trimestre 1 2026-2027');
     expect(screen.getByRole('dialog')).toHaveTextContent('enregistrée à votre nom');

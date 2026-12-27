@@ -4,6 +4,7 @@ import type { UserEvent } from '@testing-library/user-event';
 import { refuse } from '@/lib/api/__tests__/fake-school-api';
 import { ARABIC_GRADEBOOK } from '@/lib/grades/__tests__/arabic-gradebook';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
+import { chooseByPlace } from '@/lib/test-utils/row-menu';
 
 import EvaluationsPage from '../page';
 
@@ -12,7 +13,7 @@ const press = async (user: UserEvent, buttons: HTMLElement[], nth: number) =>
 /** The buttons of the first line: change, then remove. */
 const pressInLine = async (user: UserEvent, nth: number) => {
   const [, row] = await screen.findAllByRole('row');
-  await press(user, within(row as HTMLElement).getAllByRole('button'), nth);
+  await chooseByPlace(user, nth, { inside: row });
   return within(await screen.findByRole('dialog'));
 };
 const list = {

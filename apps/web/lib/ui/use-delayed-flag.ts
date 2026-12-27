@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 /** A wait shorter than this shows nothing (design-system/klasso/MASTER.md § 8.5). */
 const DELAY_MS = 150;
@@ -25,14 +25,22 @@ export function useDelayedFlag(
 ): boolean {
   const [isShown, setIsShown] = useState(false);
   const shownAt = useRef(0);
+  /** Whether it has been on the screen since the delay ended. */
+  const isSeen = useRef(false);
 
-  useEffect(() => {
-    if (isActive === isShown) return undefined;
+  // While the answer is drawn, not after: a timer that ends in between would put the skeleton
+  // over what has just come.
+  useLayoutEffect(() => {
+    if (isActive === isShown) {
+      isSeen.current = isShown;
+      return undefined;
+    }
     const change = () => {
       if (isActive) shownAt.current = Date.now();
       setIsShown(isActive);
     };
-    const wait = isActive ? delayMs : shownAt.current + minMs - Date.now();
+    const stays = isSeen.current ? shownAt.current + minMs - Date.now() : 0;
+    const wait = isActive ? delayMs : stays;
     if (wait <= 0) {
       change();
       return undefined;
@@ -41,5 +49,7 @@ export function useDelayedFlag(
     return () => clearTimeout(timer);
   }, [isActive, isShown, delayMs, minMs]);
 
-  return isShown;
+  // The delay may end just before the answer, and be drawn with it or after it. A skeleton that
+  // was never seen has then nothing left to say.
+  return isShown && (isActive || isSeen.current);
 }

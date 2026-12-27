@@ -4,6 +4,7 @@ import type { UserEvent } from '@testing-library/user-event';
 import type { Activity } from '@/lib/api/activities';
 import { refuse } from '@/lib/api/__tests__/fake-school-api';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
+import { chooseByPlace } from '@/lib/test-utils/row-menu';
 
 import ActivitiesPage from '../page';
 
@@ -39,6 +40,7 @@ const activities: Activity[] = [
   { ...ZOO, id: 'a5', category: 'OTHER' },
 ];
 const [WITHOUT_CLASS, WITH_CLASS] = [0, 3];
+const [PARTICIPANTS_OF, REPORT] = [1, 2];
 const PARTICIPANTS = [{ id: 'p1', studentId: 's1', studentName: 'سلمى بن علي' }];
 const staff = {
   role: 'SCHOOL_ADMIN',
@@ -72,10 +74,15 @@ const staff = {
   },
 } as const;
 
-/** The buttons under an activity: participants, report, change, remove. */
+/** The buttons of an activity, after its menu: participants, report; in the menu: change, remove. */
 const pressUnder = async (user: UserEvent, card: number, button: number) => {
   const shown = (await screen.findAllByRole('article'))[card] as HTMLElement;
   await user.click(within(shown).getAllByRole('button')[button] as HTMLElement);
+  return within(await screen.findByRole('dialog'));
+};
+const chooseUnder = async (user: UserEvent, card: number, item: number) => {
+  const inside = (await screen.findAllByRole('article'))[card];
+  await chooseByPlace(user, item, { inside });
   return within(await screen.findByRole('dialog'));
 };
 const pressLast = async (user: UserEvent, scope: ReturnType<typeof within>) =>
@@ -83,18 +90,18 @@ const pressLast = async (user: UserEvent, scope: ReturnType<typeof within>) =>
 
 readsInArabic('The activities of a school, one about to be removed', {
   ...staff,
-  open: async (user) => pressUnder(user, WITH_CLASS, 3),
+  open: async (user) => chooseUnder(user, WITH_CLASS, -1),
 });
 
 readsInArabic('An activity without a report, about to be removed', {
   ...staff,
-  open: async (user) => pressUnder(user, WITHOUT_CLASS, 3),
+  open: async (user) => chooseUnder(user, WITHOUT_CLASS, -1),
 });
 
 readsInArabic('Those who take part in an activity, enrolled from the roll call', {
   ...staff,
   open: async (user) => {
-    const dialog = await pressUnder(user, WITH_CLASS, 0);
+    const dialog = await pressUnder(user, WITH_CLASS, PARTICIPANTS_OF);
     const remove = await dialog.findByRole('button', { name: /سلمى/ });
     await user.click(remove);
     await dialog.findByRole('alert');
@@ -109,13 +116,13 @@ readsInArabic('Those who take part in an activity, enrolled from the roll call',
 
 readsInArabic('Those who take part in an activity without a class', {
   ...staff,
-  open: async (user) => pressUnder(user, WITHOUT_CLASS, 0),
+  open: async (user) => pressUnder(user, WITHOUT_CLASS, PARTICIPANTS_OF),
 });
 
 readsInArabic('The report of an activity, being corrected', {
   ...staff,
   open: async (user) => {
-    const dialog = await pressUnder(user, WITH_CLASS, 1);
+    const dialog = await pressUnder(user, WITH_CLASS, REPORT);
     const [title, summary] = await dialog.findAllByRole('textbox');
     fireEvent.change(title as HTMLElement, { target: { value: '' } });
     fireEvent.change(summary as HTMLElement, { target: { value: '' } });
@@ -127,7 +134,7 @@ readsInArabic('The report of an activity, being corrected', {
 readsInArabic('An activity being corrected, with nothing right', {
   ...staff,
   open: async (user) => {
-    const dialog = await pressUnder(user, WITH_CLASS, 2);
+    const dialog = await chooseUnder(user, WITH_CLASS, 0);
     fireEvent.change(dialog.getAllByRole('textbox')[0] as HTMLElement, { target: { value: '' } });
     fireEvent.change(dialog.getByRole('spinbutton'), { target: { value: '0' } });
     fireEvent.submit(document.querySelector('form') as HTMLFormElement);

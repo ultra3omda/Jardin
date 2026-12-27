@@ -7,6 +7,7 @@ import { closeSchool, fakeSchoolApi, refuse, signIn } from '@/lib/api/__tests__/
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import type { CanteenMenu } from '@/lib/api/canteen';
 import type { Dish } from '@/lib/api/canteen-reservation';
+import { inMenu } from '@/lib/test-utils/row-menu';
 import { MenusSection } from '../menus-section';
 
 const dish = (id: string, name: string, allergens: string[], active = true): Dish => ({
@@ -101,7 +102,7 @@ describe('Menus de la cantine', () => {
 
   it('keeps a dish removed from the catalogue until somebody unticks it', async () => {
     const { user, writes } = openMenus({ menus: [menu([REMOVED])] });
-    await user.click(await screen.findByRole('button', { name: /^Modifier/ }));
+    await user.click(await inMenu(user, 'Modifier'));
 
     await waitFor(() => expect(tick(/Couscous royal/)).not.toBeChecked());
     expect(tick(/Brik au thon/)).toBeChecked();
@@ -110,7 +111,7 @@ describe('Menus de la cantine', () => {
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0].body).toMatchObject({ dishIds: ['d9', 'd2'] });
 
-    await user.click(await screen.findByRole('button', { name: /^Modifier/ }));
+    await user.click(await inMenu(user, 'Modifier'));
     await user.click(tick(/Brik au thon/));
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(writes).toHaveLength(2));
@@ -132,7 +133,7 @@ describe('Menus de la cantine', () => {
   it('refuses a menu of more than twenty dishes before sending it', async () => {
     const many = Array.from({ length: 21 }, (_, i) => dish(`x${i}`, `Plat ${i + 1}`, []));
     const { user, writes } = openMenus({ menus: [menu(many)] });
-    await user.click(await screen.findByRole('button', { name: /^Modifier/ }));
+    await user.click(await inMenu(user, 'Modifier'));
 
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 

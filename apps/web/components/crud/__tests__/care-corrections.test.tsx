@@ -15,6 +15,7 @@ import { RoutesSection } from '@/components/transport/routes-section';
 import { fakeRegister } from '@/lib/api/__tests__/fake-register';
 import { closeSchool, fakeSchoolApi, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
+import { inMenu } from '@/lib/test-utils/row-menu';
 
 const LINA = { studentId: 's1', studentName: 'Lina Ben Ali' };
 const AT = '2026-12-23T08:30:00.000Z';
@@ -150,7 +151,7 @@ describe('Correcting an entry of the care and safety registers', () => {
       fakeSchoolApi({ '/api/canteen/dishes': () => [], ...register.routes });
       renderScreen(section);
 
-      await user.click(await screen.findByRole('button', { name: /^Modifier/ }));
+      await user.click(await inMenu(user, 'Modifier'));
       const form = within(screen.getByRole('dialog'));
       fireEvent.change(form.getByLabelText(field), { target: { value: text } });
       await user.click(form.getByRole('button', { name: 'Enregistrer' }));
@@ -183,7 +184,7 @@ describe('Correcting an entry of the care and safety registers', () => {
     });
     renderScreen(<DishesClient />);
 
-    await user.click(await screen.findByRole('button', { name: /^Modifier/ }));
+    await user.click(await inMenu(user, 'Modifier'));
     const form = within(screen.getByRole('dialog'));
     fireEvent.change(form.getByLabelText('Nom du plat'), { target: { value: 'Couscous royal' } });
     await user.click(form.getByRole('button', { name: 'Enregistrer' }));

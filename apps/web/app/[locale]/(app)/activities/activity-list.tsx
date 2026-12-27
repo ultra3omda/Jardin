@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { EditMenu } from '@/components/ui/edit-menu';
 import { Illustration } from '@/components/ui/illustration';
 import type { Activity, ActivityCategory } from '@/lib/api/activities';
 import { CATEGORIES } from '@/lib/validation/activities.schemas';
@@ -30,13 +31,12 @@ export function ActivityList({ activities, canWrite, onOpen }: ActivityListProps
     activities.some((activity) => activity.category === category),
   );
 
+  /** What is done with it stays in sight; what corrects it is in the menu of the card. */
   function actionsOf(activity: Activity): ReactNode {
     const choices: { action: ActivityAction; label: string }[] = canWrite
       ? [
           { action: 'participants', label: t('participants') },
           { action: 'report', label: t(activity.report ? 'report' : 'writeReport') },
-          { action: 'edit', label: tCommon('edit') },
-          { action: 'delete', label: tCommon('delete') },
         ]
       : [{ action: 'read', label: t('readReport') }];
     if (!canWrite && !activity.report) return null;
@@ -64,7 +64,21 @@ export function ActivityList({ activities, canWrite, onOpen }: ActivityListProps
             {activities
               .filter((activity) => activity.category === category)
               .map((activity) => (
-                <ActivityCard key={activity.id} activity={activity} actions={actionsOf(activity)} />
+                <ActivityCard
+                  key={activity.id}
+                  activity={activity}
+                  actions={actionsOf(activity)}
+                  menu={
+                    canWrite && (
+                      <EditMenu
+                        name={activity.name}
+                        className="-me-2 -mt-2.5"
+                        onEdit={() => onOpen('edit', activity)}
+                        onDelete={() => onOpen('delete', activity)}
+                      />
+                    )
+                  }
+                />
               ))}
           </div>
         </section>

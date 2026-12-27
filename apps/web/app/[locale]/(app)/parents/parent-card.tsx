@@ -1,11 +1,12 @@
+import { Pencil, UserX, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { ClosedAccountBadge } from '@/components/accounts/closed-account-badge';
 import { ReopenButton } from '@/components/accounts/reopen-button';
 import { useEmailText } from '@/components/accounts/use-email-text';
 import { WriteButton } from '@/components/messages/write-button';
-import { Button } from '@/components/ui/button';
 import { PhoneLink } from '@/components/ui/phone-link';
+import { RowMenu } from '@/components/ui/row-menu';
 import { updateParent, type ParentAccount } from '@/lib/api/parents';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { initialsOf } from '@/lib/ui/initials';
@@ -54,7 +55,7 @@ export function ParentCard({ parent, canManage, onAsk }: Props) {
           <span>{t('registeredOn', { day: dayOf(parent.createdAt) })}</span>
         </p>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex items-center gap-1">
         {!isClosed && <WriteButton to={parent.id} name={name} />}
         {canManage &&
           (isClosed ? (
@@ -76,21 +77,23 @@ function Corrections({ parent, name, onAsk }: Omit<Props, 'canManage'> & { name:
   const t = useTranslations('parents');
   const tAccounts = useTranslations('accounts');
   const tCommon = useTranslations('common');
-  const actions = [
-    { kind: 'children', label: t('manageChildren') },
-    { kind: 'edit', label: tCommon('edit') },
-    { kind: 'close', label: tAccounts('close') },
-  ] as const;
-  return actions.map(({ kind, label }) => (
-    <Button
-      key={kind}
-      type="button"
-      variant="outline"
-      size="sm"
-      aria-label={tCommon('labelled', { label, value: name })}
-      onClick={() => onAsk({ kind, parent })}
-    >
-      {label}
-    </Button>
-  ));
+  return (
+    <RowMenu
+      name={name}
+      actions={[
+        {
+          label: t('manageChildren'),
+          icon: Users,
+          onSelect: () => onAsk({ kind: 'children', parent }),
+        },
+        { label: tCommon('edit'), icon: Pencil, onSelect: () => onAsk({ kind: 'edit', parent }) },
+        {
+          label: tAccounts('close'),
+          icon: UserX,
+          onSelect: () => onAsk({ kind: 'close', parent }),
+          isDestructive: true,
+        },
+      ]}
+    />
+  );
 }

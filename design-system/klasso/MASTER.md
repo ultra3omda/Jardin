@@ -252,6 +252,13 @@ L'inactif se dit par la couleur, jamais par une opacité (0,4, 0,5 et 0,6 se cô
 
 - **Un seul bouton plein par écran** : l'action attendue. Les autres sont en contour ou en texte.
 - **Une ligne de tableau s'ouvre en cliquant dessus** ; le lien « Voir » en bout de ligne disparaît.
+- **Une ligne, un menu** (ADR 0023) : ce qu'on peut faire d'une ligne tient derrière un bouton `⋯`
+  (`RowMenu`, `EditMenu`), ce qui supprime en dernier et en rouge. Seule l'action de tous les jours garde son
+  bouton (« Encaisser », « Écrire »).
+- **Sur un téléphone, une ligne garde** ce qui la nomme, une seule chose importante et son menu. Les autres
+  colonnes (`WIDE_ONLY`) s'écrivent sous le nom (`UnderName`). Le menu ne sort jamais de l'écran.
+- **Le titre d'une page est au-dessus de ses onglets** et ne change pas avec eux ; un onglet a un titre de second
+  niveau.
 - **Haut de page unique** : titre Fraunces, une phrase d'aide, les actions à droite (en bas sur un téléphone).
   `PageHeader` sur le site, `ScreenHeader` sur le mobile, et rien d'autre.
 - **Photo d'un enfant ou initiales** : fond `--action-primary-soft`, lettres action. Plus de pastels tirés au sort.

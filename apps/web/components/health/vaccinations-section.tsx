@@ -4,6 +4,7 @@ import { changedFields, onlyChanged, whose } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { EditMenu } from '@/components/ui/edit-menu';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
@@ -14,7 +15,16 @@ import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { VaccinationForm } from '@/components/crud/vaccination-form';
-import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import {
+  Table,
+  TableBody,
+  TableHead,
+  Td,
+  Th,
+  Tr,
+  UnderName,
+  WIDE_ONLY,
+} from '@/components/ui/data-table';
 import { StatusChip } from '@/components/ui/status-chip';
 import {
   listVaccinations,
@@ -25,6 +35,7 @@ import {
 } from '@/lib/api/health';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { cn } from '@/lib/utils';
 import type { VaccinationValues } from '@/lib/validation/health.schemas';
 
 const VACCINATIONS_KEY = ['vaccinations', 'list'] as const;
@@ -43,7 +54,7 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
   const t = useSchoolTexts('health');
   const tCommon = useTranslations('common');
   const tField = useSchoolTexts('fields');
-  const { day } = useFormats();
+  const { day, list: listed } = useFormats();
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -116,17 +127,22 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
         <Table label={t('vaccinations')}>
           <TableHead>
             <Th>{tField('student')}</Th>
-            <Th>{t('vaccine')}</Th>
-            <Th>{t('dateGiven')}</Th>
+            <Th className={WIDE_ONLY}>{t('vaccine')}</Th>
+            <Th className={WIDE_ONLY}>{t('dateGiven')}</Th>
             <Th>{t('nextBooster')}</Th>
             {canManage && <Th isActions>{tCommon('actions')}</Th>}
           </TableHead>
           <TableBody>
             {vaccinations.map((v) => (
               <Tr key={v.id}>
-                <Td className="whitespace-nowrap font-medium">{v.studentName}</Td>
-                <Td>{v.vaccineName}</Td>
-                <Td className="whitespace-nowrap tabular-nums text-muted-foreground">
+                <Td className="py-2 font-medium">
+                  {v.studentName}
+                  <UnderName>{listed([v.vaccineName, day(v.administeredAt)])}</UnderName>
+                </Td>
+                <Td className={WIDE_ONLY}>{v.vaccineName}</Td>
+                <Td
+                  className={cn(WIDE_ONLY, 'whitespace-nowrap tabular-nums text-muted-foreground')}
+                >
                   {day(v.administeredAt)}
                 </Td>
                 <Td className="tabular-nums text-muted-foreground">
@@ -134,31 +150,12 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
                   {v.nextDueAt ? <StatusChip role="info">{day(v.nextDueAt)}</StatusChip> : '—'}
                 </Td>
                 {canManage && (
-                  <Td>
-                    <div className="flex justify-end gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        aria-label={tCommon('labelled', {
-                          label: tCommon('edit'),
-                          value: v.studentName,
-                        })}
-                        onClick={() => setEditing(v)}
-                      >
-                        {tCommon('edit')}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        aria-label={tCommon('labelled', {
-                          label: tCommon('delete'),
-                          value: v.studentName,
-                        })}
-                        onClick={() => setDeleting(v)}
-                      >
-                        {tCommon('delete')}
-                      </Button>
-                    </div>
+                  <Td className="text-end">
+                    <EditMenu
+                      name={v.studentName}
+                      onEdit={() => setEditing(v)}
+                      onDelete={() => setDeleting(v)}
+                    />
                   </Td>
                 )}
               </Tr>

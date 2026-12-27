@@ -4,6 +4,7 @@ import { changedFields, onlyChanged, whose } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { EditMenu } from '@/components/ui/edit-menu';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
@@ -14,7 +15,16 @@ import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { VisitorLogForm } from '@/components/crud/visitor-log-form';
-import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import {
+  Table,
+  TableBody,
+  TableHead,
+  Td,
+  Th,
+  Tr,
+  UnderName,
+  WIDE_ONLY,
+} from '@/components/ui/data-table';
 import {
   listVisitorLogs,
   createVisitorLog,
@@ -25,6 +35,7 @@ import {
 import { useSchoolClock, type SchoolClock } from '@/lib/api/school-clock';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { cn } from '@/lib/utils';
 import type { VisitorLogValues } from '@/lib/validation/security.schemas';
 
 const VISITORS_KEY = ['visitor-logs', 'list'] as const;
@@ -43,7 +54,7 @@ export function VisitorsSection() {
   const t = useTranslations('security');
   const tCommon = useTranslations('common');
   const tField = useSchoolTexts('fields');
-  const { moment } = useFormats();
+  const { moment, list: listed } = useFormats();
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -118,51 +129,44 @@ export function VisitorsSection() {
         <Table label={t('visitorsTitle')}>
           <TableHead>
             <Th>{t('visitor')}</Th>
-            <Th>{tField('reason')}</Th>
-            <Th>{t('arrival')}</Th>
+            <Th className={WIDE_ONLY}>{tField('reason')}</Th>
+            <Th className={WIDE_ONLY}>{t('arrival')}</Th>
             <Th>{t('departure')}</Th>
-            <Th>{t('badge')}</Th>
+            <Th className={WIDE_ONLY}>{t('badge')}</Th>
             <Th isActions>{tCommon('actions')}</Th>
           </TableHead>
           <TableBody>
             {visitors.map((v) => (
               <Tr key={v.id}>
-                <Td className="whitespace-nowrap font-medium">{v.visitorName}</Td>
-                <Td className="text-muted-foreground">{v.reason ?? '—'}</Td>
-                <Td className="whitespace-nowrap tabular-nums text-muted-foreground">
+                <Td className="py-2 font-medium">
+                  {v.visitorName}
+                  <UnderName>
+                    {listed([
+                      v.reason,
+                      moment(v.checkInAt),
+                      v.badgeNumber &&
+                        tCommon('labelled', { label: t('badge'), value: v.badgeNumber }),
+                    ])}
+                  </UnderName>
+                </Td>
+                <Td className={cn(WIDE_ONLY, 'text-muted-foreground')}>{v.reason ?? '—'}</Td>
+                <Td
+                  className={cn(WIDE_ONLY, 'whitespace-nowrap tabular-nums text-muted-foreground')}
+                >
                   {moment(v.checkInAt)}
                 </Td>
-                <Td className="whitespace-nowrap tabular-nums text-muted-foreground">
+                <Td className="tabular-nums text-muted-foreground md:whitespace-nowrap">
                   {v.checkOutAt ? moment(v.checkOutAt) : '—'}
                 </Td>
-                <Td className="tabular-nums">
+                <Td className={cn(WIDE_ONLY, 'tabular-nums')}>
                   <bdi>{v.badgeNumber ?? '—'}</bdi>
                 </Td>
-                <Td>
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      aria-label={tCommon('labelled', {
-                        label: tCommon('edit'),
-                        value: v.visitorName,
-                      })}
-                      onClick={() => setEditing(v)}
-                    >
-                      {tCommon('edit')}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      aria-label={tCommon('labelled', {
-                        label: tCommon('delete'),
-                        value: v.visitorName,
-                      })}
-                      onClick={() => setDeleting(v)}
-                    >
-                      {tCommon('delete')}
-                    </Button>
-                  </div>
+                <Td className="text-end">
+                  <EditMenu
+                    name={v.visitorName}
+                    onEdit={() => setEditing(v)}
+                    onDelete={() => setDeleting(v)}
+                  />
                 </Td>
               </Tr>
             ))}

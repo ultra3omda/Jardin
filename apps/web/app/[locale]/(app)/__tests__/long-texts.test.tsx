@@ -89,10 +89,11 @@ describe.each(PLACES)('the text of %s', (_, title, page) => {
   it('starts with its beginning when it is long, and gives the rest on request', async () => {
     renderScreen(page(LONG));
 
-    const more = await screen.findByRole('button', { name: `Lire la suite de « ${title} »` });
+    // An incident has its text twice: under the name on a phone, in its column on a wide screen.
+    const [more] = await screen.findAllByRole('button', { name: `Lire la suite de « ${title} »` });
     expect(screen.queryByText(new RegExp(LAST_WORDS))).toBeNull();
 
-    await userEvent.click(more);
+    await userEvent.click(more!);
 
     expect(screen.getByText(new RegExp(LAST_WORDS))).toBeInTheDocument();
   });
@@ -100,7 +101,7 @@ describe.each(PLACES)('the text of %s', (_, title, page) => {
   it('gives each paragraph the direction of its own language', async () => {
     renderScreen(page(TWO_LANGUAGES));
 
-    const text = await screen.findByText(/Rendez-vous à 9 h/);
+    const [text] = (await screen.findAllByText(/Rendez-vous à 9 h/)) as [HTMLElement];
 
     expect(text.textContent).toBe(TWO_LANGUAGES);
     expect(text).toHaveAttribute('dir', 'auto');

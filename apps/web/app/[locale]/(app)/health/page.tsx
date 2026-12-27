@@ -18,23 +18,17 @@ export default function HealthPage() {
   const canManage = user?.role === 'SCHOOL_ADMIN' || user?.role === 'STAFF';
 
   return (
-    <div className="space-y-6">
-      {canManage ? (
-        // It was there with the page: nothing to interrupt a screen reader with.
-        <Notice announce={false}>{t('confidential')}</Notice>
-      ) : (
-        <p className="text-sm text-muted-foreground">{t('ofYourChildren')}</p>
-      )}
-
-      <SectionTabs
-        label={t('title')}
-        sections={{
-          infirmary: { label: t('infirmary'), Section: InfirmaryVisitsSection },
-          vaccinations: { label: t('vaccinations'), Section: VaccinationsSection },
-          records: { label: t('records'), Section: HealthRecordsSection },
-        }}
-        sectionProps={{ canManage }}
-      />
-    </div>
+    <SectionTabs
+      label={t('title')}
+      description={canManage ? undefined : t('ofYourChildren')}
+      // It was there with the page: nothing to interrupt a screen reader with.
+      notice={canManage && <Notice announce={false}>{t('confidential')}</Notice>}
+      sections={{
+        infirmary: { label: t('infirmary'), Section: InfirmaryVisitsSection },
+        vaccinations: { label: t('vaccinations'), Section: VaccinationsSection },
+        records: { label: t('records'), Section: HealthRecordsSection },
+      }}
+      sectionProps={{ canManage }}
+    />
   );
 }

@@ -3,8 +3,13 @@
 import { useTranslations } from 'next-intl';
 
 import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
+import { UnderName, WIDE_ONLY } from '@/components/ui/data-table';
 import type { CashMovement } from '@/lib/api/cash-register';
 import { useFormats } from '@/lib/i18n/use-formats';
+import { cn } from '@/lib/utils';
+
+/** A phone has room for one column of amounts: each then says whether it came in or went out. */
+const PHONE_ONLY = 'md:hidden';
 
 /** The movements of a till as a cash book writes them: what came in and what went out, side by side. */
 export function MovementTable({ movements }: { movements: CashMovement[] }) {
@@ -18,23 +23,33 @@ export function MovementTable({ movements }: { movements: CashMovement[] }) {
     <DataTable
       label={t('movements')}
       columns={[
-        { name: tFields('dateAndTime') },
+        { name: tFields('dateAndTime'), className: WIDE_ONLY },
         { name: t('label') },
-        { name: t('totals.INCOME'), isNumber: true },
-        { name: t('totals.EXPENSE'), isNumber: true },
+        { name: t('totals.INCOME'), isNumber: true, className: WIDE_ONLY },
+        { name: t('totals.EXPENSE'), isNumber: true, className: WIDE_ONLY },
+        { name: t('amount'), isNumber: true, className: PHONE_ONLY },
       ]}
     >
       {movements.map(({ id, kind, amount, label, createdAt, createdByName }) => (
         <DataRow key={id}>
-          <DataCell className="whitespace-nowrap">{moment(createdAt)}</DataCell>
-          <DataCell className="min-w-48">
+          <DataCell className={cn(WIDE_ONLY, 'whitespace-nowrap')}>{moment(createdAt)}</DataCell>
+          <DataCell className="md:min-w-48">
             <p>{label}</p>
+            <UnderName>{moment(createdAt)}</UnderName>
             {createdByName && (
               <p className="text-muted-foreground">{t('recordedBy', { name: createdByName })}</p>
             )}
           </DataCell>
-          <DataCell isNumber>{kind === 'INCOME' && money(amount)}</DataCell>
-          <DataCell isNumber>{kind === 'EXPENSE' && money(amount)}</DataCell>
+          <DataCell isNumber className={WIDE_ONLY}>
+            {kind === 'INCOME' && money(amount)}
+          </DataCell>
+          <DataCell isNumber className={WIDE_ONLY}>
+            {kind === 'EXPENSE' && money(amount)}
+          </DataCell>
+          <DataCell isNumber className={PHONE_ONLY}>
+            <p>{money(amount)}</p>
+            <p className="text-muted-foreground">{t(`kinds.${kind}`)}</p>
+          </DataCell>
         </DataRow>
       ))}
     </DataTable>

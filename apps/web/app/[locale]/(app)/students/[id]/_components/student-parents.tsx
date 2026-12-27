@@ -2,14 +2,13 @@
 
 import { whose } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Star } from 'lucide-react';
+import { Star, UserMinus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { ClosedAccountBadge } from '@/components/accounts/closed-account-badge';
 import { useEmailText } from '@/components/accounts/use-email-text';
 import { WriteButton } from '@/components/messages/write-button';
-import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { PhoneLink } from '@/components/ui/phone-link';
 import {
@@ -17,6 +16,7 @@ import {
   updateParentRelation,
   type ParentRelation,
 } from '@/lib/api/parent-relations';
+import { RowMenu } from '@/components/ui/row-menu';
 import type { StudentFile } from '@/lib/api/students';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
@@ -33,7 +33,6 @@ interface Props {
 /** The linked parents, and how to change who they are to the school. */
 export function StudentParents({ student, links, canWrite }: Props) {
   const t = useSchoolTexts('students');
-  const tCommon = useTranslations('common');
   // Families never write to each other: the messages would refuse it.
   const isOfTheSchool = useAuthStore((s) => s.user?.role !== 'PARENT');
   const [leaving, setLeaving] = useState<ParentRelation | null>(null);
@@ -55,33 +54,29 @@ export function StudentParents({ student, links, canWrite }: Props) {
         {links.map((link) => (
           <li key={link.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <LinkedParent link={link} />
-            <div className="flex flex-wrap gap-1">
+            <div className="flex items-center gap-1">
               {isOfTheSchool && isOpen(link) && (
                 <WriteButton to={link.parentUserId} name={nameOf(link)} variant="ghost" />
               )}
-              {canWrite && !hasPrincipal && isOpen(link) && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  aria-label={t('makeMainContact', { name: nameOf(link) })}
-                  disabled={makePrincipal.isPending}
-                  onClick={() => makePrincipal.mutate(link.id)}
-                >
-                  {t('mainContact')}
-                </Button>
-              )}
               {canWrite && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="text-negative hover:bg-negative-soft"
-                  aria-label={tCommon('labelled', { label: t('unlink'), value: nameOf(link) })}
-                  onClick={() => setLeaving(link)}
-                >
-                  {t('unlink')}
-                </Button>
+                <RowMenu
+                  name={nameOf(link)}
+                  actions={[
+                    !hasPrincipal &&
+                      isOpen(link) && {
+                        label: t('makeMainContact'),
+                        icon: Star,
+                        onSelect: () => makePrincipal.mutate(link.id),
+                        isDisabled: makePrincipal.isPending,
+                      },
+                    {
+                      label: t('unlink'),
+                      icon: UserMinus,
+                      onSelect: () => setLeaving(link),
+                      isDestructive: true,
+                    },
+                  ]}
+                />
               )}
             </div>
           </li>

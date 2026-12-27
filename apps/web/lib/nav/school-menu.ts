@@ -1,6 +1,6 @@
 import type { TenantType, UserRole } from '@/lib/auth/types';
 
-import { ACCOUNT, domain, page, type MenuDomain, type MenuPage } from './menu-parts';
+import { ACCOUNT, domain, group, page, type MenuDomain, type MenuPage } from './menu-parts';
 
 /** A mixed school has the menu of a nursery and the one of a primary school. */
 interface School {
@@ -57,9 +57,9 @@ const TRANSPORT = page('transport');
 const CANTEEN = page('canteen');
 const CANTEEN_OFFICE = [
   CANTEEN,
-  page('canteenDishes', { href: '/canteen/dishes' }),
-  page('canteenReservations', { href: '/canteen/reservations' }),
-  page('canteenStats', { href: '/canteen/stats' }),
+  page('canteenDishes', { href: '/canteen/dishes', under: 'canteen' }),
+  page('canteenReservations', { href: '/canteen/reservations', under: 'canteen' }),
+  page('canteenStats', { href: '/canteen/stats', under: 'canteen' }),
 ];
 
 const COMMUNICATION = domain('communication', 'communication', [
@@ -76,16 +76,20 @@ const EMPLOYEE_ACCOUNT = domain('compte', 'account', [
 ]);
 
 const FINANCE = domain('finance', 'finance', [
-  page('billing'),
-  page('feeTypes', { href: '/frais/types' }),
-  page('feeAssign', { href: '/frais/affectation' }),
-  page('feeUnpaid', { href: '/frais/impayes' }),
-  page('payments'),
-  page('cashRegister', { href: '/caisse' }),
-  page('cashClosures', { href: '/caisse/closures' }),
-  page('expenses', { href: '/depenses' }),
-  page('suppliers', { href: '/fournisseurs' }),
-  page('subscription', { href: '/billing/subscription' }),
+  ...group('families', [
+    page('billing'),
+    page('payments'),
+    page('feeUnpaid', { href: '/frais/impayes' }),
+    page('feeTypes', { href: '/frais/types' }),
+    page('feeAssign', { href: '/frais/affectation' }),
+  ]),
+  ...group('cash', [
+    page('cashRegister', { href: '/caisse' }),
+    page('cashClosures', { href: '/caisse/closures' }),
+    page('expenses', { href: '/depenses' }),
+    page('suppliers', { href: '/fournisseurs' }),
+  ]),
+  ...group('klasso', [page('subscription', { href: '/billing/subscription' })]),
 ]);
 
 function directionMenu({ hasNursery, hasPrimary }: School): MenuDomain[] {
