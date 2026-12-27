@@ -50,7 +50,7 @@ describe('ToDoPanel', () => {
     },
   );
 
-  it('is the only card of the first screen, and its buttons are outlines', () => {
+  it('is a card, and its buttons are outlines', () => {
     render(<ToDoPanel items={[LATE_INVOICES]} />);
 
     const card = screen.getByRole('region', { name: "À traiter aujourd'hui" });

@@ -5,25 +5,25 @@ import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { DashboardOverview } from '@/lib/api/dashboard';
 import type { KpiConfig } from '@/lib/dashboard/config';
+import { FIGURE_LOOKS } from '@/lib/dashboard/figure-looks';
 import { FIGURES, type Figure } from '@/lib/dashboard/figures';
 import { useHomeWords } from '@/lib/dashboard/use-home-words';
 import { cn } from '@/lib/utils';
 
 import { KpiCard } from './kpi-card';
 
-/**
- * One band for all the figures: hairlines above, under and between them. The gap of one pixel
- * lets the colour of the hairline show between two cells, however they wrap.
- */
-const BAND = 'grid gap-px overflow-hidden border-y border-hairline bg-hairline';
+const GRID = 'grid gap-3 sm:gap-4';
 
-/** No cell is left empty at the end of a line: it would show the colour of the hairlines. */
+/** No place is left empty at the end of a line. */
 const COLUMNS: Record<number, string> = {
   1: 'grid-cols-1',
   2: 'grid-cols-2',
   3: 'grid-cols-1 sm:grid-cols-3',
   4: 'grid-cols-2 lg:grid-cols-4',
 };
+
+/** On a phone, three figures stand one under the other: see `COLUMNS`. */
+const isOneByLine = (count: number) => count % 2 === 1;
 
 interface Props {
   cards: KpiConfig[];
@@ -35,7 +35,7 @@ export function FigureCards({ cards, overview }: Props) {
   const tCommon = useTranslations('common');
   const words = useHomeWords();
   return (
-    <ul className={cn(BAND, COLUMNS[cards.length])}>
+    <ul className={cn(GRID, COLUMNS[cards.length])}>
       {cards.map(({ figure, href }) => {
         const label = words.t(`figures.${figure}`);
         const read: Figure = FIGURES[figure](overview, words);
@@ -45,6 +45,8 @@ export function FigureCards({ cards, overview }: Props) {
           <li key={figure}>
             <KpiCard
               href={href}
+              look={FIGURE_LOOKS[figure]}
+              isLine={isOneByLine(cards.length)}
               label={label}
               name={tCommon('labelled', { label, value: said })}
               value={<Value figure={read} />}
@@ -65,13 +67,13 @@ function Value({ figure: { value, note, isAmount } }: { figure: Figure }) {
 }
 
 interface LoadingProps {
-  /** How many figures the band will hold. */
+  /** How many figures are on their way. */
   count: number;
   /** The lines of « à traiter » that come before it, for those who have them. */
   lines?: number;
 }
 
-/** The shape of what is coming: the lines to handle, then the band. */
+/** The shape of what is coming: the lines to handle, then the figures. */
 export function FigureCardsLoading({ count, lines = 0 }: LoadingProps) {
   const tCommon = useTranslations('common');
   return (
@@ -88,10 +90,12 @@ export function FigureCardsLoading({ count, lines = 0 }: LoadingProps) {
           ))}
         </div>
       )}
-      <div className={cn(BAND, COLUMNS[count])}>
+      <div className={cn(GRID, COLUMNS[count])}>
         {Array.from({ length: count }, (_, index) => (
-          <div key={index} className="bg-page px-4 py-4">
-            <Skeleton className="h-[5.5rem]" />
+          <div key={index} className="rounded-lg border border-hairline bg-card p-4 sm:p-5">
+            <Skeleton
+              className={cn('h-[8.75rem]', isOneByLine(count) && 'h-[5.25rem] sm:h-[8.75rem]')}
+            />
           </div>
         ))}
       </div>

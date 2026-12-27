@@ -7,16 +7,13 @@ interface Props {
   title: string;
   /** The page that shows all of what the panel only gives a glimpse of. */
   link?: { label: string; href: string };
-  /**
-   * Laid in a card. Only what is to be handled is: the rest lies on the paper, or everything
-   * would look the same (design-system/klasso/MASTER.md § 6).
-   */
-  isCard?: boolean;
+  /** On the paper, without a card: for a panel whose content is made of cards. */
+  isPlain?: boolean;
   children: ReactNode;
 }
 
 /** A part of the first screen: its title, the way to the rest, and what it tells. */
-export function Panel({ title, link, isCard = false, children }: Props) {
+export function Panel({ title, link, isPlain = false, children }: Props) {
   const titleId = useId();
   const content = (
     <>
@@ -36,7 +33,7 @@ export function Panel({ title, link, isCard = false, children }: Props) {
       {children}
     </>
   );
-  if (!isCard) return <section aria-labelledby={titleId}>{content}</section>;
+  if (isPlain) return <section aria-labelledby={titleId}>{content}</section>;
   return (
     <Surface asChild>
       <section aria-labelledby={titleId}>{content}</section>

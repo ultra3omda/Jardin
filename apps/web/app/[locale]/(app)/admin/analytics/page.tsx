@@ -86,7 +86,7 @@ function Bars({ title, rows, nameOf }: BarsProps) {
   const { number } = useFormats();
   const max = Math.max(...rows.map(({ count }) => count));
   return (
-    <Panel title={title}>
+    <Panel title={title} isPlain>
       {rows.length === 0 ? (
         <NothingYet>{t('none')}</NothingYet>
       ) : (
@@ -106,7 +106,7 @@ function Growth({ rows }: { rows: GrowthPoint[] }) {
   const { day, number } = useFormats();
   const max = Math.max(...rows.map(({ cumulativeTenants }) => cumulativeTenants));
   return (
-    <Panel title={t('growth')}>
+    <Panel title={t('growth')} isPlain>
       {rows.length === 0 ? (
         <NothingYet>{t('none')}</NothingYet>
       ) : (
@@ -134,7 +134,7 @@ function Revenue() {
   const { money, number } = useFormats();
   const { data, isError, refetch } = useResource<Overview>(['admin', 'overview'], getOverview);
   return (
-    <Panel title={t('title')}>
+    <Panel title={t('title')} isPlain>
       {data ? (
         <FigureBand
           figures={[

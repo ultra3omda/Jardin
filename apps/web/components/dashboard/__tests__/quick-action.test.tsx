@@ -13,7 +13,7 @@ const actionsOf = (role: 'SCHOOL_ADMIN' | 'TEACHER' | 'PARENT') =>
   dashboardOf(role, 'PRIMARY_SCHOOL')?.actions ?? [];
 
 describe('The shortcuts of the first screen', () => {
-  it('are outline buttons that lead somewhere, not cards', () => {
+  it('are tiles that lead somewhere, each with its sign, and none is filled', () => {
     render(<Shortcuts actions={actionsOf('SCHOOL_ADMIN')} t={t} />);
 
     const shortcuts = within(screen.getByRole('navigation', { name: 'Raccourcis' }));
@@ -22,13 +22,14 @@ describe('The shortcuts of the first screen', () => {
       '/students/new',
     );
     for (const link of shortcuts.getAllByRole('link')) {
-      expect(link).toHaveClass('border-control', 'h-11');
+      expect(link).toHaveClass('border-hairline', 'bg-card');
       expect(link).not.toHaveClass('bg-primary');
+      expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     }
   });
 
   it('open the roll call of a teacher in one press: the first, and the only filled button', () => {
-    render(<Shortcuts actions={actionsOf('TEACHER')} t={t} isRoomy />);
+    render(<Shortcuts actions={actionsOf('TEACHER')} t={t} />);
 
     const [first, ...others] = screen.getAllByRole('link');
     expect(first).toHaveAccessibleName("Faire l'appel");
@@ -37,10 +38,11 @@ describe('The shortcuts of the first screen', () => {
     for (const other of others) expect(other).not.toHaveClass('bg-primary');
   });
 
-  it('are lines of 56 pixels with a text of 16 for who holds a phone in one hand', () => {
-    render(<Shortcuts actions={actionsOf('TEACHER')} t={t} isRoomy />);
+  it('are 64 pixels high with a text of 16, for who holds a phone in one hand', () => {
+    render(<Shortcuts actions={actionsOf('TEACHER')} t={t} />);
 
-    for (const link of screen.getAllByRole('link')) expect(link).toHaveClass('h-14', 'text-base');
+    for (const link of screen.getAllByRole('link'))
+      expect(link).toHaveClass('min-h-16', 'text-base');
   });
 });
 

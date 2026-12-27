@@ -69,7 +69,7 @@ function FamilyDay({ day, overview }: Props) {
   const presence = (isOnlyChild && markedIn(overview.todayAttendance)) || undefined;
 
   return (
-    <Panel title={t('title')} link={{ label: t('view'), href: '/journal' }}>
+    <Panel title={t('title')} link={{ label: t('view'), href: '/journal' }} isPlain>
       {isMissing && (journal.isError || children.isError) ? (
         <CannotRead sources={[journal, children]} />
       ) : isMissing ? (

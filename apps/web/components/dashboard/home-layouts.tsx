@@ -58,7 +58,7 @@ export interface HomeProps {
 /** What is told under the first blocks: the panels of the role, the announcements beside them. */
 function Columns({ dashboard, overview, day }: HomeProps & { overview: DashboardOverview }) {
   return (
-    <div className="grid gap-8 lg:grid-cols-3">
+    <div className="grid items-start gap-8 lg:grid-cols-3">
       <div className="space-y-8 lg:col-span-2">
         <Panels ids={dashboard.panels} overview={overview} day={day} isParent={false} />
       </div>
@@ -78,7 +78,7 @@ export function TeamHome(props: HomeProps) {
       {waiting}
       {overview && <ToDoPanel items={toDoItems(user.role, overview, words)} />}
       {overview && <FigureCards cards={dashboard.kpis} overview={overview} />}
-      <Shortcuts actions={dashboard.actions} t={words.t} isRoomy={user.role === 'STAFF'} />
+      <Shortcuts actions={dashboard.actions} t={words.t} />
       {overview && <Columns {...props} overview={overview} />}
     </>
   );
@@ -92,7 +92,7 @@ export function TeacherHome(props: HomeProps) {
   const { dashboard, overview, words, waiting } = props;
   return (
     <>
-      <Shortcuts actions={dashboard.actions} t={words.t} isRoomy />
+      <Shortcuts actions={dashboard.actions} t={words.t} />
       {waiting}
       {overview && <Columns {...props} overview={overview} />}
       {overview && <FigureCards cards={dashboard.kpis} overview={overview} />}
