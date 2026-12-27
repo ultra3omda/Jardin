@@ -11,13 +11,11 @@ interface CaptureProps {
   width: number;
   /** For a screen as wide as its place rather than `width`. */
   sizes?: string;
-  /** For a screen seen as soon as the page opens. */
-  isEager?: boolean;
   className?: string;
 }
 
 /** A real screen of Klasso, in the language of the page. */
-function Capture({ name, alt, width, sizes, isEager = false, className }: CaptureProps) {
+function Capture({ name, alt, width, sizes, className }: CaptureProps) {
   const { src, srcSet, ratio } = captureFiles(name, useLocale() as Locale);
   return (
     // As for the drawings: every file is shipped at its final sizes, and the browser chooses.
@@ -29,7 +27,7 @@ function Capture({ name, alt, width, sizes, isEager = false, className }: Captur
       width={width}
       height={Math.round(width / ratio)}
       alt={alt}
-      loading={isEager ? 'eager' : 'lazy'}
+      loading="lazy"
       decoding="async"
       draggable={false}
       className={cn('block h-auto w-full select-none', className)}

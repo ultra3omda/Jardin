@@ -17,9 +17,11 @@
     "ctaPrimary": "Solicitar una demo",
     "ctaSecondary": "Ver un día de escuela",
     "installNote": "Nada que instalar: Klasso se usa en el navegador, en el ordenador, la tableta o el teléfono.",
-    "scenePause": "Pausar la animación",
-    "scenePlay": "Reanudar la animación",
-    "capture": "El diario de un niño tal como lo lee su familia en el teléfono: actividades, comida, siesta y estado de ánimo."
+    "rooms": {
+      "label": "Las salas de la escuela",
+      "picture": "Una escuela y su jardín de infancia vistos sin la fachada: la clase, el despacho de la dirección, la sala de los pequeños, la entrada donde llegan las familias, la enfermería, el comedor y el autobús escolar.",
+      "hint": "Toque una sala para ver qué gestiona Klasso en ella."
+    }
   },
   "day": {
     "title": "Un día de escuela con Klasso",
@@ -39,7 +41,7 @@
       "evening": {
         "title": "Por la tarde, las familias están al tanto",
         "text": "Notas y ausencias, o el diario del día en infantil, facturas y avisos: todo se lee en el teléfono. ¿Una pregunta? Escriben a la escuela en el mismo lugar.",
-        "capture": "Una conversación entre la madre de una alumna y la dirección de la escuela, en un teléfono."
+        "capture": "El diario de un niño tal como lo lee su familia en el teléfono: actividades, comida, siesta y estado de ánimo."
       }
     }
   },
@@ -157,6 +159,7 @@
       "saving": "Pagando por año, son {amount} TND menos que doce meses."
     },
     "plans": "Los tres planes",
+    "yours": "Para su escuela",
     "tiers": {
       "starter": {
         "name": "Starter",

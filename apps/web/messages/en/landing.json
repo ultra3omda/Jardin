@@ -17,9 +17,11 @@
     "ctaPrimary": "Request a demo",
     "ctaSecondary": "See a day at school",
     "installNote": "Nothing to install: Klasso runs in a web browser, on a computer, tablet or phone.",
-    "scenePause": "Pause the animation",
-    "scenePlay": "Play the animation",
-    "capture": "A child's daily journal as the parents read it on their phone: activities, meal, nap and mood."
+    "rooms": {
+      "label": "The rooms of the school",
+      "picture": "A school and its kindergarten seen without their front wall: the classroom, the head's office, the playroom, the entrance where parents arrive, the sick room, the canteen and the school bus.",
+      "hint": "Tap a room to see what Klasso looks after there."
+    }
   },
   "day": {
     "title": "A day at school with Klasso",
@@ -39,7 +41,7 @@
       "evening": {
         "title": "In the evening, parents know how it went",
         "text": "Marks and absences, or the daily journal in kindergarten, invoices and announcements: it is all on their phone. A question? They write to the school in the same place.",
-        "capture": "A conversation between a student's mother and the school office, on a phone."
+        "capture": "A child's daily journal as the parents read it on their phone: activities, meal, nap and mood."
       }
     }
   },
@@ -157,6 +159,7 @@
       "saving": "Paying yearly costs {amount} TND less than twelve months."
     },
     "plans": "The three plans",
+    "yours": "For your school",
     "tiers": {
       "starter": {
         "name": "Starter",

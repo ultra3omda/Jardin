@@ -29,7 +29,7 @@ export function SchoolDay() {
 
       <div className="mt-14 space-y-20 lg:space-y-28">
         <MomentRow moment="morning">
-          <SceneWithPhone scene="scene-classe" capture="appel" alt={t('moments.morning.capture')} />
+          <SceneWithPhone scene="appel-matin" capture="appel" alt={t('moments.morning.capture')} />
         </MomentRow>
         <MomentRow moment="office" isMirrored isWide>
           <ComputerCapture
@@ -41,8 +41,8 @@ export function SchoolDay() {
         </MomentRow>
         <MomentRow moment="evening">
           <SceneWithPhone
-            scene="accueil-messages"
-            capture="messages"
+            scene="soir-parents"
+            capture="journee"
             alt={t('moments.evening.capture')}
             isPhoneOnLeft
           />
@@ -91,7 +91,7 @@ interface SceneWithPhoneProps {
   isPhoneOnLeft?: boolean;
 }
 
-/** Where the person is, and the phone they hold, laid on the edge of the picture. */
+/** Where the person is, and the phone they hold, on the edge of the picture: it hides nobody. */
 function SceneWithPhone({ scene, capture, alt, isPhoneOnLeft = false }: SceneWithPhoneProps) {
   return (
     <div dir={isPhoneOnLeft ? 'rtl' : 'ltr'} className="relative pb-12 sm:pb-16">
@@ -99,13 +99,13 @@ function SceneWithPhone({ scene, capture, alt, isPhoneOnLeft = false }: SceneWit
         name={scene}
         width={SCENE_WIDTH}
         sizes={SCENE_SIZES}
-        className="aspect-[4/3] w-[92%] rounded-2xl object-cover"
+        className="aspect-[4/3] w-[78%] rounded-2xl object-cover sm:w-[84%]"
       />
       <PhoneCapture
         name={capture}
         width={PHONE_WIDTH}
         alt={alt}
-        className="absolute bottom-0 end-0 w-36 sm:w-56"
+        className="absolute bottom-0 end-0 w-[36%] sm:w-[30%]"
       />
     </div>
   );

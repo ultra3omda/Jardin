@@ -64,16 +64,9 @@ describe('the movement of the public site', () => {
     const { container } = renderInLocale(<Hero />, 'fr');
 
     expect(container.querySelectorAll('.landing-arrival')).toHaveLength(1);
-    expect(container.querySelector('.landing-arrival video')).not.toBeNull();
+    expect(container.querySelector('.landing-arrival picture img')).not.toBeNull();
+    expect(container.querySelector('video')).toBeNull();
     expect(container.innerHTML).not.toMatch(/opacity:\s*0|animate-/);
-  });
-
-  it('cuts the door in the shape that the page defines', () => {
-    const { container } = renderInLocale(<Hero />, 'fr');
-    const [, shape] =
-      /clip-path: url\('#([\w-]+)'\)/.exec(rules('components/landing/landing.css')) ?? [];
-
-    expect(container.querySelector('clipPath')?.id).toBe(shape);
   });
 
   it('is written in the style sheet of the public pages, and silent for those who asked for less', () => {

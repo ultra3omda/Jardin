@@ -7,6 +7,7 @@ import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
+import { Illustration } from '@/components/ui/illustration';
 import { Notice } from '@/components/ui/notice';
 import { Link } from '@/i18n/routing';
 import { useIsReady } from '@/lib/ui/use-is-ready';
@@ -42,6 +43,11 @@ export function DemoForm() {
             <h2 className={SECTION_TITLE}>{t('title')}</h2>
             <p className="mt-4 text-lg text-muted-foreground">{t('subtitle')}</p>
             <NextSteps />
+            <Illustration
+              name="accueil-messages"
+              width={PICTURE_WIDTH}
+              className="mt-10 hidden aspect-[4/3] w-full rounded-2xl object-cover lg:block"
+            />
           </div>
           <DemoRequestForm onSent={setReceipt} />
         </div>
@@ -49,6 +55,9 @@ export function DemoForm() {
     </section>
   );
 }
+
+/** The school gate, beside the form of a wide screen: on a phone the form comes first. */
+const PICTURE_WIDTH = 480;
 
 const STEPS = ['call', 'demo', 'files'] as const;
 

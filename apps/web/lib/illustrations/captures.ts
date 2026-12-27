@@ -14,8 +14,6 @@ export const CAPTURES = {
   appel: PHONE,
   /** The day of a child in a nursery, for their parents. */
   journee: PHONE,
-  /** A mother writes to the direction of the school. */
-  messages: PHONE,
   /** The first screen of the direction. */
   tableau: COMPUTER,
 } as const;

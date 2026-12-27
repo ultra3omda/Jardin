@@ -2,6 +2,7 @@
 
 import { useId, type KeyboardEvent, type ReactNode } from 'react';
 
+import { tabAfterKey } from '@/lib/ui/tab-keys';
 import { cn } from '@/lib/utils';
 
 export interface TabDef {
@@ -36,16 +37,10 @@ export function Tabs({ label, tabs, active, onChange, children }: Props) {
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     const index = tabs.findIndex((tab) => tab.id === active);
     const isRightToLeft = event.currentTarget.closest('[dir]')?.getAttribute('dir') === 'rtl';
-    const right = isRightToLeft ? -1 : 1;
-    const targets: Record<string, number> = {
-      ArrowRight: index + right,
-      ArrowLeft: index - right,
-      Home: 0,
-      End: tabs.length - 1,
-    };
-    if (!(event.key in targets)) return;
+    const place = tabAfterKey(event.key, { index, count: tabs.length, isRightToLeft });
+    if (place === null) return;
     event.preventDefault();
-    const next = tabs[(targets[event.key] + tabs.length) % tabs.length].id;
+    const next = tabs[place].id;
     onChange(next);
     document.getElementById(tabId(next))?.focus();
   }

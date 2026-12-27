@@ -76,3 +76,16 @@ et la dernière image n'est pas identique à la première, donc la boucle peut m
 
 L'essai précédent, en 3D, est dans `../essai-realiste/anim-cantine-3d.mp4` (28 crédits).
 Aucune autre animation sans accord de l'utilisateur, prix affiché avant.
+
+## L'école que l'on gère (2026-12-27)
+
+Six images pour le site public et les accueils (ADR 0022), dessinées à partir de la planche `personnages`
+et des images déjà validées. Les ordinateurs ne portent aucun logo : celui que le modèle avait dessiné sur
+un portable est effacé.
+
+| Image | Résultat |
+|---|---|
+| `ecole-coupe`, `ecole-coupe-haut` | Réussies. Fond retiré. |
+| `jardin-enfants`, `cour-mixte`, `soir-parents`, `appel-matin` | Réussies. |
+
+Le film `anim-scene-famille` n'est plus montré : il disait « une famille », pas « une école que l'on gère ».

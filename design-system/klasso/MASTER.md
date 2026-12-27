@@ -206,8 +206,9 @@ et l'encre ne changent jamais. Sur le mobile, 73 emplois directs du corail (`col
 | Flottant | `--elevation-floating` | menu, bulle, notification |
 | Fenêtre | `--elevation-modal` | fenêtre, feuille, avec un voile `--surface-scrim` |
 
-**Tout n'est pas une carte.** Une carte isole un objet que l'on peut ouvrir ou sur lequel on agit. Un groupe
-de chiffres, un titre, un paragraphe se posent sur le papier.
+**Tout n'est pas une carte.** Une carte isole un objet que l'on peut ouvrir ou sur lequel on agit. Un titre, un
+paragraphe se posent sur le papier. Sur l'accueil d'une école, chaque panneau et chaque chiffre s'ouvre : ce
+sont des cartes (ADR 0022).
 
 **Cibles tactiles.** 44 px au moins sur le site, 48 px sur le mobile. Le bouton par défaut du site passe de
 40 à 44 px.
