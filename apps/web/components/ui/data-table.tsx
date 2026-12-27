@@ -90,7 +90,8 @@ export function Th({ isNumber, isActions, className, children, ...props }: ThPro
     <th
       scope="col"
       className={cn(
-        'h-10 whitespace-nowrap bg-sunken px-3 text-sm font-medium text-muted-foreground md:px-4',
+        // On a phone a heading takes two lines rather than push its column out of the screen.
+        'h-10 bg-sunken px-3 text-sm font-medium text-muted-foreground md:whitespace-nowrap md:px-4',
         isNumber ? 'text-end' : 'text-start',
         className,
       )}

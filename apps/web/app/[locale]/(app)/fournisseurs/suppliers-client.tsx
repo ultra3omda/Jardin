@@ -62,14 +62,12 @@ function SupplierTable({ suppliers, onEdit, onDelete }: TableProps) {
   const t = useTranslations('suppliers');
   const tCommon = useTranslations('common');
   const tFields = useTranslations('fields');
-  const { list, number } = useFormats();
-  const named = (label: string, value: string) => tCommon('labelled', { label, value });
   return (
     <DataTable
       label={t('title')}
       columns={[
         { name: tFields('name') },
-        { name: t('phone') },
+        { name: t('phone'), className: WIDE_ONLY },
         { name: t('email'), className: WIDE_ONLY },
         { name: t('taxId'), className: WIDE_ONLY },
         { name: t('expenses'), isNumber: true, className: WIDE_ONLY },
@@ -77,40 +75,54 @@ function SupplierTable({ suppliers, onEdit, onDelete }: TableProps) {
       ]}
     >
       {suppliers.map((supplier) => (
-        <DataRow key={supplier.id}>
-          <DataCell className="font-medium text-foreground">
-            {supplier.name}
-            {supplier.notes && (
-              <WrittenText className="font-normal text-muted-foreground">
-                {supplier.notes}
-              </WrittenText>
-            )}
-            <UnderName>
-              {list([
-                supplier.email || null,
-                supplier.taxId && named(t('taxId'), supplier.taxId),
-                named(t('expenses'), number(supplier.expenseCount)),
-              ])}
-            </UnderName>
-          </DataCell>
-          <DataCell className="whitespace-nowrap" dir="ltr">
-            {supplier.phone}
-          </DataCell>
-          <DataCell className={WIDE_ONLY}>{supplier.email}</DataCell>
-          <DataCell className={WIDE_ONLY}>{supplier.taxId}</DataCell>
-          <DataCell isNumber className={WIDE_ONLY}>
-            {number(supplier.expenseCount)}
-          </DataCell>
-          <DataCell className="py-0.5 text-end">
-            <EditMenu
-              name={supplier.name}
-              onEdit={() => onEdit(supplier)}
-              onDelete={() => onDelete(supplier)}
-            />
-          </DataCell>
-        </DataRow>
+        <SupplierRow key={supplier.id} supplier={supplier} onEdit={onEdit} onDelete={onDelete} />
       ))}
     </DataTable>
+  );
+}
+
+type RowProps = Omit<TableProps, 'suppliers'> & { supplier: Supplier };
+
+function SupplierRow({ supplier, onEdit, onDelete }: RowProps) {
+  const t = useTranslations('suppliers');
+  const tCommon = useTranslations('common');
+  const { list, number } = useFormats();
+  const named = (label: string, value: string) => tCommon('labelled', { label, value });
+  const phone = supplier.phone && (
+    <bdi dir="ltr" className="whitespace-nowrap">
+      {supplier.phone}
+    </bdi>
+  );
+  return (
+    <DataRow>
+      <DataCell className="font-medium text-foreground">
+        {supplier.name}
+        {supplier.notes && (
+          <WrittenText className="font-normal text-muted-foreground">{supplier.notes}</WrittenText>
+        )}
+        <UnderName>
+          {phone && <p>{phone}</p>}
+          {list([
+            supplier.email || null,
+            supplier.taxId && named(t('taxId'), supplier.taxId),
+            named(t('expenses'), number(supplier.expenseCount)),
+          ])}
+        </UnderName>
+      </DataCell>
+      <DataCell className={WIDE_ONLY}>{phone}</DataCell>
+      <DataCell className={WIDE_ONLY}>{supplier.email}</DataCell>
+      <DataCell className={WIDE_ONLY}>{supplier.taxId}</DataCell>
+      <DataCell isNumber className={WIDE_ONLY}>
+        {number(supplier.expenseCount)}
+      </DataCell>
+      <DataCell className="py-0.5 text-end">
+        <EditMenu
+          name={supplier.name}
+          onEdit={() => onEdit(supplier)}
+          onDelete={() => onDelete(supplier)}
+        />
+      </DataCell>
+    </DataRow>
   );
 }
 
