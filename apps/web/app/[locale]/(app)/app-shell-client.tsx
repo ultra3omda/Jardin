@@ -3,7 +3,6 @@
 import { brandOf } from '@ecole-saas/shared';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { DemoBanner } from '@/components/app-shell/demo-banner';
@@ -11,6 +10,7 @@ import { LeaveQuestion } from '@/components/app-shell/leave-question';
 import { MenuSkeleton } from '@/components/app-shell/menu-skeleton';
 import { OutOfDateNotice } from '@/components/app-shell/out-of-date-notice';
 import { Sidebar } from '@/components/app-shell/sidebar';
+import { SignedPage } from '@/components/app-shell/signed-page';
 import { Topbar } from '@/components/app-shell/topbar';
 import { OpenPage } from '@/components/app-shell/open-page';
 import { PageLoader, SessionGate } from '@/components/auth/session-gate';
@@ -29,10 +29,8 @@ import { shouldRedirectForSlugMismatch } from '@/lib/tenant/subdomain-consistenc
 import { leaveOnceAgreed } from '@/lib/ui/unsaved-work';
 import { usePageTitle } from '@/lib/ui/use-page-title';
 import { useTabIcon } from '@/lib/ui/use-tab-icon';
-import { cn } from '@/lib/utils';
 
 const CONTENT_ID = 'contenu';
-const FIRST_SCREEN = '/dashboard';
 /** The way out, once the person agrees to lose what is not saved. */
 const signOut = () => leaveOnceAgreed(() => void endSession());
 /** The colours of the school, over those of the style sheet. */
@@ -56,21 +54,14 @@ export function AppShellClient({ children }: { children: ReactNode }) {
 }
 
 /**
- * The frame while its words are on their way: the menu is drawn as a skeleton on its night
- * surface, never as an empty menu.
+ * The frame while its words are on their way: the menu is drawn as a skeleton, never as
+ * an empty menu.
  */
 function FrameLoader() {
   const t = useTranslations('common');
-  // The first screen has the narrow menu, nearly all the others the wide one.
-  const isFirstScreen = (usePathname() ?? '').endsWith(FIRST_SCREEN);
   return (
     <div role="status" className="flex min-h-screen bg-page">
-      <div
-        className={cn(
-          'hidden h-screen shrink-0 flex-col bg-night lg:flex',
-          isFirstScreen ? 'w-[6.75rem]' : 'w-72',
-        )}
-      >
+      <div className="hidden h-screen w-[17rem] shrink-0 flex-col rounded-e-[2rem] border-e border-hairline bg-card pt-[4.5rem] lg:flex">
         <MenuSkeleton />
       </div>
       {/* On a phone the menu is closed: the page itself shows that something is coming. */}
@@ -164,7 +155,9 @@ function AppShell({ children }: { children: ReactNode }) {
             tabIndex={-1}
             className="flex-1 px-4 pb-6 pt-2 outline-none has-[[data-fills-screen]]:min-h-0 sm:px-6 lg:px-8"
           >
-            <OpenPage>{children}</OpenPage>
+            <SignedPage>
+              <OpenPage>{children}</OpenPage>
+            </SignedPage>
           </main>
         </div>
       </div>

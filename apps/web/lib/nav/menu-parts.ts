@@ -1,5 +1,6 @@
 import type { Messages } from 'next-intl';
 
+import type { DomainId } from './domain-looks';
 import type { PageId } from './icons';
 
 type MenuTexts = Messages['shell'];
@@ -17,7 +18,7 @@ export interface MenuPage {
 
 /** A domain of the menu. `useMenu` writes its name, a text of `shell.domains`. */
 export interface MenuDomain {
-  id: string;
+  id: DomainId;
   name: keyof MenuTexts['domains'];
   items: MenuPage[];
 }
@@ -35,7 +36,7 @@ export function group(name: NonNullable<MenuPage['group']>, pages: MenuPage[]): 
   return pages.map((one) => ({ ...one, group: name }));
 }
 
-export function domain(id: string, name: MenuDomain['name'], items: MenuPage[]): MenuDomain {
+export function domain(id: DomainId, name: MenuDomain['name'], items: MenuPage[]): MenuDomain {
   return { id, name, items };
 }
 

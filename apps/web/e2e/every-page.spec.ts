@@ -64,7 +64,9 @@ for (const [role, code] of MENUS) {
         // A domain of one page is itself the way to that page.
         const isAlone = entries.length === 1;
         const place = entries.findIndex((one) => one.href === href);
-        if (!isAlone) await domains.getByRole('button', { name: domain, exact: true }).click();
+        // Pressed again, the domain that is open would close.
+        const closed = domains.getByRole('button', { name: domain, exact: true, expanded: false });
+        if (!isAlone && (await closed.count())) await closed.click();
         const link = isAlone
           ? domains.locator(`a[href$="${href}"]`)
           : page.getByRole('navigation', { name: domain }).getByRole('link').nth(place);

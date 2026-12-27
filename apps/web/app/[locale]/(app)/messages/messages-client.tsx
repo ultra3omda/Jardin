@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { PAGE_TITLE_CLASS } from '@/components/ui/page-header';
+import { usePageSign } from '@/components/ui/page-sign';
 import { CONVERSATIONS_KEY, listConversations } from '@/lib/api/messaging';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
@@ -26,6 +27,7 @@ export function MessagesClient({ openId }: Props): JSX.Element {
   const [isWriting, setWriting] = useState(false);
   const write = (): void => setWriting(true);
   const isReading = openId !== undefined;
+  const sign = usePageSign();
   useLiveList(!isReading);
   // The page has one title: beside a conversation, it is the name of the other person.
   const Title = isReading ? 'h2' : 'h1';
@@ -35,7 +37,10 @@ export function MessagesClient({ openId }: Props): JSX.Element {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pb-6">
-        <Title className={PAGE_TITLE_CLASS}>{t('title')}</Title>
+        <div className="flex items-center gap-3">
+          {!isReading && sign}
+          <Title className={PAGE_TITLE_CLASS}>{t('title')}</Title>
+        </div>
         <Button type="button" variant={isMainAction ? 'default' : 'outline'} onClick={write}>
           {t('new')}
         </Button>

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MenuSkeleton } from '../menu-skeleton';
 
-const lines = (container: HTMLElement) => container.querySelectorAll('.bg-night-active');
+const lines = (container: HTMLElement) => container.querySelectorAll('.bg-sunken');
 
 beforeEach(() => {
   vi.useFakeTimers();
