@@ -1,6 +1,5 @@
 'use client';
 
-import { ReceiptText, HandCoins, Hourglass, CalendarClock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Figures, FiguresSkeleton } from '@/components/billing/figures';
@@ -30,17 +29,17 @@ export function InvoiceTotals({ onShowLate }: Props) {
     <Figures
       label={t('figures')}
       figures={[
-        { label: t('billed'), icon: ReceiptText, value: money(totals.totalBilled) },
-        { label: t('received'), icon: HandCoins, value: money(totals.totalPaid) },
+        { label: t('billed'), picto: 'invoice', value: money(totals.totalBilled) },
+        { label: t('received'), picto: 'coins', value: money(totals.totalPaid) },
         {
           label: t('awaited'),
-          icon: Hourglass,
+          picto: 'hourglass',
           value: money(totals.totalPending),
           note: t('count', { count: totals.pendingCount }),
         },
         {
           label: t('late'),
-          icon: CalendarClock,
+          picto: 'calendar',
           value: money(totals.totalOverdue),
           note: t('count', { count: totals.overdueCount }),
           role: hasLate ? 'negative' : undefined,
