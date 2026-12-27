@@ -50,7 +50,9 @@ export function TopNav() {
           <span className="flex h-8 w-8 items-center justify-center rounded-md bg-spark text-card">
             <BookOpenText className="h-4 w-4" aria-hidden="true" />
           </span>
-          <span className="font-display text-xl font-bold rtl:font-display-ar rtl:text-2xl">{tCommon('appName')}</span>
+          <span className="font-display text-xl font-bold rtl:font-display-ar rtl:text-2xl">
+            {tCommon('appName')}
+          </span>
         </Link>
 
         <nav aria-label={t('label')} className="ms-auto hidden items-center gap-5 lg:flex">

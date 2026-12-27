@@ -40,7 +40,7 @@ interface FigureBandProps {
   figures: BandFigure[];
 }
 
-/** The figures of the console, in the band of the rest of Klasso: no card, no colour. */
+/** The figures of the console, in one band between hairlines: no card, no colour. */
 export function FigureBand({ label, figures }: FigureBandProps) {
   const tCommon = useTranslations('common');
   return (

@@ -60,12 +60,12 @@ interface Props {
   title?: string;
 }
 
-/** What waits for the person who opens the page: the only card of the first screen. */
+/** What waits for the person who opens the page: before anything else on the first screen. */
 export function ToDoPanel({ items, title }: Props) {
   const t = useTranslations('home.toDo');
   const isEntering = useFirstEntrance();
   return (
-    <Panel title={title ?? t('title')} isCard>
+    <Panel title={title ?? t('title')}>
       {items.length === 0 ? (
         <div className="flex items-center gap-4">
           <Illustration name="rien-a-traiter" width={NOTHING_PICTURE_WIDTH} className="shrink-0" />

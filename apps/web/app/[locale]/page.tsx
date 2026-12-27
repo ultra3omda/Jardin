@@ -16,7 +16,7 @@ import { Trust } from '@/components/landing/trust';
 import type { Locale } from '@/i18n';
 import { landingMetadata } from '@/lib/seo/public-metadata';
 
-// What only this page draws: the door at its top, and its one movement.
+// What only this page draws: the school at its top, and its one movement.
 import '@/components/landing/landing.css';
 
 interface Props {

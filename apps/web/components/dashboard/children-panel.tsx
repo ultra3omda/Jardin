@@ -19,7 +19,7 @@ export function ChildrenPanel() {
   const { data: children, isError, refetch } = useMyChildren(true);
 
   return (
-    <Panel title={t('figures.children')}>
+    <Panel title={t('figures.children')} isPlain>
       {!children && isError ? (
         <ErrorRetry message={t('children.notLoaded')} onRetry={refetch} />
       ) : !children ? (

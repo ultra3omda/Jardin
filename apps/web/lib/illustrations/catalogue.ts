@@ -36,6 +36,7 @@ export type SpotName = (typeof SPOT_NAMES)[number];
 const PORTRAIT = { width: 1280, height: 1600 } as const;
 const BANNER = { width: 1600, height: 905 } as const;
 const LANDSCAPE = { width: 1600, height: 1063 } as const;
+const ROOM = { width: 1600, height: 1195 } as const;
 
 /** A full picture with its own background, and the size of its larger file. */
 export const SCENES = {
@@ -46,10 +47,17 @@ export const SCENES = {
   'activite-musique': BANNER,
   'activite-sortie': BANNER,
   'activite-sport': BANNER,
+  'appel-matin': ROOM,
+  'cour-mixte': ROOM,
+  /** The whole school without its front wall, on a see-through background: wide, then upright. */
+  'ecole-coupe': BANNER,
+  'ecole-coupe-haut': PORTRAIT,
   'entree-portail-haut': PORTRAIT,
+  'jardin-enfants': ROOM,
   'scene-classe': LANDSCAPE,
   'scene-direction': LANDSCAPE,
   'scene-famille': LANDSCAPE,
+  'soir-parents': ROOM,
 } as const;
 
 export type SceneName = keyof typeof SCENES;

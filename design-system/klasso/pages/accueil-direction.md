@@ -20,15 +20,15 @@ secondes ce qui demande son attention.
 De haut en bas, sur le site :
 
 1. **Bienvenue** (`welcome.tsx`) : « Bonjour, Hatem », la date et le nom de l'école, sur une teinte de la
-   couleur de l'école, avec une image du lieu. C'est la seule bande de couleur du back-office, et la même pour
+   couleur de l'école, avec une grande scène du lieu de travail de chacun. C'est la seule bande de couleur du back-office, et la même pour
    tous les rôles, chacun avec son image.
-2. **À traiter aujourd'hui** : la seule carte de l'écran. Une ligne par sujet : point de statut, titre, une
+2. **À traiter aujourd'hui** : une carte. Une ligne par sujet : point de statut, titre, une
    précision, un bouton de contour qui dit quoi faire (« Relancer », « Voir », « Répondre »). Cinq lignes au
    plus, les plus graves en haut. Vide : « Rien à traiter ce matin. » et l'illustration `rien-a-traiter`.
-3. **Quatre chiffres** dans une seule bande à filets, sans icône ni couleur : libellé, chiffre en Public Sans
-   de 24 px, précision. Un chiffre est un lien vers sa page.
-4. **Raccourcis** : boutons de contour sur une ligne (« Faire l'appel », « Ajouter un élève »…), pas des
-   cartes.
+3. **Quatre chiffres**, une carte chacun : une icône dans une teinte de catégorie qui dit ce que l'on compte,
+   libellé, chiffre en Public Sans de 24 px, précision. Le chiffre lui-même reste à l'encre : il informe, ce
+   n'est pas un statut. La carte est un lien vers sa page. La console de Klasso garde la bande à filets.
+4. **Raccourcis** : une ligne de tuiles à icône (« Faire l'appel », « Ajouter un élève »…).
 5. **Deux colonnes** : absences du jour (compte par statut en pastilles, puis les noms) et annonces.
 
 Sur le mobile : 1, 2, puis les chiffres en grille de deux, les absences, les annonces. « Mes outils » devient
@@ -45,7 +45,7 @@ congé à valider : « prévu ». Les montants s'écrivent `2 498,000 TND`.
 
 ## États
 
-- Chargement : squelette de trois lignes dans « À traiter », quatre blocs dans la bande.
+- Chargement : squelette de trois lignes dans « À traiter », quatre cartes grises.
 - Erreur d'un panneau : le panneau seul dit « n'a pas pu être chargé » et propose « Réessayer ».
 - École neuve : « À traiter » propose les étapes qui restent de `premiers-pas.md`.
 
@@ -57,6 +57,6 @@ La seule entrée orchestrée de l'application : les lignes de « À traiter » a
 ## C'est fini quand
 
 - [ ] Aucune classe de couleur hors jetons dans `components/dashboard/`.
-- [ ] `KpiCard` n'a plus de variante de couleur, sur le site comme sur le mobile.
+- [ ] La couleur d'un chiffre vient des teintes de catégorie (`lib/dashboard/figure-looks.ts`), jamais d'un statut.
 - [ ] L'accueil d'une école de démonstration tient sur un écran de 1280 × 800 jusqu'aux chiffres.
 - [ ] Chaque ligne de « À traiter » mène à une page filtrée sur le sujet.

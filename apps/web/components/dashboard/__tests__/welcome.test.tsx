@@ -20,11 +20,11 @@ describe('the welcome of the first screen', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Bonjour, Hatem.' })).toBeVisible();
   });
 
-  it('shows each person their own place, and the journal to those who keep one', () => {
-    expect(pictureFor('SCHOOL_ADMIN', 'PRIMARY_SCHOOL')).toContain('semaine-vide');
-    expect(pictureFor('PARENT', 'KINDERGARTEN')).toContain('entree-portail');
-    expect(pictureFor('STAFF')).toContain('cantine-service');
-    expect(pictureFor('TEACHER', 'PRIMARY_SCHOOL')).toContain('aucune-note');
-    expect(pictureFor('TEACHER', 'KINDERGARTEN')).toContain('journal-en-attente');
+  it('shows each person the place where they spend their day', () => {
+    expect(pictureFor('SCHOOL_ADMIN', 'PRIMARY_SCHOOL')).toContain('scene-direction');
+    expect(pictureFor('PARENT', 'KINDERGARTEN')).toContain('soir-parents');
+    expect(pictureFor('STAFF')).toContain('accueil-journee');
+    expect(pictureFor('TEACHER', 'PRIMARY_SCHOOL')).toContain('scene-classe');
+    expect(pictureFor('TEACHER', 'KINDERGARTEN')).toContain('jardin-enfants');
   });
 });

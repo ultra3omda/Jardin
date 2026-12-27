@@ -140,7 +140,20 @@ Toutes sont faites. Les fichiers portent le nom de la première colonne, en `.we
 |---|---|
 | `scene-direction` | La directrice écrit à son bureau, fenêtre ouverte sur la cour où deux enfants jouent |
 | `scene-classe` | L'enseignante devant le tableau vert, des enfants qui lèvent la main à leurs pupitres |
-| `scene-famille` | Une maman et son enfant, main dans la main, passent le portail en fin de journée |
+| `scene-famille` | Une maman et son enfant, main dans la main, passent le portail en fin de journée. Plus montrée sur le site depuis le 2026-12-27 (ADR 0022) |
+
+### Lot D — l'école que l'on gère (image pleine, sauf la coupe) : 6 images
+
+Ajouté le 2026-12-27 : la tête du site public doit montrer ce que Klasso gère, pas une promenade.
+
+| Fichier | Format | Sujet |
+|---|---|---|
+| `ecole-coupe` | 16:9, fond transparent | L'école en coupe : la classe et le bureau de la direction à l'étage ; la salle du jardin d'enfants, l'entrée des parents, l'infirmerie, la cantine en bas ; le car devant |
+| `ecole-coupe-haut` | 4:5, fond transparent | La même école, pour un téléphone |
+| `jardin-enfants` | 4:3 | L'éducatrice et quatre enfants : peinture, cubes, petits lits |
+| `cour-mixte` | 4:3 | La cour partagée par les petits et les grands |
+| `appel-matin` | 4:3 | L'enseignante fait l'appel, une tablette à la main |
+| `soir-parents` | 4:3 | Le soir, les parents et leur enfant regardent la journée sur un téléphone |
 
 ## 4. Les films
 
@@ -156,7 +169,7 @@ ici pour mémoire. Ce que les quatre films ont de particulier est dans `kawaii/j
 | `anim-accueil-journee` | `accueil-journee` | Premiers pas, écran 1 | L'éducatrice verse de l'eau, un enfant balance les jambes. Boucle. | Vidéo |
 | `anim-accueil-messages` | `accueil-messages` | Premiers pas, écran 2 | Le papa tend le mot plié, l'enseignante hoche la tête. Boucle. | Vidéo |
 | `anim-accueil-factures` | `accueil-factures` | Premiers pas, écran 3 | Le tampon descend sur le reçu et remonte. Une fois. | Vidéo |
-| `anim-scene-famille` | `scene-famille` | Tête du site public | Les fleurs du bougainvillier bougent, la maman et l'enfant avancent d'un pas. Boucle. | Vidéo |
+| `anim-scene-famille` | `scene-famille` | Plus montré (ADR 0022) | Les fleurs du bougainvillier bougent, la maman et l'enfant avancent d'un pas. Boucle. | Vidéo |
 
 Deux techniques, selon l'image :
 
@@ -223,6 +236,9 @@ Image par image :
 |---|---|---|
 | A | 320 px, 25 Ko au plus | 640 px, 60 Ko au plus |
 | B et C | 800 px, 120 Ko au plus | 1 600 px, 260 Ko au plus |
+| D, l'école en coupe | 800 px, 160 Ko au plus | 1 600 px, 360 Ko au plus |
+
+L'école en coupe pèse plus : ses pièces sont petites, et au poids des autres les visages bavent.
 
 Limites connues, à respecter à l'intégration :
 

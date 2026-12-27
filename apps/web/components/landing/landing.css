@@ -4,18 +4,31 @@
  */
 
 /*
- * The door of the top of the page: a horseshoe arch. A circle as wide as the door stands on two
- * uprights set inside it. The shape is told in shares of the box, whose height is 5/4 of its width.
+ * The school at the top of the page, with the shape of the file that each screen takes: the
+ * page does not jump when the picture arrives. A mark is centred on its place in the room.
  */
-.door {
+.school-picture {
   aspect-ratio: 4 / 5;
-  clip-path: url('#landing-door');
+}
+.room-mark {
+  left: var(--tall-x);
+  top: var(--tall-y);
+  transform: translate(-50%, -50%);
+}
+@media (min-width: 640px) {
+  .school-picture {
+    aspect-ratio: 1600 / 905;
+  }
+  .room-mark {
+    left: var(--wide-x);
+    top: var(--wide-y);
+  }
 }
 
 /*
- * The one movement of the page: when it opens, the film rises into its place. It is shown from
- * the first instant, so nothing that is read waits for it; for somebody who asked their device
- * for less movement it does not move at all.
+ * The one movement of the page: when it opens, the school rises into its place. It is shown
+ * from the first instant, so nothing that is read waits for it; for somebody who asked their
+ * device for less movement it does not move at all.
  */
 @keyframes landing-arrival {
   from {

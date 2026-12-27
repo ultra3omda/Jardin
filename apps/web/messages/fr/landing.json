@@ -17,9 +17,11 @@
     "ctaPrimary": "Demander une démo",
     "ctaSecondary": "Voir une journée d'école",
     "installNote": "Rien à installer : Klasso s'utilise dans un navigateur, sur ordinateur, tablette ou téléphone.",
-    "scenePause": "Mettre l'animation en pause",
-    "scenePlay": "Relancer l'animation",
-    "capture": "Le journal du jour d'un enfant, tel que ses parents le lisent sur leur téléphone : activités, repas, sieste et humeur."
+    "rooms": {
+      "label": "Les pièces de l'école",
+      "picture": "Une école et son jardin d'enfants vus sans leur façade : la classe, le bureau de la direction, la salle des petits, l'entrée où arrivent les parents, l'infirmerie, la cantine et le car scolaire.",
+      "hint": "Touchez une pièce pour voir ce que Klasso y gère."
+    }
   },
   "day": {
     "title": "Une journée d'école avec Klasso",
@@ -39,7 +41,7 @@
       "evening": {
         "title": "Le soir, les parents sont au courant",
         "text": "Notes et absences, ou journal du jour au jardin d'enfants, factures et annonces : tout se lit sur leur téléphone. Une question ? Ils écrivent à l'école au même endroit.",
-        "capture": "Une conversation entre une mère d'élève et la direction de l'école, sur un téléphone."
+        "capture": "Le journal du jour d'un enfant, tel que ses parents le lisent sur leur téléphone : activités, repas, sieste et humeur."
       }
     }
   },
@@ -157,6 +159,7 @@
       "saving": "À l'année, vous payez {amount} TND de moins que pour douze mois."
     },
     "plans": "Les trois formules",
+    "yours": "Pour votre école",
     "tiers": {
       "starter": {
         "name": "Starter",
