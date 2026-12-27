@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
+import { useLayoutEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useDelayedFlag } from '../use-delayed-flag';
@@ -100,6 +101,40 @@ describe('useDelayedFlag', () => {
     wait(499);
     expect(result.current).toBe(true);
     wait(1);
+    expect(result.current).toBe(false);
+  });
+
+  it('never covers what has just come, when the answer and the 150 ms fall together', () => {
+    const { result, rerender } = renderHook(
+      ({ on }: { on: boolean }) => {
+        const isShown = useDelayedFlag(on);
+        // The 150 ms end while the answer is being drawn.
+        useLayoutEffect(() => {
+          if (!on) vi.advanceTimersByTime(1);
+        }, [on]);
+        return isShown;
+      },
+      { initialProps: { on: true } },
+    );
+    wait(149);
+
+    rerender({ on: false });
+
+    expect(result.current).toBe(false);
+  });
+
+  it('does not come once the answer is there, even when the 150 ms ended just before', () => {
+    const { result, rerender } = loading(true);
+    wait(149);
+
+    // Both are drawn together: the end of the 150 ms, and the answer that followed it.
+    act(() => {
+      vi.advanceTimersByTime(1);
+      rerender({ on: false });
+    });
+
+    expect(result.current).toBe(false);
+    wait(1_000);
     expect(result.current).toBe(false);
   });
 
