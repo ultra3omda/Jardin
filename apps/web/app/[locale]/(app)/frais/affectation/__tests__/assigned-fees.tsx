@@ -7,6 +7,7 @@ import { fakeSchoolRoutes } from '@/lib/api/__tests__/fake-school-routes';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import type { FeeInvoice, FeeInvoices } from '@/lib/api/fee-invoices';
 import type { FeeAssignment, FeeInstalment } from '@/lib/api/fees';
+import { inMenu } from '@/lib/test-utils/row-menu';
 import { useToastStore } from '@/lib/ui/use-toast';
 
 import FeeAssignmentsPage from '../page';
@@ -97,8 +98,7 @@ export async function ask(
   action: string,
   whose = OWED.studentName,
 ) {
-  const name = `${action} : ${whose}, Scolarité`;
-  await user.click(await screen.findByRole('button', { name }));
+  await user.click(await inMenu(user, action, `${whose}, Scolarité`));
   return within(await screen.findByRole('dialog'));
 }
 

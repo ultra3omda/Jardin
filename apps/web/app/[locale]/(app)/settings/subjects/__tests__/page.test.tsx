@@ -10,6 +10,7 @@ import {
   gradebookTab,
   refuses,
 } from '@/lib/grades/__tests__/fake-gradebook';
+import { choicesOf, named } from '@/lib/test-utils/row-menu';
 import SubjectsSettingsPage from '../page';
 
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
@@ -39,8 +40,7 @@ const open = () => {
   render(<SubjectsSettingsPage />, { wrapper: gradebookTab() });
   return userEvent.setup();
 };
-const press = async (user: UserEvent, name: string | RegExp) =>
-  user.click(await screen.findByRole('button', { name }));
+const press = async (user: UserEvent, name: string | RegExp) => user.click(await named(user, name));
 const levels = () => screen.getByLabelText(/Niveaux concernés/);
 
 beforeEach(() => signIn('SCHOOL_ADMIN'));
@@ -54,10 +54,8 @@ describe('the subjects of a school', () => {
     open();
 
     expect(await screen.findByRole('row', { name: /Calcul/ })).toHaveTextContent('CPCE14');
-    expect(screen.getByRole('button', { name: 'Archiver : Calcul' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Supprimer : Calcul' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Supprimer : Dessin' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Archiver : Dessin' })).not.toBeInTheDocument();
+    expect(await choicesOf(userEvent, 'Calcul')).toEqual(['Modifier', 'Archiver']);
+    expect(await choicesOf(userEvent, 'Dessin')).toEqual(['Modifier', 'Supprimer']);
     const archived = within(screen.getByRole('region', { name: 'Matières archivées' }));
     expect(archived.getByText('Latin')).toBeInTheDocument();
     expect(archived.getByRole('button', { name: 'Restaurer : Latin' })).toBeInTheDocument();

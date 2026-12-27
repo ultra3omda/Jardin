@@ -3,6 +3,7 @@ import type { UserEvent } from '@testing-library/user-event';
 
 import type { DisciplineIncident } from '@/lib/api/discipline';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
+import { chooseByPlace } from '@/lib/test-utils/row-menu';
 
 import DisciplinePage from '../page';
 
@@ -39,7 +40,7 @@ const direction = {
 /** The buttons of the first line, which is still open: change, resolve, remove. */
 const pressInLine = async (user: UserEvent, button: number) => {
   const [, row] = await screen.findAllByRole('row');
-  await user.click(within(row as HTMLElement).getAllByRole('button')[button] as HTMLElement);
+  await chooseByPlace(user, button, { inside: row });
   return within(await screen.findByRole('dialog'));
 };
 const pressLast = async (user: UserEvent, scope: ReturnType<typeof within>) =>

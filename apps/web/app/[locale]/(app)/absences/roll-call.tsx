@@ -19,6 +19,7 @@ import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { useAskedClass } from '@/lib/school/use-asked-class';
 import { useUnsavedChanges } from '@/lib/ui/use-unsaved-changes';
 import { ROLL_CALL_STATUSES, RollCallList } from './roll-call-list';
 import { useRollCall, type RollCallState } from './use-roll-call';
@@ -30,6 +31,7 @@ export function RollCall() {
   const role = useAuthStore((s) => s.user?.role);
   const canSave = role === 'SCHOOL_ADMIN' || role === 'TEACHER';
   const choices = useClassChoices();
+  const askedClassId = useAskedClass(choices.groups.flatMap(({ classes }) => classes));
 
   return (
     <div className="space-y-6">
@@ -41,7 +43,7 @@ export function RollCall() {
       ) : choices.defaultClassId ? (
         <ClassRollCall
           groups={choices.groups}
-          defaultClassId={choices.defaultClassId}
+          defaultClassId={askedClassId ?? choices.defaultClassId}
           canSave={canSave}
         />
       ) : (

@@ -1,9 +1,11 @@
 import type { StatusRole } from '@ecole-saas/shared';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { LookMark } from '@/components/dashboard/look-mark';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusIcon } from '@/components/ui/status-icon';
+import { TINTS } from '@/lib/dashboard/figure-looks';
 import { cn } from '@/lib/utils';
 
 export interface Figure {
@@ -11,6 +13,8 @@ export interface Figure {
   value: string;
   /** How many it is made of: « 3 factures ». */
   note?: string;
+  /** Its sign, on the tint of money: the figures of a page are told apart before they are read. */
+  icon: LucideIcon;
   /** What it means, when it means something: its shape and its colour stand before its name. */
   role?: StatusRole;
   /** Shows what the figure counts in the list under it: its note is then the button. */
@@ -28,28 +32,35 @@ const SHAPE_COLOUR: Record<StatusRole, string> = {
 };
 
 /**
- * The few amounts that sum up a page about money, in one band between two hairlines: they lie
- * on the paper, they are not cards (design-system/klasso/MASTER.md § 6). Four at most: more are
- * not read. Hairlines of one pixel part them, whichever way the band wraps.
+ * The few amounts that sum up a page about money, one card each with its sign, like the figures of
+ * a first screen (design-system/klasso/MASTER.md § 6). Four at most: more are not read.
  */
 export function Figures({ label, figures }: { label: string; figures: Figure[] }) {
   return (
     <div role="group" aria-label={label}>
-      <dl className={BAND}>
+      <dl className={CARDS}>
         {figures.map((figure) => (
-          <FigureOfBand key={figure.label} {...figure} />
+          <FigureCard key={figure.label} {...figure} />
         ))}
       </dl>
     </div>
   );
 }
 
-/** How the band wraps: one column on a phone, two on a tablet, four beyond. */
-const BAND =
-  'grid grid-cols-1 gap-px border-y border-hairline bg-hairline sm:grid-cols-2 xl:grid-cols-4';
+/**
+ * One under the other on a narrow phone, where half a line would cut an amount; then two by two,
+ * and the four side by side on a wide screen.
+ */
+const CARDS = 'grid gap-3 min-[400px]:grid-cols-2 sm:gap-4 xl:grid-cols-4';
+const CARD =
+  'relative rounded-lg border border-hairline bg-card p-4 max-[399px]:min-h-[4.5rem] max-[399px]:ps-[4.5rem]';
+/** Its sign: over the name, or before it on a narrow phone, so that the card stays low. */
+const SIGN = 'block max-[399px]:absolute max-[399px]:start-4 max-[399px]:top-4';
+/** Alone on the last line of two columns, it takes the whole line. */
+const LAST_ALONE = 'min-[400px]:max-xl:last:odd:col-span-2';
 
 /**
- * The band while its amounts are on their way: its hairlines and its heights are there at once,
+ * The cards while their amounts are on their way: their edges and their heights are there at once,
  * so nothing moves when the amounts come; the bars only appear once the wait is long enough to
  * be seen (`isShown`, from `useDelayedFlag`).
  */
@@ -57,10 +68,11 @@ export function FiguresSkeleton({ isShown = true }: { isShown?: boolean }) {
   const t = useTranslations('common');
   return (
     <div role="status" aria-busy="true" aria-label={t('loadingFigures')}>
-      <div className={BAND}>
+      <div className={CARDS}>
         {Array.from({ length: 4 }, (_, place) => (
-          <div key={place} className="bg-page px-1 py-4 sm:px-4">
-            <div className="flex h-5 items-center">
+          <div key={place} className={CARD}>
+            <span className={cn(SIGN, 'h-10 w-10 rounded-lg bg-sunken')} />
+            <div className="flex h-5 items-center min-[400px]:mt-3">
               {isShown && <Skeleton className="h-3 w-2/5" />}
             </div>
             <div className="mt-1 flex h-8 items-center xl:h-7 2xl:h-8">
@@ -73,16 +85,18 @@ export function FiguresSkeleton({ isShown = true }: { isShown?: boolean }) {
   );
 }
 
-function FigureOfBand({ label, value, note, role, show }: Figure) {
+function FigureCard({ label, value, note, icon, role, show }: Figure) {
   return (
-    // Alone on the last line of two columns, it takes the whole line: no grey gap beside it.
-    <div className="bg-page px-1 py-4 sm:px-4 sm:last:odd:col-span-2 xl:last:odd:col-span-1">
-      <dt className="flex items-center gap-1.5 text-sm text-muted-foreground">
+    <div className={cn(CARD, LAST_ALONE)}>
+      <dt className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+        <span className={cn(SIGN, 'min-[400px]:mb-1.5 min-[400px]:w-full')}>
+          <LookMark look={{ icon, tint: TINTS.money }} />
+        </span>
         {role && <StatusIcon role={role} className={cn('h-4 w-4 shrink-0', SHAPE_COLOUR[role])} />}
         {label}
       </dt>
-      {/* Four beside the menu leave less room to each than two on a tablet. */}
-      <dd className="mt-1 text-2xl font-semibold tabular-nums text-foreground xl:text-xl 2xl:text-2xl">
+      {/* An amount is long: two beside each other on a phone leave less room than on a tablet. */}
+      <dd className="mt-1 break-words text-lg font-semibold tabular-nums text-foreground min-[400px]:max-[429px]:text-base sm:text-2xl xl:text-xl 2xl:text-2xl">
         {value}
       </dd>
       {note && (

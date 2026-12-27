@@ -3,6 +3,7 @@ import type { UserEvent } from '@testing-library/user-event';
 
 import { refuse } from '@/lib/api/__tests__/fake-school-api';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
+import { chooseByPlace } from '@/lib/test-utils/row-menu';
 
 import { ClassDetail } from '../[id]/class-detail';
 import ClassesPage from '../page';
@@ -15,7 +16,7 @@ const detail = { ...direction, page: () => <ClassDetail id="c1" /> };
 /** The buttons of the first class: change, remove. */
 const pressInLine = async (user: UserEvent, button: number) => {
   const [line] = await screen.findAllByRole('listitem');
-  await user.click(within(line as HTMLElement).getAllByRole('button')[button] as HTMLElement);
+  await chooseByPlace(user, button, { inside: line });
   return within(await screen.findByRole('dialog'));
 };
 const sendForms = async () => {

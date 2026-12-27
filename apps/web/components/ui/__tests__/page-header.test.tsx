@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 
 import { PageHeader } from '../page-header';
+import { PagePartProvider } from '../page-part';
 
 describe('PageHeader', () => {
   it('renders the title as the single h1', () => {
@@ -46,5 +47,22 @@ describe('PageHeader', () => {
     expect(title).toHaveClass('font-display', 'font-semibold', 'text-foreground');
     expect(title).toHaveClass('text-2xl', 'leading-8', 'sm:text-3xl', 'sm:leading-[2.375rem]');
     expect(screen.getByText('Gérez vos élèves')).toHaveClass('text-base', 'text-muted-foreground');
+  });
+
+  it('steps down under the title of the page: a tab has a title of its own', () => {
+    render(
+      <>
+        <PageHeader title="Santé" />
+        <PagePartProvider value>
+          <PageHeader title="Vaccinations" />
+        </PagePartProvider>
+      </>,
+    );
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Santé');
+    const part = screen.getByRole('heading', { level: 2 });
+    expect(part).toHaveTextContent('Vaccinations');
+    // One title in Fraunces on a page.
+    expect(part).not.toHaveClass('font-display');
   });
 });

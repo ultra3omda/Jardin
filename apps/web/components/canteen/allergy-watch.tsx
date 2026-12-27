@@ -24,7 +24,7 @@ export function AllergyWatch({ meals }: { meals: Meal[] }) {
   };
   return (
     <Notice role="negative">
-      <h2 className="text-base font-semibold">{t('checkFirst')}</h2>
+      <h3 className="text-base font-semibold">{t('checkFirst')}</h3>
       <ul className="mt-2 space-y-2">
         {toCheck.map((meal) => (
           <li key={meal.id}>

@@ -5,6 +5,7 @@ import { Droplet } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { EditMenu } from '@/components/ui/edit-menu';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
@@ -129,9 +130,9 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
             <Surface key={r.id} asChild>
               <article className="flex flex-col gap-2">
                 <div className="flex items-start justify-between gap-2">
-                  <h2 className="text-base font-semibold leading-6 text-foreground">
+                  <h3 className="me-auto text-base font-semibold leading-6 text-foreground">
                     {r.studentName}
-                  </h2>
+                  </h3>
                   {r.bloodType && (
                     // A fact about the child, not a state: an icon and its letters, without colour.
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-sunken px-2 py-0.5 text-sm font-medium">
@@ -141,6 +142,14 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
                       </span>{' '}
                       <bdi>{r.bloodType}</bdi>
                     </span>
+                  )}
+                  {canManage && (
+                    <EditMenu
+                      name={r.studentName}
+                      className="-me-2 -mt-2.5"
+                      onEdit={() => setEditing(r)}
+                      onDelete={() => setDeleting(r)}
+                    />
                   )}
                 </div>
                 {TOLD.filter((field) => r[field]).map((field) => (
@@ -173,32 +182,6 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
                     {r.emergencyContactName}{' '}
                     {r.emergencyContactPhone && <PhoneLink number={r.emergencyContactPhone} />}
                   </p>
-                )}
-                {canManage && (
-                  <div className="mt-auto flex flex-wrap gap-2 pt-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      aria-label={tCommon('labelled', {
-                        label: tCommon('edit'),
-                        value: r.studentName,
-                      })}
-                      onClick={() => setEditing(r)}
-                    >
-                      {tCommon('edit')}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      aria-label={tCommon('labelled', {
-                        label: tCommon('delete'),
-                        value: r.studentName,
-                      })}
-                      onClick={() => setDeleting(r)}
-                    >
-                      {tCommon('delete')}
-                    </Button>
-                  </div>
                 )}
               </article>
             </Surface>

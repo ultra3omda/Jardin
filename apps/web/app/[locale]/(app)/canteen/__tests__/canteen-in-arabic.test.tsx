@@ -10,7 +10,7 @@ import type { CanteenMenu, MealPlan } from '@/lib/api/canteen';
 import type { Dish, Meal } from '@/lib/api/canteen-reservation';
 import { pupil } from '@/lib/api/__tests__/fake-school-api';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
-import { openWindow, press, sendAsItIs } from '@/lib/test-utils/without-words';
+import { openFromMenu, openWindow, press, sendAsItIs } from '@/lib/test-utils/without-words';
 import { REGIMES } from '@/lib/validation/canteen.schemas';
 
 import CanteenDishesPage from '../dishes/page';
@@ -140,12 +140,12 @@ const chooseClass = async (user: UserEvent) => {
 
 readsInArabic('The menus, one about to be removed', {
   ...menus,
-  open: async (user) => openWindow(user, 2),
+  open: async (user) => openFromMenu(user, -1),
 });
 
 readsInArabic('A menu being corrected', {
   ...menus,
-  open: async (user) => openWindow(user, 1),
+  open: async (user) => openFromMenu(user, 0),
 });
 
 readsInArabic('A menu, sent without anything', {
@@ -167,12 +167,12 @@ readsInArabic('A menu to write when the catalogue does not load', {
 
 readsInArabic('The diets, one about to be removed', {
   ...diets,
-  open: async (user) => openWindow(user, 2),
+  open: async (user) => openFromMenu(user, -1),
 });
 
 readsInArabic('A diet being corrected', {
   ...diets,
-  open: async (user) => openWindow(user, 1),
+  open: async (user) => openFromMenu(user, 0),
 });
 
 readsInArabic('A diet, sent without anything', {
@@ -182,12 +182,12 @@ readsInArabic('A diet, sent without anything', {
 
 readsInArabic('The dishes, one about to be removed', {
   ...dishes,
-  open: async (user) => openWindow(user, 3),
+  open: async (user) => openFromMenu(user, -1),
 });
 
 readsInArabic('A dish being corrected', {
   ...dishes,
-  open: async (user) => openWindow(user, 1),
+  open: async (user) => openFromMenu(user, 0),
 });
 
 readsInArabic('A dish, sent without anything', {

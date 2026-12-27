@@ -12,6 +12,7 @@ import {
 } from '@/lib/api/__tests__/fake-school-routes';
 import type { ParentRelation } from '@/lib/api/parent-relations';
 import type { StudentFile } from '@/lib/api/students';
+import { inMenu } from '@/lib/test-utils/row-menu';
 import { useToastStore } from '@/lib/ui/use-toast';
 import { StudentDetail } from '../[id]/student-detail';
 import { aStudentFile } from './a-student';
@@ -202,7 +203,7 @@ describe('The parents of a pupil', () => {
     const sent = school([MOTHER, FATHER]);
     const { user, section } = await openParents();
 
-    await user.click(section.getByRole('button', { name: 'Délier : Karim Ben Ali' }));
+    await user.click(await inMenu(user, 'Délier', 'Karim Ben Ali', section));
     const dialog = within(screen.getByRole('dialog', { name: 'Délier Karim Ben Ali ?' }));
     expect(dialog.getByText(/n'aura plus accès/)).toBeInTheDocument();
     expect(sentTo(sent, 'DELETE')).toEqual([]);
@@ -219,7 +220,7 @@ describe('The parents of a pupil', () => {
     });
     const { user, section } = await openParents();
 
-    await user.click(section.getByRole('button', { name: /Délier/ }));
+    await user.click(await inMenu(user, 'Délier', '', section));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Délier' }));
 
     await waitFor(() =>
@@ -241,7 +242,7 @@ describe('The parents of a pupil', () => {
     expect(section.getByText(/Aucun contact principal/)).toBeInTheDocument();
 
     await user.click(
-      section.getByRole('button', { name: 'Choisir Karim Ben Ali comme contact principal' }),
+      await inMenu(user, 'Choisir comme contact principal', 'Karim Ben Ali', section),
     );
 
     await waitFor(() =>

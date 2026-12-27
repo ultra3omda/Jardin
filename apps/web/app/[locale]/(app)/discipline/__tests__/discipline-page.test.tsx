@@ -15,6 +15,7 @@ import type { DisciplineIncident } from '@/lib/api/discipline';
 import type { AuthTenant } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useToastStore } from '@/lib/ui/use-toast';
+import { named } from '@/lib/test-utils/row-menu';
 import DisciplinePage from '../page';
 
 function incident(id: string, rest: Partial<DisciplineIncident> = {}): DisciplineIncident {
@@ -97,8 +98,8 @@ async function hearAlert(text: string) {
   });
 }
 
-const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
-const open = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
+const press = async (name: string) => userEvent.click(await named(userEvent, name));
+const open = async (name: string) => userEvent.click(await named(userEvent, name));
 const inDialog = () => within(screen.getByRole('dialog'));
 const confirm = (name: string) => userEvent.click(inDialog().getByRole('button', { name }));
 
@@ -228,10 +229,12 @@ describe('The incidents of the school', () => {
     openSchool({ items: [CHAT, RESOLVED, grave], openCount: 2, resolvedCount: 1 });
     openPage();
 
+    // How serious it is stands under the name on a phone, and in its column on a wide screen.
     const chips = (name: RegExp) =>
       within(screen.getByRole('row', { name }))
         .getAllByText(/Mineur|Suspension|En cours|Résolu/)
-        .map((chip) => [chip.textContent, chip.getAttribute('data-status')]);
+        .map((chip) => [chip.textContent, chip.getAttribute('data-status')])
+        .slice(1);
     await screen.findByRole('row', { name: /Lina Ben Ali/ });
     expect(chips(/Lina Ben Ali/)).toEqual([
       ['Mineur', 'caution'],
@@ -243,11 +246,22 @@ describe('The incidents of the school', () => {
     ]);
     expect(chips(/Sami Gharbi/)[0]).toEqual(['Suspension', 'negative']);
     // The gravest is filled, to be seen before it is read; every chip has its shape.
-    const suspension = within(screen.getByRole('row', { name: /Sami Gharbi/ })).getByText(
+    const [suspension] = within(screen.getByRole('row', { name: /Sami Gharbi/ })).getAllByText(
       'Suspension',
-    );
+    ) as [HTMLElement];
     expect(suspension).toHaveClass('bg-negative-solid');
     expect(suspension.querySelector('svg')).not.toBeNull();
+  });
+
+  it('let a teacher read on a phone what happened, without a window to open', async () => {
+    signIn('TEACHER');
+    openSchool({ items: [CHAT], openCount: 1, resolvedCount: 0 });
+    openPage();
+
+    const name = within(await screen.findByRole('row', { name: /Lina Ben Ali/ })).getAllByRole(
+      'cell',
+    )[1];
+    expect(name).toHaveTextContent(CHAT.description);
   });
 });
 

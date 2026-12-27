@@ -110,7 +110,7 @@
   "noAccountToLink": "Aucun compte à lier. Créez-le dans la page Parents.",
   "relationTo": "Lien avec {name}",
   "mainContact": "Contact principal",
-  "makeMainContact": "Choisir {name} comme contact principal",
+  "makeMainContact": "Choisir comme contact principal",
   "noMainContact": "Aucun contact principal ne peut lire les messages de l'école.",
   "noParent": "Aucun parent lié pour le moment.",
   "unlink": "Délier",
@@ -141,5 +141,8 @@
     "count": "{schoolType, select, kindergarten {{count, plural, one {{count} enfant inscrit} other {{count} enfants inscrits}}} other {{count, plural, one {{count} élève inscrit} other {{count} élèves inscrits}}}}"
   },
   "photo": "Photo",
-  "activeFilters": "Filtres appliqués"
+  "activeFilters": "Filtres appliqués",
+  "notFilled": "Non renseigné : {fields}.",
+  "reportCard": "Bulletin",
+  "owed": "Sommes dues"
 }

@@ -1,15 +1,21 @@
 'use client';
 
-import { BookOpen } from 'lucide-react';
+import { schoolYearOf } from '@ecole-saas/shared';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { ClassSign } from '@/components/classes/class-sign';
+import { SubjectName } from '@/components/classes/subject-mark';
+import { useClassTasks } from '@/components/classes/use-class-tasks';
 import { DetailPage } from '@/components/crud/detail-page';
 import { BackLink } from '@/components/ui/back-link';
+import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
+import { Link } from '@/i18n/routing';
 import { getClass, type SchoolClass } from '@/lib/api/classes';
 import { ApiError } from '@/lib/api/http';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useSchoolToday } from '@/lib/grades/school-terms';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -57,12 +63,35 @@ export function ClassDetail({ id }: { id: string }) {
         tCommon('labelled', { label: tField('level'), value: schoolClass.level }),
         t('ofYear', { year: schoolClass.schoolYear }),
       ])}
+      portrait={<ClassSign level={schoolClass.level} />}
+      actions={<ClassTasks schoolClass={schoolClass} />}
     >
       <TaughtSubjects schoolClass={schoolClass} />
       <ClassRoster classId={schoolClass.id} />
       <ClassTeachers schoolClass={schoolClass} canManage={canManage} />
       <ClassTimetable schoolClass={schoolClass} canManage={canManage} />
     </DetailPage>
+  );
+}
+
+/** What is done every day for the class, while its year is in progress. */
+function ClassTasks({ schoolClass: { id, schoolYear } }: { schoolClass: SchoolClass }) {
+  const t = useTranslations('classes.daily');
+  const thisYear = schoolYearOf(useSchoolToday());
+  const tasks = useClassTasks(id);
+  if (schoolYear !== thisYear) return null;
+  return (
+    tasks
+      // The week of the class is on this very page.
+      .filter(({ name }) => name !== 'timetable')
+      .map(({ name, href, icon: Icon }) => (
+        <Button key={name} asChild variant="outline">
+          <Link href={href as never}>
+            <Icon className="h-4 w-4" aria-hidden="true" />
+            {t(name)}
+          </Link>
+        </Button>
+      ))
   );
 }
 
@@ -84,18 +113,11 @@ function TaughtSubjects({ schoolClass }: { schoolClass: SchoolClass }) {
     <Section title={t('taught')}>
       <ul className="flex flex-wrap gap-2">
         {names.map((name) => (
-          // A subject is a category, not a status: a picture and a word on a sunken background.
           <li
             key={name}
-            className="inline-flex min-h-8 items-center gap-2 rounded-full bg-sunken px-3 text-sm font-medium text-foreground"
+            className="inline-flex items-center rounded-lg border border-hairline bg-card py-1.5 pe-3 ps-1.5 text-sm font-medium text-foreground"
           >
-            {/* The picture the school chose for it, or the book of all subjects. */}
-            {emojiByName.get(name) ? (
-              <span aria-hidden="true">{emojiByName.get(name)}</span>
-            ) : (
-              <BookOpen className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            )}
-            {name}
+            <SubjectName subject={name} emoji={emojiByName.get(name)} />
           </li>
         ))}
       </ul>

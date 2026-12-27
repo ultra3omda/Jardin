@@ -4,7 +4,7 @@ import { DrillsSection } from '@/components/security/drills-section';
 import { VisitorsSection } from '@/components/security/visitors-section';
 import type { SafetyDrill, SecurityIncident, VisitorLog } from '@/lib/api/security';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
-import { openWindow, sendAsItIs } from '@/lib/test-utils/without-words';
+import { openFromMenu, openWindow, sendAsItIs } from '@/lib/test-utils/without-words';
 import { DRILL_TYPES, INCIDENT_TYPES, SEVERITIES } from '@/lib/validation/security.schemas';
 
 import SecurityPage from '../page';
@@ -76,12 +76,12 @@ const drills = { ...direction, page: () => <DrillsSection /> };
 
 readsInArabic('The incidents, one that is still open about to be removed', {
   ...register,
-  open: async (user) => openWindow(user, 3),
+  open: async (user) => openFromMenu(user, -1),
 });
 
 readsInArabic('An incident being corrected', {
   ...register,
-  open: async (user) => openWindow(user, 1),
+  open: async (user) => openFromMenu(user, 0),
 });
 
 readsInArabic('An incident to report, sent without anything', {
@@ -91,12 +91,12 @@ readsInArabic('An incident to report, sent without anything', {
 
 readsInArabic('The visitors, a visit about to be removed', {
   ...visitors,
-  open: async (user) => openWindow(user, 2),
+  open: async (user) => openFromMenu(user, -1),
 });
 
 readsInArabic('A visit being corrected', {
   ...visitors,
-  open: async (user) => openWindow(user, 1),
+  open: async (user) => openFromMenu(user, 0),
 });
 
 readsInArabic('A visitor to record, sent without anything', {
@@ -106,12 +106,12 @@ readsInArabic('A visitor to record, sent without anything', {
 
 readsInArabic('The drills, one about to be removed', {
   ...drills,
-  open: async (user) => openWindow(user, 2),
+  open: async (user) => openFromMenu(user, -1),
 });
 
 readsInArabic('A drill being corrected', {
   ...drills,
-  open: async (user) => openWindow(user, 1),
+  open: async (user) => openFromMenu(user, 0),
 });
 
 readsInArabic('A drill to record, sent without anything', {

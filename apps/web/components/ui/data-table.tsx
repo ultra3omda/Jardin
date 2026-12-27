@@ -90,7 +90,8 @@ export function Th({ isNumber, isActions, className, children, ...props }: ThPro
     <th
       scope="col"
       className={cn(
-        'h-10 whitespace-nowrap bg-sunken px-4 text-sm font-medium text-muted-foreground',
+        // On a phone a heading takes two lines rather than push its column out of the screen.
+        'h-10 bg-sunken px-3 text-sm font-medium text-muted-foreground md:whitespace-nowrap md:px-4',
         isNumber ? 'text-end' : 'text-start',
         className,
       )}
@@ -239,6 +240,19 @@ export function RowLink({ label, className, children }: RowLinkProps) {
   );
 }
 
+/**
+ * For the heading and the cells of a column that a phone leaves out: a line then holds what
+ * names it, what matters today and its menu. The rest is written under the name (`UnderName`).
+ */
+export const WIDE_ONLY = 'hidden md:table-cell';
+
+/** On a phone, what the columns left out would have said. */
+export function UnderName({ children }: { children: ReactNode }) {
+  return (
+    <div className="mt-0.5 text-sm font-normal text-muted-foreground md:hidden">{children}</div>
+  );
+}
+
 interface TdProps extends TdHTMLAttributes<HTMLTableCellElement> {
   /** Compared from its last figure: it ends on the same line as the others. */
   isNumber?: boolean;
@@ -249,7 +263,7 @@ export function Td({ isNumber, className, ...props }: TdProps) {
   return (
     <td
       className={cn(
-        'h-11 border-t border-hairline px-4',
+        'h-11 border-t border-hairline px-3 md:px-4',
         isNumber && 'whitespace-nowrap text-end tabular-nums',
         className,
       )}

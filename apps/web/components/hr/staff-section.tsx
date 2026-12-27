@@ -1,14 +1,18 @@
 'use client';
 
+import { Pencil, UserX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
+import { cn } from '@/lib/utils';
 import { openFirst } from '@/components/accounts/open-first';
+import { PersonCell } from '@/components/accounts/person-cell';
 import { ReopenButton } from '@/components/accounts/reopen-button';
 import { useEmailText } from '@/components/accounts/use-email-text';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { Button } from '@/components/ui/button';
-import { Td, Tr } from '@/components/ui/data-table';
+import { Td, Tr, WIDE_ONLY } from '@/components/ui/data-table';
+import { RowMenu } from '@/components/ui/row-menu';
 import { StatusChip } from '@/components/ui/status-chip';
 import { listStaffAccounts, updateStaff, type StaffUser } from '@/lib/api/staff';
 import { useResource } from '@/lib/hooks/use-resource';
@@ -28,7 +32,7 @@ export function StaffSection() {
   const staff = openFirst(data?.items ?? []);
   const columns: StaffColumn[] = [
     tFields('name'),
-    tFields('email'),
+    { name: tFields('email'), className: WIDE_ONLY },
     tFields('status'),
     { name: tCommon('actions'), isActions: true },
   ];
@@ -74,14 +78,14 @@ function PersonRow({ person, onAsk }: RowProps) {
   const emailText = useEmailText();
   const name = `${person.firstName} ${person.lastName}`;
   const isClosed = person.deletedAt !== null;
-  const actions = [
-    { kind: 'edit', label: tCommon('edit') },
-    { kind: 'close', label: tAccounts('close') },
-  ] as const;
   return (
     <Tr>
-      <Td className="whitespace-nowrap font-medium text-foreground">{name}</Td>
-      <Td className="text-muted-foreground">
+      <PersonCell
+        person={person}
+        isClosed={isClosed}
+        detail={<bdi dir="ltr">{emailText(person.email)}</bdi>}
+      />
+      <Td className={cn(WIDE_ONLY, 'text-muted-foreground')}>
         <bdi dir="ltr">{emailText(person.email)}</bdi>
       </Td>
       <Td>
@@ -90,7 +94,7 @@ function PersonRow({ person, onAsk }: RowProps) {
           {tAccounts(isClosed ? 'closed' : 'active')}
         </StatusChip>
       </Td>
-      <Td className="py-1.5">
+      <Td className="py-1.5 text-end">
         {isClosed ? (
           <ReopenButton
             name={name}
@@ -98,20 +102,22 @@ function PersonRow({ person, onAsk }: RowProps) {
             refresh={STAFF_KINDS}
           />
         ) : (
-          <div className="flex justify-end gap-2">
-            {actions.map(({ kind, label }) => (
-              <Button
-                key={kind}
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-label={tCommon('labelled', { label, value: name })}
-                onClick={() => onAsk({ kind, person })}
-              >
-                {label}
-              </Button>
-            ))}
-          </div>
+          <RowMenu
+            name={name}
+            actions={[
+              {
+                label: tCommon('edit'),
+                icon: Pencil,
+                onSelect: () => onAsk({ kind: 'edit', person }),
+              },
+              {
+                label: tAccounts('close'),
+                icon: UserX,
+                onSelect: () => onAsk({ kind: 'close', person }),
+                isDestructive: true,
+              },
+            ]}
+          />
         )}
       </Td>
     </Tr>

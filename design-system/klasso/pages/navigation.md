@@ -25,6 +25,10 @@ Un domaine d'une seule page est un lien vers elle, sous le nom de cette page («
 alors au rail. De là, choisir un autre domaine ouvre son volet **par-dessus** la page ; Échap, un appui
 ailleurs ou le choix d'une page le referme. Dans un domaine de plusieurs pages, le volet reste en place.
 
+Un volet de plus de six pages est rangé par sujet, sous de petits titres (« Familles », « Caisse et dépenses »,
+« Klasso »). Les pages d'une même chose partagent une seule entrée : la cantine en a une, et ses cinq pages
+sont des liens sous son titre (`LinkTabs`). Chaque page garde son adresse (ADR 0023).
+
 **Site, téléphone.** Le tiroir (`phone-menu.tsx`) garde sa forme ; il reprend les mêmes couleurs et s'ouvre
 en 240 ms.
 

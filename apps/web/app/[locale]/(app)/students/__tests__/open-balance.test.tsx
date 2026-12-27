@@ -12,6 +12,7 @@ import {
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import { useUnpaid } from '@/lib/api/fees';
 import { useToastStore } from '@/lib/ui/use-toast';
+import { inMenu } from '@/lib/test-utils/row-menu';
 
 import { StudentDetail } from '../[id]/student-detail';
 import { StudentsList } from '../students-list';
@@ -53,8 +54,11 @@ const deletions = (sent: SentRequest[]) =>
     .filter(({ method }) => method === 'DELETE')
     .map(({ path, query }) => [path.split('/').at(-1), query.get('openBalance')]);
 const said = () => useToastStore.getState().toasts.map(({ message }) => message);
+/** From the menu of a file, or from the bar of the pupils chosen in the list. */
+const toArchive = async (user: ReturnType<typeof userEvent.setup>) =>
+  screen.queryByRole('button', { name: 'Archiver' }) ?? inMenu(user, 'Archiver');
 const archive = async (user: ReturnType<typeof userEvent.setup>, title: string) => {
-  await user.click(await screen.findByRole('button', { name: 'Archiver' }));
+  await user.click(await toArchive(user));
   const dialog = within(await screen.findByRole('dialog', { name: title }));
   await user.click(dialog.getByRole('button', { name: 'Archiver' }));
 };

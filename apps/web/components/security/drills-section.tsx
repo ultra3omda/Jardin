@@ -4,6 +4,7 @@ import { changedFields, onlyChanged } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { EditMenu } from '@/components/ui/edit-menu';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
@@ -14,7 +15,16 @@ import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { SafetyDrillForm } from '@/components/crud/safety-drill-form';
-import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import {
+  Table,
+  TableBody,
+  TableHead,
+  Td,
+  Th,
+  Tr,
+  UnderName,
+  WIDE_ONLY,
+} from '@/components/ui/data-table';
 import {
   listSafetyDrills,
   createSafetyDrill,
@@ -25,6 +35,7 @@ import {
 import { useSchoolClock, type SchoolClock } from '@/lib/api/school-clock';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { cn } from '@/lib/utils';
 import type { SafetyDrillValues } from '@/lib/validation/security.schemas';
 
 const DRILLS_KEY = ['safety-drills', 'list'] as const;
@@ -116,47 +127,33 @@ export function DrillsSection() {
         <Table label={t('drillsTitle')}>
           <TableHead>
             <Th>{tField('type')}</Th>
-            <Th>{tField('date')}</Th>
+            <Th className={WIDE_ONLY}>{tField('date')}</Th>
             <Th>{t('length')}</Th>
-            <Th>{tField('notes')}</Th>
+            <Th className={WIDE_ONLY}>{tField('notes')}</Th>
             <Th isActions>{tCommon('actions')}</Th>
           </TableHead>
           <TableBody>
             {drills.map((d) => (
               <Tr key={d.id}>
-                <Td className="font-medium">{t(`drillTypes.${d.type}`)}</Td>
-                <Td className="whitespace-nowrap tabular-nums text-muted-foreground">
+                <Td className="py-2 font-medium">
+                  {t(`drillTypes.${d.type}`)}
+                  <UnderName>{listed([moment(d.conductedAt), d.notes])}</UnderName>
+                </Td>
+                <Td
+                  className={cn(WIDE_ONLY, 'whitespace-nowrap tabular-nums text-muted-foreground')}
+                >
                   {moment(d.conductedAt)}
                 </Td>
                 <Td className="text-muted-foreground">
                   {d.durationMin ? t('minutes', { minutes: d.durationMin }) : '—'}
                 </Td>
-                <Td className="text-muted-foreground">{d.notes ?? '—'}</Td>
-                <Td>
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      aria-label={tCommon('labelled', {
-                        label: tCommon('edit'),
-                        value: about(d),
-                      })}
-                      onClick={() => setEditing(d)}
-                    >
-                      {tCommon('edit')}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      aria-label={tCommon('labelled', {
-                        label: tCommon('delete'),
-                        value: about(d),
-                      })}
-                      onClick={() => setDeleting(d)}
-                    >
-                      {tCommon('delete')}
-                    </Button>
-                  </div>
+                <Td className={cn(WIDE_ONLY, 'text-muted-foreground')}>{d.notes ?? '—'}</Td>
+                <Td className="text-end">
+                  <EditMenu
+                    name={about(d)}
+                    onEdit={() => setEditing(d)}
+                    onDelete={() => setDeleting(d)}
+                  />
                 </Td>
               </Tr>
             ))}

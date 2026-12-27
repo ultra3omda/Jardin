@@ -4,7 +4,10 @@
   "title": "Canteen",
   "tabs": {
     "menus": "Menus",
-    "diets": "Diets"
+    "diets": "Diets",
+    "dishes": "Dishes",
+    "reservations": "Bookings",
+    "stats": "Figures"
   },
   "menusTitle": "Canteen menus",
   "menusIntro": "What is served, day by day.",

@@ -12,6 +12,7 @@ import {
   type SentRequest,
 } from '@/lib/api/__tests__/fake-school-routes';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
+import { inMenu } from '@/lib/test-utils/row-menu';
 import CalendarPage from '../page';
 
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
@@ -130,8 +131,8 @@ describe('The calendar of the school', () => {
 
     const june = within(await screen.findByRole('region', { name: 'juin 2027' }));
     expect(june.getAllByRole('listitem').map((line) => line.textContent)).toEqual([
-      'samedi 19 juin 2027KermesseÉvénementSupprimer',
-      'du mercredi 30 juin 2027 au jeudi 1 juillet 2027Aïd el-FitrJour fériéSupprimer',
+      'samedi 19 juin 2027KermesseÉvénement',
+      'du mercredi 30 juin 2027 au jeudi 1 juillet 2027Aïd el-FitrJour férié',
     ]);
     const july = within(screen.getByRole('region', { name: 'juillet 2027' }));
     expect(july.getByText('Examens du troisième trimestre')).toBeVisible();
@@ -257,7 +258,7 @@ describe('The calendar of the school', () => {
     });
     openPage();
 
-    await user.click(await screen.findByRole('button', { name: 'Supprimer : Kermesse' }));
+    await user.click(await inMenu(user, 'Supprimer', 'Kermesse'));
     const question = within(screen.getByRole('dialog', { name: 'Supprimer « Kermesse » ?' }));
     expect(sent.filter(({ method }) => method === 'DELETE')).toEqual([]);
     await user.click(question.getByRole('button', { name: "Supprimer l'événement" }));

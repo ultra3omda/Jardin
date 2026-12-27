@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Archive, FileBadge, Pencil, ReceiptText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -13,9 +14,10 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { Notice } from '@/components/ui/notice';
+import { RowMenu } from '@/components/ui/row-menu';
 import { StatusChip } from '@/components/ui/status-chip';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
-import { useRouter } from '@/i18n/routing';
+import { Link, useRouter } from '@/i18n/routing';
 import { ApiError } from '@/lib/api/http';
 import { getStudent, type StudentFile } from '@/lib/api/students';
 import { useErrorMessage } from '@/lib/api/use-error-message';
@@ -24,11 +26,12 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { useIsKindergarten } from '@/lib/school/use-is-kindergarten';
 import { useToast } from '@/lib/ui/use-toast';
 
 import { EditStudentForm } from './edit-student-form';
 import { ParentsSection } from './parents-section';
-import { StudentFilePanels } from './student-file';
+import { FamilyPanel, MedicalNotes, StudentFilePanels } from './student-file';
 
 const LIST = '/students';
 const PORTRAIT_SIDE = 64;
@@ -86,10 +89,12 @@ function FilePage({ student }: { student: StudentFile }) {
       actions={
         canChange && (
           <>
+            <Shortcuts student={student} />
             <Button type="button" variant="outline" onClick={() => setIsEditing(true)}>
+              <Pencil className="h-4 w-4" aria-hidden="true" />
               {tCommon('edit')}
             </Button>
-            <ArchiveButton student={student} />
+            <ArchiveMenu student={student} />
           </>
         )
       }
@@ -107,15 +112,48 @@ function FilePage({ student }: { student: StudentFile }) {
         </div>
       ) : (
         <>
-          <StudentFilePanels student={student} />
-          <ParentsSection student={student} />
+          {/* What is looked for in a hurry comes first: the health of the child, whom to call. */}
+          <MedicalNotes notes={student.medicalNotes} />
+          <div className="grid items-start gap-8 xl:grid-cols-2 xl:gap-10">
+            <div className="space-y-8">
+              <ParentsSection student={student} />
+              <FamilyPanel student={student} />
+            </div>
+            <div className="space-y-8">
+              <StudentFilePanels student={student} />
+            </div>
+          </div>
         </>
       )}
     </DetailPage>
   );
 }
 
-function ArchiveButton({ student }: { student: StudentFile }) {
+/** What the direction opens most from a file. A nursery gives no marks, hence no report card. */
+function Shortcuts({ student }: { student: StudentFile }) {
+  const t = useTranslations('students');
+  const isNursery = useIsKindergarten();
+  return (
+    <>
+      {!isNursery && (
+        <Button asChild variant="outline">
+          <Link href={`/students/${student.id}/bulletin` as never}>
+            <FileBadge className="h-4 w-4" aria-hidden="true" />
+            {t('reportCard')}
+          </Link>
+        </Button>
+      )}
+      <Button asChild variant="outline">
+        <Link href={`/frais/impayes?student=${student.id}` as never}>
+          <ReceiptText className="h-4 w-4" aria-hidden="true" />
+          {t('owed')}
+        </Link>
+      </Button>
+    </>
+  );
+}
+
+function ArchiveMenu({ student }: { student: StudentFile }) {
   const t = useSchoolTexts('students');
   const router = useRouter();
   const toast = useToast();
@@ -130,9 +168,17 @@ function ArchiveButton({ student }: { student: StudentFile }) {
   });
   return (
     <>
-      <Button type="button" variant="outline" onClick={() => setIsAsking(true)}>
-        {t('archive')}
-      </Button>
+      <RowMenu
+        name={`${student.firstName} ${student.lastName}`}
+        actions={[
+          {
+            label: t('archive'),
+            icon: Archive,
+            onSelect: () => setIsAsking(true),
+            isDestructive: true,
+          },
+        ]}
+      />
       <ConfirmDialog
         open={isAsking && !isAsked}
         title={t('archiveOneQuestion', { name: `${student.firstName} ${student.lastName}` })}

@@ -3,19 +3,20 @@
 import {
   CalendarDays,
   Flag,
+  type LucideIcon,
   PartyPopper,
   PencilLine,
+  Trash2,
   TreePalm,
   Users,
-  type LucideIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 
-import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { LongText } from '@/components/ui/long-text';
+import { RowMenu } from '@/components/ui/row-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   isOver,
@@ -168,16 +169,18 @@ function EventLine({ event, onDelete }: { event: CalendarEvent } & Pick<ListProp
         {t(`types.${type}`)}
       </p>
       {onDelete && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-label={tCommon('labelled', { label: tCommon('delete'), value: title })}
-          className="text-negative hover:bg-negative-soft"
-          onClick={() => onDelete(event)}
-        >
-          {tCommon('delete')}
-        </Button>
+        <RowMenu
+          name={title}
+          className="-my-1 -me-2 ms-auto"
+          actions={[
+            {
+              label: tCommon('delete'),
+              icon: Trash2,
+              onSelect: () => onDelete(event),
+              isDestructive: true,
+            },
+          ]}
+        />
       )}
     </li>
   );

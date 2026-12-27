@@ -1,10 +1,16 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import fr from '../messages/fr/index';
 import { openDemoAs } from './demo-account';
 
 /** The people and the classes of a school are kept: they are still there once the page is reloaded. */
 test.beforeEach(({ page }) => openDemoAs(page, 'management'));
+
+/** Opens the menu of a line, « Actions : CM1 », and presses one of its choices. */
+async function choose(page: Page, about: string, choice: string): Promise<void> {
+  await page.getByRole('button', { name: `${fr.common.actions} : ${about}`, exact: true }).click();
+  await page.getByRole('menuitem', { name: choice, exact: true }).click();
+}
 
 test('A teacher who is added receives a password, and stays in the list', async ({ page }) => {
   await page.goto('/teachers');
@@ -23,9 +29,11 @@ test('A teacher who is added receives a password, and stays in the list', async 
   const password = page.getByRole('dialog', { name: fr.accounts.password });
   await password.getByRole('button', { name: fr.accounts.passwordNoted }).click();
 
-  await expect(page.getByText(email)).toBeVisible();
+  // The address has a column of its own here; a phone reads it under the name.
+  const address = page.getByRole('cell', { name: email, exact: true });
+  await expect(address).toBeVisible();
   await page.reload();
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(address).toBeVisible();
 });
 
 test('A class can be created, renamed, then deleted', async ({ page }) => {
@@ -44,13 +52,13 @@ test('A class can be created, renamed, then deleted', async ({ page }) => {
   await expect(dialog).toHaveCount(0);
   await expect(row(name)).toBeVisible();
 
-  await row(name).getByRole('button', { name: fr.common.edit }).click();
+  await choose(page, name, fr.common.edit);
   await dialog.getByLabel('Nom', { exact: true }).fill(renamed);
   await dialog.getByRole('button', { name: fr.common.save }).click();
   await expect(dialog).toHaveCount(0);
   await expect(row(renamed)).toBeVisible();
 
-  await row(renamed).getByRole('button', { name: fr.common.delete }).click();
+  await choose(page, renamed, fr.common.delete);
   await dialog.getByRole('button', { name: fr.common.delete }).click();
   await expect(dialog).toHaveCount(0);
   await expect(row(renamed)).toHaveCount(0);

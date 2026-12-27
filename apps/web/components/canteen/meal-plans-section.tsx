@@ -4,6 +4,7 @@ import { changedFields, onlyChanged, whose } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { EditMenu } from '@/components/ui/edit-menu';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
@@ -14,7 +15,16 @@ import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { MealPlanForm } from '@/components/crud/meal-plan-form';
-import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import {
+  Table,
+  TableBody,
+  TableHead,
+  Td,
+  Th,
+  Tr,
+  UnderName,
+  WIDE_ONLY,
+} from '@/components/ui/data-table';
 import { StatusChip } from '@/components/ui/status-chip';
 import { StatusIcon } from '@/components/ui/status-icon';
 import {
@@ -112,7 +122,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
         <Table label={t('dietsTitle')}>
           <TableHead>
             <Th>{tField('student')}</Th>
-            <Th>{t('diet')}</Th>
+            <Th className={WIDE_ONLY}>{t('diet')}</Th>
             <Th>{t('allergies')}</Th>
             <Th>{tField('status')}</Th>
             {canManage && <Th isActions>{tCommon('actions')}</Th>}
@@ -120,9 +130,12 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
           <TableBody>
             {plans.map((p) => (
               <Tr key={p.id} className="[&>td]:py-2">
-                <Td className="whitespace-nowrap font-medium">{p.studentName}</Td>
+                <Td className="font-medium">
+                  {p.studentName}
+                  <UnderName>{t(`regimes.${p.regime}`)}</UnderName>
+                </Td>
                 {/* A diet is a kind of meal, not a state: its word, in ink. */}
-                <Td>{t(`regimes.${p.regime}`)}</Td>
+                <Td className={WIDE_ONLY}>{t(`regimes.${p.regime}`)}</Td>
                 <Td>
                   {p.allergies ? (
                     // An allergy asks for an action: a shape and its words, in that colour.
@@ -140,31 +153,12 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
                   </StatusChip>
                 </Td>
                 {canManage && (
-                  <Td>
-                    <div className="flex justify-end gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        aria-label={tCommon('labelled', {
-                          label: tCommon('edit'),
-                          value: p.studentName,
-                        })}
-                        onClick={() => setEditing(p)}
-                      >
-                        {tCommon('edit')}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        aria-label={tCommon('labelled', {
-                          label: tCommon('delete'),
-                          value: p.studentName,
-                        })}
-                        onClick={() => setDeleting(p)}
-                      >
-                        {tCommon('delete')}
-                      </Button>
-                    </div>
+                  <Td className="text-end">
+                    <EditMenu
+                      name={p.studentName}
+                      onEdit={() => setEditing(p)}
+                      onDelete={() => setDeleting(p)}
+                    />
                   </Td>
                 )}
               </Tr>

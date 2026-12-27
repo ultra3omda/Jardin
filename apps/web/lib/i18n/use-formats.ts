@@ -57,8 +57,8 @@ export interface Formats {
   mark: (score: number, decimals?: number) => string;
   /** An average, always with two decimals as on the report card: « 12,50 ». */
   average: (average: number | null) => string;
-  /** « gluten, lait », with the comma of the language. */
-  list: (items: readonly string[]) => string;
+  /** « gluten, lait », with the comma of the language. What is not known is left out. */
+  list: (items: readonly (string | null | undefined)[]) => string;
   /** « la direction, le personnel et les parents », inside a sentence. */
   and: (items: readonly string[]) => string;
 }
@@ -89,10 +89,24 @@ export function formatsOf(locale: Locale, timeZone: string): Formats {
     mark: (score, decimals) =>
       withDecimals(decimals === undefined ? String(score) : score.toFixed(decimals)),
     average: (average) => (average === null ? '—' : withDecimals(average.toFixed(2))),
-    list: (items) => items.join(locale === 'ar' ? '، ' : ', '),
+    list: (items) =>
+      listed(
+        items.filter((item) => item != null),
+        locale,
+      ),
     and: (items) => new Intl.ListFormat(intlLocale, { type: 'conjunction' }).format(items),
   };
 }
+
+/**
+ * In Arabic each item is set apart (FSI, PDI): beside a name in Latin letters, the end of one
+ * would mix with the figures of the next, and « Tranche 1، 05/11/2026 » would be read upside down.
+ */
+const listed = (items: readonly string[], locale: Locale) =>
+  locale === 'ar' ? items.map(setApart).join('، ') : items.join(', ');
+
+const setApart = (item: string) =>
+  /^\u2068[^\u2069]*\u2069$/.test(item) ? item : `\u2068${item}\u2069`;
 
 const asTitle = (text: string, intlLocale: string) =>
   text.charAt(0).toLocaleUpperCase(intlLocale) + text.slice(1);

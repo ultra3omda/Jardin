@@ -3,9 +3,9 @@
 import type { ReactNode } from 'react';
 
 import { DataCell } from '@/components/crud/data-table';
+import { UnderName, WIDE_ONLY } from '@/components/ui/data-table';
 import { StatusChip } from '@/components/ui/status-chip';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
-import { cn } from '@/lib/utils';
 
 interface NameProps {
   name: string;
@@ -13,14 +13,17 @@ interface NameProps {
   detail?: ReactNode;
   /** Only what is out of the ordinary. */
   state?: string | false;
+  /** On a phone, what the columns left out would have said. */
+  under?: ReactNode;
 }
 
 /** Who or what a line is about. */
-export function NameCell({ name, detail, state }: NameProps) {
+export function NameCell({ name, detail, state, under }: NameProps) {
   return (
     <DataCell>
       <p className="font-medium text-foreground">{name}</p>
       {detail && <p className="text-muted-foreground">{detail}</p>}
+      {under && <UnderName>{under}</UnderName>}
       {state && (
         <StatusChip role="neutral" className="mt-1">
           {state}
@@ -35,18 +38,27 @@ interface PupilProps {
   /** No longer at the school. */
   studentLeft: boolean;
   className: string | null;
+  under?: ReactNode;
 }
 
 /** Who owes something, and the class where they are now. */
-export function PupilCell({ studentName, studentLeft, className }: PupilProps) {
+export function PupilCell({ studentName, studentLeft, className, under }: PupilProps) {
   const t = useSchoolTexts('fees');
-  return <NameCell name={studentName} detail={className} state={studentLeft && t('owed.gone')} />;
+  return (
+    <NameCell
+      name={studentName}
+      detail={className}
+      state={studentLeft && t('owed.gone')}
+      under={under}
+    />
+  );
 }
 
-/** What it is owed for, and the school year: the same fee comes back every year. */
+/** What it is owed for, and the school year: the same fee comes back every year.
+ * A phone reads it under the name. */
 export function OwedForCell({ what, schoolYear }: { what: string; schoolYear: string }) {
   return (
-    <DataCell>
+    <DataCell className={WIDE_ONLY}>
       <p>{what}</p>
       <p className="text-muted-foreground">
         <YearInText year={schoolYear} />
@@ -61,17 +73,4 @@ export function OwedForCell({ what, schoolYear }: { what: string; schoolYear: st
  */
 export const YearInText = ({ year }: { year: string }) => (
   <bdi className="whitespace-nowrap">{year}</bdi>
-);
-
-interface ActionsProps {
-  /** Long names go one under the other when the screen has no room for them side by side. */
-  areLong?: boolean;
-  children: ReactNode;
-}
-
-/** The buttons of a line. */
-export const FeeActions = ({ areLong, children }: ActionsProps) => (
-  <div className={cn('flex justify-end gap-2', areLong && 'flex-wrap xl:flex-nowrap')}>
-    {children}
-  </div>
 );

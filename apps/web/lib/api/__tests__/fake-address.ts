@@ -26,3 +26,6 @@ export function useSearchParams(): URLSearchParams {
   const query = useSyncExternalStore(listen, () => window.location.search);
   return useMemo(() => new URLSearchParams(query), [query]);
 }
+
+export const usePathname = (): string =>
+  useSyncExternalStore(listen, () => window.location.pathname);

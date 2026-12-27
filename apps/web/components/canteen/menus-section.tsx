@@ -4,6 +4,7 @@ import { changedFields, onlyChanged } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { EditMenu } from '@/components/ui/edit-menu';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
@@ -114,36 +115,20 @@ export function MenusSection({ canManage }: { canManage: boolean }) {
           {menus.map((m) => (
             <Surface key={m.id} asChild>
               <article className="flex flex-col gap-3">
-                <h2 className="border-b border-hairline pb-3 text-base font-semibold leading-6 text-foreground">
-                  {longDay(m.date)}
-                </h2>
+                <div className="flex min-h-11 items-center justify-between gap-2 border-b border-hairline pb-3">
+                  <h3 className="text-base font-semibold leading-6 text-foreground">
+                    {longDay(m.date)}
+                  </h3>
+                  {canManage && (
+                    <EditMenu
+                      name={longDay(m.date)}
+                      className="-my-2 -me-2"
+                      onEdit={() => setEditing(m)}
+                      onDelete={() => setDeleting(m)}
+                    />
+                  )}
+                </div>
                 <MenuContents menu={m} className="space-y-3" />
-                {canManage && (
-                  <div className="mt-auto flex flex-wrap gap-2 pt-1">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      aria-label={tCommon('labelled', {
-                        label: tCommon('edit'),
-                        value: longDay(m.date),
-                      })}
-                      onClick={() => setEditing(m)}
-                    >
-                      {tCommon('edit')}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      aria-label={tCommon('labelled', {
-                        label: tCommon('delete'),
-                        value: longDay(m.date),
-                      })}
-                      onClick={() => setDeleting(m)}
-                    >
-                      {tCommon('delete')}
-                    </Button>
-                  </div>
-                )}
               </article>
             </Surface>
           ))}

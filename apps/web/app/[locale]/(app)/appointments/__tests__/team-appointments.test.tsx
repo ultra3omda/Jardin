@@ -76,12 +76,13 @@ describe('Appointments, for the team', () => {
 
       const row = await rowOf('Nadia Ben Ali');
       expect(row.getByText(/Lina Ben Ali/)).toBeInTheDocument();
-      expect(row.getByText('Suivi scolaire')).toBeInTheDocument();
-      expect(row.getByText(/Elle a peur des contrôles\./)).toBeInTheDocument();
-      expect(row.getByText('jeudi 24 décembre 2026')).toBeInTheDocument();
-      expect(row.getByText('15:00 – 15:20')).toBeInTheDocument();
-      expect(row.getByText(/Sami Gharbi/)).toBeInTheDocument();
-      expect(row.getByText('Demandé')).toBeInTheDocument();
+      // Under the name for a phone, and in its column on a wide screen.
+      expect(row.getAllByText('Suivi scolaire')).toHaveLength(2);
+      expect(row.getAllByText(/Elle a peur des contrôles\./)).toHaveLength(2);
+      expect(row.getAllByText('jeudi 24 décembre 2026')).toHaveLength(2);
+      expect(row.getAllByText('15:00 – 15:20')).toHaveLength(2);
+      expect(row.getAllByText(/Sami Gharbi/)).toHaveLength(2);
+      expect(row.getAllByText('Demandé')).toHaveLength(2);
     });
 
     it('names its buttons after the family, for those who hear them one by one', async () => {
@@ -193,7 +194,7 @@ describe('Appointments, for the team', () => {
       openPage();
 
       const chipOf = async (status: string, word: string) =>
-        (await rowOf(`Parent ${status}`)).getByText(word).closest('[data-status]')!;
+        (await rowOf(`Parent ${status}`)).getAllByText(word)[0]!.closest('[data-status]')!;
       const chips = [
         await chipOf('REQUESTED', 'Demandé'),
         await chipOf('CONFIRMED', 'Confirmé'),
@@ -225,7 +226,7 @@ describe('Appointments, for the team', () => {
       openPage();
 
       const row = await rowOf('Nadia Ben Ali');
-      expect(row.getByText('Annulé')).toBeInTheDocument();
+      expect(row.getAllByText('Annulé')).toHaveLength(2);
       expect(row.queryByRole('button')).not.toBeInTheDocument();
     });
   });

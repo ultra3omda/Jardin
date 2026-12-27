@@ -72,7 +72,7 @@ describe('the leave of an employee', () => {
     });
     await open();
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mes congés');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Mes congés');
     expect(await screen.findByText(/12 jours pris sur 30, il en reste 18/)).toBeInTheDocument();
     const rows = screen.getAllByRole('row').slice(1);
     expect(rows[0]).toHaveTextContent(/Congé payé.*du 04\/01\/2027 au 06\/01\/2027.*En attente/);
@@ -132,7 +132,7 @@ describe('the payslips of an employee', () => {
     school();
     const user = await open('payslips');
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mes fiches de paie');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Mes fiches de paie');
     expect(screen.getByRole('row', { name: /novembre 2026/i })).toHaveTextContent(/1\s250,500 TND/);
     await user.click(screen.getByRole('row', { name: /novembre 2026/i }));
 
@@ -197,7 +197,7 @@ describe('the contract of an employee', () => {
     school();
     await open('contract');
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mon contrat');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Mon contrat');
     const row = screen.getByRole('row', { name: /CDI/ });
     expect(row).toHaveTextContent(/1\s250,500 TND/);
     expect(row).toHaveTextContent('01/09/2026');

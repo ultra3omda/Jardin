@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { EditMenu } from '@/components/ui/edit-menu';
 import { LongText } from '@/components/ui/long-text';
 import { StatusChip } from '@/components/ui/status-chip';
 import { isPlanned, type Announcement } from '@/lib/api/announcements';
@@ -36,9 +37,9 @@ export function AnnouncementCard({ announcement, onEdit, onDelete }: Props): JSX
       >
         <KindIcon className="h-5 w-5" />
       </span>
-      {/* The buttons come right after the title, as they are read: at the end of its line. */}
-      <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+      {/* The menu comes right after the title, as it is read: at the end of its line. */}
+      <div className="flex min-h-10 items-start justify-between gap-x-3 gap-y-1">
+        <div className="flex min-h-10 min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <h2
             dir="auto"
             className="min-w-0 break-words text-base font-semibold leading-6 text-foreground"
@@ -47,7 +48,9 @@ export function AnnouncementCard({ announcement, onEdit, onDelete }: Props): JSX
           </h2>
           {isPlanned(announcement) && <StatusChip role="info">{t('planned')}</StatusChip>}
         </div>
-        {onEdit && onDelete && <Actions title={title} onEdit={onEdit} onDelete={onDelete} />}
+        {onEdit && onDelete && (
+          <EditMenu name={title} className="-my-1" onEdit={onEdit} onDelete={onDelete} />
+        )}
       </div>
       <div className="col-start-2 min-w-0 space-y-2">
         <LongText text={body} about={title} className="text-base leading-6 text-muted-foreground" />
@@ -109,36 +112,5 @@ function Category({ icon: Icon, children }: { icon: LucideIcon; children: ReactN
       <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       {children}
     </span>
-  );
-}
-
-interface ActionsProps {
-  title: string;
-  onEdit: () => void;
-  onDelete: () => void;
-}
-
-function Actions({ title, onEdit, onDelete }: ActionsProps): JSX.Element {
-  const t = useTranslations('common');
-  return (
-    <div className="flex shrink-0 gap-1">
-      <Button
-        type="button"
-        variant="ghost"
-        aria-label={t('labelled', { label: t('edit'), value: title })}
-        onClick={onEdit}
-      >
-        {t('edit')}
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        aria-label={t('labelled', { label: t('delete'), value: title })}
-        onClick={onDelete}
-        className="text-negative"
-      >
-        {t('delete')}
-      </Button>
-    </div>
   );
 }

@@ -7,6 +7,7 @@ import { goTo } from '@/lib/api/__tests__/fake-address';
 import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { fakeSchoolRoutes, frenchTab } from '@/lib/api/__tests__/fake-school-routes';
 import type { ParentAccount } from '@/lib/api/parents';
+import { inMenu } from '@/lib/test-utils/row-menu';
 import ParentsPage from '../page';
 
 vi.mock('next/navigation', () => import('@/lib/api/__tests__/fake-address'));
@@ -103,7 +104,7 @@ describe('The parents of a large school', () => {
   it('stay as many on the screen once one of them has been corrected', async () => {
     const user = await openPage(150);
     await user.click(nextOnes()!);
-    await user.click(within(cards()[100]!).getByRole('button', { name: /^Modifier/ }));
+    await user.click(await inMenu(user, 'Modifier', '', within(cards()[100]!)));
     const dialog = within(screen.getByRole('dialog'));
 
     await user.clear(dialog.getByLabelText(/^Prénom/));

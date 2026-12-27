@@ -4,6 +4,7 @@ import type { UserEvent } from '@testing-library/user-event';
 import { refuse } from '@/lib/api/__tests__/fake-school-api';
 import { ARABIC_GRADEBOOK } from '@/lib/grades/__tests__/arabic-gradebook';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
+import { chooseByPlace } from '@/lib/test-utils/row-menu';
 
 import SubjectsSettingsPage from '../page';
 
@@ -21,7 +22,7 @@ const settings = {
 /** The buttons of a line: change, then archive or remove. */
 const pressInLine = async (user: UserEvent, line: number, button: number) => {
   const row = (await screen.findAllByRole('row'))[line] as HTMLElement;
-  await user.click(within(row).getAllByRole('button')[button] as HTMLElement);
+  await chooseByPlace(user, button, { inside: row });
   return within(await screen.findByRole('dialog'));
 };
 const pressLast = async (user: UserEvent, scope: ReturnType<typeof within>) =>

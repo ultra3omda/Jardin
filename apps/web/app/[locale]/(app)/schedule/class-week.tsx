@@ -13,6 +13,7 @@ import { getClass, type SchoolClass } from '@/lib/api/classes';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { useAskedClass } from '@/lib/school/use-asked-class';
 
 import { Week } from './week';
 
@@ -28,7 +29,8 @@ export function ClassWeek({ classes, isCurrent }: Props) {
   const tClasses = useSchoolTexts('classes');
   const tField = useSchoolTexts('fields');
   const [chosenId, setChosenId] = useState<string | null>(null);
-  const shown = classes.find(({ id }) => id === chosenId) ?? classes[0];
+  const askedId = useAskedClass(classes);
+  const shown = classes.find(({ id }) => id === (chosenId ?? askedId)) ?? classes[0];
 
   if (!shown) {
     return (

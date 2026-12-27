@@ -10,6 +10,7 @@ import { fakeSchoolRoutes, refuseWith } from '@/lib/api/__tests__/fake-school-ro
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import { useToastStore } from '@/lib/ui/use-toast';
 import fr from '@/messages/fr/index';
+import { named as findNamed } from '@/lib/test-utils/row-menu';
 
 import { CLASSROOM_WINDOWS } from './classroom-windows';
 import { OFFICE_WINDOWS } from './office-windows';
@@ -69,7 +70,7 @@ describe.each(named)('%s: %s', (_file, _send, { window, opener, typed = {}, ...e
         <Opened window={window} />
       </>,
     );
-    if (opener) await user.click(await screen.findByRole('button', { name: opener }));
+    if (opener) await user.click(await findNamed(user, opener));
     for (const [name, value] of Object.entries(typed)) await fillIn(user, name, value);
     await user.click(
       await within(screen.getByRole('dialog')).findByRole('button', { name: each.send }),

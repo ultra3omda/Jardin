@@ -3,7 +3,7 @@ import { fireEvent } from '@testing-library/react';
 import { Toaster } from '@/components/ui/toaster';
 import { refuse } from '@/lib/api/__tests__/fake-school-api';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
-import { openWindow, sendAsItIs } from '@/lib/test-utils/without-words';
+import { openFromMenu, openWindow, sendAsItIs } from '@/lib/test-utils/without-words';
 
 import AnnouncementsPage from '../page';
 
@@ -48,12 +48,14 @@ const announcements = {
   },
 } as const;
 
-/** The buttons, from the top of the page: a new one, then those of each card. */
-const [NEW, EDIT_PLANNED, DELETE_PLANNED, , EDIT_PUBLISHED] = [0, 1, 2, 3, 4];
+/** The first button of the page writes a new one; each card has its own menu. */
+const NEW = 0;
+const [FIRST_CARD, SECOND_CARD] = [0, 1];
+const [EDIT, DELETE] = [0, -1];
 
 readsInArabic('The announcements, one about to be deleted', {
   ...announcements,
-  open: async (user) => openWindow(user, DELETE_PLANNED),
+  open: async (user) => openFromMenu(user, DELETE, FIRST_CARD),
 });
 
 readsInArabic('An announcement sent without anything', {
@@ -78,12 +80,12 @@ readsInArabic('A circular sent without its document, for a day that is past', {
 
 readsInArabic('An announcement being corrected before it is published', {
   ...announcements,
-  open: async (user) => openWindow(user, EDIT_PLANNED),
+  open: async (user) => openFromMenu(user, EDIT, FIRST_CARD),
 });
 
 readsInArabic('A published announcement being corrected', {
   ...announcements,
-  open: async (user) => openWindow(user, EDIT_PUBLISHED),
+  open: async (user) => openFromMenu(user, EDIT, SECOND_CARD),
 });
 
 readsInArabic('The announcements, as a family reads them', { ...announcements, role: 'PARENT' });

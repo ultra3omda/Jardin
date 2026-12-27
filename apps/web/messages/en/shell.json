@@ -16,6 +16,11 @@
     "sales": "Sales",
     "system": "System"
   },
+  "groups": {
+    "families": "Families",
+    "cash": "Cash and expenses",
+    "klasso": "Klasso"
+  },
   "pages": {
     "dashboard": "Dashboard",
     "myDay": "My day",

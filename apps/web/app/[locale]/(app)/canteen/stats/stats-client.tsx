@@ -93,9 +93,9 @@ function MealsPerDay({ perDay }: { perDay: CanteenStats['perDay'] }) {
 
   return (
     <section aria-labelledby={titleId} className="space-y-4">
-      <h2 id={titleId} className={SECTION_TITLE}>
+      <h3 id={titleId} className={SECTION_TITLE}>
         {t('mealsPerDay')}
-      </h2>
+      </h3>
       {perDay.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('nothingInPeriod')}</p>
       ) : (
@@ -136,9 +136,9 @@ function MealsPerDiet({ regimes }: { regimes: CanteenStats['regimes'] }) {
   return (
     <section aria-labelledby={titleId} className="space-y-4">
       <div className="space-y-1">
-        <h2 id={titleId} className={SECTION_TITLE}>
+        <h3 id={titleId} className={SECTION_TITLE}>
           {t('mealsPerDiet')}
-        </h2>
+        </h3>
         <p className="text-sm text-muted-foreground">{t('withoutDiet')}</p>
       </div>
       {regimes.length === 0 ? (

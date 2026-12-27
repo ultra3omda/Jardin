@@ -14,6 +14,7 @@ import {
 } from '@/lib/api/__tests__/fake-school-routes';
 import { getStudent } from '@/lib/api/students';
 import { useResource } from '@/lib/hooks/use-resource';
+import { inMenu } from '@/lib/test-utils/row-menu';
 import { useToastStore } from '@/lib/ui/use-toast';
 import ParentsPage from '../page';
 
@@ -78,7 +79,7 @@ afterEach(() => {
 
 describe('The account of a parent', () => {
   async function edit(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(cardOf('Salma').getByRole('button', { name: /^Modifier/ }));
+    await user.click(await inMenu(user, 'Modifier', '', cardOf('Salma')));
     return within(screen.getByRole('dialog', { name: /Salma/ }));
   }
 
@@ -218,7 +219,7 @@ describe('The account of a parent', () => {
     const sent = school();
     const user = await openPage();
 
-    await user.click(cardOf('Salma').getByRole('button', { name: /^Désactiver/ }));
+    await user.click(await inMenu(user, 'Désactiver', '', cardOf('Salma')));
     const question = screen.getByRole('dialog', { name: /Salma Gharbi/ });
     expect(question).toHaveTextContent(/enfants/);
     expect(changesOf(sent)).toEqual([]);
@@ -293,7 +294,7 @@ describe('The parents Klasso cannot write to', () => {
     expect(screen.getByText(/Rien de ce que Klasso envoie ne leur parvient/)).toBeVisible();
     expect(window.location.pathname + window.location.search).toBe('/fr/parents?email=none');
 
-    await user.click(cardOf('Salma').getByRole('button', { name: /^Modifier/ }));
+    await user.click(await inMenu(user, 'Modifier', '', cardOf('Salma')));
     const dialog = within(screen.getByRole('dialog', { name: /Salma/ }));
     await user.type(dialog.getByLabelText(/E-mail/), 'salma@famille.test');
     await user.click(dialog.getByRole('button', { name: 'Enregistrer' }));
@@ -363,7 +364,7 @@ describe('The children of a parent', () => {
   };
 
   async function openChildren(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(cardOf('Salma').getByRole('button', { name: /enfants/ }));
+    await user.click(await inMenu(user, /enfants/, '', cardOf('Salma')));
     return within(screen.getByRole('dialog', { name: /Enfants de Salma/ }));
   }
 

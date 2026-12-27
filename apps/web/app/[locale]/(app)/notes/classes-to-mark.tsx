@@ -4,6 +4,7 @@ import { schoolYearOf } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
+import { ClassSign } from '@/components/classes/class-sign';
 import { FormField } from '@/components/crud/form-page';
 import { SelectBox } from '@/components/grades/select-box';
 import { Surface } from '@/components/ui/card';
@@ -15,6 +16,7 @@ import { Link } from '@/i18n/routing';
 import { useGradedClasses } from '@/lib/api/evaluations';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useSchoolToday } from '@/lib/grades/school-terms';
+import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 const GRID = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3';
@@ -24,6 +26,7 @@ export function ClassesToMark(): JSX.Element {
   const t = useTranslations('marks');
   const tClasses = useSchoolTexts('classes');
   const tField = useTranslations('fields');
+  const { list } = useFormats();
   const { data, isError, refetch } = useGradedClasses();
   const [chosenYear, setChosenYear] = useState<string>();
   const thisYear = schoolYearOf(useSchoolToday());
@@ -54,10 +57,18 @@ export function ClassesToMark(): JSX.Element {
           .filter(({ schoolYear }) => schoolYear === year)
           .map(({ id, name, level, schoolYear }) => (
             <Surface key={id} asChild interactive>
-              <Link href={`/classes/${id}/grades` as never}>
-                <p className="text-base font-semibold leading-6 text-foreground">{name}</p>
-                <p className="text-sm text-muted-foreground">{level}</p>
-                <p className="mt-1 text-sm tabular-nums text-muted-foreground">{schoolYear}</p>
+              <Link href={`/classes/${id}/grades` as never} className="flex items-center gap-3">
+                <ClassSign level={level} />
+                <span className="min-w-0">
+                  <span className="block break-words text-lg font-semibold leading-6 text-foreground">
+                    {name}
+                  </span>
+                  <span className="mt-1 block text-sm tabular-nums text-muted-foreground">
+                    {/* Apart, so that an Arabic level does not turn the two years round. */}
+                    {list([level, ''])}
+                    <bdi>{schoolYear}</bdi>
+                  </span>
+                </span>
               </Link>
             </Surface>
           ))}

@@ -44,8 +44,9 @@ describe('What families still owe', () => {
     ]) {
       expect(row.getByText(text)).toBeInTheDocument();
     }
-    expect(row.getByText(/^30,000.TND$/)).toBeInTheDocument();
-    expect(row.getByText(/^sur 80,000.TND$/)).toBeInTheDocument();
+    // In its column on a wide screen, under the name on a phone.
+    expect(row.getAllByText(/^30,000.TND$/)).toHaveLength(2);
+    expect(row.getAllByText(/^sur 80,000.TND$/)).toHaveLength(2);
     expect(asked(sent)).toEqual({ when: 'late' });
     expect(screen.getByText(/^1 échéance, 30,000.TND à encaisser$/)).toBeInTheDocument();
   });

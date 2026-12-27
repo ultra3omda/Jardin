@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Surface } from '@/components/ui/card';
+import { EditMenu } from '@/components/ui/edit-menu';
 import { PhoneLink } from '@/components/ui/phone-link';
 import { StatusChip } from '@/components/ui/status-chip';
 import type { BusRoute, BusStop } from '@/lib/api/transport';
@@ -25,18 +26,12 @@ export function RouteCard({ route, onAsk, onRemoveStop }: RouteCardProps) {
   const t = useSchoolTexts('transport');
   const tCommon = useTranslations('common');
   const tStudents = useSchoolTexts('students');
-  const named = (label: string) => tCommon('labelled', { label, value: route.name });
-  const actions: { action: RouteAction; label: string }[] = [
-    { action: 'addStop', label: t('addStop') },
-    { action: 'edit', label: tCommon('edit') },
-    { action: 'delete', label: tCommon('delete') },
-  ];
   return (
     <Surface asChild>
       <article className="flex flex-col gap-4">
         <div className="flex items-start justify-between gap-2">
-          <div>
-            <h2 className="text-base font-semibold leading-6 text-foreground">{route.name}</h2>
+          <div className="me-auto">
+            <h3 className="text-base font-semibold leading-6 text-foreground">{route.name}</h3>
             <p className="text-sm tabular-nums text-muted-foreground">
               {tStudents('count', { count: route.assignmentCount })}
             </p>
@@ -44,6 +39,14 @@ export function RouteCard({ route, onAsk, onRemoveStop }: RouteCardProps) {
           <StatusChip domain="route" value={route.status}>
             {t(`status.${route.status}`)}
           </StatusChip>
+          {onAsk && (
+            <EditMenu
+              name={route.name}
+              className="-me-2 -mt-2.5"
+              onEdit={() => onAsk('edit')}
+              onDelete={() => onAsk('delete')}
+            />
+          )}
         </div>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
           <Fact term={t('driver')} className="col-span-2">
@@ -66,23 +69,19 @@ export function RouteCard({ route, onAsk, onRemoveStop }: RouteCardProps) {
           </Fact>
         </dl>
         <div>
-          <h3 className="mb-2 text-sm text-muted-foreground">{t('stops')}</h3>
+          <h4 className="mb-2 text-sm text-muted-foreground">{t('stops')}</h4>
           <StopThread stops={route.stops} onRemove={onRemoveStop} />
         </div>
         {onAsk && (
-          <div className="mt-auto flex flex-wrap gap-2 pt-1">
-            {actions.map(({ action, label }) => (
-              <Button
-                key={action}
-                variant="outline"
-                size="sm"
-                aria-label={named(label)}
-                onClick={() => onAsk(action)}
-              >
-                {label}
-              </Button>
-            ))}
-          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-auto w-fit"
+            aria-label={tCommon('labelled', { label: t('addStop'), value: route.name })}
+            onClick={() => onAsk('addStop')}
+          >
+            {t('addStop')}
+          </Button>
         )}
       </article>
     </Surface>

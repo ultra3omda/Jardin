@@ -81,11 +81,14 @@ describe('an open till', () => {
       'row',
     );
     expect(rows[0]).toHaveTextContent('EncaissementsDécaissements');
-    const [, , received, spent] = within(rows[1]!).getAllByRole('cell');
+    const [, , received, spent, onPhone] = within(rows[1]!).getAllByRole('cell');
     expect(rows[1]).toHaveTextContent('Craies');
     expect(rows[1]).toHaveTextContent('Enregistré par Sami Gharbi');
     expect(received).toBeEmptyDOMElement();
     expect(spent).toHaveTextContent(/^25,500\sTND$/);
+    // A phone shows one column of amounts: each says which way it went.
+    expect(onPhone).toHaveTextContent(/^25,500\sTND ?Décaissement$/);
+    expect(onPhone).toHaveClass('md:hidden');
   });
 
   it('is not said to be closed when it could not be loaded', async () => {
