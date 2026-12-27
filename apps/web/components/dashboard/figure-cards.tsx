@@ -19,7 +19,7 @@ const COLUMNS: Record<number, string> = {
   1: 'grid-cols-1',
   2: 'grid-cols-2',
   3: 'grid-cols-1 sm:grid-cols-3',
-  4: 'grid-cols-2 lg:grid-cols-4',
+  4: 'grid-cols-2 xl:grid-cols-4',
 };
 
 /** On a phone, three figures stand one under the other: see `COLUMNS`. */
@@ -46,6 +46,7 @@ export function FigureCards({ cards, overview }: Props) {
             <KpiCard
               href={href}
               look={FIGURE_LOOKS[figure]}
+              share={read.share}
               isLine={isOneByLine(cards.length)}
               label={label}
               name={tCommon('labelled', { label, value: said })}
@@ -63,42 +64,25 @@ function Value({ figure: { value, note, isAmount } }: { figure: Figure }) {
   if (value === null) {
     return <span className="text-base font-semibold text-muted-foreground">{note}</span>;
   }
-  return isAmount ? <span className="text-lg">{value}</span> : <>{value}</>;
+  return isAmount ? <span className="text-xl">{value}</span> : <>{value}</>;
 }
 
-interface LoadingProps {
-  /** How many figures are on their way. */
-  count: number;
-  /** The lines of « à traiter » that come before it, for those who have them. */
-  lines?: number;
-}
-
-/** The shape of what is coming: the lines to handle, then the figures. */
-export function FigureCardsLoading({ count, lines = 0 }: LoadingProps) {
+/** The shape of the figures that are coming, `count` of them. */
+export function FigureCardsLoading({ count }: { count: number }) {
   const tCommon = useTranslations('common');
   return (
     <div
       role="status"
       aria-busy="true"
       aria-label={tCommon('loadingFigures')}
-      className="space-y-8"
+      className={cn(GRID, COLUMNS[count])}
     >
-      {lines > 0 && (
-        <div className="space-y-3 rounded-lg border border-hairline bg-card p-4 sm:p-5">
-          {Array.from({ length: lines }, (_, index) => (
-            <Skeleton key={index} className="h-11" />
-          ))}
-        </div>
-      )}
-      <div className={cn(GRID, COLUMNS[count])}>
-        {Array.from({ length: count }, (_, index) => (
-          <div key={index} className="rounded-lg border border-hairline bg-card p-4 sm:p-5">
-            <Skeleton
-              className={cn('h-[8.75rem]', isOneByLine(count) && 'h-[5.25rem] sm:h-[8.75rem]')}
-            />
-          </div>
-        ))}
-      </div>
+      {Array.from({ length: count }, (_, index) => (
+        <Skeleton
+          key={index}
+          className={cn('rounded-2xl', isOneByLine(count) ? 'h-28 sm:h-36' : 'h-52 sm:h-36')}
+        />
+      ))}
     </div>
   );
 }

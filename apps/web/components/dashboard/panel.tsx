@@ -35,7 +35,7 @@ export function Panel({ title, link, isPlain = false, children }: Props) {
   );
   if (isPlain) return <section aria-labelledby={titleId}>{content}</section>;
   return (
-    <Surface asChild>
+    <Surface asChild className="rounded-2xl">
       <section aria-labelledby={titleId}>{content}</section>
     </Surface>
   );

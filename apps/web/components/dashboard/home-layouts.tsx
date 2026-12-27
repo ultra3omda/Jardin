@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 
+import { Skeleton } from '@/components/ui/skeleton';
 import type { DashboardOverview } from '@/lib/api/dashboard';
 import type { AuthUser } from '@/lib/auth/types';
 import type { DashboardConfig, PanelId } from '@/lib/dashboard/config';
@@ -51,6 +52,8 @@ export interface HomeProps {
   overview?: DashboardOverview;
   day: string;
   words: HomeWords;
+  /** Whether the figures are on their way: the place of what they tell is then kept. */
+  isLoading: boolean;
   /** Said where the figures will be, while they are on their way or when they did not come. */
   waiting: ReactNode;
 }
@@ -68,17 +71,34 @@ function Columns({ dashboard, overview, day }: HomeProps & { overview: Dashboard
 }
 
 /**
- * The direction and the staff open on what is to be handled today, then the figures
+ * The direction and the staff open on what is to be handled today, the shortcuts beside it, then
+ * the figures
  * (design-system/klasso/pages/accueil-direction.md).
  */
 export function TeamHome(props: HomeProps) {
-  const { user, dashboard, overview, words, waiting } = props;
+  const { user, dashboard, overview, words, isLoading, waiting } = props;
+  // The figures did not come: there is nothing to put beside the shortcuts.
+  if (!overview && !isLoading) {
+    return (
+      <>
+        {waiting}
+        <Shortcuts actions={dashboard.actions} t={words.t} />
+      </>
+    );
+  }
   return (
     <>
-      {waiting}
-      {overview && <ToDoPanel items={toDoItems(user.role, overview, words)} />}
-      {overview && <FigureCards cards={dashboard.kpis} overview={overview} />}
-      <Shortcuts actions={dashboard.actions} t={words.t} />
+      <div className="grid gap-4 xl:grid-cols-3">
+        <div className="xl:col-span-2 [&>*]:h-full">
+          {overview ? (
+            <ToDoPanel items={toDoItems(user.role, overview, words)} />
+          ) : (
+            <Skeleton className="min-h-52 rounded-2xl" />
+          )}
+        </div>
+        <Shortcuts actions={dashboard.actions} t={words.t} isBeside />
+      </div>
+      {overview ? <FigureCards cards={dashboard.kpis} overview={overview} /> : waiting}
       {overview && <Columns {...props} overview={overview} />}
     </>
   );

@@ -1,9 +1,18 @@
 {
   "heading": {
-    "hello": "مرحبًا، {name}",
+    "morning": "صباح الخير، {name}",
+    "afternoon": "مساء الخير، {name}",
+    "evening": "مساء الخير، {name}",
     "today": "اليوم",
     "childToday": "{name} اليوم",
     "childrenToday": "أبناؤك اليوم"
+  },
+  "summary": {
+    "lessons": "{count, plural, zero {لا توجد حصص اليوم} one {حصة واحدة اليوم} two {حصتان اليوم} few {{count} حصص اليوم} many {{count} حصة اليوم} other {{count} حصة اليوم}}",
+    "toGrade": "{count, plural, zero {لا توجد تقييمات للتصحيح} one {تقييم واحد للتصحيح} two {تقييمان للتصحيح} few {{count} تقييمات للتصحيح} many {{count} تقييمًا للتصحيح} other {{count} تقييم للتصحيح}}",
+    "newGrades": "{count, plural, zero {لا توجد أعداد جديدة} one {عدد جديد واحد} two {عددان جديدان} few {{count} أعداد جديدة} many {{count} عددًا جديدًا} other {{count} عدد جديد}}",
+    "newPhotos": "{count, plural, zero {لا توجد صور جديدة اليوم} one {صورة جديدة واحدة اليوم} two {صورتان جديدتان اليوم} few {{count} صور جديدة اليوم} many {{count} صورة جديدة اليوم} other {{count} صورة جديدة اليوم}}",
+    "upToDate": "كل شيء محدّث"
   },
   "notLoaded": "تعذّر تحميل لوحة القيادة. تحقّق من اتصالك ثم أعد المحاولة.",
   "shortcuts": "اختصارات",

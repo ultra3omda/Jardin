@@ -73,7 +73,7 @@ describe('attendance', () => {
       true,
     );
 
-    expect(figure).toEqual({ value: '1 sur 2', note: 'enfants présents' });
+    expect(figure).toEqual({ value: '1 sur 2', note: 'enfants présents', share: 0.5 });
   });
 });
 
@@ -125,11 +125,19 @@ describe('money', () => {
   });
 });
 
+it('has a share only when there is a whole to be a part of', () => {
+  expect(read('present', { presentToday: 11, totalStudents: 14 }, true).share).toBe(11 / 14);
+  expect(read('journal', { journalToday: 0, totalStudents: 0 }, true).share).toBeUndefined();
+  // A child who left during the day still counts among the present ones.
+  expect(read('present', { presentToday: 15, totalStudents: 14 }, true).share).toBe(1);
+});
+
 describe('grades', () => {
   it('writes the average like the grade book, with its term', () => {
     expect(read('average', { averageGrade: 12.5, averageTerm: 'Trimestre 1' })).toEqual({
       value: '12,50',
       note: 'Trimestre 1',
+      share: 0.625,
     });
   });
 
@@ -160,6 +168,7 @@ it('writes one and many as they are written', () => {
   expect(read('journal', { journalToday: 9, totalStudents: 14 }, true)).toEqual({
     value: '9',
     note: 'sur 14 enfants',
+    share: 9 / 14,
   });
 });
 
@@ -178,6 +187,7 @@ describe('in another language', () => {
     expect(read('attendance', REGISTER, false, 'en')).toEqual({
       value: '92%',
       note: 'Roll call taken in 1 class out of 5',
+      share: 0.92,
     });
     expect(spaced(read('overdueInvoices', LATE, false, 'en').note)).toBe(
       'TND 1,250.500 to collect',

@@ -46,6 +46,19 @@ describe('The shortcuts of the first screen', () => {
   });
 });
 
+describe('The shortcuts beside what is to be handled', () => {
+  it('stand two by two on a wide screen, and four in a line under it before that', () => {
+    render(<Shortcuts actions={actionsOf('SCHOOL_ADMIN')} t={t} isBeside />);
+    expect(screen.getByRole('list')).toHaveClass('grid-cols-2', 'md:grid-cols-4', 'xl:grid-cols-2');
+  });
+
+  it('keep four in a line when they have the page for themselves', () => {
+    render(<Shortcuts actions={actionsOf('SCHOOL_ADMIN')} t={t} />);
+    expect(screen.getByRole('list')).toHaveClass('md:grid-cols-4');
+    expect(screen.getByRole('list')).not.toHaveClass('xl:grid-cols-2');
+  });
+});
+
 describe('Everything else, for a parent', () => {
   it('is a plain list of links, each a line of 64 pixels', () => {
     render(<MoreLinks actions={actionsOf('PARENT')} t={t} />);

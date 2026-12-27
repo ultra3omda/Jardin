@@ -1,5 +1,5 @@
 import { screen, waitFor } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import type { Locale } from '@/i18n';
 import { closeSchool, pupil, signIn } from '@/lib/api/__tests__/fake-school-api';
@@ -30,7 +30,12 @@ async function openIn(locale: Locale, role: UserRole, school: TenantType): Promi
 /** A number and its unit are kept together by a space that cannot be cut: read as a plain one. */
 const plain = (text: string) => text.replace(/\s/g, ' ');
 
-afterEach(closeSchool);
+// The greeting follows the hour of the school: it is always ten in the morning here.
+beforeEach(() => void vi.setSystemTime(new Date('2026-12-23T09:00:00Z')));
+afterEach(() => {
+  vi.useRealTimers();
+  closeSchool();
+});
 
 /** Arabic is read whole in `dashboard-in-arabic.test.tsx`. */
 it.each<[Locale, UserRole, TenantType, string, string[]]>([
@@ -49,28 +54,28 @@ it.each<[Locale, UserRole, TenantType, string, string[]]>([
     'en',
     'SCHOOL_ADMIN',
     'PRIMARY_SCHOOL',
-    'Hello, Test.',
+    'Good morning, Test.',
     ['Students: 14, 2 classes', 'Attendance today: 92%, Roll call taken in 1 class out of 2'],
   ],
   [
     'es',
     'SCHOOL_ADMIN',
     'KINDERGARTEN',
-    'Hola, Test.',
+    'Buenos días, Test.',
     ['Niños: 14, 2 grupos', 'Niños presentes: 11, de 14 niños'],
   ],
   [
     'en',
     'STAFF',
     'PRIMARY_SCHOOL',
-    'Hello, Test.',
+    'Good morning, Test.',
     ['Meals booked: 48, for today', 'View all incidents'],
   ],
   [
     'es',
     'TEACHER',
     'PRIMARY_SCHOOL',
-    'Hola, Test.',
+    'Buenos días, Test.',
     ['Mis alumnos: 14, 2 clases', 'Evaluaciones por corregir: 2, Faltan notas'],
   ],
   ['fr', 'TEACHER', 'KINDERGARTEN', 'Bonjour, Test.', ['Enfants de mes groupes : 14, 2 groupes']],
@@ -78,14 +83,14 @@ it.each<[Locale, UserRole, TenantType, string, string[]]>([
     'en',
     'TEACHER',
     'KINDERGARTEN',
-    'Hello, Test.',
+    'Good morning, Test.',
     ['Children in my groups: 14, 2 groups', 'View the journal'],
   ],
   [
     'en',
     'PARENT',
     'PRIMARY_SCHOOL',
-    'Hello, Test.',
+    'Good morning, Test.',
     [
       'New marks: 3, In the last 14 days',
       'Left to pay: TND 1,250.500, including 1 overdue',
