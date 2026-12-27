@@ -76,6 +76,8 @@ function IncidentRow({
   const t = useTranslations('discipline');
   const { day, list } = useFormats();
   const { occurredAt, studentName, type, description, sanction, status } = incident;
+  // Read by teachers too, who have no window to open: a phone shows it as well.
+  const story = <LongText text={description} about={list([studentName, day(occurredAt)])} />;
   const severity = (
     <StatusChip domain="discipline" value={type}>
       {t(`severity.${type}`)}
@@ -89,12 +91,13 @@ function IncidentRow({
       <Td className={`${CELL} font-medium`}>
         {studentName}
         <UnderName>{list([day(occurredAt), sanction])}</UnderName>
-        <UnderName>{severity}</UnderName>
+        <UnderName>
+          {severity}
+          <div className="mt-1">{story}</div>
+        </UnderName>
       </Td>
       <Td className={cn(CELL, WIDE_ONLY)}>{severity}</Td>
-      <Td className={cn(CELL, WIDE_ONLY, 'max-w-xs text-muted-foreground')}>
-        <LongText text={description} about={list([studentName, day(occurredAt)])} />
-      </Td>
+      <Td className={cn(CELL, WIDE_ONLY, 'max-w-xs text-muted-foreground')}>{story}</Td>
       <Td className={cn(CELL, WIDE_ONLY, 'text-muted-foreground')}>{sanction ?? '—'}</Td>
       <Td className={CELL}>
         <StatusChip domain="incident" value={status}>

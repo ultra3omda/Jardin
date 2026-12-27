@@ -51,7 +51,7 @@ export function Figures({ label, figures }: { label: string; figures: Figure[] }
 const CARDS = 'grid gap-3 min-[360px]:grid-cols-2 sm:gap-4 xl:grid-cols-4';
 const CARD = 'rounded-lg border border-hairline bg-card p-4';
 /** Alone on the last line of two columns, it takes the whole line. */
-const LAST_ALONE = 'max-xl:last:odd:col-span-2';
+const LAST_ALONE = 'min-[360px]:max-xl:last:odd:col-span-2';
 
 /**
  * The cards while their amounts are on their way: their edges and their heights are there at once,

@@ -7,7 +7,7 @@ import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
 import { QuestionModal } from '@/components/crud/question-modal';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { Button } from '@/components/ui/button';
-import { WIDE_ONLY } from '@/components/ui/data-table';
+import { UnderName, WIDE_ONLY } from '@/components/ui/data-table';
 import { EditMenu } from '@/components/ui/edit-menu';
 import { WrittenText } from '@/components/ui/written-text';
 import { deleteSupplier, useSuppliers, type Supplier } from '@/lib/api/cash-register';
@@ -62,7 +62,8 @@ function SupplierTable({ suppliers, onEdit, onDelete }: TableProps) {
   const t = useTranslations('suppliers');
   const tCommon = useTranslations('common');
   const tFields = useTranslations('fields');
-  const { number } = useFormats();
+  const { list, number } = useFormats();
+  const named = (label: string, value: string) => tCommon('labelled', { label, value });
   return (
     <DataTable
       label={t('title')}
@@ -84,6 +85,13 @@ function SupplierTable({ suppliers, onEdit, onDelete }: TableProps) {
                 {supplier.notes}
               </WrittenText>
             )}
+            <UnderName>
+              {list([
+                supplier.email || null,
+                supplier.taxId && named(t('taxId'), supplier.taxId),
+                named(t('expenses'), number(supplier.expenseCount)),
+              ])}
+            </UnderName>
           </DataCell>
           <DataCell className="whitespace-nowrap" dir="ltr">
             {supplier.phone}

@@ -31,7 +31,7 @@ export function RouteCard({ route, onAsk, onRemoveStop }: RouteCardProps) {
       <article className="flex flex-col gap-4">
         <div className="flex items-start justify-between gap-2">
           <div className="me-auto">
-            <h2 className="text-base font-semibold leading-6 text-foreground">{route.name}</h2>
+            <h3 className="text-base font-semibold leading-6 text-foreground">{route.name}</h3>
             <p className="text-sm tabular-nums text-muted-foreground">
               {tStudents('count', { count: route.assignmentCount })}
             </p>
@@ -69,7 +69,7 @@ export function RouteCard({ route, onAsk, onRemoveStop }: RouteCardProps) {
           </Fact>
         </dl>
         <div>
-          <h3 className="mb-2 text-sm text-muted-foreground">{t('stops')}</h3>
+          <h4 className="mb-2 text-sm text-muted-foreground">{t('stops')}</h4>
           <StopThread stops={route.stops} onRemove={onRemoveStop} />
         </div>
         {onAsk && (

@@ -1,5 +1,6 @@
 import { CalendarDays, ClipboardCheck, PencilLine, type LucideIcon } from 'lucide-react';
 
+import { useGradedClasses } from '@/lib/api/evaluations';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { onClass } from '@/lib/school/use-asked-class';
 import { useIsKindergarten } from '@/lib/school/use-is-kindergarten';
@@ -16,7 +17,11 @@ export function useClassTasks(classId: string): ClassTask[] {
   const role = useAuthStore((s) => s.user?.role);
   const isNursery = useIsKindergarten();
   const isDirection = role === 'SCHOOL_ADMIN';
-  if (!isDirection && role !== 'TEACHER') return [];
+  const isTeacher = role === 'TEACHER';
+  // Any teacher may call the roll, in the place of a colleague; marks are for who teaches there.
+  const taught = useGradedClasses({ enabled: isTeacher && !isNursery });
+  const isMarked = isDirection || Boolean(taught.data?.items.some(({ id }) => id === classId));
+  if (!isDirection && !isTeacher) return [];
   const rollCall: ClassTask = {
     name: 'rollCall',
     href: onClass('/absences', classId),
@@ -35,7 +40,7 @@ export function useClassTasks(classId: string): ClassTask[] {
   return [
     rollCall,
     // A nursery gives no marks.
-    ...(isNursery ? [] : [marks]),
+    ...(isNursery || !isMarked ? [] : [marks]),
     // A teacher reads their own week on that page, not the one of a class.
     ...(isDirection ? [timetable] : []),
   ];

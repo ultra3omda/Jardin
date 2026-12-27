@@ -110,7 +110,7 @@
   "noAccountToLink": "Aucun compte à lier. Créez-le dans la page Parents.",
   "relationTo": "Lien avec {name}",
   "mainContact": "Contact principal",
-  "makeMainContact": "Choisir {name} comme contact principal",
+  "makeMainContact": "Choisir comme contact principal",
   "noMainContact": "Aucun contact principal ne peut lire les messages de l'école.",
   "noParent": "Aucun parent lié pour le moment.",
   "unlink": "Délier",

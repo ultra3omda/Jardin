@@ -5,10 +5,11 @@ import { useTranslations } from 'next-intl';
 import { InvoiceStatusBadge } from '@/components/billing/invoice-status-badge';
 import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
 import { Button } from '@/components/ui/button';
-import { RowLink } from '@/components/ui/data-table';
+import { RowLink, UnderName, WIDE_ONLY } from '@/components/ui/data-table';
 import type { Invoice } from '@/lib/api/billing';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { cn } from '@/lib/utils';
 
 interface Props {
   invoices: Invoice[];
@@ -26,11 +27,11 @@ export function InvoiceTable({ invoices, onReceive }: Props) {
       label={t('title')}
       columns={[
         { name: t('invoice') },
-        { name: tFields('student') },
-        { name: t('dueDate') },
-        { name: t('amount'), isNumber: true },
+        { name: tFields('student'), className: WIDE_ONLY },
+        { name: t('dueDate'), className: WIDE_ONLY },
+        { name: t('amount'), isNumber: true, className: WIDE_ONLY },
         { name: t('left'), isNumber: true },
-        { name: tFields('status') },
+        { name: tFields('status'), className: WIDE_ONLY },
         { name: tCommon('actions'), isActions: true },
       ]}
     >
@@ -52,6 +53,7 @@ function InvoiceRow({ invoice, onReceive }: { invoice: Invoice; onReceive: () =>
     label: t('view'),
     value: number ?? list([shown, title]),
   });
+  const status = <InvoiceStatusBadge status={invoice.status} isOverdue={invoice.isOverdue} />;
   const about = (label: string) => tCommon('labelled', { label, value: number ?? title });
 
   return (
@@ -63,19 +65,21 @@ function InvoiceRow({ invoice, onReceive }: { invoice: Invoice; onReceive: () =>
           <RowLink label={named}>{shown}</RowLink>
         </p>
         <p className="text-muted-foreground">{title}</p>
+        <UnderName>{list([studentName, day(invoice.dueDate)])}</UnderName>
+        <UnderName>{status}</UnderName>
       </DataCell>
-      <DataCell>
+      <DataCell className={WIDE_ONLY}>
         <p>{studentName ?? '—'}</p>
         {className && <p className="text-muted-foreground">{className}</p>}
       </DataCell>
-      <DataCell className="whitespace-nowrap">{day(invoice.dueDate)}</DataCell>
-      <DataCell isNumber>{money(invoice.amount, currency)}</DataCell>
+      <DataCell className={cn(WIDE_ONLY, 'whitespace-nowrap')}>{day(invoice.dueDate)}</DataCell>
+      <DataCell isNumber className={WIDE_ONLY}>
+        {money(invoice.amount, currency)}
+      </DataCell>
       <DataCell isNumber className="font-medium text-foreground">
         {money(invoice.balance, currency)}
       </DataCell>
-      <DataCell>
-        <InvoiceStatusBadge status={invoice.status} isOverdue={invoice.isOverdue} />
-      </DataCell>
+      <DataCell className={WIDE_ONLY}>{status}</DataCell>
       <DataCell>
         <div className="flex justify-end">
           {invoice.balance > 0 && (

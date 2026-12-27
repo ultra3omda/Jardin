@@ -64,7 +64,7 @@ export function StudentParents({ student, links, canWrite }: Props) {
                   actions={[
                     !hasPrincipal &&
                       isOpen(link) && {
-                        label: t('mainContact'),
+                        label: t('makeMainContact'),
                         icon: Star,
                         onSelect: () => makePrincipal.mutate(link.id),
                         isDisabled: makePrincipal.isPending,

@@ -108,7 +108,10 @@ function FeeRows({ fees, ...actions }: { fees: FeeType[] } & RowActions) {
 
 function FeeRow({ fee, onEdit, onRemove }: { fee: FeeType } & RowActions) {
   const t = useSchoolTexts('fees');
-  const { money, number } = useFormats();
+  const tStudents = useSchoolTexts('students');
+  const { list, money, number } = useFormats();
+  const category = t(`categories.${fee.category}`);
+  const level = fee.level ?? t('everyLevel');
   const { isPending, toggle } = useOffered(fee);
   return (
     <DataRow>
@@ -116,12 +119,13 @@ function FeeRow({ fee, onEdit, onRemove }: { fee: FeeType } & RowActions) {
         name={fee.name}
         detail={<YearInText year={fee.schoolYear} />}
         state={!fee.active && t('inactive')}
+        under={list([category, level, tStudents('count', { count: fee.assignedCount })])}
       />
-      <DataCell className={WIDE_ONLY}>{t(`categories.${fee.category}`)}</DataCell>
+      <DataCell className={WIDE_ONLY}>{category}</DataCell>
       <DataCell className="tabular-nums">
         {t(`amountPer.${fee.recurrence}`, { amount: money(fee.defaultAmount) })}
       </DataCell>
-      <DataCell className={WIDE_ONLY}>{fee.level ?? t('everyLevel')}</DataCell>
+      <DataCell className={WIDE_ONLY}>{level}</DataCell>
       <DataCell isNumber className={WIDE_ONLY}>
         {number(fee.assignedCount)}
       </DataCell>

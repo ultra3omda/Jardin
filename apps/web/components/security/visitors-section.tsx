@@ -140,7 +140,14 @@ export function VisitorsSection() {
               <Tr key={v.id}>
                 <Td className="py-2 font-medium">
                   {v.visitorName}
-                  <UnderName>{listed([v.reason, moment(v.checkInAt)])}</UnderName>
+                  <UnderName>
+                    {listed([
+                      v.reason,
+                      moment(v.checkInAt),
+                      v.badgeNumber &&
+                        tCommon('labelled', { label: t('badge'), value: v.badgeNumber }),
+                    ])}
+                  </UnderName>
                 </Td>
                 <Td className={cn(WIDE_ONLY, 'text-muted-foreground')}>{v.reason ?? '—'}</Td>
                 <Td

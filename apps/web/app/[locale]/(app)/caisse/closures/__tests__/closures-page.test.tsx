@@ -80,7 +80,7 @@ describe('the closings of the till', () => {
     expect(within(row!).getByRole('link')).toHaveTextContent('05 oct. 2026');
     expect(row).not.toHaveAttribute('tabindex');
     router.push.mockClear();
-    await userEvent.click(within(row!).getByText('Sami Gharbi'));
+    await userEvent.click(within(row!).getAllByText('Sami Gharbi')[0]!);
     expect(router.push.mock.calls).toEqual([['/caisse/closures/till-1']]);
   });
 

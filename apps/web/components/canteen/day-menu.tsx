@@ -30,9 +30,9 @@ export function DayMenu({ day }: { day: string }) {
   return (
     <Surface asChild>
       <section aria-labelledby={titleId} className="space-y-3">
-        <h2 id={titleId} className="text-base font-semibold leading-6">
+        <h3 id={titleId} className="text-base font-semibold leading-6">
           {t('menuOn', { day: format.day(day, LONG_DAY) })}
-        </h2>
+        </h3>
         {isError ? (
           <ErrorRetry message={t('menuNotLoaded')} onRetry={refetch} />
         ) : isLoading ? (

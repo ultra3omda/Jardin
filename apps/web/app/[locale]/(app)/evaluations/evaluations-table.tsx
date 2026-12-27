@@ -68,11 +68,20 @@ function EvaluationRow(props: EvaluationRowProps): JSX.Element {
   const { day, list, mark } = useFormats();
   const { evaluation } = props;
   const { subjectEmoji, subjectName, isPeriodClosed } = evaluation;
+  const closed = isPeriodClosed && <StatusChip role="neutral">{tTerms('closed')}</StatusChip>;
   return (
     <Tr href={marksPageOf(evaluation)}>
       <Td className="min-w-40 py-2 font-medium text-foreground">
         <RowLink>{evaluation.title}</RowLink>
-        <UnderName>{list([evaluation.className, subjectName, day(evaluation.date)])}</UnderName>
+        <UnderName>
+          {list([
+            evaluation.className,
+            subjectName,
+            evaluation.gradePeriodName,
+            day(evaluation.date),
+          ])}
+          {closed && <div className="mt-1">{closed}</div>}
+        </UnderName>
       </Td>
       <Td className={cn(WIDE_ONLY, 'text-muted-foreground')}>{evaluation.className}</Td>
       <Td className={cn(WIDE_ONLY, 'text-muted-foreground')}>
@@ -81,7 +90,7 @@ function EvaluationRow(props: EvaluationRowProps): JSX.Element {
       <Td className={cn(WIDE_ONLY, 'py-2 text-muted-foreground')}>
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="whitespace-nowrap">{evaluation.gradePeriodName}</span>
-          {isPeriodClosed && <StatusChip role="neutral">{tTerms('closed')}</StatusChip>}
+          {closed}
         </span>
       </Td>
       <Td className={cn(WIDE_ONLY, 'whitespace-nowrap tabular-nums text-muted-foreground')}>

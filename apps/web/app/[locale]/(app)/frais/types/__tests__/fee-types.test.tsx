@@ -66,7 +66,10 @@ describe('The catalogue of fees', () => {
     for (const text of ['Standard', 'CP', '25']) {
       expect(row.getByText(text)).toBeInTheDocument();
     }
-    expect(row.getAllByRole('cell')[0]).toHaveTextContent(/^Scolarité ?2026-2027$/);
+    expect(row.getAllByRole('cell')[0]).toHaveTextContent(
+      // The end is for a phone, which has neither the category, nor the level, nor the count.
+      /^Scolarité ?2026-2027 ?Standard, CP, 25 élèves$/,
+    );
   });
 
   it('says which fees are no longer offered, and nothing of the others', async () => {

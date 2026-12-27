@@ -193,7 +193,7 @@ describe('the list of evaluations', () => {
 
     const row = within(await screen.findByRole('row', { name: /Dictée 4/ }));
     // A shape and a word, in the colour of what has no follow-up.
-    expect(row.getByText('Clôturée')).toHaveAttribute('data-status', 'neutral');
+    expect(row.getAllByText('Clôturée')[0]).toHaveAttribute('data-status', 'neutral');
     expect(row.queryByRole('button')).not.toBeInTheDocument();
 
     // Its marks stay one click away, by the row or by the link of its title.

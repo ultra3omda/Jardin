@@ -241,7 +241,9 @@ describe('The parents of a pupil', () => {
     expect(mother).not.toHaveTextContent('Contact principal');
     expect(section.getByText(/Aucun contact principal/)).toBeInTheDocument();
 
-    await user.click(await inMenu(user, 'Contact principal', 'Karim Ben Ali', section));
+    await user.click(
+      await inMenu(user, 'Choisir comme contact principal', 'Karim Ben Ali', section),
+    );
 
     await waitFor(() =>
       expect(sentTo(sent, 'PATCH').map((r) => r.body)).toEqual([{ isPrimaryContact: true }]),

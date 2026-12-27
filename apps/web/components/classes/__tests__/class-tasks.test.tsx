@@ -1,8 +1,10 @@
-import { renderHook } from '@testing-library/react';
+import { renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { goTo } from '@/lib/api/__tests__/fake-address';
 import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
+import { fakeSchoolRoutes } from '@/lib/api/__tests__/fake-school-routes';
+import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import { onClass, useAskedClass } from '@/lib/school/use-asked-class';
 import type { AuthTenant, UserRole } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -13,31 +15,63 @@ vi.mock('next/navigation', () => import('@/lib/api/__tests__/fake-address'));
 
 afterEach(closeSchool);
 
-const tasksOf = (role: UserRole, type: AuthTenant['type'] = 'PRIMARY_SCHOOL') => {
+function Tasks() {
+  return (
+    <ul>
+      {useClassTasks('c1').map(({ href }) => (
+        <li key={href}>{href}</li>
+      ))}
+    </ul>
+  );
+}
+
+/** What someone finds under the class c1. `taught` is what a teacher teaches. */
+function openAs(role: UserRole, { type = 'PRIMARY_SCHOOL', taught = ['c1'] }: School = {}) {
   signIn(role);
   useAuthStore.setState({ tenant: { id: 't1', name: 'Lac', slug: 'lac', type } as AuthTenant });
-  return renderHook(() => useClassTasks('c1')).result.current.map(({ href }) => href);
-};
+  const items = taught.map((id) => ({ id }));
+  const sent = fakeSchoolRoutes({ 'GET /api/classes': () => ({ items, total: items.length }) });
+  renderScreen(<Tasks />);
+  const shown = () => screen.queryAllByRole('listitem').map(({ textContent }) => textContent);
+  return { sent, shown };
+}
+
+interface School {
+  type?: AuthTenant['type'];
+  taught?: string[];
+}
+
+const [ROLL_CALL, MARKS, TIMETABLE] = [
+  '/absences?class=c1',
+  '/classes/c1/grades',
+  '/schedule?class=c1',
+];
 
 describe('What is done every day for a class', () => {
   it('is the roll call, the marks and the timetable for the direction', () => {
-    expect(tasksOf('SCHOOL_ADMIN')).toEqual([
-      '/absences?class=c1',
-      '/classes/c1/grades',
-      '/schedule?class=c1',
-    ]);
+    expect(openAs('SCHOOL_ADMIN').shown()).toEqual([ROLL_CALL, MARKS, TIMETABLE]);
   });
 
-  it('is not the timetable for a teacher, whose page shows their own week', () => {
-    expect(tasksOf('TEACHER')).toEqual(['/absences?class=c1', '/classes/c1/grades']);
+  it('is not the timetable for a teacher, whose page shows their own week', async () => {
+    const { shown } = openAs('TEACHER');
+    await waitFor(() => expect(shown()).toEqual([ROLL_CALL, MARKS]));
+  });
+
+  it('is only the roll call in the class of a colleague, where marks can only be read', async () => {
+    const { sent, shown } = openAs('TEACHER', { taught: ['c2'] });
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(shown()).toEqual([ROLL_CALL]);
   });
 
   it('has no marks in a nursery', () => {
-    expect(tasksOf('SCHOOL_ADMIN', 'KINDERGARTEN')).not.toContain('/classes/c1/grades');
+    expect(openAs('SCHOOL_ADMIN', { type: 'KINDERGARTEN' }).shown()).toEqual([
+      ROLL_CALL,
+      TIMETABLE,
+    ]);
   });
 
   it.each(['PARENT', 'STAFF'] as const)('is nothing for a %s', (role) => {
-    expect(tasksOf(role)).toEqual([]);
+    expect(openAs(role).shown()).toEqual([]);
   });
 });
 

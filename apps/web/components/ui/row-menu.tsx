@@ -86,10 +86,11 @@ interface MenuProps {
 }
 
 function Menu({ id, name, actions, button, onClose }: MenuProps) {
+  const layer = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   usePlace(menu, button);
-  useCloseAway(menu, button, onClose);
-  useEffect(() => itemsOf(menu.current)[0]?.focus({ preventScroll: true }), []);
+  useCloseAway(layer, button, onClose);
+  useEffect(() => (itemsOf(menu.current)[0] ?? menu.current)?.focus({ preventScroll: true }), []);
 
   function leave() {
     onClose();
@@ -115,23 +116,31 @@ function Menu({ id, name, actions, button, onClose }: MenuProps) {
 
   return createPortal(
     <div
-      ref={menu}
-      id={id}
-      role="menu"
-      aria-label={name}
-      onKeyDown={onKeyDown}
-      // React sends the click on to the line that holds the button: it must not open that line.
+      ref={layer}
+      // React sends a click on to the line that holds the button: it must not open that line.
       onClick={(event) => event.stopPropagation()}
-      className="fixed z-50 min-w-48 max-w-72 rounded-lg border border-hairline bg-card py-1.5 shadow-floating duration-reveal ease-enter motion-safe:animate-in motion-safe:fade-in"
+      onAuxClick={(event) => event.stopPropagation()}
     >
-      {actions.map((action, index) => (
-        <Item
-          key={action.label}
-          action={action}
-          isApart={Boolean(action.isDestructive) && index > 0}
-          onChoose={() => choose(action)}
-        />
-      ))}
+      {/* A press beside the menu closes it, and does nothing to what lies under. */}
+      <div data-menu-veil className="fixed inset-0 z-50" onClick={leave} />
+      <div
+        ref={menu}
+        id={id}
+        role="menu"
+        tabIndex={-1}
+        aria-label={name}
+        onKeyDown={onKeyDown}
+        className="fixed z-50 min-w-48 max-w-72 rounded-lg border border-hairline bg-card py-1.5 shadow-floating duration-reveal ease-enter motion-safe:animate-in motion-safe:fade-in focus:outline-none"
+      >
+        {actions.map((action, index) => (
+          <Item
+            key={action.label}
+            action={action}
+            isApart={Boolean(action.isDestructive) && index > 0}
+            onChoose={() => choose(action)}
+          />
+        ))}
+      </div>
     </div>,
     // Over a window, the menu belongs to that window: anything else would be under it.
     button.closest('dialog') ?? document.body,
@@ -209,13 +218,13 @@ function usePlace(menu: React.RefObject<HTMLElement>, button: HTMLElement): void
 
 /** A press elsewhere closes the menu; so does a page that moves, since the menu does not follow. */
 function useCloseAway(
-  menu: React.RefObject<HTMLElement>,
+  layer: React.RefObject<HTMLElement>,
   button: HTMLElement,
   onClose: () => void,
 ): void {
   useEffect(() => {
     const closeFromAway = ({ target }: Event) => {
-      const isInside = menu.current?.contains(target as Node) || button.contains(target as Node);
+      const isInside = layer.current?.contains(target as Node) || button.contains(target as Node);
       if (!isInside) onClose();
     };
     document.addEventListener('pointerdown', closeFromAway);
@@ -226,5 +235,5 @@ function useCloseAway(
       document.removeEventListener('scroll', closeFromAway, true);
       window.removeEventListener('resize', onClose);
     };
-  }, [menu, button, onClose]);
+  }, [layer, button, onClose]);
 }

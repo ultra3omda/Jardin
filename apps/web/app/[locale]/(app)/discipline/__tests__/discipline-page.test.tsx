@@ -252,6 +252,17 @@ describe('The incidents of the school', () => {
     expect(suspension).toHaveClass('bg-negative-solid');
     expect(suspension.querySelector('svg')).not.toBeNull();
   });
+
+  it('let a teacher read on a phone what happened, without a window to open', async () => {
+    signIn('TEACHER');
+    openSchool({ items: [CHAT], openCount: 1, resolvedCount: 0 });
+    openPage();
+
+    const name = within(await screen.findByRole('row', { name: /Lina Ben Ali/ })).getAllByRole(
+      'cell',
+    )[1];
+    expect(name).toHaveTextContent(CHAT.description);
+  });
 });
 
 describe('Reporting an incident', () => {

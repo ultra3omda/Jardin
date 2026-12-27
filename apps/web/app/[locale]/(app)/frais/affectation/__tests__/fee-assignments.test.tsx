@@ -41,12 +41,13 @@ describe('What each pupil owes', () => {
 
     const row = await rowOf(/Lina Ben Ali/);
 
-    for (const text of ['Ancien élève', 'CP A', 'Payé en partie']) {
+    for (const text of ['Ancien élève', 'CP A']) {
       expect(row.getByText(text)).toBeInTheDocument();
     }
     // In its column on a wide screen, under the name on a phone.
-    expect(row.getAllByText('Scolarité')).toHaveLength(2);
-    expect(row.getAllByText('2026-2027')).toHaveLength(2);
+    for (const text of ['Scolarité', '2026-2027', 'Payé en partie']) {
+      expect(row.getAllByText(text)).toHaveLength(2);
+    }
     for (const amount of [/^300,000.TND$/, /^260,000.TND$/, /^Déjà payé : 40,000.TND$/]) {
       expect(row.getByText(amount)).toBeInTheDocument();
     }
@@ -89,7 +90,7 @@ describe('What each pupil owes', () => {
 
       const row = await rowOf(/Lina/);
 
-      const state = row.getByText(word);
+      const [state] = row.getAllByText(word) as [HTMLElement];
       expect(state).toHaveAttribute('data-status', meaning);
       expect(state.querySelector('svg')).not.toBeNull();
       // What is out of the ordinary about the pupil is said, and calls for nothing.
@@ -100,7 +101,7 @@ describe('What each pupil owes', () => {
   it('tells a scholarship from a fee that is paid', async () => {
     open(() => [{ ...OWED, status: 'PAID', totalAmount: 0, balance: 0, installments: [] }]);
 
-    expect((await rowOf(/Lina/)).getByText('Bourse : rien à payer')).toBeInTheDocument();
+    expect((await rowOf(/Lina/)).getAllByText('Bourse : rien à payer')).toHaveLength(2);
   });
 
   it('is found by class, by fee, by year and by name', async () => {
@@ -145,7 +146,7 @@ describe('What each pupil owes', () => {
     await waitFor(() => expect(lastAsked(sent)).toMatchObject({ cancelled: 'true' }));
 
     const row = await rowOf(/Lina/);
-    expect(row.getByText('Retiré')).toBeInTheDocument();
+    expect(row.getAllByText('Retiré')).toHaveLength(2);
     expect(row.queryByRole('button')).toBeNull();
   });
 

@@ -11,8 +11,8 @@ interface Props {
 }
 
 /**
- * The sign of a subject, on the tint it has in the timetable. The name stands beside it: this is
- * for the eyes.
+ * The sign of a subject, on a tint that comes from its name, as in most timetables. The name
+ * stands beside it: this is for the eyes.
  */
 export function SubjectMark({ subject, emoji }: Props) {
   return (

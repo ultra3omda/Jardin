@@ -116,9 +116,9 @@ export function MenusSection({ canManage }: { canManage: boolean }) {
             <Surface key={m.id} asChild>
               <article className="flex flex-col gap-3">
                 <div className="flex min-h-11 items-center justify-between gap-2 border-b border-hairline pb-3">
-                  <h2 className="text-base font-semibold leading-6 text-foreground">
+                  <h3 className="text-base font-semibold leading-6 text-foreground">
                     {longDay(m.date)}
-                  </h2>
+                  </h3>
                   {canManage && (
                     <EditMenu
                       name={longDay(m.date)}

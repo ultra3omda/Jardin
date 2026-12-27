@@ -248,9 +248,7 @@ export const WIDE_ONLY = 'hidden md:table-cell';
 /** On a phone, what the columns left out would have said. */
 export function UnderName({ children }: { children: ReactNode }) {
   return (
-    <span className="mt-0.5 block text-sm font-normal text-muted-foreground md:hidden">
-      {children}
-    </span>
+    <div className="mt-0.5 text-sm font-normal text-muted-foreground md:hidden">{children}</div>
   );
 }
 

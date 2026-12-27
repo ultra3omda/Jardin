@@ -99,6 +99,39 @@ describe('RowMenu', () => {
     );
   });
 
+  it('keeps a press beside it from what lies under', async () => {
+    const onUnder = vi.fn();
+    render(
+      <div onClick={onUnder} onAuxClick={onUnder}>
+        <Line />
+      </div>,
+    );
+    await userEvent.click(button());
+    onUnder.mockClear();
+
+    await userEvent.click(document.querySelector('[data-menu-veil]')!);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(button()).toHaveFocus();
+
+    // The middle button of a mouse opens a line in another tab: not from its menu.
+    await userEvent.click(button());
+    onUnder.mockClear();
+    await userEvent.pointer({ keys: '[MouseMiddle]', target: screen.getAllByRole('menuitem')[0]! });
+    expect(onUnder).not.toHaveBeenCalled();
+  });
+
+  it('can be left with the keyboard when nothing in it can be chosen', async () => {
+    render(
+      <RowMenu
+        name="Mouna Ayadi"
+        actions={[{ label: 'Lier', onSelect: vi.fn(), isDisabled: true }]}
+      />,
+    );
+    await userEvent.click(button());
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
   it('leaves out what does not apply, and has no button when nothing does', async () => {
     const { rerender } = render(<Line isClosed />);
     await userEvent.click(button());

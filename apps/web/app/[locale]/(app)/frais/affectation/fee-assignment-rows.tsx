@@ -30,7 +30,7 @@ export function FeeAssignmentRows({ assignments, onAct }: Props) {
     { name: t('fee'), className: WIDE_ONLY },
     { name: t('owed.total'), isNumber: true, className: WIDE_ONLY },
     { name: t('owed.left'), isNumber: true },
-    { name: tField('status') },
+    { name: tField('status'), className: WIDE_ONLY },
     { name: tCommon('actions'), isActions: true },
   ];
   return (
@@ -76,10 +76,16 @@ interface RowProps {
 
 function Row({ assignment, onAct }: RowProps) {
   const t = useSchoolTexts('fees');
+  const tCommon = useTranslations('common');
   const { list, money } = useFormats();
-  const { studentName, feeName, schoolYear, status, totalAmount } = assignment;
+  const { studentName, feeName, schoolYear, status, totalAmount, balance } = assignment;
   const isTakenBack = status === 'CANCELLED';
   const isFree = totalAmount === 0 && !isTakenBack;
+  const state = (
+    <StatusChip domain="feeAssignment" value={status}>
+      {t(isFree ? 'owed.scholarship' : `owed.status.${status}`)}
+    </StatusChip>
+  );
   return (
     <DataRow>
       <PupilCell
@@ -87,6 +93,12 @@ function Row({ assignment, onAct }: RowProps) {
         under={
           <>
             {feeName} <YearInText year={schoolYear} />
+            {balance < totalAmount && (
+              <span className="block">
+                {tCommon('labelled', { label: t('owed.total'), value: money(totalAmount) })}
+              </span>
+            )}
+            <span className="mt-1 block">{state}</span>
           </>
         }
       />
@@ -95,11 +107,7 @@ function Row({ assignment, onAct }: RowProps) {
         {money(totalAmount)}
       </DataCell>
       <LeftCell {...assignment} />
-      <DataCell>
-        <StatusChip domain="feeAssignment" value={status}>
-          {t(isFree ? 'owed.scholarship' : `owed.status.${status}`)}
-        </StatusChip>
-      </DataCell>
+      <DataCell className={WIDE_ONLY}>{state}</DataCell>
       <DataCell className="py-1.5 text-end">
         {!isTakenBack && (
           <RowMenu

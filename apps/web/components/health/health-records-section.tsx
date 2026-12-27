@@ -130,9 +130,9 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
             <Surface key={r.id} asChild>
               <article className="flex flex-col gap-2">
                 <div className="flex items-start justify-between gap-2">
-                  <h2 className="me-auto text-base font-semibold leading-6 text-foreground">
+                  <h3 className="me-auto text-base font-semibold leading-6 text-foreground">
                     {r.studentName}
-                  </h2>
+                  </h3>
                   {r.bloodType && (
                     // A fact about the child, not a state: an icon and its letters, without colour.
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-sunken px-2 py-0.5 text-sm font-medium">

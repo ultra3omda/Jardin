@@ -110,7 +110,7 @@
   "noAccountToLink": "No hay ninguna cuenta que vincular. Créala en la página Familias.",
   "relationTo": "Parentesco con {name}",
   "mainContact": "Contacto principal",
-  "makeMainContact": "Elegir a {name} como contacto principal",
+  "makeMainContact": "Elegir como contacto principal",
   "noMainContact": "Ningún contacto principal puede leer los mensajes del centro.",
   "noParent": "Todavía no hay familiares vinculados.",
   "unlink": "Desvincular",

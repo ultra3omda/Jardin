@@ -48,7 +48,7 @@ export function UnpaidRows(props: Props) {
     { name: tField('student') },
     { name: tFees('fee'), className: WIDE_ONLY },
     { name: t('dueDate'), className: WIDE_ONLY },
-    { name: t('left'), isNumber: true },
+    { name: t('left'), isNumber: true, className: WIDE_ONLY },
     { name: tCommon('actions'), isActions: true },
   ];
   return (
@@ -79,6 +79,16 @@ function Row({ instalment, isChosen, onChoose, onInvoice }: RowProps) {
   const { day, list, money } = useFormats();
   const { studentName, feeName, label, dueDate, amount, installmentAmount, invoiceId } = instalment;
   const what = list([studentName, feeName, label]);
+  const left = (
+    <>
+      <span className="block font-medium text-foreground">{money(amount)}</span>
+      {amount < installmentAmount && (
+        <span className="block text-muted-foreground">
+          {t('outOf', { amount: money(installmentAmount) })}
+        </span>
+      )}
+    </>
+  );
   const nameOf = (action: string) => tCommon('labelled', { label: action, value: what });
   return (
     <DataRow>
@@ -91,18 +101,21 @@ function Row({ instalment, isChosen, onChoose, onInvoice }: RowProps) {
           onChange={(event) => onChoose(event.target.checked)}
         />
       </DataCell>
-      <PupilCell {...instalment} under={list([feeName, label, day(dueDate)])} />
+      <PupilCell
+        {...instalment}
+        under={
+          <>
+            {list([feeName, label, day(dueDate)])}
+            <span className="block tabular-nums">{left}</span>
+          </>
+        }
+      />
       <OwedForCell what={list([feeName, label])} schoolYear={instalment.schoolYear} />
       <DataCell className={cn(WIDE_ONLY, 'whitespace-nowrap tabular-nums')}>
         {day(dueDate)}
       </DataCell>
-      <DataCell isNumber>
-        <p className="font-medium">{money(amount)}</p>
-        {amount < installmentAmount && (
-          <p className="text-muted-foreground">
-            {t('outOf', { amount: money(installmentAmount) })}
-          </p>
-        )}
+      <DataCell isNumber className={WIDE_ONLY}>
+        {left}
       </DataCell>
       <DataCell className="text-end">
         {invoiceId ? (
