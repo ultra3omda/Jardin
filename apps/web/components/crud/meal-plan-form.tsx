@@ -14,12 +14,10 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { ModalActions } from '@/components/ui/modal';
+import { Select } from '@/components/ui/select';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { mealPlanSchema, REGIMES, type MealPlanValues } from '@/lib/validation/canteen.schemas';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
-
-const SELECT_CLASS =
-  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 export interface MealPlanFormProps {
   defaultValues?: Partial<MealPlanValues>;
@@ -78,13 +76,13 @@ export function MealPlanForm({
             <FormItem>
               <FormLabel>{t('diet')}</FormLabel>
               <FormControl>
-                <select className={SELECT_CLASS} {...field} value={field.value ?? 'STANDARD'}>
+                <Select {...field} value={field.value ?? 'STANDARD'}>
                   {REGIMES.map((regime) => (
                     <option key={regime} value={regime}>
                       {t(`regimes.${regime}`)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -108,12 +106,12 @@ export function MealPlanForm({
           name="active"
           render={({ field }) => (
             <FormItem>
-              <label className="flex items-center gap-2">
+              <label className="flex min-h-11 cursor-pointer items-center gap-3">
                 <input
                   type="checkbox"
                   checked={field.value ?? true}
                   onChange={(e) => field.onChange(e.target.checked)}
-                  className="h-4 w-4 rounded border-input"
+                  className="h-5 w-5 shrink-0 rounded-sm accent-primary"
                 />
                 <span className="text-sm">{t('followed')}</span>
               </label>
@@ -138,8 +136,8 @@ export function MealPlanForm({
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={pending}>
-            {pending ? tCommon('saving') : submitLabel}
+          <Button type="submit" loading={pending}>
+            {submitLabel}
           </Button>
         </ModalActions>
       </form>

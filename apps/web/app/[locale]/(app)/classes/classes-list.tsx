@@ -8,6 +8,7 @@ import { YearSelect } from '@/components/classes/year-select';
 import { ConfirmAction } from '@/components/crud/confirm-action';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { Button } from '@/components/ui/button';
+import { StatusChip } from '@/components/ui/status-chip';
 import { Link } from '@/i18n/routing';
 import { deleteClass, useClasses, type SchoolClass } from '@/lib/api/classes';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -69,7 +70,7 @@ export function ClassesList() {
         emptyDescription={isAdmin ? t('createFirst') : undefined}
         emptyAction={isAdmin ? { label: t('new'), onClick: create } : undefined}
       >
-        <ul className="divide-y divide-border overflow-hidden rounded-lg border bg-card">
+        <ul className="divide-y divide-hairline overflow-hidden rounded-lg border border-hairline bg-card">
           {shown.map((schoolClass) => (
             <ClassRow
               key={schoolClass.id}
@@ -109,20 +110,26 @@ function ClassRow({ schoolClass, onTask }: ClassRowProps) {
   const { list } = useFormats();
   const { id, name, level, studentCount: count = 0, lessonsToReassign = 0 } = schoolClass;
   return (
-    <li className="flex items-center justify-between gap-4 px-4 py-3 transition hover:bg-muted/40">
-      <Link href={`/classes/${id}` as Route} className="min-w-0 flex-1 py-1">
-        <p className="text-sm font-medium">{name}</p>
-        <p className="mt-1 text-xs text-muted-foreground">
+    // The whole line opens the class: its link takes all the room its buttons leave.
+    <li className="flex flex-wrap items-center gap-x-4 pe-2 hover:bg-accent">
+      <Link
+        href={`/classes/${id}` as Route}
+        className="flex min-h-14 min-w-0 flex-1 basis-56 flex-col justify-center gap-0.5 px-4 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      >
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="text-base font-medium text-foreground">{name}</span>
+          {lessonsToReassign > 0 && (
+            <StatusChip role="caution">
+              {tSchedule('lessonsToReassign', { count: lessonsToReassign })}
+            </StatusChip>
+          )}
+        </span>
+        <span className="text-sm tabular-nums text-muted-foreground">
           {list([
             tCommon('labelled', { label: tField('level'), value: level }),
             tStudents('count', { count }),
           ])}
-        </p>
-        {lessonsToReassign > 0 && (
-          <p className="mt-1 text-xs text-ambre-700">
-            {tSchedule('lessonsToReassign', { count: lessonsToReassign })}
-          </p>
-        )}
+        </span>
       </Link>
       {onTask && (
         <div className="flex shrink-0 items-center gap-1">
@@ -137,7 +144,7 @@ function ClassRow({ schoolClass, onTask }: ClassRowProps) {
           <Button
             variant="ghost"
             size="sm"
-            className="text-destructive hover:text-destructive"
+            className="text-negative hover:bg-negative-soft"
             aria-label={tCommon('labelled', { label: tCommon('delete'), value: name })}
             onClick={() => onTask('delete')}
           >

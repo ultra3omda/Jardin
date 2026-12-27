@@ -20,7 +20,7 @@ const FORMS: Record<Locale, string> = {
 };
 
 /** Written in the language of the other readers of the page. */
-const IN_ANOTHER_LANGUAGE = ['landing.hero.subtitleAr'];
+const IN_ANOTHER_LANGUAGE = ['landing.hero.taglineElsewhere'];
 
 type Entry = [path: string, text: string];
 

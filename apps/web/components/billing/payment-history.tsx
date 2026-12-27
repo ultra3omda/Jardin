@@ -17,8 +17,9 @@ interface Props {
 }
 
 /**
- * What was received for an invoice, each payment with its receipt. A list and not a table:
- * on the phone of a parent, the receipt would be the column that is out of sight.
+ * What was received for an invoice, as a dated thread: each payment at its day, with its receipt.
+ * A list and not a table: on the phone of a parent, the receipt would be the column that is out
+ * of sight.
  */
 export function PaymentHistory({ invoice, onUndo }: Props) {
   const t = useTranslations('invoices');
@@ -26,10 +27,8 @@ export function PaymentHistory({ invoice, onUndo }: Props) {
     return <p className="text-sm text-muted-foreground">{t('noPayment')}</p>;
   }
   return (
-    <ul
-      aria-label={t('history')}
-      className="divide-y overflow-hidden rounded-xl border bg-white text-sm shadow-sm"
-    >
+    // The line of the thread runs down the start of the list; each payment hangs a point on it.
+    <ul aria-label={t('history')} className="ms-1.5 border-s border-hairline text-sm">
       {invoice.payments.map((payment) => (
         <PaymentRow key={payment.id} invoice={invoice} payment={payment} onUndo={onUndo} />
       ))}
@@ -45,9 +44,13 @@ function PaymentRow({ invoice, payment, onUndo }: Props & { payment: InvoicePaym
   const about = (label: string) => tCommon('labelled', { label, value: day });
 
   return (
-    <li className="grid grid-cols-[1fr_auto] items-start gap-x-4 gap-y-2 p-4 md:grid-cols-[6rem_1fr_auto_auto] md:gap-x-6">
-      <p>{day}</p>
-      <p className="font-medium tabular-nums text-navy-900 md:order-2">
+    <li className="relative grid grid-cols-[1fr_auto] items-start gap-x-4 gap-y-2 py-3 ps-6 md:grid-cols-[6rem_1fr_auto_auto] md:gap-x-6">
+      <span
+        aria-hidden="true"
+        className="absolute -start-[5px] top-[1.125rem] h-2.5 w-2.5 rounded-full bg-positive-dot ring-4 ring-page"
+      />
+      <p className="tabular-nums text-muted-foreground">{day}</p>
+      <p className="font-semibold tabular-nums text-foreground md:order-2">
         {money(payment.amount, invoice.currency)}
       </p>
       <div className="col-span-2 min-w-0 break-words md:order-1 md:col-span-1">
@@ -92,7 +95,7 @@ function PaymentDetails({ payment }: { payment: InvoicePayment }) {
 
   return (
     <>
-      <p>{methodOf(method)}</p>
+      <p className="text-foreground">{methodOf(method)}</p>
       {details.map((detail) => (
         <p key={detail} className="text-muted-foreground">
           {detail}

@@ -38,7 +38,17 @@
     "saved": "La apariencia de tu centro está guardada.",
     "back": "Volver a la apariencia de Klasso",
     "backQuestion": "¿Volver a la apariencia de Klasso?",
-    "backText": "Se quitan los colores, el logotipo y el icono de tu centro, para todo el mundo. Habrá que elegirlos de nuevo para recuperarlos."
+    "backText": "Se quitan los colores, el logotipo y el icono de tu centro, para todo el mundo. Habrá que elegirlos de nuevo para recuperarlos.",
+    "preview": "Vista previa",
+    "previewButton": "Botón principal",
+    "previewSecond": "Botón secundario",
+    "previewLink": "Ejemplo de enlace",
+    "previewTab": "Pestaña elegida",
+    "previewOtherTab": "Otra pestaña",
+    "previewPresent": "Presente",
+    "previewStatuses": "Las etiquetas de estado, como «Presente», conservan sus colores: no siguen los de tu centro.",
+    "paleColour": "Este color es claro: el texto de los botones y de los enlaces se oscurecerá para que se lea bien.",
+    "textTint": "Tono empleado para el texto."
   },
   "school": {
     "title": "Centro",

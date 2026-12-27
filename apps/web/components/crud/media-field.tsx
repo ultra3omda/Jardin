@@ -50,7 +50,7 @@ export function MediaField({
 
   return (
     <section aria-label={label} className="space-y-2">
-      <p className="text-sm font-medium text-navy-900">{label}</p>
+      <p className="text-sm font-medium text-foreground">{label}</p>
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {media.map((one, index) => (
           <MediaItem key={one.url} media={one} number={index + 1} onRemove={() => onRemove(one)} />

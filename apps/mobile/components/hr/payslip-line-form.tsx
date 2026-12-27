@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, FormField, Picker, colors } from '@klasso/ui-mobile';
+import { Button, FormField, Picker, Text, haptic } from '@klasso/ui-mobile';
 import { AmountField } from '@/components/ui/amount-field';
 import {
   HR_KEY,
@@ -41,6 +41,7 @@ function useLineForm(payslipId: string) {
   const adding = useMutation({
     mutationFn: (line: NewPayslipLine) => addPayslipLine(payslipId, line),
     onSuccess: async () => {
+      haptic('success');
       await queryClient.invalidateQueries({ queryKey: HR_KEY });
       setTexts(EMPTY);
     },
@@ -82,10 +83,7 @@ export function PayslipLineForm({ payslip }: { payslip: Payslip }) {
   const { texts, problems, adding, change, add } = useLineForm(payslip.id);
   return (
     <View>
-      <Text
-        accessibilityRole="header"
-        style={{ fontSize: 14, fontWeight: '700', color: colors.ink[900], marginBottom: 10 }}
-      >
+      <Text variant="cardTitle" accessibilityRole="header" style={{ marginBottom: 12 }}>
         {t('hr.payslips.addEither')}
       </Text>
       <FormField

@@ -98,13 +98,26 @@ describe('how to reach the school, as its invoices say it', () => {
     await userEvent.type(screen.getByLabelText('E-mail'), 'ecole@example.com');
     answer();
 
-    const button = await screen.findByRole('button', { name: 'Enregistrer les coordonnées' });
+    // The button keeps its name and turns while it saves: it is no longer busy once answered.
+    const button = screen.getByRole('button', { name: 'Enregistrer les coordonnées' });
+    await waitFor(() => expect(button).not.toHaveAttribute('aria-busy'));
     expect(button).toBeEnabled();
     expect(screen.getByLabelText('E-mail')).toHaveValue('ecole@example.com');
     expect(screen.queryByText('Coordonnées enregistrées.')).not.toBeInTheDocument();
     await save();
     await screen.findByText('Coordonnées enregistrées.');
     expect(sent).toEqual([{ taxId: '12' }, { contactEmail: 'ecole@example.com' }]);
+  });
+
+  it('has nothing to save until something is typed', async () => {
+    open();
+    await screen.findByLabelText('Adresse');
+    const button = screen.getByRole('button', { name: 'Enregistrer les coordonnées' });
+    expect(button).toBeDisabled();
+
+    await userEvent.type(screen.getByLabelText('Matricule fiscal'), '1');
+
+    expect(button).toBeEnabled();
   });
 
   it('is not sent with an address that is not one', async () => {

@@ -6,6 +6,7 @@ import { useState } from 'react';
 
 import { FormField } from '@/components/crud/form-page';
 import { SelectBox } from '@/components/grades/select-box';
+import { Surface } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { PageHeader } from '@/components/ui/page-header';
@@ -52,15 +53,13 @@ export function ClassesToMark(): JSX.Element {
         {classes
           .filter(({ schoolYear }) => schoolYear === year)
           .map(({ id, name, level, schoolYear }) => (
-            <Link
-              key={id}
-              href={`/classes/${id}/grades` as never}
-              className="rounded-xl border bg-white p-5 shadow-sm transition hover:border-ambre-300 hover:shadow-md"
-            >
-              <p className="font-semibold text-navy-900">{name}</p>
-              <p className="text-sm text-muted-foreground">{level}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{schoolYear}</p>
-            </Link>
+            <Surface key={id} asChild interactive>
+              <Link href={`/classes/${id}/grades` as never}>
+                <p className="text-base font-semibold leading-6 text-foreground">{name}</p>
+                <p className="text-sm text-muted-foreground">{level}</p>
+                <p className="mt-1 text-sm tabular-nums text-muted-foreground">{schoolYear}</p>
+              </Link>
+            </Surface>
           ))}
       </div>
     </div>
@@ -71,8 +70,8 @@ function Loading(): JSX.Element {
   const t = useTranslations('classes');
   return (
     <div role="status" aria-busy="true" aria-label={t('loading')} className={GRID}>
-      <Skeleton className="h-28 w-full rounded-xl" />
-      <Skeleton className="h-28 w-full rounded-xl" />
+      <Skeleton className="h-28 w-full rounded-lg" />
+      <Skeleton className="h-28 w-full rounded-lg" />
     </div>
   );
 }

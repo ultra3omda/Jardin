@@ -52,7 +52,7 @@ export function JournalPhotoField({ value, onChange, onSending }: JournalPhotoFi
           <img
             src={value}
             alt={t('photo')}
-            className="h-40 w-full rounded-md border object-cover text-sm"
+            className="h-40 w-full rounded-lg border border-hairline bg-sunken object-cover text-sm"
           />
           <Button type="button" variant="outline" size="sm" onClick={() => onChange('')}>
             {t('removePhoto')}
@@ -69,12 +69,12 @@ export function JournalPhotoField({ value, onChange, onSending }: JournalPhotoFi
         </FormControl>
       )}
       {isSending && (
-        <p role="status" className="text-xs text-muted-foreground">
+        <p role="status" className="text-sm text-muted-foreground">
           {t('sendingPhoto')}
         </p>
       )}
       {error !== null && (
-        <p ref={bringIntoView} role="alert" className="text-xs text-destructive">
+        <p ref={bringIntoView} role="alert" className="text-sm text-negative">
           {errorMessage(error)}
         </p>
       )}

@@ -23,23 +23,37 @@ const FIRST_PAGE = 1;
 
 type OpenDialog = { kind: 'new' } | { kind: 'edit' | 'delete'; evaluation: Evaluation };
 
+const isFiltered = ({ classId, gradePeriodId, subjectId }: EvaluationFilters): boolean =>
+  Boolean(classId || gradePeriodId || subjectId);
+
 export default function EvaluationsPage() {
   const t = useTranslations('evaluations');
   const role = useAuthStore((s) => s.user?.role);
   const canWrite = role === 'SCHOOL_ADMIN' || role === 'TEACHER';
   const [filters, setFilters] = useState<EvaluationFilters>({ page: FIRST_PAGE });
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
+  const list = useEvaluations(filters);
   const close = () => setDialog(null);
+  const create = () => setDialog({ kind: 'new' });
+  // An empty year invites to create the first one itself: the button of the head steps back.
+  const isInvited = canWrite && list.data?.total === 0 && !isFiltered(filters);
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={t('title')}
         description={t('intro')}
-        actions={canWrite && <Button onClick={() => setDialog({ kind: 'new' })}>{t('new')}</Button>}
+        actions={
+          canWrite && (
+            <Button variant={isInvited ? 'outline' : 'default'} onClick={create}>
+              {t('new')}
+            </Button>
+          )
+        }
       />
       <EvaluationFilterBar filters={filters} onChange={setFilters} />
       <EvaluationList
+        list={list}
         filters={filters}
         canWrite={canWrite}
         onPage={(page) => setFilters({ ...filters, page })}
@@ -57,15 +71,16 @@ export default function EvaluationsPage() {
 }
 
 interface EvaluationListProps {
+  list: ReturnType<typeof useEvaluations>;
   filters: EvaluationFilters;
   canWrite: boolean;
   onPage: (page: number) => void;
   onOpen: (dialog: OpenDialog) => void;
 }
 
-function EvaluationList({ filters, canWrite, onPage, onOpen }: EvaluationListProps) {
+function EvaluationList({ list, filters, canWrite, onPage, onOpen }: EvaluationListProps) {
   const t = useTranslations('evaluations');
-  const { data, isError, refetch } = useEvaluations(filters);
+  const { data, isError, refetch } = list;
 
   if (!data) {
     return isError ? (
@@ -75,14 +90,20 @@ function EvaluationList({ filters, canWrite, onPage, onOpen }: EvaluationListPro
     );
   }
   if (data.total === 0) {
-    const isFiltered = Boolean(filters.classId || filters.gradePeriodId || filters.subjectId);
-    return (
+    return isFiltered(filters) ? (
       <EmptyState
-        {...(isFiltered
-          ? { icon: <ClipboardList className="h-8 w-8" aria-hidden="true" /> }
-          : { illustration: 'aucune-note' })}
+        icon={<ClipboardList className="h-8 w-8" aria-hidden="true" />}
         title={t('none')}
-        description={t(isFiltered ? 'noneFound' : 'createFirst')}
+        description={t('noneFound')}
+      />
+    ) : (
+      <EmptyState
+        illustration="aucune-note"
+        title={t('none')}
+        description={t('createFirst')}
+        action={
+          canWrite ? { label: t('create'), onClick: () => onOpen({ kind: 'new' }) } : undefined
+        }
       />
     );
   }

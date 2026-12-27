@@ -219,6 +219,53 @@ describe('the login page', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(fr.errors.status.unavailable);
   });
 
+  it('says a wrong password under its field, which takes the focus back', async () => {
+    server.mockResolvedValue(answer(401, { message: 'Invalid credentials' }));
+    show(LoginPage);
+
+    await signIn();
+
+    const password = screen.getByLabelText('Mot de passe');
+    expect(password).toBeInvalid();
+    expect(password).toHaveAccessibleDescription(
+      `E-mail ou mot de passe incorrect. ${fr.auth.checkOrReset}`,
+    );
+    expect(password).toHaveFocus();
+  });
+
+  it('asks to wait after too many tries, without calling it a mistake', async () => {
+    server.mockResolvedValue(answer(429, { message: 'ThrottlerException: Too Many Requests' }));
+    show(LoginPage);
+
+    await signIn();
+
+    const notice = screen.getByRole('alert');
+    expect(notice).toHaveTextContent(fr.errors.status['429']);
+    expect(notice).toHaveClass('bg-caution-soft', 'text-caution');
+    expect(screen.getByLabelText('Mot de passe')).toBeValid();
+  });
+
+  it('keeps the name of its button while the form is sent, and sends it once', async () => {
+    server.mockReturnValue(new Promise(() => {}));
+    show(LoginPage);
+
+    await signIn();
+    const button = screen.getByRole('button', { name: 'Se connecter' });
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    await userEvent.click(button);
+
+    expect(server).toHaveBeenCalledTimes(1);
+  });
+
+  it('has one filled button, in the colour that acts and not in coral', () => {
+    show(LoginPage);
+
+    const filled = screen
+      .getAllByRole('button')
+      .filter(({ className }) => /(^|\s)bg-primary(\s|$)/.test(className));
+    expect(filled.map(({ textContent }) => textContent)).toEqual(['Se connecter']);
+  });
+
   it('gives a way out to someone who lost the confirmation link', async () => {
     server.mockResolvedValue(answer(403, { code: 'EMAIL_NOT_VERIFIED' }));
     show(LoginPage);

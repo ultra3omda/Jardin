@@ -73,5 +73,7 @@
   "leaveText": "What you entered on this page is not saved: it will be lost.",
   "leaveWithoutSaving": "Leave without saving",
   "outOfDateTime": "Could not update. Some information is from {time}.",
-  "outOfDateMoment": "Could not update. Some information is from {moment}."
+  "outOfDateMoment": "Could not update. Some information is from {moment}.",
+  "stepOf": "Step {step} of {total}",
+  "removeFilter": "Remove the filter {name}"
 }

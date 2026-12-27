@@ -140,5 +140,6 @@
     "notLoaded": "تعذّر تحميل التسجيلات.",
     "count": "{schoolType, select, kindergarten {{count, plural, zero {لا يوجد أطفال مسجَّلون} one {طفل واحد مسجَّل} two {طفلان مسجَّلان} few {{count} أطفال مسجَّلين} many {{count} طفلًا مسجَّلًا} other {{count} طفل مسجَّل}}} other {{count, plural, zero {لا يوجد تلاميذ مسجَّلون} one {تلميذ واحد مسجَّل} two {تلميذان مسجَّلان} few {{count} تلاميذ مسجَّلين} many {{count} تلميذًا مسجَّلًا} other {{count} تلميذ مسجَّل}}}}"
   },
-  "photo": "الصورة"
+  "photo": "الصورة",
+  "activeFilters": "عوامل التصفية المطبّقة"
 }

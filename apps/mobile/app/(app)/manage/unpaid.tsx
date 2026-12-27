@@ -1,13 +1,14 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, Text, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
-import { EmptyState, ErrorState, colors } from '@klasso/ui-mobile';
+import { EmptyState, ErrorState, Skeleton, Text, semantic } from '@klasso/ui-mobile';
 import { UnpaidActions } from '@/components/billing/unpaid-actions';
 import { UnpaidNews } from '@/components/billing/unpaid-news';
 import { UnpaidOfOnePupil } from '@/components/billing/unpaid-of-one-pupil';
 import { EveryUnpaid, UnpaidRow } from '@/components/billing/unpaid-row';
+import { Coming } from '@/components/ui/coming';
 import { Reserved } from '@/components/ui/reserved';
 import { MOST_UNPAID, useUnpaid, type UnpaidInstalment } from '@/lib/api/fees';
 import { useAuthStore } from '@/lib/auth/store';
@@ -29,15 +30,23 @@ export default function ManageUnpaidScreen() {
     return <UnpaidList key={student} unpaid={data} isOfOnePupil={!!student} refetch={refetch} />;
   }
   return (
-    <View style={{ flex: 1, padding: 16, backgroundColor: colors.paper[50] }}>
+    <View style={{ flex: 1, padding: 16, backgroundColor: semantic.page }}>
       {isLoading ? (
-        <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />
+        <Coming label={t('common.loading')} gap={12}>
+          {ROWS_COMING.map((row) => (
+            <Skeleton key={row} height={ROW_COMING_HEIGHT} shape="block" />
+          ))}
+        </Coming>
       ) : (
         <ErrorState message={t('unpaid.notLoaded')} onRetry={() => void refetch()} />
       )}
     </View>
   );
 }
+
+/** The rows of the list that is on its way, at their height. */
+const ROWS_COMING = [0, 1, 2, 3];
+const ROW_COMING_HEIGHT = 128;
 
 const NOTHING: ReadonlySet<string> = new Set();
 
@@ -65,7 +74,7 @@ function UnpaidList({ unpaid, isOfOnePupil, refetch }: UnpaidListProps) {
     tick(ticked.has(id) ? [...ticked].filter((one) => one !== id) : [...ticked, id]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
+    <View style={{ flex: 1, backgroundColor: semantic.page }}>
       {news ? <UnpaidNews news={news} /> : null}
       <FlatList
         data={unpaid}
@@ -75,6 +84,7 @@ function UnpaidList({ unpaid, isOfOnePupil, refetch }: UnpaidListProps) {
             instalment={item}
             isTicked={ticked.has(item.installmentId)}
             onToggle={() => toggle(item.installmentId)}
+            withState={isOfOnePupil}
           />
         )}
         refreshControl={refreshControl}
@@ -90,7 +100,7 @@ function UnpaidList({ unpaid, isOfOnePupil, refetch }: UnpaidListProps) {
               />
             ) : null}
             {unpaid.length === MOST_UNPAID ? (
-              <Text style={{ fontSize: 13, color: colors.ink[700], marginBottom: 12 }}>
+              <Text variant="hint" tone="muted" style={{ marginBottom: 12 }}>
                 {t('unpaid.tooMany', { shown: MOST_UNPAID })}
               </Text>
             ) : null}
@@ -98,7 +108,7 @@ function UnpaidList({ unpaid, isOfOnePupil, refetch }: UnpaidListProps) {
         }
         ListEmptyComponent={
           <EmptyState
-            icon="checkmark-done-outline"
+            icon="done"
             title={t(isOfOnePupil ? 'unpaid.onePupil.none' : 'unpaid.none')}
             description={t(isOfOnePupil ? 'unpaid.onePupil.noneText' : 'unpaid.noneText')}
           />

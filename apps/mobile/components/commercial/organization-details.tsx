@@ -1,59 +1,62 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Card, colors, fonts } from '@klasso/ui-mobile';
+import { ScreenHeader, Skeleton, Text, useDelayedFlag } from '@klasso/ui-mobile';
 import type { OrganizationSummary } from '@/lib/api/commercial';
-import { directionOf } from './organization-state';
+import { OrganizationSteps, OrganizationStepsSkeleton } from './organization-steps';
 import { SignedContract } from './signed-contract';
 
-/** What is known of a school that an agent has registered. */
+/** Between two parts of a file (MASTER.md § 6). */
+const BETWEEN_SECTIONS = 32;
+
+/**
+ * What is known of a school that an agent has registered: what it is, then where it stands on
+ * its way to opening. A file is read: its parts lie on the paper, they are not cards to open.
+ */
 export function OrganizationDetails({ organization }: { organization: OrganizationSummary }) {
   const { t } = useTranslation();
-  const { id, name, slug, type, status, contractsCount } = organization;
+  const { id, name, slug, type, contractsCount } = organization;
   return (
-    <View style={{ gap: 16 }}>
-      <Text
-        accessibilityRole="header"
-        style={{ fontSize: 22, fontFamily: fonts.displayBold, color: colors.ink[900] }}
-      >
-        {name}
-      </Text>
-      <Card>
-        <Row label={t('sales.status')} value={t(`sales.states.${status}`)} />
-        <Row label={t('sales.code')} value={slug} />
-        <Row label={t('fields.type')} value={t(`profile.schoolTypes.${type}`)} />
-        <Row
-          label={t('sales.direction.title')}
-          value={t(`sales.direction.${directionOf(organization)}`)}
-        />
-        <Row label={t('sales.contracts')} value={String(contractsCount)} />
-      </Card>
-      {contractsCount > 0 ? <SignedContract organizationId={id} /> : null}
+    <View>
+      <ScreenHeader title={name} />
+      <View style={{ gap: 12, marginBottom: BETWEEN_SECTIONS }}>
+        <Fact label={t('sales.code')} value={slug} />
+        <Fact label={t('fields.type')} value={t(`profile.schoolTypes.${type}`)} />
+      </View>
+      <OrganizationSteps organization={organization} />
+      {contractsCount > 0 ? (
+        <View style={{ marginTop: BETWEEN_SECTIONS }}>
+          <SignedContract organizationId={id} />
+        </View>
+      ) : null}
     </View>
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        gap: 16,
-        paddingVertical: 8,
-      }}
-    >
-      <Text style={{ fontSize: 13, fontFamily: fonts.body, color: colors.ink[500] }}>{label}</Text>
-      <Text
-        style={{
-          flexShrink: 1,
-          fontSize: 13,
-          fontFamily: fonts.bodySemibold,
-          color: colors.ink[900],
-        }}
-      >
-        {value}
+    <View>
+      <Text variant="hint" tone="muted">
+        {label}
       </Text>
+      <Text>{value}</Text>
+    </View>
+  );
+}
+
+/** While a school is read: the shape of its file. Nothing for a short wait (MASTER.md § 8). */
+export function OrganizationSkeleton() {
+  const { t } = useTranslation();
+  const isShown = useDelayedFlag(true);
+  if (!isShown) return null;
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={t('common.loading')}>
+      <Skeleton width="60%" height={28} style={{ marginBottom: 24 }} />
+      <View style={{ gap: 12, marginBottom: BETWEEN_SECTIONS }}>
+        <Skeleton width="45%" height={16} />
+        <Skeleton width="35%" height={16} />
+      </View>
+      <OrganizationStepsSkeleton />
     </View>
   );
 }

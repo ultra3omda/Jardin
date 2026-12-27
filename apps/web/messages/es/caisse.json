@@ -39,6 +39,7 @@
   "maybeAdded": "No sabemos si el movimiento se ha añadido. Antes de volver a intentarlo, mira la lista de movimientos.",
   "close": "Cerrar la caja",
   "closeText": "Cuenta el dinero de la caja y escribe el total.",
+  "closeFinal": "Una caja cerrada no se vuelve a abrir: sus movimientos y el importe contado ya no cambian.",
   "counted": "Importe contado",
   "balanced": "La cuenta cuadra",
   "over": "Sobrante: {amount}",

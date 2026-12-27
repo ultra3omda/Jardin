@@ -141,6 +141,19 @@ describe('the setup of a new school', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it('keeps the name of its button while it saves, and saves once', async () => {
+    const { api, school } = newSchool();
+    school.complete = () => new Promise(() => {});
+    renderInLocale(<OnboardingWizard />, 'fr');
+
+    await userEvent.click(await button(T.submit));
+    const saving = await button(T.submit);
+    await waitFor(() => expect(saving).toHaveAttribute('aria-busy', 'true'));
+    await userEvent.click(saving);
+
+    expect(api.to('/api/onboarding/complete')).toHaveLength(1);
+  });
+
   it('refuses a colour that is not one, under its field, without asking the server', async () => {
     const { api } = newSchool();
     renderInLocale(<OnboardingWizard />, 'fr');

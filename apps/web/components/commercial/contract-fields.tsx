@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import type { ContractDraft } from '@/components/commercial/contract-draft';
 import { FormField } from '@/components/crud/form-page';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { TEXTAREA_CLASS } from '@/components/ui/field-styles';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -84,13 +84,15 @@ function ContractFile({ file, onChange, id }: ContractFileProps) {
         {file ? <bdi>{file.name}</bdi> : t('noFile')}
       </span>
       {file && (
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
+          className="text-negative"
           onClick={() => onChange(null)}
-          className="text-sm font-medium text-destructive hover:underline"
         >
           {tCommon('remove')}
-        </button>
+        </Button>
       )}
     </div>
   );

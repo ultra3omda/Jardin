@@ -1,8 +1,8 @@
 import { isoDateIn } from '@ecole-saas/shared';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, colors, fonts } from '@klasso/ui-mobile';
+import { Button, Text, statusColors } from '@klasso/ui-mobile';
 import { clockTimeIn, formatMoment, useSchoolTimeZone } from '@/lib/api/school-day';
 import { useOutOfDate } from '@/lib/api/use-out-of-date';
 
@@ -27,13 +27,10 @@ export function OutOfDateNotice() {
         gap: 12,
         paddingVertical: 8,
         paddingHorizontal: 16,
-        backgroundColor: colors.gold[50],
+        backgroundColor: statusColors.caution.bg,
       }}
     >
-      <Text
-        accessibilityRole="alert"
-        style={{ flex: 1, fontSize: 13, fontFamily: fonts.body, color: colors.ink[700] }}
-      >
+      <Text variant="hint" tone="caution" accessibilityRole="alert" style={{ flex: 1 }}>
         {sentence}
       </Text>
       <Button

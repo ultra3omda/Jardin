@@ -1,66 +1,50 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
 
-import { Avatar, colors, radius } from '@klasso/ui-mobile';
+import { Card } from '@klasso/ui-mobile';
 import { ChoicesNotLoaded } from '@/components/school-life/choices-not-loaded';
+import { presenceStation, type Station } from '@/components/school-life/day-stations';
+import { Thread } from '@/components/school-life/day-thread';
 import { useMyGrades } from '@/lib/api/evaluations';
 import type { MyChild } from '@/lib/api/parent';
+import type { ChildPresence } from '@/lib/dashboard/child-presence';
 import { averageText } from '@/lib/grades/marks';
-import { SectionTitle } from './section-title';
+import { ChildName, PresenceNote } from './child-name';
 
-/** The children of a parent at a school that gives marks, each with where they stand. */
-export function Pupils({ pupils }: { pupils: MyChild[] }) {
+interface PupilDayProps {
+  pupil: MyChild;
+  presence: ChildPresence;
+}
+
+/**
+ * A child at a school that gives marks: how they were marked today, and where they stand. A mark
+ * is written in ink, never in red or green (MASTER.md § 4.3).
+ */
+export function PupilDay({ pupil, presence }: PupilDayProps) {
   const { t } = useTranslation();
   const { data: grades, isError, refetch } = useMyGrades();
-  const averages = new Map(grades?.map(({ studentId, average }) => [studentId, average]));
+  const average = grades?.find(({ studentId }) => studentId === pupil.id)?.average ?? null;
+  const stations: Station[] = [
+    presence.known === 'status' ? presenceStation(presence.status, t) : null,
+    average === null
+      ? null
+      : {
+          name: 'average' as const,
+          icon: 'award' as const,
+          title: t('home.figures.average'),
+          words: t('classes.average', { value: averageText(average) }),
+        },
+  ].filter((station): station is Station => station !== null);
   return (
-    <>
-      <SectionTitle>{t('home.children.mine')}</SectionTitle>
-      {pupils.map((pupil) => (
-        <Pupil key={pupil.id} pupil={pupil} average={averages.get(pupil.id) ?? null} />
-      ))}
+    <Card style={{ gap: 16 }}>
+      <ChildName pupil={pupil} showsClass />
+      {presence.known === 'count' ? <PresenceNote presence={presence} /> : null}
+      <Thread stations={stations} />
       {isError && !grades ? (
         <ChoicesNotLoaded
           message={t('home.children.averagesNotLoaded')}
           onRetry={() => void refetch()}
         />
       ) : null}
-    </>
-  );
-}
-
-function Pupil({ pupil, average }: { pupil: MyChild; average: number | null }) {
-  const { t } = useTranslation();
-  const { firstName, lastName, className } = pupil;
-  return (
-    <View
-      accessible
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.line,
-        padding: 14,
-        marginBottom: 10,
-      }}
-    >
-      <Avatar initials={`${firstName.charAt(0)}${lastName.charAt(0)}`} size={44} />
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>
-          {`${firstName} ${lastName}`}
-        </Text>
-        <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 2 }}>
-          {className ?? t('children.noClass')}
-        </Text>
-        {average === null ? null : (
-          <Text style={{ fontSize: 12, color: colors.ink[700], marginTop: 2 }}>
-            {t('classes.average', { value: averageText(average) })}
-          </Text>
-        )}
-      </View>
-    </View>
+    </Card>
   );
 }

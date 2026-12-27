@@ -1,22 +1,23 @@
 'use client';
 
 import { chosenLanguage } from '@ecole-saas/shared';
-import { Info } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, type UseFormReturn } from 'react-hook-form';
 
 import { DemoAccountsBlock } from '@/components/auth/demo-accounts-block';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Form } from '@/components/ui/form';
 import { Illustration } from '@/components/ui/illustration';
+import { Notice } from '@/components/ui/notice';
+import { PAGE_TITLE_CLASS } from '@/components/ui/page-header';
 import { Link, useRouter } from '@/i18n/routing';
 import { ApiError, login } from '@/lib/api/client';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { isLoginNotice, safeNextPath } from '@/lib/auth/login-redirect';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { usePageTitle } from '@/lib/ui/use-page-title';
+import { cn } from '@/lib/utils';
 import { loginSchema, type LoginFormValues } from '@/lib/validation/auth.schemas';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
@@ -40,10 +41,18 @@ function schoolsOf(error: unknown): School[] {
   return (error.body as { availableTenants?: School[] }).availableTenants ?? [];
 }
 
+const TOO_MANY_TRIES = 429;
+
+/** The address or the password is not the right one: the person is to type them again. */
+const isWrongPassword = (error: unknown) =>
+  error instanceof ApiError && error.code === 'INVALID_CREDENTIALS';
+
 /** The page to open once signed in, as the address asks. */
 const askedPage = () => safeNextPath(new URLSearchParams(window.location.search).get('next'));
 
-function useLogin() {
+function useLogin(form: UseFormReturn<LoginFormValues>) {
+  const t = useTranslations('auth');
+  const errorMessage = useErrorMessage();
   const router = useRouter();
   const setSession = useAuthStore((s) => s.setSession);
   const [error, setError] = useState<unknown>(null);
@@ -60,10 +69,17 @@ function useLogin() {
       if (locale) router.push(page, { locale });
       else router.push(page);
     } catch (err) {
-      setError(err);
       const found = schoolsOf(err);
       if (found.length > 0) setSchools(found);
+      if (isWrongPassword(err)) refusePassword(err);
+      else setError(err);
     }
+  }
+
+  /** Said under the password, which takes the focus back: that is where to try again. */
+  function refusePassword(err: unknown) {
+    const message = `${errorMessage(err)} ${t('checkOrReset')}`;
+    form.setError('password', { type: 'server', message }, { shouldFocus: true });
   }
 
   return { signIn, error, schools, forgetSchools: () => setSchools([]) };
@@ -86,7 +102,7 @@ function LoginTitle() {
         <Illustration
           name="entree-portail"
           width={GATE_WIDTH}
-          className="mx-auto mb-3 md:hidden"
+          className="mx-auto mb-3 lg:hidden"
         />
       )}
       {school?.logoUrl && (
@@ -97,10 +113,8 @@ function LoginTitle() {
           className="mx-auto mb-4 h-16 w-auto max-w-[12rem] object-contain"
         />
       )}
-      <h1 className="break-words font-serif text-2xl font-semibold text-ink-900">
-        {school?.name ?? t('welcome')}
-      </h1>
-      <p className="mt-1 text-sm text-ink-500">{t('welcomeText')}</p>
+      <h1 className={cn(PAGE_TITLE_CLASS, 'break-words')}>{school?.name ?? t('welcome')}</h1>
+      <p className="mt-1 text-base leading-6 text-muted-foreground">{t('welcomeText')}</p>
     </header>
   );
 }
@@ -114,20 +128,17 @@ function LoginNotice() {
   const notice = useSearchParams().get('message');
   if (!isLoginNotice(notice)) return null;
 
-  return (
-    <Alert role="status">
-      <Info className="h-4 w-4" aria-hidden="true" />
-      <AlertDescription>{t(notice)}</AlertDescription>
-    </Alert>
-  );
+  return <Notice>{t(notice)}</Notice>;
 }
 
 function LoginRefusal({ error }: { error: unknown }) {
   const errorMessage = useErrorMessage();
   const isUnconfirmed = error instanceof ApiError && error.code === 'EMAIL_NOT_VERIFIED';
+  // Too many tries is not a mistake of the person: it only asks them to wait.
+  const isWait = error instanceof ApiError && error.status === TOO_MANY_TRIES;
 
   return (
-    <Refusal>
+    <Refusal role={isWait ? 'caution' : 'negative'}>
       <p>{errorMessage(error)}</p>
       {isUnconfirmed && <NewPasswordHint />}
     </Refusal>
@@ -141,7 +152,7 @@ function OtherWays() {
   const linkClass = 'font-medium text-primary hover:underline';
 
   return (
-    <p className="text-center text-sm text-ink-500">
+    <p className="text-center text-sm text-muted-foreground">
       {school ? (
         <Link href="/login" className={linkClass}>
           {t('elsewhere')}
@@ -164,11 +175,11 @@ export function LoginForm() {
   const tFields = useTranslations('fields');
   const authPath = useAuthPath();
   const school = useSchoolOfAddress();
-  const { signIn, error, schools, forgetSchools } = useLogin();
   const form = useForm<LoginFormValues>({
     resolver: useSchemaResolver(loginSchema),
     defaultValues: { email: '', password: '', tenantSlug: school?.slug ?? '' },
   });
+  const { signIn, error, schools, forgetSchools } = useLogin(form);
   const { control, formState, handleSubmit } = form;
   const formRef = useEarlyTyping(form);
 
@@ -218,16 +229,13 @@ export function LoginForm() {
           <p className="text-end text-sm">
             <Link
               href={authPath('forgot-password')}
-              className="text-ink-500 hover:text-ink-900 hover:underline"
+              className="font-medium text-primary hover:underline"
             >
               {t('forgotten')}
             </Link>
           </p>
-          <SubmitButton
-            isSending={formState.isSubmitting}
-            size="lg"
-            variant={school ? 'default' : 'accent'}
-          >
+          {/* The one filled button of the page, in the colour that acts. */}
+          <SubmitButton isSending={formState.isSubmitting} size="lg">
             {t('signIn')}
           </SubmitButton>
           <OtherWays />

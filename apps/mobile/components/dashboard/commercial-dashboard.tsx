@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, ErrorState, colors } from '@klasso/ui-mobile';
+import { Button, ErrorState } from '@klasso/ui-mobile';
 import {
   summarizePipeline,
   useOrganizations,
@@ -10,22 +10,18 @@ import {
 } from '@/lib/api/commercial';
 import { currentIntlLocale } from '@/lib/i18n';
 import { FIGURE_GRID } from './figure-grid';
+import { FiguresWaiting } from './figures-waiting';
 import { PlainFigure } from './plain-figure';
 import { WayIn } from './way-in';
+
+/** The figures of a sales agent: their schools, those to open, those open, the contracts. */
+const FIGURES = 4;
 
 /** What a sales agent reads first: where the schools that they registered stand. */
 export function CommercialDashboard() {
   const { t } = useTranslation();
   const { data, isLoading, refetch } = useOrganizations();
-  if (isLoading) {
-    return (
-      <ActivityIndicator
-        accessibilityLabel={t('common.loading')}
-        color={colors.action}
-        style={{ marginVertical: 48 }}
-      />
-    );
-  }
+  if (isLoading) return <FiguresWaiting halves={FIGURES} />;
   return (
     <>
       {data ? (
@@ -35,7 +31,7 @@ export function CommercialDashboard() {
       )}
       {/* The ways to the schools do not depend on the figures. */}
       <WayIn
-        icon="business-outline"
+        icon="building"
         title={t('sales.title')}
         detail={t('sales.intro')}
         route="/(app)/commercial"
@@ -57,30 +53,10 @@ function Pipeline({ organizations }: { organizations: OrganizationSummary[] }) {
   const counted = (count: number) => count.toLocaleString(currentIntlLocale());
   return (
     <View style={FIGURE_GRID}>
-      <PlainFigure
-        label={t('sales.title')}
-        value={counted(total)}
-        variant="blue"
-        icon="business-outline"
-      />
-      <PlainFigure
-        label={t('home.sales.notOpenYet')}
-        value={counted(pending)}
-        variant="amber"
-        icon="hourglass-outline"
-      />
-      <PlainFigure
-        label={t('home.sales.open')}
-        value={counted(active)}
-        variant="green"
-        icon="checkmark-circle-outline"
-      />
-      <PlainFigure
-        label={t('sales.contracts')}
-        value={counted(contracts)}
-        variant="purple"
-        icon="document-text-outline"
-      />
+      <PlainFigure label={t('sales.title')} value={counted(total)} />
+      <PlainFigure label={t('home.sales.notOpenYet')} value={counted(pending)} />
+      <PlainFigure label={t('home.sales.open')} value={counted(active)} />
+      <PlainFigure label={t('sales.contracts')} value={counted(contracts)} />
     </View>
   );
 }

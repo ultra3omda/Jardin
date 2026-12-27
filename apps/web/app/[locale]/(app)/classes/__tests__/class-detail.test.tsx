@@ -271,7 +271,7 @@ describe('Page of a class', () => {
     const sent = school(aClassPage());
     await openPage();
 
-    expect(await screen.findByRole('link', { name: 'Ben Ali Lina' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Lina Ben Ali' })).toHaveAttribute(
       'href',
       '/students/p1',
     );

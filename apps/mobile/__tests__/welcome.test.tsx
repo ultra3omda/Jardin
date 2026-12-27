@@ -7,12 +7,14 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
+import { semantic } from '@klasso/ui-mobile';
 import { AccessibilityInfo } from 'react-native';
 
 import WelcomeScreen from '@/app/(auth)/welcome';
 import { wasWelcomeSeen } from '@/lib/auth/secure-storage';
 import i18n from '@/lib/i18n';
 import { FILMS } from '@/lib/illustrations';
+import { iconsIn } from '@/lib/test-utils/drawings';
 import { router } from '@/lib/test-utils/expo-router-mock';
 import { forgetPlayers, players } from '@/lib/test-utils/expo-video-mock';
 import { latinWordsOn } from '@/lib/test-utils/latin-words';
@@ -20,6 +22,8 @@ import { resetSecureStore } from '@/lib/test-utils/memory-secure-store';
 import { render } from '@/lib/test-utils/render';
 
 const LOGIN_PAGE = '/(auth)/login';
+const PAUSE = "Mettre l'animation en pause";
+const RESUME = "Relancer l'animation";
 const lastPlayer = () => players[players.length - 1];
 
 beforeEach(() => {
@@ -91,6 +95,31 @@ it('lets anybody stop a film and start it again', async () => {
 
   await screen.press("Relancer l'animation");
   expect(lastPlayer().playing).toBe(true);
+});
+
+it('draws on a film what a press does to it: a sign filled with white, over a moving picture', async () => {
+  const screen = await render(<WelcomeScreen />);
+  const sign = () => iconsIn(screen.byRole('button', lastPlayer().playing ? PAUSE : RESUME));
+
+  expect(sign()).toEqual([
+    expect.objectContaining({
+      name: 'pause',
+      size: 18,
+      color: semantic.card,
+      fill: semantic.card,
+    }),
+  ]);
+
+  await screen.press(PAUSE);
+
+  expect(sign()).toEqual([
+    expect.objectContaining({
+      name: 'play',
+      size: 18,
+      color: semantic.card,
+      fill: semantic.card,
+    }),
+  ]);
 });
 
 it('starts a film that played once again from its first frame', async () => {

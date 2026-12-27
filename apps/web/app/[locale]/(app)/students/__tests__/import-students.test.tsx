@@ -92,6 +92,37 @@ describe('Importing pupils', () => {
     expect((sent[0]?.body as FormData).get('file')).toMatchObject({ name: 'eleves.csv' });
   });
 
+  it('marks a line to correct as asking for an action, and one with a remark as to be read', async () => {
+    imports([NEW, WITHOUT_ACCOUNT, WRONG]);
+    await choose();
+    const table = within(await screen.findByRole('table'));
+
+    expect(table.getByText('À corriger')).toHaveAttribute('data-status', 'negative');
+    const [withRemark, plain] = table.getAllByText('Nouveau');
+    expect(withRemark).toHaveAttribute('data-status', 'info');
+    expect(plain).not.toHaveAttribute('data-status');
+  });
+
+  it('says which of its three steps the import is at', async () => {
+    imports([NEW]);
+    const user = await choose();
+    const steps = () =>
+      within(screen.getByRole('list', { name: "Étapes de l'import" }))
+        .getAllByRole('listitem')
+        .map((step) => [step.textContent, step.getAttribute('aria-current')]);
+
+    await screen.findByRole('table');
+    expect(screen.getByText('Étape 2 sur 3')).toBeInTheDocument();
+    expect(steps()).toEqual([
+      ['Choisir le fichier', null],
+      ['Vérifier', 'step'],
+      ['Confirmer', null],
+    ]);
+
+    await user.click(screen.getByRole('button', { name: /^Importer/ }));
+    expect(await screen.findByText('Étape 3 sur 3')).toBeInTheDocument();
+  });
+
   it('does not offer to import as long as a line is wrong', async () => {
     imports([NEW, WRONG]);
     await choose();

@@ -1,55 +1,68 @@
-import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { Link } from '@/i18n/routing';
-import type { KpiVariant } from '@/lib/dashboard/config';
+import type { Look } from '@/lib/dashboard/figure-looks';
+import { cn } from '@/lib/utils';
 
-const ICON_BG: Record<KpiVariant, string> = {
-  blue:   'bg-gradient-to-br from-blue-500 to-blue-700',
-  green:  'bg-gradient-to-br from-emerald-500 to-emerald-700',
-  orange: 'bg-gradient-to-br from-ambre-500 to-ambre-600',
-  amber:  'bg-gradient-to-br from-amber-400 to-amber-600',
-  pink:   'bg-gradient-to-br from-pink-500 to-pink-700',
-  purple: 'bg-gradient-to-br from-purple-500 to-purple-700',
-};
+import { LookMark } from './look-mark';
 
 interface Props {
   label: string;
   value: ReactNode;
-  variant: KpiVariant;
-  icon: LucideIcon;
   sub?: string;
-  /** When set, the whole card becomes a link to this route. */
+  /** When set, the whole figure is a link to the page that lists what it counts. */
   href?: string;
   /** The same in one line, for those who hear it: « Élèves : 14, 2 classes ». */
   name?: string;
+  /** With its sign, the figure is a card of a first screen; without, a cell of a band. */
+  look?: Look;
+  /** Alone on its line of a phone: the sign stands beside the words, and the card stays low. */
+  isLine?: boolean;
 }
 
-export function KpiCard({ label, value, variant, icon: Icon, sub, href, name }: Props) {
-  const inner = (
+/** A cell of the band: it lies on the paper, between hairlines. */
+const CELL = 'block h-full bg-page px-4 py-4';
+const CARD = 'block h-full rounded-lg border border-hairline bg-card p-4 sm:p-5';
+
+/**
+ * One figure (design-system/klasso/pages/accueil-direction.md): its name, the number in tabular
+ * figures, a note. Its sign tells what is counted; the number itself has no colour, for a figure
+ * informs and is not a status.
+ */
+export function KpiCard({ label, value, sub, href, name, look, isLine = false }: Props) {
+  const shape = look ? cn(CARD, isLine && 'flex items-center gap-4 sm:block') : CELL;
+  const words = (
     <>
-      <div className="mb-4 flex items-start justify-between gap-2">
-        <div className="text-xs font-semibold text-ink-500">{label}</div>
-        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${ICON_BG[variant]}`}>
-          <Icon className="h-5 w-5 text-white" aria-hidden="true" />
-        </div>
-      </div>
-      <div className="text-3xl font-extrabold leading-none text-ink-900">{value}</div>
-      {sub && <div className="mt-1 text-xs text-ink-500">{sub}</div>}
+      <span className="block text-sm leading-5 text-muted-foreground">{label}</span>
+      <span className="mt-1 block text-2xl font-semibold leading-8 tabular-nums text-foreground">
+        {value}
+      </span>
+      {sub && <span className="mt-1 block text-sm leading-5 text-muted-foreground">{sub}</span>}
     </>
   );
+  const inner = look ? (
+    <>
+      <LookMark look={look} />
+      <span className={cn('block min-w-0', isLine ? 'sm:mt-3' : 'mt-3')}>{words}</span>
+    </>
+  ) : (
+    words
+  );
 
-  if (href) {
-    return (
-      <Link
-        href={href as never}
-        aria-label={name}
-        className="block rounded-2xl bg-surface p-4 shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ambre-400"
-      >
-        {inner}
-      </Link>
-    );
-  }
-
-  return <div className="rounded-2xl bg-surface p-4 shadow-sm">{inner}</div>;
+  if (!href) return <div className={shape}>{inner}</div>;
+  return (
+    <Link
+      href={href as never}
+      aria-label={name}
+      className={cn(
+        shape,
+        'duration-press ease-standard focus-visible:relative focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+        look
+          ? 'hover:shadow-raised motion-safe:transition-shadow'
+          : 'hover:bg-accent motion-safe:transition-colors',
+      )}
+    >
+      {inner}
+    </Link>
+  );
 }

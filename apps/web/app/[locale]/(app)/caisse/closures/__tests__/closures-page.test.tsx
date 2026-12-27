@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { router } from '@/lib/api/__tests__/fake-navigation';
 import { closeSchool, fakeSchoolApi, refuse, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { closure, closures } from '@/lib/api/__tests__/fake-till';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
@@ -73,6 +74,14 @@ describe('the closings of the till', () => {
       'href',
       '/caisse/closures/till-1',
     );
+    // The link is the day of the closing, the one stop of the row for the keyboard; a click
+    // anywhere on the row opens the same page.
+    const [, row] = await screen.findAllByRole('row');
+    expect(within(row!).getByRole('link')).toHaveTextContent('05 oct. 2026');
+    expect(row).not.toHaveAttribute('tabindex');
+    router.push.mockClear();
+    await userEvent.click(within(row!).getByText('Sami Gharbi'));
+    expect(router.push.mock.calls).toEqual([['/caisse/closures/till-1']]);
   });
 
   it('are not said to be missing when they could not be loaded', async () => {

@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Platform, Text, View } from 'react-native';
+import { Platform, View } from 'react-native';
 
-import { Button, colors } from '@klasso/ui-mobile';
+import { Button, Text, semantic } from '@klasso/ui-mobile';
 
 /** In place of the composer, when the other person has left the school. */
 export function NobodyReads({ name }: { name: string }) {
@@ -13,14 +13,12 @@ export function NobodyReads({ name }: { name: string }) {
         gap: 12,
         padding: 16,
         paddingBottom: Platform.OS === 'ios' ? 28 : 16,
-        backgroundColor: colors.surface,
+        backgroundColor: semantic.card,
         borderTopWidth: 1,
-        borderTopColor: colors.line,
+        borderTopColor: semantic.hairline,
       }}
     >
-      <Text style={{ fontSize: 14, lineHeight: 20, color: colors.ink[700] }}>
-        {t('conversations.nobodyReads', { name })}
-      </Text>
+      <Text variant="hint">{t('conversations.nobodyReads', { name })}</Text>
       <Button
         label={t('conversations.writeToSomebodyElse')}
         variant="secondary"

@@ -10,7 +10,8 @@
     "commercial": "Organisations",
     "notifications": "Alerts",
     "profile": "Profile",
-    "journal": "Journal"
+    "journal": "Journal",
+    "more": "More"
   },
   "opening": "Opening Klasso",
   "slowOpening": "Connecting to the server… Your network seems slow.",

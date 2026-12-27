@@ -19,15 +19,12 @@ for (const [locale, { landing }] of SITE) {
     await expect(html).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
     await expect(page.getByRole('heading', { level: 1 })).toContainText(landing.hero.title);
     await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+      landing.day.title,
       landing.schoolSegments.title,
-      landing.schoolLife.title,
-      landing.benefits.title,
-      landing.dashboardMockup.title,
       landing.modules.title,
-      landing.trust.title,
       landing.pricing.title,
+      landing.trust.title,
       landing.faq.title,
-      landing.ctaFinal.title,
       landing.demoForm.title,
       landing.footer.product,
       landing.footer.legalLinks.title,

@@ -1,20 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useState, type ReactNode } from 'react';
-import {
-  Keyboard,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { colors } from '../tokens/colors';
+import { Keyboard, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useUiTexts } from '../texts';
+import { semantic } from '../tokens/colors';
 import { AboveKeyboard } from './AboveKeyboard';
 import { ConfirmDialog } from './ConfirmDialog';
+import { SHEET, VEIL } from './sheet-look';
 import { SheetQuestion, SheetTyping } from './sheet-question';
+import { SheetHeader } from './SheetHeader';
 
 interface FormSheetProps {
   visible: boolean;
@@ -57,19 +49,10 @@ export function FormSheet({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={goBack}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(15,20,25,0.4)', justifyContent: 'flex-end' }}>
+      <View style={VEIL}>
         <AboveKeyboard style={{ maxHeight: '92%' }}>
-          <View
-            style={{
-              // Without this, a long form pushes the footer below the screen instead of scrolling.
-              flexShrink: 1,
-              backgroundColor: colors.paper[50],
-              borderTopLeftRadius: 20,
-              borderTopRightRadius: 20,
-              paddingTop: 12,
-            }}
-          >
-            <Header title={title} onClose={onClose} isBusy={isBusy} />
+          <View style={SHEET}>
+            <SheetHeader title={title} onClose={onClose} isBusy={isBusy} />
             <ScrollView
               contentContainerStyle={{ padding: 16, paddingBottom: 8 }}
               keyboardShouldPersistTaps="handled"
@@ -114,40 +97,6 @@ function useQuestion() {
   return { question, ask };
 }
 
-interface HeaderProps {
-  title: string;
-  onClose: () => void;
-  isBusy: boolean;
-}
-
-function Header({ title, onClose, isBusy }: HeaderProps) {
-  const { close } = useUiTexts();
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 16,
-        paddingBottom: 12,
-        borderBottomWidth: 1,
-        borderBottomColor: colors.line,
-      }}
-    >
-      <Text style={{ fontSize: 17, fontWeight: '700', color: colors.ink[900] }}>{title}</Text>
-      <Pressable
-        onPress={onClose}
-        disabled={isBusy}
-        accessibilityRole="button"
-        accessibilityLabel={close}
-        hitSlop={8}
-      >
-        <Ionicons name="close" size={24} color={isBusy ? colors.line : colors.ink[500]} />
-      </Pressable>
-    </View>
-  );
-}
-
 function Footer({ children }: { children: ReactNode }) {
   return (
     <View
@@ -155,7 +104,7 @@ function Footer({ children }: { children: ReactNode }) {
         padding: 16,
         paddingBottom: Platform.OS === 'ios' ? 28 : 16,
         borderTopWidth: 1,
-        borderTopColor: colors.line,
+        borderTopColor: semantic.hairline,
       }}
     >
       {children}

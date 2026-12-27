@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { FormField, FormSheet, Picker, colors } from '@klasso/ui-mobile';
+import { FormField, FormSheet, Picker, Text } from '@klasso/ui-mobile';
 import { Notice } from '@/components/ui/notice';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import {
@@ -65,9 +65,7 @@ export function BookingSheet({ slot, types, onClose }: BookingSheetProps) {
         />
       }
     >
-      <Text style={{ fontSize: 15, lineHeight: 22, color: colors.ink[900], marginBottom: 14 }}>
-        {t('appointments.bookWith', { name, day, hours })}
-      </Text>
+      <Text style={{ marginBottom: 16 }}>{t('appointments.bookWith', { name, day, hours })}</Text>
       <Picker
         label={t('appointments.reason')}
         value={typeId}
@@ -79,7 +77,7 @@ export function BookingSheet({ slot, types, onClose }: BookingSheetProps) {
         }))}
       />
       {children.isLoadingError ? (
-        <View style={{ marginBottom: 14 }}>
+        <View style={{ marginBottom: 16 }}>
           <Notice tone="info" text={t('appointments.childrenNotLoaded')} />
         </View>
       ) : (

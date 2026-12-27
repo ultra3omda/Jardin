@@ -27,5 +27,6 @@
   "archivedText": "Ya no se proponen. Sus notas se conservan y siguen contando en las medias.",
   "restore": "Restaurar",
   "restored": "Asignatura restaurada.",
-  "complete": "Completar las asignaturas del centro"
+  "complete": "Completar las asignaturas del centro",
+  "emojiExample": "📐"
 }

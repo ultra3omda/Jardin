@@ -9,6 +9,7 @@ import {
 } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 
+import { Button } from '@/components/ui/button';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 interface StudentMultiSelectProps {
@@ -49,8 +50,8 @@ export function StudentMultiSelect({
   const allChecked = isAllSelected(selected, allIds);
 
   return (
-    <fieldset disabled={disabled} className="rounded-md border p-3">
-      <legend className="px-1 text-sm font-medium">
+    <fieldset disabled={disabled} className="rounded-lg border border-hairline p-3">
+      <legend className="px-1 text-sm font-medium tabular-nums text-foreground">
         {t('chosenOf', {
           label: label ?? t('students'),
           chosen: value.length,
@@ -63,35 +64,37 @@ export function StudentMultiSelect({
       ) : (
         <>
           <div className="mb-2 flex gap-2">
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => onChange(selectionToArray(selectAllStudents(allIds)))}
               disabled={allChecked}
-              className="rounded border px-2 py-1 text-xs font-medium hover:bg-muted disabled:opacity-40"
             >
               {tCommon('selectAll')}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => onChange(selectionToArray(clearSelection()))}
               disabled={value.length === 0}
-              className="rounded border px-2 py-1 text-xs font-medium hover:bg-muted disabled:opacity-40"
             >
               {tCommon('selectNone')}
-            </button>
+            </Button>
           </div>
 
           <div className={`${maxHeightClass} space-y-1 overflow-y-auto`}>
             {students.map((s) => (
               <label
                 key={s.id}
-                className="flex items-center gap-2 rounded px-1 py-1 text-sm hover:bg-muted"
+                className="flex cursor-pointer items-center gap-2 rounded-sm px-1 py-1 text-sm text-foreground hover:bg-accent"
               >
                 <input
                   type="checkbox"
                   checked={selected.has(s.id)}
                   onChange={() => onChange(selectionToArray(toggleStudent(selected, s.id)))}
-                  className="h-4 w-4 rounded border-gray-300"
+                  className="h-4 w-4 accent-primary"
                 />
                 {s.name}
               </label>

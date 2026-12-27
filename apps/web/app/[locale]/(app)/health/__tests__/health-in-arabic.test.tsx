@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+
 import type { HealthRecord, InfirmaryVisit, Vaccination } from '@/lib/api/health';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
 import { openWindow, sendAsItIs } from '@/lib/test-utils/without-words';
@@ -6,6 +8,9 @@ import { HealthRecordsSection } from '@/components/health/health-records-section
 import { VaccinationsSection } from '@/components/health/vaccinations-section';
 
 import HealthPage from '../page';
+
+// The tab that is shown is in the address.
+vi.mock('next/navigation', () => import('@/lib/api/__tests__/fake-address'));
 
 const ENTRY = { studentId: 's1', studentName: 'لينا بن علي', createdAt: '', updatedAt: '' };
 

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { PhoneLink } from '@/components/ui/phone-link';
 import { updateParent, type ParentAccount } from '@/lib/api/parents';
 import { useFormats } from '@/lib/i18n/use-formats';
+import { initialsOf } from '@/lib/ui/initials';
 import { cn } from '@/lib/utils';
 
 import type { ParentQuestion } from './parent-dialogs';
@@ -18,6 +19,7 @@ interface Props {
   onAsk: (question: ParentQuestion) => void;
 }
 
+/** One parent, as a line of the list: who it is and how to reach them, then what can be done. */
 export function ParentCard({ parent, canManage, onAsk }: Props) {
   const t = useTranslations('parents');
   const emailText = useEmailText();
@@ -26,27 +28,33 @@ export function ParentCard({ parent, canManage, onAsk }: Props) {
   const isClosed = parent.deletedAt !== null;
   return (
     <li
-      // The first of the next cards takes the focus from the button that showed it.
+      // The first of the next lines takes the focus from the button that showed it.
       tabIndex={-1}
       className={cn(
-        'flex scroll-mb-4 flex-col gap-1 rounded-lg border p-4 text-sm text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        isClosed ? 'bg-muted/40' : 'bg-card',
+        'flex scroll-mb-4 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+        isClosed && 'bg-sunken',
       )}
     >
-      <p className={cn('text-base font-semibold', !isClosed && 'text-navy-900')}>{name}</p>
-      <p className="break-words">{emailText(parent.email)}</p>
-      {parent.phone && (
-        <p>
-          <PhoneLink number={parent.phone} />
+      <span
+        aria-hidden="true"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary"
+      >
+        {initialsOf(parent.firstName, parent.lastName)}
+      </span>
+      <div className="min-w-0 flex-1 basis-64 space-y-0.5">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className={cn('text-base font-medium', !isClosed && 'text-foreground')}>
+            {name}
+          </span>
+          {isClosed && <ClosedAccountBadge />}
         </p>
-      )}
-      <p className="text-xs">{t('registeredOn', { day: dayOf(parent.createdAt) })}</p>
-      {isClosed && (
-        <p>
-          <ClosedAccountBadge />
+        <p className="break-words">{emailText(parent.email)}</p>
+        <p className="flex flex-wrap gap-x-3 tabular-nums">
+          {parent.phone && <PhoneLink number={parent.phone} />}
+          <span>{t('registeredOn', { day: dayOf(parent.createdAt) })}</span>
         </p>
-      )}
-      <div className="mt-auto flex flex-wrap gap-2 pt-3">
+      </div>
+      <div className="flex flex-wrap gap-2">
         {!isClosed && <WriteButton to={parent.id} name={name} />}
         {canManage &&
           (isClosed ? (

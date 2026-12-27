@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import { SearchableList } from '@/components/crud/searchable-list';
 import { Button } from '@/components/ui/button';
+import { Td, Tr } from '@/components/ui/data-table';
 import { HR_KEY, listContracts, type EmploymentContract } from '@/lib/api/hr';
 import { useSchoolClock } from '@/lib/api/school-clock';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
@@ -14,9 +15,9 @@ import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { ContractDialogs, type ContractQuestion } from './contract-dialogs';
 import { standingOf, useContractDays } from './contract-text';
 import { EmployeeName } from './employee-name';
-import { CONTRACT_STANDINGS, CONTRACT_TONES, CONTRACT_TYPES, nameOf } from './labels';
-import { StaffTable } from './staff-table';
-import { StatusPill } from './status-pill';
+import { CONTRACT_TYPES, nameOf } from './labels';
+import { StaffTable, type StaffColumn } from './staff-table';
+import { ContractChip } from './status-chips';
 
 export function ContractsSection() {
   const t = useSchoolTexts('hr');
@@ -25,13 +26,13 @@ export function ContractsSection() {
   const list = usePagedList([...HR_KEY, 'contracts'], listContracts);
   const [question, setQuestion] = useState<ContractQuestion | null>(null);
   const create = { label: t('contracts.new'), onClick: () => setQuestion({ kind: 'create' }) };
-  const columns = [
+  const columns: StaffColumn[] = [
     t('employee'),
     tFields('type'),
-    t('contracts.baseSalary'),
+    { name: t('contracts.baseSalary'), isNumber: true },
     t('contracts.dates'),
     tFields('status'),
-    tCommon('actions'),
+    { name: tCommon('actions'), isActions: true },
   ];
 
   return (
@@ -46,6 +47,8 @@ export function ContractsSection() {
         errorMessage={t('contracts.notLoaded')}
         emptyTitle={t('contracts.none')}
         emptyDescription={t('contracts.noneText')}
+        // The head holds the button that fills the list and nothing that must stay.
+        hidesActionWhenEmpty
         emptyAction={create}
         skeletonCols={columns.length}
       >
@@ -80,20 +83,20 @@ function ContractRow({ contract, onAsk }: RowProps) {
     ] as const
   ).filter(({ kind }) => kind !== 'end' || standing === 'RUNNING');
   return (
-    <tr className="border-b last:border-0 hover:bg-slate-50">
-      <td className="px-4 py-3 font-medium">
+    <Tr>
+      <Td className="whitespace-nowrap font-medium text-foreground">
         <EmployeeName of={contract} />
-      </td>
-      <td className="px-4 py-3 text-muted-foreground">{nameOf(CONTRACT_TYPES, type, t)}</td>
-      <td className="whitespace-nowrap px-4 py-3">{money(baseSalary, currency)}</td>
-      <td className="px-4 py-3 text-muted-foreground first-letter:uppercase">
+      </Td>
+      <Td>{nameOf(CONTRACT_TYPES, type, t)}</Td>
+      <Td isNumber>{money(baseSalary, currency)}</Td>
+      <Td className="tabular-nums text-muted-foreground first-letter:capitalize">
         {contractDays(contract)}
-      </td>
-      <td className="px-4 py-3">
-        <StatusPill label={t(CONTRACT_STANDINGS[standing])} tone={CONTRACT_TONES[standing]} />
-      </td>
-      <td className="px-4 py-3">
-        <div className="flex flex-wrap gap-2">
+      </Td>
+      <Td>
+        <ContractChip standing={standing} />
+      </Td>
+      <Td className="py-1.5">
+        <div className="flex justify-end gap-2">
           {actions.map(({ kind, label }) => (
             <Button
               key={kind}
@@ -107,7 +110,7 @@ function ContractRow({ contract, onAsk }: RowProps) {
             </Button>
           ))}
         </div>
-      </td>
-    </tr>
+      </Td>
+    </Tr>
   );
 }

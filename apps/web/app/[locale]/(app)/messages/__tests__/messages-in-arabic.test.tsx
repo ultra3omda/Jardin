@@ -7,6 +7,7 @@ import { readsInArabic } from '@/lib/test-utils/in-arabic';
 import { openWindow } from '@/lib/test-utils/without-words';
 
 import ConversationPage from '../[id]/page';
+import MessagesLayout from '../layout';
 import MessagesPage from '../page';
 
 vi.mock('@/lib/messaging/live-messages', () => ({ listenToMessages: () => () => undefined }));
@@ -61,7 +62,14 @@ const ROUTES = {
   '/api/messaging/messages': () => refuse(503),
 };
 
-const list = { role: 'TEACHER', page: () => <MessagesPage />, routes: ROUTES } as const;
+/** The page as it is served: inside the frame that draws the list beside it. */
+const Messages = () => (
+  <MessagesLayout>
+    <MessagesPage />
+  </MessagesLayout>
+);
+
+const list = { role: 'TEACHER', page: () => <Messages />, routes: ROUTES } as const;
 const thread = {
   ...list,
   page: () => <ConversationPage params={{ id: 'c1' }} />,

@@ -8,7 +8,6 @@ import type {
 import type { TextsOf } from '@/lib/i18n/texts-of';
 
 import type { ContractStanding } from './contract-text';
-import type { Tone } from './status-pill';
 
 // How the staff file names its codes, for the direction and for the employees.
 
@@ -47,12 +46,6 @@ export const CONTRACT_STANDINGS = {
   OVER: 'standings.OVER',
 } as const satisfies Record<ContractStanding, string>;
 
-export const CONTRACT_TONES: Record<ContractStanding, Tone> = {
-  COMING: 'waiting',
-  RUNNING: 'good',
-  OVER: 'neutral',
-};
-
 export const LEAVE_TYPES = {
   PAID: 'leaveTypes.PAID',
   SICK: 'leaveTypes.SICK',
@@ -67,24 +60,11 @@ export const LEAVE_STATUSES = {
   CANCELLED: 'leaveStatuses.CANCELLED',
 } as const satisfies Record<LeaveStatus, string>;
 
-export const LEAVE_TONES: Record<LeaveStatus, Tone> = {
-  PENDING: 'waiting',
-  APPROVED: 'good',
-  REJECTED: 'bad',
-  CANCELLED: 'neutral',
-};
-
 export const PAYSLIP_STATUSES = {
   DRAFT: 'payslipStatuses.DRAFT',
   ISSUED: 'payslipStatuses.ISSUED',
   CANCELLED: 'payslipStatuses.CANCELLED',
 } as const satisfies Record<PayslipStatus, string>;
-
-export const PAYSLIP_TONES: Record<PayslipStatus, Tone> = {
-  DRAFT: 'waiting',
-  ISSUED: 'good',
-  CANCELLED: 'neutral',
-};
 
 export const LINE_KINDS = {
   EARNING: 'lineKinds.EARNING',

@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+
 import { AssignmentsSection } from '@/components/transport/assignments-section';
 import type { BusRoute, TransportAssignment } from '@/lib/api/transport';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
@@ -5,6 +7,9 @@ import { openWindow, sendAsItIs } from '@/lib/test-utils/without-words';
 import { DIRECTIONS } from '@/lib/validation/transport.schemas';
 
 import TransportPage from '../page';
+
+// The tab that is shown is in the address.
+vi.mock('next/navigation', () => import('@/lib/api/__tests__/fake-address'));
 
 const NORTH: BusRoute = {
   id: 'r1',

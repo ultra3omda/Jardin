@@ -1,11 +1,11 @@
-import { DEFAULT_BRAND, type TenantBrand, hexToHslTriplet } from '@ecole-saas/shared';
+import { DEFAULT_BRAND, type TenantBrand, brandOf, hexToHslTriplet } from '@ecole-saas/shared';
 
 // Colours below are the `H S% L%` triplets the browser paints: measuring the original
 // hex value instead would miss the rounding, and with it a contrast close to the limit.
 const WHITE = '0 0% 100%';
 const BLACK = '0 0% 0%';
-/** `--paper-50`, the darkest of the light surfaces a link is written on. */
-const PAGE_BACKGROUND = '60 19% 95%';
+/** `--surface-sunken`, the darkest of the light surfaces a link is written on. */
+const PAGE_BACKGROUND = '43.6 28.2% 92.4%';
 /** Above the 4.5 of WCAG, because chips write the colour on a 10% tint of itself. */
 const LINK_CONTRAST = 5;
 
@@ -62,6 +62,14 @@ function secondaryColours(hex: string) {
   return { secondary, 'secondary-foreground': readableOn(secondary) };
 }
 
+/** The colours a school chose, and those that follow from them: `primary` → `181 83% 25%`. */
+function chosenColours({ primaryColor, secondaryColor }: TenantBrand): Record<string, string> {
+  return {
+    ...(primaryColor === DEFAULT_BRAND.primaryColor ? {} : primaryColours(primaryColor)),
+    ...(secondaryColor === DEFAULT_BRAND.secondaryColor ? {} : secondaryColours(secondaryColor)),
+  };
+}
+
 /**
  * What a <style> holds to paint the pages in the colours of a school, over those of
  * `globals.css`: a colour that the school did not choose is not written at all.
@@ -69,11 +77,34 @@ function secondaryColours(hex: string) {
  * It only ever holds numbers: `hexToHslTriplet` refuses anything that is not a colour, and
  * `brandOf` leaves it out before.
  */
-export function buildBrandStyleTag({ primaryColor, secondaryColor }: TenantBrand): string {
-  const colours = {
-    ...(primaryColor === DEFAULT_BRAND.primaryColor ? {} : primaryColours(primaryColor)),
-    ...(secondaryColor === DEFAULT_BRAND.secondaryColor ? {} : secondaryColours(secondaryColor)),
-  };
-  const written = Object.entries(colours).map(([name, triplet]) => ` --${name}: ${triplet};`);
+export function buildBrandStyleTag(brand: TenantBrand): string {
+  const written = Object.entries(chosenColours(brand)).map(
+    ([name, triplet]) => ` --${name}: ${triplet};`,
+  );
   return `:root {${written.join('')} }`;
+}
+
+/** The properties that paint one element in the colours of a school, before they are saved. */
+export type BrandVariables = Record<`--${string}`, string>;
+
+/**
+ * The same colours for the `style` of one element: a preview shows them as the pages will,
+ * darkened text included, while the rest of the page keeps its own.
+ */
+export function brandVariables(brand: TenantBrand): BrandVariables {
+  // A school keeps only what it chose: `brandOf` gives the rest the colours of Klasso, and leaves
+  // out what is not a colour, so that a preview never breaks the page it is on.
+  return Object.fromEntries(
+    Object.entries(chosenColours(brandOf(brand))).map(([name, triplet]) => [`--${name}`, triplet]),
+  );
+}
+
+/** Whether a school's colour is too pale to be read as it is: its text is then darkened. */
+export function isDarkened(variables: BrandVariables): boolean {
+  const {
+    '--primary': chosen,
+    '--primary-text': link,
+    '--primary-foreground': onButton,
+  } = variables;
+  return chosen !== undefined && (link !== chosen || onButton === BLACK);
 }

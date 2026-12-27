@@ -8,8 +8,16 @@ describe('AttendanceStatusBadge', () => {
     expect(screen.getByText('Absent')).toBeTruthy();
   });
 
-  it('applies a tone class per status', () => {
-    render(<AttendanceStatusBadge status="PRESENT" />);
-    expect(screen.getByText('Présent').className).toContain('green');
+  it.each([
+    ['PRESENT', 'Présent', 'positive'],
+    ['LATE', 'Retard', 'caution'],
+    ['ABSENT', 'Absent', 'negative'],
+    ['EXCUSED', 'Excusé', 'neutral'],
+  ] as const)('says %s with its word, its shape and its meaning', (status, word, meaning) => {
+    render(<AttendanceStatusBadge status={status} />);
+
+    const chip = screen.getByText(word);
+    expect(chip).toHaveAttribute('data-status', meaning);
+    expect(chip.querySelector('svg')).toBeInTheDocument();
   });
 });

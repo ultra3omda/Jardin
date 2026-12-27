@@ -1,13 +1,14 @@
 'use client';
 
 import { dishesBesideCourses } from '@ecole-saas/shared';
+import { Leaf } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import type { CanteenMenu } from '@/lib/api/canteen';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { cn } from '@/lib/utils';
 
-const TERM = 'text-xs font-medium text-muted-foreground';
+const TERM = 'text-sm font-medium text-muted-foreground';
 
 const COURSES = ['starter', 'main', 'dessert'] as const;
 
@@ -32,9 +33,13 @@ export function MenuContents({ menu, className }: { menu: CanteenMenu; className
         </div>
       ))}
       {vegetarian && (
-        <div className="rounded-md bg-green-50 px-2 py-1">
-          <dt className="text-xs font-medium text-green-700">{t('courses.vegetarian')}</dt>
-          <dd className="text-xs text-green-800">{vegetarian}</dd>
+        // A kind of dish, not a state: an icon and a word on a sunken background.
+        <div className="rounded-md bg-sunken px-3 py-2">
+          <dt className={cn(TERM, 'flex items-center gap-1.5')}>
+            <Leaf className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {t('courses.vegetarian')}
+          </dt>
+          <dd>{vegetarian}</dd>
         </div>
       )}
       {otherDishes.length > 0 && (

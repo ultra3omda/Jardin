@@ -22,5 +22,6 @@
   "added": "Événement ajouté.",
   "removeText": "Plus personne ne verra cet événement. Cette action est irréversible.",
   "remove": "Supprimer l'événement",
-  "removed": "Événement supprimé."
+  "removed": "Événement supprimé.",
+  "addOne": "Ajouter un événement"
 }

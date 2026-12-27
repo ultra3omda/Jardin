@@ -179,10 +179,11 @@ export * from './error-report';
 export * from './crash-words';
 
 // ============================================================================
-// Design system V7 « Médina » — token contract (web + mobile)
+// Design system V8 « Liaison » — token contract (web + mobile)
 // ============================================================================
 
 export * from './design-tokens';
+export * from './status-roles';
 
 // ============================================================================
 // RH / Paie (T2c)

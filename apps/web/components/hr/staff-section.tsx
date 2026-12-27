@@ -3,18 +3,19 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { ClosedAccountBadge } from '@/components/accounts/closed-account-badge';
 import { openFirst } from '@/components/accounts/open-first';
 import { ReopenButton } from '@/components/accounts/reopen-button';
 import { useEmailText } from '@/components/accounts/use-email-text';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { Button } from '@/components/ui/button';
+import { Td, Tr } from '@/components/ui/data-table';
+import { StatusChip } from '@/components/ui/status-chip';
 import { listStaffAccounts, updateStaff, type StaffUser } from '@/lib/api/staff';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { STAFF_KINDS, StaffDialogs, type StaffQuestion } from './staff-dialogs';
-import { StaffTable } from './staff-table';
+import { StaffTable, type StaffColumn } from './staff-table';
 import { STAFF_ACCOUNTS_KEY } from './use-employees';
 
 /** The accounts of the staff who do not teach; those of the teachers have their own page. */
@@ -25,7 +26,12 @@ export function StaffSection() {
   const { data, isLoading, isError, refetch } = useResource(STAFF_ACCOUNTS_KEY, listStaffAccounts);
   const [question, setQuestion] = useState<StaffQuestion | null>(null);
   const staff = openFirst(data?.items ?? []);
-  const columns = [tFields('name'), tFields('email'), tFields('status'), tCommon('actions')];
+  const columns: StaffColumn[] = [
+    tFields('name'),
+    tFields('email'),
+    tFields('status'),
+    { name: tCommon('actions'), isActions: true },
+  ];
   const add = { label: t('staff.add'), onClick: () => setQuestion({ kind: 'create' }) };
 
   return (
@@ -41,6 +47,8 @@ export function StaffSection() {
         errorMessage={t('staff.notLoaded')}
         emptyTitle={t('staff.none')}
         emptyDescription={t('staff.noneText')}
+        // The head holds the button that fills the list and nothing that must stay.
+        hidesActionWhenEmpty
         emptyAction={add}
         skeletonCols={columns.length}
       >
@@ -71,13 +79,18 @@ function PersonRow({ person, onAsk }: RowProps) {
     { kind: 'close', label: tAccounts('close') },
   ] as const;
   return (
-    <tr className="border-b last:border-0 hover:bg-slate-50">
-      <td className="px-4 py-3 font-medium">{name}</td>
-      <td className="px-4 py-3 text-muted-foreground">
+    <Tr>
+      <Td className="whitespace-nowrap font-medium text-foreground">{name}</Td>
+      <Td className="text-muted-foreground">
         <bdi dir="ltr">{emailText(person.email)}</bdi>
-      </td>
-      <td className="px-4 py-3">{isClosed ? <ClosedAccountBadge /> : tAccounts('active')}</td>
-      <td className="px-4 py-3">
+      </Td>
+      <Td>
+        {/* An account is open or closed: said with a shape and a word, as every state is. */}
+        <StatusChip role={isClosed ? 'neutral' : 'positive'}>
+          {tAccounts(isClosed ? 'closed' : 'active')}
+        </StatusChip>
+      </Td>
+      <Td className="py-1.5">
         {isClosed ? (
           <ReopenButton
             name={name}
@@ -85,7 +98,7 @@ function PersonRow({ person, onAsk }: RowProps) {
             refresh={STAFF_KINDS}
           />
         ) : (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex justify-end gap-2">
             {actions.map(({ kind, label }) => (
               <Button
                 key={kind}
@@ -100,7 +113,7 @@ function PersonRow({ person, onAsk }: RowProps) {
             ))}
           </div>
         )}
-      </td>
-    </tr>
+      </Td>
+    </Tr>
   );
 }

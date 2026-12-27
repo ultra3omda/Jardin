@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
-import { SectionTitle } from '@/components/ui/section-title';
+import { Button, ErrorState, Skeleton, Text } from '@klasso/ui-mobile';
+import { Coming } from '@/components/ui/coming';
 import {
   cancelOwnAppointment,
   hasStarted,
@@ -16,6 +16,10 @@ import { AppointmentCard } from './appointment-card';
 import { CancelDialog } from './cancel-dialog';
 import { useActionName } from './use-action-name';
 
+/** A card with a name, a time and what it is about. */
+const CARD_HEIGHT = 112;
+const HEADING = { marginBottom: 12 } as const;
+
 /** What a parent has asked for, the next appointment first. */
 export function MyAppointments() {
   const { t } = useTranslation();
@@ -25,16 +29,18 @@ export function MyAppointments() {
 
   return (
     <View>
-      <SectionTitle>{t('appointments.mine')}</SectionTitle>
-      {mine.isPending ? <Skeleton height={96} radius={radius.lg} /> : null}
+      <Text variant="section" accessibilityRole="header" style={HEADING}>
+        {t('appointments.mine')}
+      </Text>
+      {mine.isPending ? (
+        <Coming label={t('common.loading')}>
+          <Skeleton height={CARD_HEIGHT} shape="block" />
+        </Coming>
+      ) : null}
       {mine.isLoadingError ? (
         <ErrorState message={t('appointments.mineNotLoaded')} onRetry={() => void mine.refetch()} />
       ) : null}
-      {upcoming?.length === 0 ? (
-        <Text style={{ fontSize: 14, color: colors.ink[500] }}>
-          {t('appointments.noneUpcoming')}
-        </Text>
-      ) : null}
+      {upcoming?.length === 0 ? <Text tone="muted">{t('appointments.noneUpcoming')}</Text> : null}
       {upcoming?.map((appointment) => (
         <MyAppointment
           key={appointment.id}
@@ -61,7 +67,9 @@ export function PastAppointments() {
   if (!past?.length) return null;
   return (
     <View>
-      <SectionTitle>{t('appointments.pastOnes')}</SectionTitle>
+      <Text variant="section" accessibilityRole="header" style={HEADING}>
+        {t('appointments.pastOnes')}
+      </Text>
       {past.map((appointment) => (
         <MyAppointment key={appointment.id} appointment={appointment} />
       ))}

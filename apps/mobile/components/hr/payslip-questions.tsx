@@ -5,6 +5,7 @@ import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { HR_KEY, cancelPayslip, deletePayslip, issuePayslip, type Payslip } from '@/lib/api/hr';
 import { formatAmount } from '@/lib/school/money';
 import { ReasonSheet } from './reason-sheet';
+import { recorded } from './recorded';
 import { monthText } from './texts';
 
 /** What the direction is about to do with a payslip. */
@@ -29,7 +30,7 @@ export function PayslipQuestions({ question, payslip, onDeleted, onClose }: Pays
         title={t('hr.payslips.issueQuestion')}
         message={t('hr.payslips.issueText', { ...whose, net })}
         confirmLabel={t('hr.payslips.issue')}
-        act={() => issuePayslip(id)}
+        act={() => recorded(issuePayslip(id))}
         outdates={HR_KEY}
         notDone={t('hr.payslips.notIssued')}
         onClose={onClose}

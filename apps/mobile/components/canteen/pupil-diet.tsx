@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { Icon, Text, type IconName, type TextTone } from '@klasso/ui-mobile';
 import type { AllergySource, AllergyWarning, DeclaredAllergy, Meal } from '@/lib/api/canteen';
 import { listOf } from '@/lib/i18n/punctuation';
 
@@ -30,22 +30,47 @@ function gather(allergies: DeclaredAllergy[]) {
     }));
 }
 
+/** An allergy needs an action: a shape and a word say so, as its colour does. */
+const SAID_AS: Record<'allergy' | 'restriction', TextTone> = {
+  allergy: 'negative',
+  restriction: 'default',
+};
+
+const LINE: ViewStyle = { flexDirection: 'row', alignItems: 'flex-start', gap: 8 };
+/** Beside the first line of a hint, which is 20 high. */
+const MARK = { size: 16, style: { marginTop: 2 } } as const;
+
+function Marked({ icon, tone, children }: { icon: IconName; tone: TextTone; children: string }) {
+  return (
+    <View style={LINE}>
+      <Icon name={icon} tone={tone} {...MARK} />
+      <Text variant="hint" style={{ flex: 1 }}>
+        {children}
+      </Text>
+    </View>
+  );
+}
+
 /** What the kitchen must know of the child who eats this meal. */
 export function PupilDiet({ meal }: { meal: Meal }) {
   const { t } = useTranslation();
   const regime = t(`canteen.regimes.${meal.regime}`);
   return (
-    <View style={{ gap: 2 }}>
-      <Text style={{ fontSize: 13, color: colors.ink[700] }}>
+    <View style={{ gap: 4 }}>
+      {/* A diet is a category: an icon and its word, never a colour. */}
+      <Marked icon="meal" tone="muted">
         {meal.dietNotes ? t('common.labelled', { label: regime, value: meal.dietNotes }) : regime}
-      </Text>
+      </Marked>
       {gather(meal.allergies).map(({ kind, text, sources }) => (
-        <Text key={kind + text} style={{ fontSize: 13, color: colors.ink[700] }}>
-          <Text style={{ fontWeight: '700' }}>
-            {t('common.colon', { label: t(`canteen.${kind}`) })}
-          </Text>{' '}
-          {text} ({listOf(sources.map((source) => t(`canteen.places.${source}`)))})
-        </Text>
+        <View key={kind + text} style={LINE}>
+          <Icon name="alert" tone={SAID_AS[kind]} {...MARK} />
+          <Text variant="hint" style={{ flex: 1 }}>
+            <Text variant="hintStrong" tone={SAID_AS[kind]}>
+              {t('common.colon', { label: t(`canteen.${kind}`) })}
+            </Text>{' '}
+            {text} ({listOf(sources.map((source) => t(`canteen.places.${source}`)))})
+          </Text>
+        </View>
       ))}
     </View>
   );
@@ -67,8 +92,11 @@ export function DishesToCheck({ meal }: { meal: Meal }) {
   const { t } = useTranslation();
   if (meal.status === 'CANCELLED' || meal.warnings.length === 0) return null;
   return (
-    <Text style={{ fontSize: 13, fontWeight: '700', color: colors.ambre[700] }}>
-      {t('canteen.toCheck', { dishes: dishesToCheck(meal.warnings) })}
-    </Text>
+    <View style={LINE}>
+      <Icon name="alert" tone="negative" {...MARK} />
+      <Text variant="hintStrong" tone="negative" style={{ flex: 1 }}>
+        {t('canteen.toCheck', { dishes: dishesToCheck(meal.warnings) })}
+      </Text>
+    </View>
   );
 }

@@ -5,6 +5,7 @@ import { HR_KEY, answerLeave, cancelLeave, useLeaveBalance, type LeaveRequest } 
 import i18n from '@/lib/i18n';
 import { LEAVE_STATUSES, LEAVE_TYPES, nameOf } from './labels';
 import { ReasonSheet } from './reason-sheet';
+import { recorded } from './recorded';
 import { balanceText, daysOff } from './texts';
 
 /** What the direction decides about a leave. */
@@ -59,7 +60,7 @@ function Approval({ leave, onClose }: Props) {
         .filter(Boolean)
         .join(' ')}
       confirmLabel={t('hr.leave.approve')}
-      act={() => answerLeave(id, { status: 'APPROVED' })}
+      act={() => recorded(answerLeave(id, { status: 'APPROVED' }))}
       outdates={HR_KEY}
       notDone={t('hr.leave.notApproved')}
       onClose={onClose}
@@ -96,7 +97,7 @@ function CancelLeave({ leave, onClose }: Props) {
       confirmLabel={t(isAccepted ? 'hr.leave.cancelLeave' : 'hr.leave.cancelRequest')}
       cancelLabel={t('common.back')}
       destructive
-      act={() => cancelLeave(leave.id)}
+      act={() => recorded(cancelLeave(leave.id))}
       outdates={HR_KEY}
       notDone={t('hr.leave.nothingCancelled')}
       onClose={onClose}

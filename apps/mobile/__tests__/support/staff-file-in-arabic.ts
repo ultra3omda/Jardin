@@ -1,5 +1,5 @@
 /** The staff file of a school that writes in Arabic: a Latin word left on a screen comes from the app. */
-import { WrittenText } from '@/components/ui/written-text';
+import { Written } from '@/components/ui/written';
 import { json } from '@/lib/test-utils/fake-api';
 import { latinWordsOn } from '@/lib/test-utils/latin-words';
 import type { Screen } from '@/lib/test-utils/render';
@@ -36,9 +36,7 @@ export const refusedInArabic = () => json(409, { code: 'ANY', message: 'سبب �
 
 /** What people wrote: its lines are kept, and each one runs its own way. */
 export const writtenOn = (screen: Screen): string[] =>
-  screen.root
-    .findAll(({ type }) => type === WrittenText)
-    .map(({ props }) => props.children as string);
+  screen.root.findAll(({ type }) => type === Written).map(({ props }) => props.children as string);
 
 /** These words are on the screen, and none in Latin letters. */
 export function expectArabic(screen: Screen, ...texts: string[]): void {

@@ -2,6 +2,7 @@
   "notLoaded": "No se ha podido cargar la apariencia de tu centro.",
   "loading": "Cargando la apariencia",
   "logo": "Logotipo",
+  "logoHelp": "El logotipo que todos ven con el nombre de tu centro.",
   "yourLogo": "Logotipo de tu centro",
   "noLogo": "Tu centro no tiene logotipo.",
   "changeLogo": "Cambiar el logotipo",
@@ -14,6 +15,7 @@
   "tryAgain": "Vuelve a intentarlo dentro de unos instantes.",
   "tooHeavy": "Elige una imagen de {{max}} KB como máximo: esta ocupa {{size}}.",
   "colours": "Colores",
+  "coloursHelp": "Lo que guardas se aplica enseguida, para todos.",
   "main": "Color principal",
   "mainHint": "Los botones y los enlaces.",
   "second": "Color secundario",
@@ -21,6 +23,18 @@
   "mails": "Encabezado de los correos",
   "mailsHint": "La franja superior de los correos de tu centro.",
   "notColour": "Escribe un # seguido de seis cifras o letras de la A a la F, por ejemplo #0B7A75.",
+  "colourExample": "#0B7A75",
+  "preview": {
+    "title": "Vista previa",
+    "help": "El color principal, tal como se verá en la aplicación.",
+    "label": "Vista previa del color principal",
+    "button": "Botón",
+    "link": "Un enlace",
+    "tab": "Pestaña elegida",
+    "otherTab": "Otra pestaña",
+    "statuses": "Los colores de los estados no cambian.",
+    "darker": "Este color es demasiado claro para leerse: los enlaces se escribirán en este tono más oscuro."
+  },
   "notSaved": "La apariencia de tu centro no ha cambiado.",
   "saved": "La apariencia de tu centro está guardada."
 }

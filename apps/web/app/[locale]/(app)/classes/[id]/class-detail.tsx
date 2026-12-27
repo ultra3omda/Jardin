@@ -1,7 +1,9 @@
 'use client';
 
+import { BookOpen } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { DetailPage } from '@/components/crud/detail-page';
 import { BackLink } from '@/components/ui/back-link';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
@@ -37,31 +39,30 @@ export function ClassDetail({ id }: { id: string }) {
   if (isLoading) return <TableSkeleton rows={6} cols={3} />;
   if (!schoolClass) {
     return error instanceof ApiError && error.status === NOT_FOUND ? (
-      <p className="text-sm text-muted-foreground">{t('notFound')}</p>
+      <div className="space-y-4">
+        <BackLink href="/classes" label={t('all')} />
+        <p className="text-base text-muted-foreground">{t('notFound')}</p>
+      </div>
     ) : (
       <ErrorRetry message={t('singleNotLoaded')} onRetry={refetch} />
     );
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8">
-      <header>
-        <BackLink href="/classes" label={t('all')} />
-        <h1 className="mt-2 font-display text-2xl font-medium tracking-tight sm:text-3xl">
-          {schoolClass.name}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {list([
-            tCommon('labelled', { label: tField('level'), value: schoolClass.level }),
-            t('ofYear', { year: schoolClass.schoolYear }),
-          ])}
-        </p>
-      </header>
+    <DetailPage
+      backHref="/classes"
+      backLabel={t('all')}
+      title={schoolClass.name}
+      subtitle={list([
+        tCommon('labelled', { label: tField('level'), value: schoolClass.level }),
+        t('ofYear', { year: schoolClass.schoolYear }),
+      ])}
+    >
       <TaughtSubjects schoolClass={schoolClass} />
       <ClassRoster classId={schoolClass.id} />
       <ClassTeachers schoolClass={schoolClass} canManage={canManage} />
       <ClassTimetable schoolClass={schoolClass} canManage={canManage} />
-    </div>
+    </DetailPage>
   );
 }
 
@@ -83,8 +84,18 @@ function TaughtSubjects({ schoolClass }: { schoolClass: SchoolClass }) {
     <Section title={t('taught')}>
       <ul className="flex flex-wrap gap-2">
         {names.map((name) => (
-          <li key={name} className="rounded-full border bg-card px-3 py-1 text-sm">
-            <span aria-hidden="true">{emojiByName.get(name) ?? '📘'}</span> {name}
+          // A subject is a category, not a status: a picture and a word on a sunken background.
+          <li
+            key={name}
+            className="inline-flex min-h-8 items-center gap-2 rounded-full bg-sunken px-3 text-sm font-medium text-foreground"
+          >
+            {/* The picture the school chose for it, or the book of all subjects. */}
+            {emojiByName.get(name) ? (
+              <span aria-hidden="true">{emojiByName.get(name)}</span>
+            ) : (
+              <BookOpen className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            )}
+            {name}
           </li>
         ))}
       </ul>

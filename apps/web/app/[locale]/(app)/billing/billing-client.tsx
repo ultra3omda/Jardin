@@ -8,8 +8,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import type { InvoiceFilter } from '@/lib/billing/invoice-filters';
 
 import { CreateInvoiceModal } from './_components/create-invoice-modal';
-import { InvoiceList } from './_components/invoice-list';
-import { InvoiceTotals } from './_components/invoice-totals';
+import { InvoiceOverview } from './_components/invoice-overview';
 
 /** The invoices of the school, for its direction. */
 export function BillingClient({ firstFilter }: { firstFilter?: InvoiceFilter }) {
@@ -27,8 +26,7 @@ export function BillingClient({ firstFilter }: { firstFilter?: InvoiceFilter }) 
           </Button>
         }
       />
-      <InvoiceTotals />
-      <InvoiceList firstFilter={firstFilter} />
+      <InvoiceOverview firstFilter={firstFilter} />
       {isCreating && <CreateInvoiceModal onClose={() => setIsCreating(false)} />}
     </div>
   );

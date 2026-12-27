@@ -4,7 +4,7 @@ jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-mock'));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
-import { colors } from '@klasso/ui-mobile';
+import { semantic } from '@klasso/ui-mobile';
 import { contrastRatio } from '@klasso/ui-mobile/src/tokens/contrast';
 import { Switch, type SwitchProps } from 'react-native';
 
@@ -12,6 +12,7 @@ import NewOrganizationScreen from '@/app/(app)/commercial/new';
 import { router, visit } from '@/lib/test-utils/expo-router-mock';
 import { json, type ApiCall } from '@/lib/test-utils/fake-api';
 import { pressTwice } from '@/lib/test-utils/press-twice';
+import { pulses } from '@/lib/test-utils/pulses';
 import type { Screen } from '@/lib/test-utils/render';
 import { anOrganization, SALES_AGENT } from './support/an-organization';
 import { backToFrench, openFor } from './support/in-language';
@@ -53,7 +54,16 @@ const switchOf = (screen: Screen) => screen.byRole('switch', BY_EMAIL);
 const codeOf = (screen: Screen) => screen.field(CODE).props.value;
 
 beforeEach(() => visit('/commercial/new'));
-afterEach(backToFrench);
+afterEach(async () => {
+  jest.clearAllMocks();
+  jest.restoreAllMocks();
+  await backToFrench();
+});
+
+const turnOff = (screen: Screen) => {
+  const { onChange } = switchOf(screen).props as { onChange: (event: object) => void };
+  return screen.run(() => onChange({ nativeEvent: { value: false } }));
+};
 
 describe('The code of a new school', () => {
   it('follows the name, until somebody writes their own', async () => {
@@ -114,7 +124,7 @@ describe('A new school', () => {
     const { trackColor } = screen.root.findByType(Switch).props as SwitchProps;
 
     const seen = [trackColor?.true, trackColor?.false].map((track) =>
-      contrastRatio(String(track), colors.paper[50]),
+      contrastRatio(String(track), semantic.page),
     );
     expect(Math.min(...seen)).toBeGreaterThanOrEqual(3);
   });
@@ -211,12 +221,33 @@ describe('Once the school is created', () => {
   it('does not speak of a failure when no email was asked for', async () => {
     const { screen, sent } = await openForm(() => created(false));
     await fillIn(screen);
-    const { onChange } = switchOf(screen).props as { onChange: (event: object) => void };
-    await screen.run(() => onChange({ nativeEvent: { value: false } }));
+    await turnOff(screen);
 
     await screen.press(CREATE);
 
     expect(sent[0]?.body).toMatchObject({ sendInviteEmail: false });
     expect(screen.texts()).toContain('Transmettez vous-même ce lien à amel@jasmins.test.');
+  });
+
+  it('is told to the hand once, and the choice of the switch before it', async () => {
+    const { screen } = await openForm();
+    const felt = pulses();
+    await fillIn(screen);
+    expect(felt).toEqual([]);
+
+    await turnOff(screen);
+    await screen.press(CREATE);
+
+    expect(felt).toEqual(['selection', 'success']);
+  });
+
+  it('is not told to the hand when the school was refused', async () => {
+    const { screen } = await openForm(() => json(503, {}));
+    const felt = pulses();
+    await fillIn(screen);
+
+    await screen.press(CREATE);
+
+    expect(felt).toEqual([]);
   });
 });

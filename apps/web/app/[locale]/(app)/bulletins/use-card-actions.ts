@@ -62,6 +62,8 @@ export function useCardActions({
     readAll: () =>
       save(classCardsPath(classId, period.id), t('filesOf', { name: className, term })),
     isSaving: file.isPending,
+    /** The file being made, by its address: its button turns until it is saved. */
+    pathOnItsWay: file.isPending ? file.variables.path : null,
     error: cardsToIssue.error ?? file.error,
   };
 }

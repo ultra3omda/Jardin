@@ -8,7 +8,8 @@ jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 import { act } from 'react';
-import { Text } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, type ViewStyle } from 'react-native';
+import { semantic } from '@klasso/ui-mobile';
 import { getRefreshToken, saveRefreshToken, saveWelcomeSeen } from '@/lib/auth/secure-storage';
 import { endSession, openSession } from '@/lib/auth/session';
 import { useAuthStore } from '@/lib/auth/store';
@@ -110,6 +111,48 @@ describe('opening a page of the app directly', () => {
     screen = await render(<SessionGate allow="onboarding">{null}</SessionGate>);
 
     expect(router.replace).toHaveBeenCalledWith('/(app)/dashboard');
+  });
+});
+
+describe('waiting for the session to open', () => {
+  const wheels = () => screen.root.findAll(({ type }) => type === ActivityIndicator);
+  /** The server answers at last: the one renewal that every page shares has to end. */
+  let answer = (_: Response) => undefined as void;
+
+  async function openSlowly(): Promise<void> {
+    useFakeClock();
+    await reload('refresh-token-stored');
+    installFakeApi({
+      'POST /api/auth/refresh': () => new Promise<Response>((resolve) => (answer = resolve)),
+    });
+    screen = await render(PAGE);
+  }
+
+  afterEach(async () => {
+    answer(json(200, SESSION));
+    await screen.settle();
+  });
+
+  it('shows the logo on the paper of the launch screen, and nothing that turns at first', async () => {
+    await openSlowly();
+
+    const [page] = screen.root.findAll(({ type }) => (type as unknown) === 'View');
+    expect(StyleSheet.flatten(page!.props.style as ViewStyle).backgroundColor).toBe(semantic.page);
+    expect(screen.allByRole('image', 'Ouverture de Klasso')).toHaveLength(1);
+    await screen.wait(900);
+    expect(wheels()).toHaveLength(0);
+    expect(screen.shows('Contenu de la page')).toBe(false);
+  });
+
+  it('turns once a second has passed, then says what it is waiting for', async () => {
+    await openSlowly();
+
+    await screen.wait(1_100);
+    expect(wheels()).toHaveLength(1);
+    expect(screen.shows('Votre réseau semble lent')).toBe(false);
+
+    await screen.wait(3_000);
+    expect(screen.shows('Votre réseau semble lent')).toBe(true);
   });
 });
 

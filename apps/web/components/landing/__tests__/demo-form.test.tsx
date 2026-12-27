@@ -6,7 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Locale } from '@/i18n';
 import { receive } from '@/lib/test-utils/from-server';
-import { LOCALES, MESSAGES, inLocale, latinWords, renderInLocale } from '@/lib/test-utils/render-in-locale';
+import {
+  LOCALES,
+  MESSAGES,
+  inLocale,
+  latinWords,
+  renderInLocale,
+} from '@/lib/test-utils/render-in-locale';
 
 const widget = vi.hoisted(() => ({
   props: null as TurnstileProps | null,
@@ -207,6 +213,32 @@ describe('DemoForm', () => {
       phone: '+216 71 123 456',
       message: 'Appelez-moi après 16 h',
     });
+  });
+
+  it('keeps the name of its button while the request is on its way, and sends it once', async () => {
+    let arrive: (response: Response) => void = () => undefined;
+    answer.mockReturnValue(new Promise<Response>((resolve) => (arrive = resolve)));
+    await openForm('fr');
+    await fillIn('fr');
+
+    await send('fr');
+    const button = await screen.findByRole('button', { name: text('fr').submit, busy: true });
+    await userEvent.setup().click(button);
+
+    expect(answer).toHaveBeenCalledTimes(1);
+    arrive(Response.json({ success: true, requestId: 'dr_1', confirmationSent: true }));
+    await screen.findByRole('status');
+  });
+
+  it('shows a refusal in the colour and with the shape of what needs an action', async () => {
+    await openForm('fr');
+
+    await send('fr');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(text('fr').errors.validation);
+    expect(alert.className).toContain('text-negative');
+    expect(alert.querySelector('svg')).not.toBeNull();
   });
 
   it('cannot be sent before React takes over, and keeps what was typed until then', async () => {

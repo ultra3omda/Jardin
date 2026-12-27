@@ -15,7 +15,12 @@ import { BulkActionBar } from '@/components/crud/bulk-action-bar';
 import { ListPagination } from '@/components/crud/list-pagination';
 import { useOpenBalance } from '@/components/students/open-balance';
 import { useRestoring } from '@/components/students/restoring';
-import { ClassFilter, FILTER, StudentSearch } from '@/components/students/student-filters';
+import {
+  ActiveFilters,
+  ClassFilter,
+  FILTER_BOX,
+  StudentSearch,
+} from '@/components/students/student-filters';
 import {
   useStudentPages,
   type StudentFilter,
@@ -25,6 +30,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
+import { Select } from '@/components/ui/select';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import {
   exportStudents,
@@ -51,25 +57,10 @@ export function StudentsList() {
   const role = useAuthStore((s) => s.user?.role);
   const canWrite = role === 'SCHOOL_ADMIN';
   const pages = useStudentPages();
-  const { students, filter, page } = pages;
-  const isArchive = filter.status === 'ARCHIVED';
-
-  const [selection, setSelection] = useState<StudentSelection>(NOBODY);
-  const [isArchiving, setIsArchiving] = useState(false);
-
-  // Selection is scoped to the visible page — reset it when page/filters change.
-  useEffect(() => setSelection(NOBODY), [filter, page]);
-  const selected = students.filter((s) => isStudentSelected(selection, s.id));
-  const keepSelected = (ids: string[]) => setSelection(new Set(ids));
-
-  const { archiveStudent, isAsked, question } = useOpenBalance(selected);
-  const archive = useForEachStudent({
-    send: archiveStudent,
-    done: (_, { length: count }) => t('archived', { count }),
-  });
+  const isArchive = pages.filter.status === 'ARCHIVED';
+  const chosen = useChosenStudents(pages);
   const restoring = useRestoring();
   const restore = useForEachStudent({ send: restoring.restore, done: restoring.said });
-  const exportFile = useStudentExport();
 
   return (
     <div className="space-y-4">
@@ -82,56 +73,25 @@ export function StudentsList() {
           </>
         )}
       </div>
-
-      {canWrite && (
-        <BulkActionBar count={selectionCount(selection)} onClear={() => setSelection(NOBODY)}>
-          {isArchive ? (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={restore.isPending}
-              onClick={() => restore.run(selected, keepSelected)}
-            >
-              {t('restore')}
-            </Button>
-          ) : (
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={exportFile.isPending}
-                onClick={() => exportFile.mutate(selected)}
-              >
-                {t('export')}
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                onClick={() => setIsArchiving(true)}
-              >
-                {t('archive')}
-              </Button>
-            </>
-          )}
-        </BulkActionBar>
-      )}
+      <ActiveFilters {...pages} />
 
       {pages.isLoading ? (
-        <TableSkeleton rows={8} cols={6} />
+        <TableSkeleton rows={8} cols={4} />
       ) : pages.isError ? (
         <ErrorRetry message={tFields('studentsNotLoaded')} onRetry={pages.refetch} />
       ) : pages.total === 0 ? (
-        <NoStudent filter={filter} canWrite={canWrite} />
+        <NoStudent
+          filter={pages.filter}
+          canWrite={canWrite}
+          onClearSearch={() => pages.setTyped('')}
+        />
       ) : (
         <>
           <StudentsTable
-            students={students}
+            students={pages.students}
             withContact={canWrite || role === 'STAFF'}
-            selection={canWrite ? { value: selection, onChange: setSelection } : undefined}
-            onRestore={isArchive ? (student) => restore.run([student], keepSelected) : undefined}
+            selection={canWrite ? { value: chosen.selection, onChange: chosen.choose } : undefined}
+            onRestore={isArchive ? (student) => restore.run([student], chosen.keep) : undefined}
           />
           <ListPagination
             {...pages}
@@ -141,23 +101,87 @@ export function StudentsList() {
         </>
       )}
 
+      {canWrite && <ChosenActions chosen={chosen} isArchive={isArchive} restore={restore} />}
+    </div>
+  );
+}
+
+/** The pupils ticked on the page being shown: another page, or another filter, starts from nobody. */
+function useChosenStudents({ students, filter, page }: StudentPages) {
+  const [selection, setSelection] = useState<StudentSelection>(NOBODY);
+  useEffect(() => setSelection(NOBODY), [filter, page]);
+  return {
+    selection,
+    choose: setSelection,
+    count: selectionCount(selection),
+    students: students.filter((s) => isStudentSelected(selection, s.id)),
+    keep: (ids: string[]) => setSelection(new Set(ids)),
+    clear: () => setSelection(NOBODY),
+  };
+}
+
+interface ChosenActionsProps {
+  chosen: ReturnType<typeof useChosenStudents>;
+  isArchive: boolean;
+  restore: ReturnType<typeof useForEachStudent>;
+}
+
+/** What can be done with the ticked pupils, in the bar that rises under the list. */
+function ChosenActions({ chosen, isArchive, restore }: ChosenActionsProps) {
+  const t = useSchoolTexts('students');
+  const [isArchiving, setIsArchiving] = useState(false);
+  const { archiveStudent, isAsked, question } = useOpenBalance(chosen.students);
+  const archive = useForEachStudent({
+    send: archiveStudent,
+    done: (_, { length: count }) => t('archived', { count }),
+  });
+  const exportFile = useStudentExport();
+
+  return (
+    <>
+      <BulkActionBar placement="bottom" count={chosen.count} onClear={chosen.clear}>
+        {isArchive ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={restore.isPending}
+            onClick={() => restore.run(chosen.students, chosen.keep)}
+          >
+            {t('restore')}
+          </Button>
+        ) : (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={exportFile.isPending}
+              onClick={() => exportFile.mutate(chosen.students)}
+            >
+              {t('export')}
+            </Button>
+            <Button type="button" variant="destructive" onClick={() => setIsArchiving(true)}>
+              {t('archive')}
+            </Button>
+          </>
+        )}
+      </BulkActionBar>
       <ConfirmDialog
         open={isArchiving && !isAsked}
-        title={t('archiveQuestion', { count: selected.length })}
+        title={t('archiveQuestion', { count: chosen.students.length })}
         description={t('archiveText', { filter: t('statuses.ARCHIVED') })}
         confirmLabel={t('archive')}
         destructive
         loading={archive.isPending}
         onConfirm={() =>
-          archive.run(selected, (failedIds) => {
-            keepSelected(failedIds);
+          archive.run(chosen.students, (failedIds) => {
+            chosen.keep(failedIds);
             setIsArchiving(false);
           })
         }
         onCancel={() => setIsArchiving(false)}
       />
       {question}
-    </div>
+    </>
   );
 }
 
@@ -165,18 +189,18 @@ export function StudentsList() {
 function StatusFilter({ filter, narrow }: Pick<StudentPages, 'filter' | 'narrow'>) {
   const t = useSchoolTexts('students');
   return (
-    <select
+    <Select
       value={filter.status}
       onChange={(e) => narrow({ status: e.target.value as StudentListStatus })}
       aria-label={t('show')}
-      className={FILTER}
+      boxClassName={FILTER_BOX}
     >
       {STATUSES.map((status) => (
         <option key={status} value={status}>
           {t(`statuses.${status}`)}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }
 
@@ -205,17 +229,25 @@ function useStudentExport() {
   });
 }
 
-function NoStudent({ filter, canWrite }: { filter: StudentFilter; canWrite: boolean }) {
+interface NoStudentProps {
+  filter: StudentFilter;
+  canWrite: boolean;
+  onClearSearch: () => void;
+}
+
+/** A search that finds nobody keeps an icon: the picture says « nothing here yet », not « no match ». */
+function NoStudent({ filter, canWrite, onClearSearch }: NoStudentProps) {
   const t = useSchoolTexts('students');
   const tFields = useSchoolTexts('fields');
   const tCommon = useTranslations('common');
-  const icon = <Users className="h-8 w-8" />;
+  const icon = <Users className="h-8 w-8" aria-hidden="true" />;
   if (filter.search) {
     return (
       <EmptyState
         icon={icon}
         title={tFields('noStudentNamed', { text: filter.search })}
         description={tCommon('checkSpelling')}
+        secondaryAction={{ label: tCommon('clearSearch'), onClick: onClearSearch }}
       />
     );
   }
@@ -228,6 +260,9 @@ function NoStudent({ filter, canWrite }: { filter: StudentFilter; canWrite: bool
       title={t('none')}
       description={canWrite ? t('noneText') : undefined}
       action={canWrite ? { label: t('new'), href: '/students/new' } : undefined}
+      secondaryAction={
+        canWrite ? { label: t('importFile'), href: '/students/bulk-import' } : undefined
+      }
     />
   );
 }

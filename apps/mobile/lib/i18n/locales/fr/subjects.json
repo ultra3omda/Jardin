@@ -1,6 +1,7 @@
 {
   "new": "Nouvelle matière",
   "edit": "Modifier la matière",
+  "saved": "Matière enregistrée.",
   "addFirst": "Ajoutez-en une avec « Nouvelle matière ».",
   "coefficient": "Coefficient",
   "range": "De {{min}} à {{max}}",

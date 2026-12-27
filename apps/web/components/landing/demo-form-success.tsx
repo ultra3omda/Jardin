@@ -1,5 +1,6 @@
 'use client';
 
+import { MailCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 
@@ -21,31 +22,26 @@ export function DemoFormSuccess({ receipt }: { receipt: DemoRequestReceipt }) {
       tabIndex={-1}
       className="mx-auto max-w-md text-center focus:outline-none"
     >
-      <svg
+      <span
         aria-hidden
-        viewBox="0 0 80 80"
-        className="mx-auto h-20 w-20 text-terracotta"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
+        className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-positive-soft text-positive"
       >
-        <path d="M10 24 L 40 44 L 70 24" />
-        <path d="M10 24 V 60 H 70 V 24" />
-        <path d="M10 60 L 40 40 L 70 60" />
-        <path d="M52 8 V 24 M 44 14 H 60" strokeLinecap="round" />
-      </svg>
-      <h2 className="mt-6 font-display text-3xl font-semibold text-ink">{t('success.title')}</h2>
-      <p className="mt-4 leading-relaxed text-ink-muted">{t('success.description')}</p>
+        <MailCheck className="h-8 w-8" />
+      </span>
+      <h2 className="mt-6 font-display text-3xl font-medium tracking-tight text-foreground rtl:font-display-ar rtl:text-4xl rtl:font-semibold">
+        {t('success.title')}
+      </h2>
+      <p className="mt-4 leading-relaxed text-muted-foreground">{t('success.description')}</p>
       {receipt.confirmationSent && (
-        <p className="mt-4 leading-relaxed text-ink-muted">{t('success.confirmation')}</p>
+        <p className="mt-4 leading-relaxed text-muted-foreground">{t('success.confirmation')}</p>
       )}
-      <p className="mt-4 leading-relaxed text-ink-muted">
+      <p className="mt-4 leading-relaxed text-muted-foreground">
         {t.rich('contact', { email: () => <SupportEmailLink /> })}
       </p>
       {receipt.requestId && (
-        <p className="mt-6 text-sm text-ink-muted">
+        <p className="mt-6 text-sm text-muted-foreground">
           {t('success.reference')}{' '}
-          <span dir="ltr" className="font-mono text-ink">
+          <span dir="ltr" className="font-mono text-foreground">
             {receipt.requestId}
           </span>
         </p>

@@ -1,4 +1,4 @@
-/** The first screen of a parent on the phone: what waits for them, then how their children do. */
+/** The first screen of a parent on the phone: the day of their child, then what they have to do. */
 jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-mock'));
 jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory-secure-store'));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
@@ -106,6 +106,15 @@ async function openFor(
 
 const requested = (route: string) => calls.filter((call) => call.route === route);
 
+it('opens on the news of the child, and tells the amount after it', async () => {
+  await openFor({ pendingPayments: 2, amountDue: 350.5, overduePayments: 1, overdueAmount: 100 });
+
+  const read = texts();
+  expect(read.indexOf('Lina Ben Ali')).toBeGreaterThan(-1);
+  expect(read.indexOf('Lina Ben Ali')).toBeLessThan(read.indexOf(formatAmount(350.5)));
+  expect(read.indexOf('Lina Ben Ali')).toBeLessThan(read.indexOf('À faire'));
+});
+
 describe('what is left to pay', () => {
   it('is said to the millime, with what is late, and leads to the invoices', async () => {
     await openFor({ pendingPayments: 2, amountDue: 350.5, overduePayments: 1, overdueAmount: 100 });
@@ -151,15 +160,13 @@ describe('the children of a primary school', () => {
       },
     );
 
-    expect(texts()).toEqual(
-      expect.arrayContaining([
-        'Lina Ben Ali',
-        'CP-A',
-        'Moyenne : 13,46/20',
-        'Adam Ben Ali',
-        'Sans classe',
-      ]),
-    );
+    expect(texts()).toEqual(expect.arrayContaining(['Lina Ben Ali', 'CP-A', 'Moyenne : 13,46/20']));
+    expect(texts()).not.toContain('Adam Ben Ali');
+
+    await press('Adam');
+
+    expect(texts()).toEqual(expect.arrayContaining(['Adam Ben Ali', 'Sans classe']));
+    expect(texts().filter((text) => text.startsWith('Moyenne'))).toEqual([]);
   });
 
   it('stay when only their averages cannot be read, and it is said', async () => {
@@ -224,15 +231,60 @@ describe('the children of a nursery', () => {
     );
 
     expect(texts()).toEqual(
+      expect.arrayContaining(['Lina Ben Ali', 'A tout mangé', 'Joyeux', 'Une belle journée.']),
+    );
+    expect(texts().filter((text) => /\p{Extended_Pictographic}/u.test(text))).toEqual([]);
+
+    await press('Adam');
+
+    expect(texts()).toEqual(
       expect.arrayContaining([
-        'Journal du jour',
-        'Lina Ben Ali',
-        'Tout mangé',
-        'Une belle journée.',
         'Adam Ben Ali',
-        "Pas encore rempli. L'équipe complète le journal au fil de la journée.",
+        "Le journal d'aujourd'hui n'est pas encore écrit.",
+        "L'équipe le remplit en fin de journée.",
       ]),
     );
+    expect(texts()).not.toContain('A tout mangé');
+  });
+
+  it('opens on the absence of a child who did not come, and offers to tell the school', async () => {
+    await openFor(
+      {
+        totalStudents: 1,
+        attendanceTaken: true,
+        presentToday: 0,
+        todayAttendance: { present: 0, absent: 1, late: 0, excused: 0 },
+      },
+      { school: NURSERY, routes: { [CHILDREN]: () => [LINA] } },
+    );
+
+    expect(texts()).toContain("Absent aujourd'hui");
+    expect(texts()).not.toContain("Le journal d'aujourd'hui n'est pas encore écrit.");
+
+    await press("Prévenir l'école");
+    expect(router.push).toHaveBeenCalledWith('/(app)/messages/new', expect.anything());
+  });
+
+  it('does not wait for the journal of a child who is excused, nor asks to tell the school', async () => {
+    await openFor(
+      {
+        totalStudents: 1,
+        attendanceTaken: true,
+        presentToday: 0,
+        todayAttendance: { present: 0, absent: 0, late: 0, excused: 1 },
+      },
+      { school: NURSERY, routes: { [CHILDREN]: () => [LINA] } },
+    );
+
+    expect(texts()).toContain('Excusé');
+    expect(texts()).not.toContain("Le journal d'aujourd'hui n'est pas encore écrit.");
+    expect(buttonNames()).not.toContain("Prévenir l'école");
+  });
+
+  it('has no choice of child to make with an only child', async () => {
+    await openFor({ totalStudents: 1 }, { school: NURSERY, routes: { [CHILDREN]: () => [LINA] } });
+
+    expect(buttonNames()).not.toContain('Lina');
   });
 
   it('are not read as absent before the register is called', async () => {
@@ -252,7 +304,7 @@ describe('the children of a nursery', () => {
       day([]),
     );
 
-    expect(texts()).toEqual(expect.arrayContaining(['1 sur 2', 'enfants présents']));
+    expect(texts()).toContain('1 sur 2 enfants présents');
   });
 
   it('says in a word how an only child is marked', async () => {
@@ -266,7 +318,8 @@ describe('the children of a nursery', () => {
       { school: NURSERY, routes: { [CHILDREN]: () => [LINA] } },
     );
 
-    expect(texts()).toEqual(expect.arrayContaining(['Présence', 'Retard']));
+    expect(texts()).toContain('Retard');
+    expect(texts()).not.toContain('Appel non fait');
   });
 
   it('are never spoken of as pupils who have marks', async () => {

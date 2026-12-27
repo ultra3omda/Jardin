@@ -4,6 +4,7 @@
   "intro": "{schoolType, select, kindergarten {العمل المعطى لكل مجموعة، وأجله، وما تم تسليمه.} other {العمل المعطى لكل قسم، وأجله، وما تم تسليمه.}}",
   "familyIntro": "ما على أبنائك إنجازه، ومتى.",
   "new": "واجب جديد",
+  "give": "إعطاء واجب",
   "editTitle": "تعديل الواجب",
   "notLoaded": "تعذّر تحميل الواجبات.",
   "oneNotLoaded": "تعذّر تحميل الواجب.",
@@ -16,10 +17,17 @@
   "moreNotLoaded": "تعذّر تحميل البقية.",
   "due": "ليوم {day}",
   "duePassed": "انقضى الأجل",
+  "groups": {
+    "later": "لاحقًا",
+    "thisWeek": "هذا الأسبوع",
+    "tomorrow": "للغد",
+    "today": "لليوم",
+    "past": "انقضى أجلها"
+  },
   "status": {
     "PENDING": "للتسليم",
     "SUBMITTED": "تم التسليم",
-    "LATE": "متأخر"
+    "LATE": "تم التسليم متأخرًا"
   },
   "titleExample": "تمارين الصفحة 42",
   "instructions": "التعليمات",

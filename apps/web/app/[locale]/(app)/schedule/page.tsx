@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { YearSelect } from '@/components/classes/year-select';
 import { ErrorRetry } from '@/components/ui/error-retry';
+import { SELECT_CLASS } from '@/components/ui/field-styles';
 import { PageHeader } from '@/components/ui/page-header';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { useClasses } from '@/lib/api/classes';
@@ -11,6 +12,7 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { yearsOf, yearToShow } from '@/lib/school/class-years';
 import { useCurrentSchoolYear } from '@/lib/school/use-current-school-year';
+import { cn } from '@/lib/utils';
 
 import { ClassWeek } from './class-week';
 import { MyWeek } from './my-week';
@@ -35,7 +37,14 @@ export default function SchedulePage() {
         title={t(isOwnWeek ? 'mine' : 'title')}
         description={t(isOwnWeek ? 'mineIntro' : 'intro')}
         actions={
-          classes.length > 0 && <YearSelect years={years} value={year} onChange={setChosenYear} />
+          classes.length > 0 && (
+            <YearSelect
+              years={years}
+              value={year}
+              onChange={setChosenYear}
+              className={cn(SELECT_CLASS, 'w-auto')}
+            />
+          )
         }
       />
       {isLoading ? (
@@ -43,9 +52,12 @@ export default function SchedulePage() {
       ) : isError ? (
         <ErrorRetry message={t('notLoaded')} onRetry={refetch} />
       ) : isOwnWeek ? (
-        <MyWeek schoolYear={year} />
+        <MyWeek schoolYear={year} isCurrent={year === currentYear} />
       ) : (
-        <ClassWeek classes={classes.filter(({ schoolYear }) => schoolYear === year)} />
+        <ClassWeek
+          classes={classes.filter(({ schoolYear }) => schoolYear === year)}
+          isCurrent={year === currentYear}
+        />
       )}
     </div>
   );

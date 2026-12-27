@@ -13,7 +13,14 @@ import type { AuthUser, TenantType } from '@/lib/auth/types';
 import { TEACHER } from '@/lib/test-utils/sessions';
 import { overviewOf } from './support/dashboard-answer';
 import { answering, expectArabic, heard, named, openIn, read } from './support/home-in-language';
-import { DIRECTION, RETRY_IN_ARABIC, backToFrench, outOfReach } from './support/in-language';
+import { json } from '@/lib/test-utils/fake-api';
+import {
+  DIRECTION,
+  RETRY_IN_ARABIC,
+  backToFrench,
+  outOfReach,
+  type Routes,
+} from './support/in-language';
 
 const HEAD = named(DIRECTION);
 const STAFF: AuthUser = { ...HEAD, id: 'user-staff', role: 'STAFF' };
@@ -47,6 +54,27 @@ const FULL_DAY = overviewOf({
   announcements: [{ title: 'زيارة المتحف', date: '21/12/2026' }],
 });
 
+/** A teacher reads their classes, and where each stands: one class, whose register is not called. */
+const CLASS = { id: 'c1', name: 'القسم أ', level: '1', schoolYear: '2026-2027', studentCount: 14 };
+const PUPIL = {
+  studentId: 's1',
+  firstName: 'لينا',
+  lastName: 'الحداد',
+  status: null,
+  notes: null,
+  recordedIn: null,
+};
+const teaching: Routes = {
+  'GET /api/classes': () => json(200, { items: [CLASS], total: 1 }),
+  'GET /api/attendance/sheet': ({ query }) =>
+    json(200, { ...query, className: CLASS.name, lastSaved: null, lines: [PUPIL] }),
+  'GET /api/journal': () => json(200, { items: [], total: 0, page: 1, pageSize: 1 }),
+};
+const atSchool = (overview: Parameters<typeof answering>[0]): Routes => ({
+  ...answering(overview),
+  ...teaching,
+});
+
 /** The first morning of the year: nothing is written yet. */
 const FIRST_MORNING = overviewOf({ today: '2026-09-02', overduePayments: 0, evalsToGrade: 0 });
 
@@ -78,31 +106,38 @@ describe.each<[who: string, AuthUser, TenantType, day: string[], morning: string
     'a teacher',
     IN_CLASS,
     'PRIMARY_SCHOOL',
-    ['مرحبًا، أمل', 'تلاميذي', 'تنقصها أعداد', 'حصص اليوم', 'أدواتي'],
-    ['أُدخلت كل الأعداد', 'لا توجد أقسام في 2026-2027'],
+    [
+      'مرحبًا، أمل',
+      'أقسامي اليوم',
+      'القسم أ',
+      'المناداة لم تُجرَ بعد',
+      'تنقصها أعداد',
+      'حصص اليوم',
+    ],
+    ['أقسامي اليوم', 'المناداة لم تُجرَ بعد'],
   ],
   [
     'an educator',
     IN_CLASS,
     'KINDERGARTEN',
-    ['أطفال مجموعاتي', 'مجموعتان', 'اليوميات المعبّأة', 'بلا مجموعة'],
-    ['لم تُجرَ المناداة', 'الرقم غير متاح'],
+    ['مجموعاتي اليوم', 'القسم أ', 'المناداة لم تُجرَ بعد'],
+    ['مجموعاتي اليوم', 'المناداة لم تُجرَ بعد'],
   ],
 ])('the first screen of %s, in Arabic', (_who, user, type, day, morning) => {
   it('tells the day', async () => {
-    const screen = await openIn('ar', user, type, <DashboardScreen />, answering(FULL_DAY));
+    const screen = await openIn('ar', user, type, <DashboardScreen />, atSchool(FULL_DAY));
 
     expectArabic(screen, ...day, 'زيارة المتحف', 'عرض كل الإعلانات');
   });
 
   it('says what is not known yet', async () => {
-    const screen = await openIn('ar', user, type, <DashboardScreen />, answering(FIRST_MORNING));
+    const screen = await openIn('ar', user, type, <DashboardScreen />, atSchool(FIRST_MORNING));
 
     expectArabic(screen, ...morning);
   });
 
   it('says that it did not load, and offers to try again', async () => {
-    const nothing = outOfReach(answering(FULL_DAY));
+    const nothing = outOfReach(atSchool(FULL_DAY));
     const screen = await openIn('ar', user, type, <DashboardScreen />, nothing);
 
     expectArabic(screen, 'تعذّر تحميل لوحة القيادة.');
@@ -150,29 +185,19 @@ it.each<[string, who: string, AuthUser, TenantType, shown: string[], cards: stri
     'a teacher',
     IN_CLASS,
     'PRIMARY_SCHOOL',
-    ['Hola, أمل', 'Asistencia del día', 'Sin clase', 'Y 4 alumnos más.'],
-    [
-      'Mis alumnos: 14, 2 clases',
-      'Evaluaciones por corregir: 2, Faltan notas',
-      'Sesiones de hoy: 4',
-      'Mis herramientas',
-    ],
+    ['Hola, أمل', 'Mis clases de hoy', 'Lista por pasar', 'Por hacer'],
+    ['Evaluaciones por corregir: 2, Faltan notas, Introducir las notas', 'Sesiones de hoy: 4, Ver'],
   ],
   [
     'en',
     'an educator',
     IN_CLASS,
     'KINDERGARTEN',
-    ['Hello, أمل', "Today's attendance", 'No group', 'And 4 other children.'],
-    [
-      'Children in my groups: 14, 2 groups',
-      'Children present: 11, out of 14 children',
-      'Journals filled in: 11, out of 14 children',
-      'My tools',
-    ],
+    ['Hello, أمل', 'My groups today', 'Roll call to take'],
+    [],
   ],
 ])('is read in %s by %s', async (language, _who, user, type, shown, cards) => {
-  const screen = await openIn(language, user, type, <DashboardScreen />, answering(FULL_DAY));
+  const screen = await openIn(language, user, type, <DashboardScreen />, atSchool(FULL_DAY));
 
   expect(read(screen)).toEqual(expect.arrayContaining(shown));
   expect(heard(screen)).toEqual(expect.arrayContaining(cards));

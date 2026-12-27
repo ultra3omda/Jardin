@@ -6,7 +6,7 @@ import { ContractsSection } from '@/components/hr/contracts-section';
 import { Elsewhere, wayTo } from '@/components/ui/elsewhere';
 import { LeavesSection } from '@/components/hr/leaves-section';
 import { PayrollSection } from '@/components/hr/payroll-section';
-import { SectionTabs } from '@/components/hr/section-tabs';
+import { SectionTabs } from '@/components/crud/section-tabs';
 import { StaffSection } from '@/components/hr/staff-section';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 

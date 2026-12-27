@@ -34,5 +34,9 @@
   "send": "إرسال",
   "notSent": "لم تُرسَل الرسالة.",
   "nobodyReads": "حساب {name} لم يعد في المؤسسة: لن يقرأ أحد رسالتك.",
-  "writeToSomebodyElse": "مراسلة شخص آخر"
+  "writeToSomebodyElse": "مراسلة شخص آخر",
+  "seen": "تمّت القراءة",
+  "sent": "تمّ الإرسال",
+  "chooseOne": "اختر محادثة",
+  "chooseOneText": "ستُفتح هنا، بجانب القائمة."
 }

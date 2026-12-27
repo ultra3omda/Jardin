@@ -152,6 +152,14 @@ describe('the leave of the staff', () => {
     expect(within(rowOf('Rim Gharbi')).getByText('04/01/2027')).toBeInTheDocument();
     expect(rowOf('Amine Gharbi')).toHaveTextContent('Refusé');
     expect(rowOf('Amine Gharbi')).toHaveTextContent('Trop d’absents ce jour-là.');
+    // A shape and a word for each: planned, without a follow-up, needs an action.
+    const meaningOf = (name: string, word: string) =>
+      within(rowOf(name)).getByText(word).getAttribute('data-status');
+    expect([
+      meaningOf('Salma Gharbi', 'En attente'),
+      meaningOf('Rim Gharbi', 'Annulé'),
+      meaningOf('Amine Gharbi', 'Refusé'),
+    ]).toEqual(['info', 'neutral', 'negative']);
     // Nothing is left to decide about these two.
     expect(within(rowOf('Rim Gharbi')).queryAllByRole('button')).toEqual([]);
     expect(within(rowOf('Amine Gharbi')).queryAllByRole('button')).toEqual([]);

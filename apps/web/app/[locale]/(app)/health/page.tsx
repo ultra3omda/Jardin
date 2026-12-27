@@ -1,19 +1,18 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
-import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { Tabs } from '@/components/ui/tabs';
+
+import { SectionTabs } from '@/components/crud/section-tabs';
+import { HealthRecordsSection } from '@/components/health/health-records-section';
 import { InfirmaryVisitsSection } from '@/components/health/infirmary-visits-section';
 import { VaccinationsSection } from '@/components/health/vaccinations-section';
-import { HealthRecordsSection } from '@/components/health/health-records-section';
+import { Notice } from '@/components/ui/notice';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
 
-const TABS = ['infirmary', 'vaccinations', 'records'] as const;
-
+/** The health of the pupils. `?tab=records` opens the health records. */
 export default function HealthPage() {
   const t = useTranslations('health');
   const user = useAuthStore((s) => s.user);
-  const [tab, setTab] = useState<string>('infirmary');
 
   // The parents read what the direction and the staff write.
   const canManage = user?.role === 'SCHOOL_ADMIN' || user?.role === 'STAFF';
@@ -21,23 +20,21 @@ export default function HealthPage() {
   return (
     <div className="space-y-6">
       {canManage ? (
-        <p className="rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
-          {t('confidential')}
-        </p>
+        // It was there with the page: nothing to interrupt a screen reader with.
+        <Notice announce={false}>{t('confidential')}</Notice>
       ) : (
         <p className="text-sm text-muted-foreground">{t('ofYourChildren')}</p>
       )}
 
-      <Tabs
+      <SectionTabs
         label={t('title')}
-        tabs={TABS.map((id) => ({ id, label: t(id) }))}
-        active={tab}
-        onChange={setTab}
-      >
-        {tab === 'infirmary' && <InfirmaryVisitsSection canManage={canManage} />}
-        {tab === 'vaccinations' && <VaccinationsSection canManage={canManage} />}
-        {tab === 'records' && <HealthRecordsSection canManage={canManage} />}
-      </Tabs>
+        sections={{
+          infirmary: { label: t('infirmary'), Section: InfirmaryVisitsSection },
+          vaccinations: { label: t('vaccinations'), Section: VaccinationsSection },
+          records: { label: t('records'), Section: HealthRecordsSection },
+        }}
+        sectionProps={{ canManage }}
+      />
     </div>
   );
 }

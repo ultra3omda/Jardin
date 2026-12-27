@@ -1,9 +1,9 @@
-import { languageName } from '@ecole-saas/shared';
+import { RADIUS_PX, TOUCH_TARGET_PX, languageName } from '@ecole-saas/shared';
 import { useMutation } from '@tanstack/react-query';
-import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Ionicons } from '@expo/vector-icons';
-import { Choice, colors, fonts, radius, useTheme } from '@klasso/ui-mobile';
+import { View, type ViewStyle } from 'react-native';
+
+import { Choice, Text, haptic, semantic } from '@klasso/ui-mobile';
 import { Refusal } from '@/components/ui/refusal';
 import { TextLink } from '@/components/ui/text-link';
 import { saveAccountLanguage } from '@/lib/api/auth';
@@ -22,6 +22,7 @@ export function LanguageSwitcher() {
 
   async function choose(code: AppLanguage) {
     if (code === currentLanguage()) return;
+    haptic('selection');
     await changeLanguage(code);
     saving.mutate(code);
   }
@@ -44,8 +45,8 @@ function MailsElsewhere({ onReceiveSo }: { onReceiveSo: () => void }) {
   const current = currentLanguage();
   if (!theirs || theirs === current) return null;
   return (
-    <View>
-      <Text style={{ fontSize: 13, fontFamily: fonts.body, color: colors.ink[700] }}>
+    <View style={{ alignItems: 'flex-start' }}>
+      <Text variant="hint">
         {t('profile.mailsIn', { language: languageName(theirs, current) })}
       </Text>
       <TextLink label={t('profile.receiveSo')} onPress={onReceiveSo} />
@@ -53,47 +54,57 @@ function MailsElsewhere({ onReceiveSo }: { onReceiveSo: () => void }) {
   );
 }
 
+/** The track the segments lie in; they go to a second line when the phone writes large. */
+const TRACK: ViewStyle = {
+  flexDirection: 'row',
+  flexWrap: 'wrap',
+  gap: 4,
+  padding: 4,
+  borderRadius: RADIUS_PX.control,
+  backgroundColor: semantic.sunken,
+};
+
+const SEGMENT: ViewStyle = {
+  flexGrow: 1,
+  flexBasis: '22%',
+  minHeight: TOUCH_TARGET_PX.mobile,
+  alignItems: 'center',
+  justifyContent: 'center',
+  paddingVertical: 8,
+  paddingHorizontal: 8,
+  borderWidth: 1,
+  borderRadius: RADIUS_PX.mark,
+};
+
+const NONE = 'transparent';
+
+/** The four languages as segments: the chosen one is lifted on the card, in the colour that acts. */
 function Languages({ onChoose }: { onChoose: (code: AppLanguage) => void }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const current = currentLanguage();
   return (
-    <View
-      accessibilityRole="radiogroup"
-      accessibilityLabel={t('profile.language')}
-      style={{ gap: 8 }}
-    >
+    <View accessibilityRole="radiogroup" accessibilityLabel={t('profile.language')} style={TRACK}>
       {LANGUAGES.map((lang) => {
-        const active = lang.code === current;
+        const isChosen = lang.code === current;
         return (
           <Choice
             key={lang.code}
             role="radio"
-            isChosen={active}
+            isChosen={isChosen}
             onPress={() => onChoose(lang.code)}
             accessibilityLabel={lang.label}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              paddingVertical: 12,
-              paddingHorizontal: 14,
-              borderRadius: radius.md,
-              borderWidth: 1,
-              borderColor: active ? theme.primary : colors.line,
-              backgroundColor: active ? theme.primaryTint : colors.surface,
-            }}
+            android_ripple={{ color: semantic.card }}
+            style={[
+              SEGMENT,
+              {
+                borderColor: isChosen ? semantic.hairline : NONE,
+                backgroundColor: isChosen ? semantic.card : NONE,
+              },
+            ]}
           >
-            <Text
-              style={{
-                fontSize: 15,
-                fontFamily: fonts.bodySemibold,
-                color: active ? theme.primaryText : colors.ink[900],
-              }}
-            >
+            <Text variant="hintStrong" tone={isChosen ? 'action' : 'muted'}>
               {lang.label}
             </Text>
-            {active ? <Ionicons name="checkmark-circle" size={20} color={theme.primary} /> : null}
           </Choice>
         );
       })}

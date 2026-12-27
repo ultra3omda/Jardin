@@ -16,7 +16,6 @@ export function headingOf(
   children: Pick<Person, 'firstName'>[] | undefined,
   t: TextsOf<'home'>,
 ): string {
-  if (role === 'SCHOOL_ADMIN') return t('heading.dashboard');
   if (role === 'PARENT' && school === 'KINDERGARTEN') {
     if (!children) return t('heading.today');
     const [child, ...others] = children;

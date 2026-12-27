@@ -27,7 +27,11 @@ describe('the management menu', () => {
 
     expect(latinWordsOn(screen)).toEqual([]);
     expect(screen.texts()).toContain('الحياة المدرسية');
-    expect(screen.texts()).toContain('خطوط الحافلات والسائقون');
+    // What a tool holds is no longer written under its name: a screen reader still says it.
+    expect(screen.texts()).not.toContain('خطوط الحافلات والسائقون');
+    expect(screen.byRole('button', 'النقل').props.accessibilityHint).toBe(
+      'خطوط الحافلات والسائقون',
+    );
   });
 
   it('opens the page touched', async () => {
@@ -41,7 +45,8 @@ describe('the management menu', () => {
   it('gives each domain a title that a screen reader can jump to', async () => {
     const screen = await openIn('es', <ManageHubScreen />);
 
-    expect(screen.allByRole('header')).toHaveLength(7);
+    // The title of the page, its seven domains, then the pages of the person.
+    expect(screen.allByRole('header')).toHaveLength(9);
   });
 });
 
@@ -68,9 +73,16 @@ describe('the headers', () => {
 
     const headers = await openIn('fr', <ManageLayout />);
 
-    // These two are pages of other folders, and « Mon dossier » is for the rest of the team.
-    const inTheFolder = names.filter((name) => !['Journal', 'Calendrier'].includes(String(name)));
-    expect(names).toHaveLength(20);
+    // These are pages of other folders, and « Mon dossier » is for the rest of the team.
+    const ELSEWHERE = [
+      'Notes et devoirs',
+      'Journal',
+      'Absences et présences',
+      'Calendrier',
+      'Profil',
+    ];
+    const inTheFolder = names.filter((name) => !ELSEWHERE.includes(String(name)));
+    expect(names).toHaveLength(23);
     expect(headers.texts().filter((title) => title !== 'Mon dossier')).toEqual([
       'Gestion',
       ...inTheFolder,

@@ -6,6 +6,9 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { Button } from '@/components/ui/button';
+import { Illustration } from '@/components/ui/illustration';
+import { Notice } from '@/components/ui/notice';
 import { Link } from '@/i18n/routing';
 import { useIsReady } from '@/lib/ui/use-is-ready';
 import {
@@ -14,6 +17,7 @@ import {
 } from '@/lib/validation/demo-request.schemas';
 import { DemoFormFields } from './demo-form-fields';
 import { DemoFormSuccess } from './demo-form-success';
+import { SECTION_TITLE } from './section-heading';
 import {
   sendDemoRequest,
   type DemoRequestFailure,
@@ -28,23 +32,60 @@ export function DemoForm() {
   const t = useTranslations('landing.demoForm');
   const [receipt, setReceipt] = useState<DemoRequestReceipt | null>(null);
   return (
-    <section id="demo-form" className="scroll-mt-16 bg-paper py-20 sm:py-24">
-      <div className="container mx-auto max-w-2xl px-4">
-        {receipt ? (
+    <section id="demo-form" className="scroll-mt-16 bg-sunken py-16 sm:py-24">
+      {receipt ? (
+        <div className="container mx-auto max-w-2xl px-4 sm:px-6 lg:px-8">
           <DemoFormSuccess receipt={receipt} />
-        ) : (
-          <>
-            <div className="mx-auto max-w-xl text-center">
-              <h2 className="font-display text-3xl font-medium tracking-tight text-ink sm:text-4xl">
-                {t('title')}
-              </h2>
-              <p className="mt-4 text-ink-muted">{t('subtitle')}</p>
-            </div>
-            <DemoRequestForm onSent={setReceipt} />
-          </>
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className="container mx-auto grid items-start gap-10 px-4 sm:px-6 lg:grid-cols-[2fr_3fr] lg:gap-16 lg:px-8">
+          <div>
+            <h2 className={SECTION_TITLE}>{t('title')}</h2>
+            <p className="mt-4 text-lg text-muted-foreground">{t('subtitle')}</p>
+            <NextSteps />
+            <Illustration
+              name="accueil-messages"
+              width={PICTURE_WIDTH}
+              className="mt-10 hidden aspect-[4/3] w-full rounded-2xl object-cover lg:block"
+            />
+          </div>
+          <DemoRequestForm onSent={setReceipt} />
+        </div>
+      )}
     </section>
+  );
+}
+
+/** The school gate, beside the form of a wide screen: on a phone the form comes first. */
+const PICTURE_WIDTH = 480;
+
+const STEPS = ['call', 'demo', 'files'] as const;
+
+/** What follows the request, in order: nobody leaves an address without knowing why. */
+function NextSteps() {
+  const t = useTranslations('landing.demoForm.next');
+  return (
+    <div className="mt-10">
+      <h3 className="text-lg font-semibold text-foreground">{t('title')}</h3>
+      <ol className="mt-5 space-y-6">
+        {STEPS.map((step, place) => (
+          <li key={step} className="flex gap-4">
+            <span
+              aria-hidden
+              className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-primary/10 font-semibold text-primary"
+            >
+              {place + 1}
+            </span>
+            <div>
+              <p className="font-semibold text-foreground">{t(`steps.${step}.title`)}</p>
+              <p className="mt-1 leading-relaxed text-muted-foreground">
+                {t(`steps.${step}.text`)}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -78,8 +119,12 @@ function DemoRequestForm({ onSent }: { onSent: (receipt: DemoRequestReceipt) => 
   });
 
   return (
-    <form onSubmit={onSubmit} className="mt-10 space-y-4" noValidate>
-      <p className="text-sm text-ink-muted">{t('requiredHint')}</p>
+    <form
+      onSubmit={onSubmit}
+      className="space-y-4 rounded-2xl border border-hairline bg-card p-5 sm:p-8"
+      noValidate
+    >
+      <p className="text-sm text-muted-foreground">{t('requiredHint')}</p>
       <DemoFormFields form={form} />
       {TURNSTILE_SITE_KEY && (
         <Turnstile
@@ -92,18 +137,11 @@ function DemoRequestForm({ onSent }: { onSent: (receipt: DemoRequestReceipt) => 
           onError={() => (token.current = '')}
         />
       )}
-      {problem && (
-        <p className="text-sm font-medium text-rose-700" role="alert">
-          {t(`errors.${problem}`)}
-        </p>
-      )}
-      <button
-        type="submit"
-        disabled={!isReady || isSubmitting}
-        className="h-12 w-full rounded-md bg-terracotta-dark text-base font-medium text-paper transition hover:bg-teal-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-deep disabled:opacity-60"
-      >
-        {isSubmitting ? t('submitting') : t('submit')}
-      </button>
+      {problem && <Notice role="negative">{t(`errors.${problem}`)}</Notice>}
+      {/* The button keeps its name and its width while the request is on its way. */}
+      <Button type="submit" size="lg" className="w-full" disabled={!isReady} loading={isSubmitting}>
+        {t('submit')}
+      </Button>
       <DemoFormNotes />
     </form>
   );
@@ -113,12 +151,15 @@ function DemoRequestForm({ onSent }: { onSent: (receipt: DemoRequestReceipt) => 
 function DemoFormNotes() {
   const t = useTranslations('landing.demoForm');
   return (
-    <div className="space-y-1 text-sm text-ink-muted">
+    <div className="space-y-1 text-sm text-muted-foreground">
       <p>{t.rich('contact', { email: () => <SupportEmailLink /> })}</p>
       <p>
         {t.rich('privacy', {
           link: (chunks) => (
-            <Link href="/legal/privacy" className="text-teal-deep underline">
+            <Link
+              href="/legal/privacy"
+              className="rounded-sm font-medium text-primary underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
               {chunks}
             </Link>
           ),

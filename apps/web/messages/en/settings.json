@@ -38,7 +38,17 @@
     "saved": "Your school's appearance is saved.",
     "back": "Go back to Klasso's appearance",
     "backQuestion": "Go back to Klasso's appearance?",
-    "backText": "Your school's colours, logo and icon are removed, for everybody. You will have to choose them again to get them back."
+    "backText": "Your school's colours, logo and icon are removed, for everybody. You will have to choose them again to get them back.",
+    "preview": "Preview",
+    "previewButton": "Main button",
+    "previewSecond": "Secondary button",
+    "previewLink": "Example of a link",
+    "previewTab": "Selected tab",
+    "previewOtherTab": "Other tab",
+    "previewPresent": "Present",
+    "previewStatuses": "Status labels, such as “Present”, keep their colours: they do not follow those of your school.",
+    "paleColour": "This colour is pale: the text of buttons and links will be darkened so that it can be read.",
+    "textTint": "Tint used for the text."
   },
   "school": {
     "title": "School",

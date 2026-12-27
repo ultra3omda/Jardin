@@ -1,8 +1,7 @@
 import { BYTE_ORDER_MARK, toCsv } from '@ecole-saas/shared';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
 
-import { Button, Card, colors, fonts, radius } from '@klasso/ui-mobile';
+import { Button, Card, Text } from '@klasso/ui-mobile';
 import type { NewAccount } from '@/lib/api/imports';
 import { saveFile } from '@/lib/save-file';
 
@@ -29,22 +28,10 @@ export function PasswordsCard({ accounts, listName }: PasswordsCardProps) {
   };
   return (
     <Card>
-      <Text
-        accessibilityRole="header"
-        style={{ fontSize: 18, fontFamily: fonts.display, color: colors.ink[900] }}
-      >
+      <Text variant="section" accessibilityRole="header">
         {t('imports.passwords.title')}
       </Text>
-      <Text
-        style={{
-          fontSize: 13,
-          lineHeight: 19,
-          fontFamily: fonts.body,
-          color: colors.ink[500],
-          marginTop: 6,
-          marginBottom: 14,
-        }}
-      >
+      <Text variant="hint" tone="muted" style={{ marginTop: 8, marginBottom: 16 }}>
         {t('imports.passwords.how')}
       </Text>
       <Button label={t('imports.passwords.save')} variant="secondary" onPress={save} />
@@ -55,33 +42,17 @@ export function PasswordsCard({ accounts, listName }: PasswordsCardProps) {
 export function AccountRow({ account }: { account: NewAccount }) {
   const { firstName, lastName, email, tempPassword } = account;
   return (
-    <View
-      style={{
-        backgroundColor: colors.surface,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.line,
-        padding: 12,
-      }}
-    >
-      <Text style={{ fontSize: 14, fontFamily: fonts.bodySemibold, color: colors.ink[900] }}>
+    <Card style={{ gap: 4 }}>
+      <Text variant="hintStrong">
         {firstName} {lastName}
       </Text>
-      <Text style={{ fontSize: 13, fontFamily: fonts.body, color: colors.ink[500], marginTop: 2 }}>
+      <Text variant="hint" tone="muted">
         {email}
       </Text>
-      <Text
-        selectable
-        style={{
-          fontSize: 15,
-          fontFamily: fonts.bodySemibold,
-          color: colors.ink[900],
-          marginTop: 4,
-          writingDirection: 'ltr',
-        }}
-      >
+      {/* A password is read from the left, whatever the language of the page. */}
+      <Text selectable variant="cardTitle" style={{ writingDirection: 'ltr' }}>
         {tempPassword}
       </Text>
-    </View>
+    </Card>
   );
 }

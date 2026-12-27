@@ -1,5 +1,6 @@
 'use client';
 
+import { Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useMemo, useState } from 'react';
 
@@ -60,19 +61,25 @@ function Parents() {
         skeletonCols={3}
       >
         <div className="space-y-4">
-          <Input
-            type="search"
-            placeholder={t('searchBy')}
-            aria-label={t('search')}
-            value={typed}
-            onChange={(event) => setTyped(event.target.value)}
-            className="max-w-sm"
-          />
+          <div className="relative w-full sm:w-80">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute start-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              type="search"
+              placeholder={t('searchBy')}
+              aria-label={t('search')}
+              value={typed}
+              onChange={(event) => setTyped(event.target.value)}
+              className="ps-10"
+            />
+          </div>
           {(isFiltered || unreachable.length > 0) && (
             <WithoutEmailFilter count={unreachable.length} isOn={isFiltered} />
           )}
           {isFiltered && unreachable.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t('allHaveEmail')}</p>
+            <p className="text-base text-muted-foreground">{t('allHaveEmail')}</p>
           ) : (
             <ParentCards
               // Another list, or another search, starts again at the first cards.
@@ -95,7 +102,7 @@ function WithoutEmailFilter({ count, isOn }: { count: number; isOn: boolean }) {
   const t = useSchoolTexts('parents');
   return (
     <div className="space-y-1">
-      <label className="flex w-fit items-center gap-2 text-sm">
+      <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm text-foreground">
         <input
           type="checkbox"
           className="h-4 w-4 accent-primary"

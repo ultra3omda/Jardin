@@ -1,42 +1,44 @@
 import { useTranslations } from 'next-intl';
-import Image from 'next/image';
 
-import { Eyebrow } from './atoms/eyebrow';
+import { Illustration } from '@/components/ui/illustration';
+import type { SceneName } from '@/lib/illustrations/catalogue';
+import { cn } from '@/lib/utils';
+
 import { Section } from './atoms/section';
+import { SECTION_INTRO, SECTION_TITLE } from './section-heading';
+
+const PICTURE_WIDTH = 400;
+const PICTURE_SIZES = '(min-width: 768px) 33vw, 100vw';
 
 const ITEMS = [
-  { key: 'kindergarten', icon: '/landing/icons/seedling.svg' },
-  { key: 'primary', icon: '/landing/icons/book-crescent.svg' },
-  { key: 'mixed', icon: '/landing/icons/buildings.svg' },
-] as const;
+  { key: 'kindergarten', picture: 'jardin-enfants' },
+  { key: 'primary', picture: 'scene-classe' },
+  { key: 'mixed', picture: 'cour-mixte' },
+] as const satisfies ReadonlyArray<{ key: string; picture: SceneName }>;
 
+/** The three kinds of school that Klasso speaks to: a morning in each, and its own words. */
 export function SchoolSegments() {
   const t = useTranslations('landing.schoolSegments');
   return (
     <Section id="segments">
-      <div className="mx-auto max-w-2xl text-center">
-        <Eyebrow className="mb-4 justify-center">{t('eyebrow')}</Eyebrow>
-        <h2 className="font-display text-3xl font-medium tracking-tight text-ink sm:text-4xl">
-          {t('title')}
-        </h2>
-        <p className="mt-4 text-lg text-ink-muted">{t('subtitle')}</p>
-      </div>
-      <div className="mt-14 grid gap-8 sm:grid-cols-2 md:grid-cols-3">
-        {ITEMS.map(({ key, icon }) => (
-          <article
-            key={key}
-            className="rounded-2xl border border-paper-edge bg-paper p-8 transition hover:border-terracotta hover:shadow-md"
-          >
-            <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-terracotta/10 text-terracotta">
-              <Image src={icon} alt="" width={36} height={36} />
-            </div>
-            <h3 className="mt-6 font-display text-xl font-semibold text-ink">
+      <h2 className={SECTION_TITLE}>{t('title')}</h2>
+      <p className={cn(SECTION_INTRO, 'max-w-2xl')}>{t('subtitle')}</p>
+      <div className="mt-10 grid gap-12 md:grid-cols-3 md:gap-8">
+        {ITEMS.map(({ key, picture }) => (
+          <article key={key}>
+            <Illustration
+              name={picture}
+              width={PICTURE_WIDTH}
+              sizes={PICTURE_SIZES}
+              className="aspect-[4/3] w-full rounded-2xl object-cover"
+            />
+            <h3 className="mt-5 text-2xl font-semibold text-foreground">
               {t(`items.${key}.name`)}
             </h3>
-            <p className="mt-1 font-mono text-xs uppercase tracking-wider text-ink-faded">
-              {t(`items.${key}.ageRange`)}
+            <p className="mt-1 font-medium text-primary">{t(`items.${key}.ageRange`)}</p>
+            <p className="mt-3 leading-relaxed text-muted-foreground">
+              {t(`items.${key}.description`)}
             </p>
-            <p className="mt-4 leading-relaxed text-ink-muted">{t(`items.${key}.description`)}</p>
           </article>
         ))}
       </div>

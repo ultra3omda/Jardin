@@ -9,7 +9,7 @@
   "status": {
     "PENDING": "À rendre",
     "SUBMITTED": "Rendu",
-    "LATE": "En retard"
+    "LATE": "Rendu en retard"
   },
   "openAttachment": "Ouvrir la pièce jointe",
   "attachmentNotSent": "La pièce jointe n'a pas été envoyée. Réessayez.",
@@ -36,5 +36,12 @@
   "attach": "Joindre un fichier",
   "attachKinds": "Joindre un fichier (PDF, image)",
   "detach": "Retirer",
-  "detachFile": "Retirer la pièce jointe"
+  "detachFile": "Retirer la pièce jointe",
+  "groups": {
+    "past": "Déjà passés",
+    "today": "Pour aujourd'hui",
+    "tomorrow": "Pour demain",
+    "thisWeek": "Cette semaine",
+    "later": "Plus tard"
+  }
 }

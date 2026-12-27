@@ -1,7 +1,8 @@
+import { RADIUS_PX } from '@ecole-saas/shared';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { Tap, Text } from '@klasso/ui-mobile';
 import { RemotePicker } from '@/components/students/remote-picker';
 import { useDishes, type MenuDish } from '@/lib/api/canteen';
 import i18n from '@/lib/i18n';
@@ -31,7 +32,7 @@ export function DishChoice({ chosen, onChange }: DishChoiceProps) {
   }
 
   return (
-    <View style={{ marginBottom: 14 }}>
+    <View style={{ marginBottom: 16 }}>
       <RemotePicker
         label={t('canteen.courses.dishes')}
         value=""
@@ -56,7 +57,9 @@ export function DishChoice({ chosen, onChange }: DishChoiceProps) {
           onRemove={() => onChange(chosen.filter(({ id }) => id !== dish.id))}
         />
       ))}
-      <Text style={{ fontSize: 12, color: colors.ink[500] }}>{t('canteen.allergensCompared')}</Text>
+      <Text variant="hint" tone="muted">
+        {t('canteen.allergensCompared')}
+      </Text>
     </View>
   );
 }
@@ -67,19 +70,27 @@ function ChosenDish({ dish, onRemove }: { dish: MenuDish; onRemove: () => void }
   const { t } = useTranslation();
   const remove = t('common.remove');
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 }}>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 14, fontWeight: '600', color: colors.ink[900] }}>{dish.name}</Text>
-        <Text style={{ fontSize: 12, color: colors.ink[500] }}>{allergensOf(dish)}</Text>
+        <Text variant="label">{dish.name}</Text>
+        <Text variant="hint" tone="muted">
+          {allergensOf(dish)}
+        </Text>
       </View>
-      <Pressable
+      <Tap
         onPress={onRemove}
-        accessibilityRole="button"
         accessibilityLabel={t('common.actionOn', { action: remove, what: dish.name })}
-        hitSlop={8}
+        tint="sunken"
+        style={{
+          justifyContent: 'center',
+          paddingHorizontal: 8,
+          borderRadius: RADIUS_PX.control,
+        }}
       >
-        <Text style={{ fontSize: 13, fontWeight: '600', color: colors.danger }}>{remove}</Text>
-      </Pressable>
+        <Text variant="hintStrong" tone="negative">
+          {remove}
+        </Text>
+      </Tap>
     </View>
   );
 }

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { FormField, FormSheet, Picker } from '@klasso/ui-mobile';
+import { FormField, FormSheet, Picker, haptic, useToast } from '@klasso/ui-mobile';
 import { Notice } from '@/components/ui/notice';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import {
@@ -35,12 +35,16 @@ export function AnnouncementSheet({ announcement, onClose }: AnnouncementSheetPr
   const [body, setBody] = useState(announcement?.body ?? '');
   const [audience, setAudience] = useState<AnnouncementAudience>(announcement?.audience ?? 'ALL');
   const [isChecked, setChecked] = useState(false);
+  const toast = useToast();
 
   const saving = useMutation({
     mutationFn: (input: AnnouncementInput) =>
       announcement ? updateAnnouncement(announcement.id, input) : createAnnouncement(input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ANNOUNCEMENTS_KEY });
+      haptic('success');
+      // The button said « Publier »: the list it goes back to says that it is done.
+      if (!announcement) toast.show({ message: t('announcements.published'), role: 'positive' });
       onClose();
     },
   });
@@ -102,7 +106,7 @@ function WhoIsTold({ announcement }: { announcement: Announcement }) {
   const { t } = useTranslation();
   const timeZone = useSchoolTimeZone();
   return (
-    <View style={{ marginBottom: 14 }}>
+    <View style={{ marginBottom: 16 }}>
       <Notice
         tone="info"
         text={

@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, FormField, Picker, colors } from '@klasso/ui-mobile';
-import { AttachmentField } from '@/components/school-life/attachment-field';
+import { Button, FormField, Notice, Picker } from '@klasso/ui-mobile';
+import { AttachmentField } from '@/components/homework/attachment-field';
 import { ChoicesNotLoaded } from '@/components/school-life/choices-not-loaded';
 import { useHomeworkForm, type HomeworkForm } from '@/components/school-life/use-homework-form';
 import { FormScreen } from '@/components/ui/form-screen';
@@ -23,7 +23,7 @@ export default function NewHomeworkScreen() {
   const { texts, errors, change, saveError } = form;
 
   return (
-    <FormScreen contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
+    <FormScreen contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       <ClassAndSubject form={form} />
       <FormField
         label={t('fields.title')}
@@ -62,14 +62,11 @@ export default function NewHomeworkScreen() {
       />
 
       {saveError ? (
-        <Text
-          accessibilityRole="alert"
-          style={{ fontSize: 13, color: colors.danger, marginBottom: 6 }}
-        >
+        <Notice role="negative" accessibilityRole="alert">
           {t('homework.notSaved', { reason: saveError.message })}
-        </Text>
+        </Notice>
       ) : null}
-      <View style={{ flexDirection: 'row', gap: 12, marginTop: 14 }}>
+      <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
         <View style={{ flex: 1 }}>
           <Button label={t('common.cancel')} variant="secondary" onPress={() => router.back()} />
         </View>

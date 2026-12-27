@@ -22,8 +22,8 @@
     "REQUESTED": "Demandé",
     "CONFIRMED": "Confirmé",
     "CANCELLED": "Annulé",
-    "COMPLETED": "Terminé",
-    "NO_SHOW": "Absent"
+    "COMPLETED": "Passé",
+    "NO_SHOW": "Absent au rendez-vous"
   },
   "cancelQuestion": "Annuler ce rendez-vous ?",
   "cancelText": "Cette personne sera prévenue, et le créneau pourra être réservé par une autre famille.",
@@ -49,5 +49,14 @@
   "noChild": "Aucun en particulier",
   "childrenNotLoaded": "La liste de vos enfants n'a pas pu être chargée : nommez l'enfant dans votre message.",
   "message": "Message",
-  "messageHint": "Facultatif. Lu par {{name}} et par la direction."
+  "messageHint": "Facultatif. Lu par {{name}} et par la direction.",
+  "answers": {
+    "COMPLETED": "Terminé",
+    "NO_SHOW": "Absent"
+  },
+  "done": {
+    "CONFIRMED": "Rendez-vous confirmé.",
+    "COMPLETED": "Rendez-vous terminé.",
+    "NO_SHOW": "Absence notée."
+  }
 }

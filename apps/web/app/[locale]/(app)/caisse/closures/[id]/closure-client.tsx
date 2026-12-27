@@ -63,12 +63,12 @@ function ClosureView({ closure }: { closure: ClosureDetail }) {
           { label: t('expected'), value: known(expectedAmount) },
         ]}
       />
-      <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">
         {tCommon('labelled', { label: t('counted'), value: known(countedAmount) })}
         <TillGap variance={variance} />
       </p>
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-navy-900">{t('movements')}</h2>
+        <h2 className="text-lg font-semibold text-foreground">{t('movements')}</h2>
         <MovementTable movements={closure.movements} />
       </section>
     </>

@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { FormField, FormSheet, parseDecimal } from '@klasso/ui-mobile';
+import { FormField, FormSheet, haptic, parseDecimal, useToast } from '@klasso/ui-mobile';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import { createSubject, SUBJECTS_KEY, updateSubject, type Subject } from '@/lib/api/subjects';
 import { useSendOnce } from '@/lib/api/use-send-once';
@@ -21,6 +21,7 @@ interface SubjectSheetProps {
 export function SubjectSheet({ subject, onClose }: SubjectSheetProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const toast = useToast();
   const [name, setName] = useState(subject?.name ?? '');
   const [emoji, setEmoji] = useState(subject?.emoji ?? '');
   const [coefficient, setCoefficient] = useState(scoreText(subject?.coefficient ?? 1));
@@ -38,6 +39,8 @@ export function SubjectSheet({ subject, onClose }: SubjectSheetProps) {
     mutationFn: (input: { name: string; emoji: string; coefficient: number }) =>
       subject ? updateSubject(subject.id, input) : createSubject(input),
     onSuccess: () => {
+      haptic('success');
+      toast.show({ message: t('subjects.saved'), role: 'positive' });
       void queryClient.invalidateQueries({ queryKey: SUBJECTS_KEY });
       onClose();
     },

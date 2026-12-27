@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useRef, useState, type FormEvent } from 'react';
 
@@ -8,7 +8,7 @@ import { FormField } from '@/components/crud/form-page';
 import { Button } from '@/components/ui/button';
 import { Modal, ModalActions } from '@/components/ui/modal';
 import { useRouter } from '@/i18n/routing';
-import { openConversation, type Contact } from '@/lib/api/messaging';
+import { CONVERSATIONS_KEY, openConversation, type Contact } from '@/lib/api/messaging';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -28,8 +28,12 @@ export function NewMessageModal({ onClose }: { onClose: () => void }): JSX.Eleme
   const pickerRef = useRef<HTMLButtonElement>(null);
   const [recipient, setRecipient] = useState<Contact | null>(null);
   const [isMissing, setMissing] = useState(false);
+  const queryClient = useQueryClient();
   const open = useMutation({
     mutationFn: ({ userId }: Contact) => openConversation(requireToken(accessToken), userId),
+    // The list stays on screen beside the conversation: it is asked for again, or the new one
+    // would be missing from it until its first message. Also when the window was closed meanwhile.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: CONVERSATIONS_KEY }),
   });
 
   function writeTo(contact: Contact): void {
@@ -61,7 +65,7 @@ export function NewMessageModal({ onClose }: { onClose: () => void }): JSX.Eleme
           <ContactPicker ref={pickerRef} value={recipient} onChange={setRecipient} />
         </FormField>
         {open.error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-negative">
             {errorText(open.error)}
           </p>
         )}

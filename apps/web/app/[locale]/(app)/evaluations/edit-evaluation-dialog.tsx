@@ -81,7 +81,7 @@ export function EditEvaluationDialog(props: EditEvaluationDialogProps): JSX.Elem
           scaleLock={count > 0 ? t('scaleLocked', { count }) : undefined}
         />
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-negative">
             {error}
           </p>
         )}
@@ -89,8 +89,8 @@ export function EditEvaluationDialog(props: EditEvaluationDialogProps): JSX.Elem
           <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={isSaving}>
-            {tCommon(isSaving ? 'saving' : 'save')}
+          <Button type="submit" loading={isSaving}>
+            {tCommon('save')}
           </Button>
         </ModalActions>
       </form>

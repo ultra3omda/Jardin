@@ -122,6 +122,8 @@ const NOTHING_TO_HOLD = [
   'hr/my-payslips.tsx',
   // Closed or not, it says why nobody is signed in on the page underneath.
   'auth/tenant-picker-modal.tsx',
+  // It sends nothing: a choice marks the pupil on the roll call underneath, which is saved there.
+  'attendance/status-choices.tsx',
 ];
 
 /** Opened by their own tests: here, each only has to say when its answer is awaited. */

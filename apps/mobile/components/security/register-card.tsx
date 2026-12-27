@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors, radius } from '@klasso/ui-mobile';
-import { CardAction } from '@/components/ui/card-actions';
+import { Card, Text } from '@klasso/ui-mobile';
+import { CARD_ACTIONS_ROW, CardAction } from '@/components/ui/card-actions';
+import { Written } from '@/components/ui/written';
 
 interface RegisterCardProps {
   title: string;
-  /** Beside the title. */
-  chip?: ReactNode;
+  /** How grave it is and where it stands, under the title: the only colour of the card. */
+  chips?: ReactNode;
   /** When it was, where… */
   details: string;
   text?: string | null;
@@ -19,10 +20,10 @@ interface RegisterCardProps {
   onRemove: () => void;
 }
 
-/** An entry of a safety register: an incident, a visit or a drill. */
+/** An entry of a safety register: an incident, a visit or a drill. Plain facts, in a neutral tone. */
 export function RegisterCard({
   title,
-  chip,
+  chips,
   details,
   text,
   about,
@@ -33,42 +34,36 @@ export function RegisterCard({
   const resolve = t('security.markResolved');
   const remove = t('common.delete');
   return (
-    <View
-      style={{
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.line,
-        padding: 14,
-        marginBottom: 10,
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>
-          {title}
-        </Text>
-        {chip}
-      </View>
-      <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 4 }}>{details}</Text>
-      {text ? (
-        <Text style={{ fontSize: 13, color: colors.ink[700], marginTop: 6 }}>{text}</Text>
+    <Card style={{ marginBottom: 12 }}>
+      <Text variant="cardTitle">{title}</Text>
+      <Text variant="hint" tone="muted">
+        {details}
+      </Text>
+      {chips ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+          {chips}
+        </View>
       ) : null}
-      <View style={{ flexDirection: 'row', gap: 16, marginTop: 10 }}>
+      {text ? (
+        <Written variant="hint" style={{ marginTop: 8 }}>
+          {text}
+        </Written>
+      ) : null}
+      <View style={CARD_ACTIONS_ROW}>
         {onResolve ? (
           <CardAction
             label={resolve}
             name={t('common.labelled', { label: resolve, value: about })}
-            color={colors.success}
             onPress={onResolve}
           />
         ) : null}
         <CardAction
           label={remove}
           name={t('common.labelled', { label: remove, value: about })}
-          color={colors.danger}
+          tone="negative"
           onPress={onRemove}
         />
       </View>
-    </View>
+    </Card>
   );
 }

@@ -16,7 +16,9 @@ import { Topbar } from '../topbar';
 
 function openTopbar(children: () => unknown = () => ({ items: [] })) {
   fakeSchoolApi({ ...fakeNotifications([]).routes, '/api/students': children });
-  render(<Topbar onMenuClick={() => {}} isMenuOpen={false} />, { wrapper: browserTab() });
+  render(<Topbar onMenuClick={() => {}} isMenuOpen={false} onLogout={() => {}} />, {
+    wrapper: browserTab(),
+  });
 }
 
 async function searchFor(name: string) {
@@ -37,7 +39,7 @@ describe('around the pages of a nursery', () => {
   it('names who teaches as the rest of the back-office does', () => {
     openTopbar();
 
-    expect(screen.getByRole('link', { name: /Mon profil/ })).toHaveTextContent('Animateur');
+    expect(screen.getByRole('button', { name: /Animateur/ })).toHaveTextContent('Animateur');
     expect(screen.queryByText('Enseignant')).not.toBeInTheDocument();
   });
 

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { haptic } from '@klasso/ui-mobile';
 import { ACCEPTED_FILES, runImport, type ImportResult } from '@/lib/api/imports';
 import { chooseFile } from '@/lib/api/pick-and-upload';
 
@@ -30,8 +31,10 @@ export function useFileImport(listId: string): FileImport {
     mutationFn: ({ sent, dryRun }: { sent: File; dryRun: boolean }) =>
       runImport(listId, sent, dryRun),
     onSuccess: ({ imported }) => {
+      if (imported === 0) return;
+      haptic('success');
       // Any screen of the school may show what was just added.
-      if (imported > 0) void queryClient.invalidateQueries();
+      void queryClient.invalidateQueries();
     },
   });
   // `onSuccess` of a call only runs for the last one: the answer about a file that was replaced

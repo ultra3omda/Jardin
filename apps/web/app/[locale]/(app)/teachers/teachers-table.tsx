@@ -4,7 +4,7 @@ import { ClosedAccountBadge } from '@/components/accounts/closed-account-badge';
 import { ReopenButton } from '@/components/accounts/reopen-button';
 import { useEmailText } from '@/components/accounts/use-email-text';
 import { Button } from '@/components/ui/button';
-import { WideTable } from '@/components/ui/wide-table';
+import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
 import { updateTeacher, type StaffUser } from '@/lib/api/staff';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -13,44 +13,36 @@ import { cn } from '@/lib/utils';
 
 import type { TeacherQuestion } from './teacher-dialogs';
 
-const CELL = 'px-4 py-3';
-
 interface Props {
   teachers: readonly StaffUser[];
   canManage: boolean;
   onAsk: (question: TeacherQuestion) => void;
 }
 
+/** Shown from the width of a tablet: a phone keeps the name, the status and the buttons. */
+const WIDE_ONLY = 'hidden md:table-cell';
+
 export function TeachersTable({ teachers, canManage, onAsk }: Props) {
   const t = useSchoolTexts('teachers');
   const tFields = useTranslations('fields');
   const tAccounts = useTranslations('accounts');
   const tCommon = useTranslations('common');
-  const columns = [
-    tFields('name'),
-    tFields('email'),
-    tFields('status'),
-    tAccounts('createdOn'),
-    ...(canManage ? [tCommon('actions')] : []),
-  ];
 
   return (
-    <WideTable label={t('list')}>
-      <thead className="bg-muted/50 text-navy-700">
-        <tr>
-          {columns.map((column) => (
-            <th key={column} scope="col" className={cn(CELL, 'text-start font-medium')}>
-              {column}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
+    <Table label={t('list')}>
+      <TableHead>
+        <Th>{tFields('name')}</Th>
+        <Th className={WIDE_ONLY}>{tFields('email')}</Th>
+        <Th>{tFields('status')}</Th>
+        <Th className={WIDE_ONLY}>{tAccounts('createdOn')}</Th>
+        {canManage && <Th>{tCommon('actions')}</Th>}
+      </TableHead>
+      <TableBody>
         {teachers.map((teacher) => (
           <TeacherRow key={teacher.id} teacher={teacher} canManage={canManage} onAsk={onAsk} />
         ))}
-      </tbody>
-    </WideTable>
+      </TableBody>
+    </Table>
   );
 }
 
@@ -64,19 +56,24 @@ function TeacherRow({ teacher, canManage, onAsk }: RowProps) {
   const { dayOf } = useFormats();
   const isClosed = teacher.deletedAt !== null;
   return (
-    <tr className={cn('border-t', isClosed && 'bg-muted/40')}>
-      <td className={cn(CELL, 'font-medium', isClosed ? 'text-muted-foreground' : 'text-navy-900')}>
+    <Tr className={cn(isClosed && 'bg-sunken')}>
+      <Td className={cn('font-medium', isClosed ? 'text-muted-foreground' : 'text-foreground')}>
         {teacher.firstName} {teacher.lastName}
-      </td>
-      <td className={cn(CELL, 'text-muted-foreground')}>{emailText(teacher.email)}</td>
-      <td className={CELL}>{isClosed ? <ClosedAccountBadge /> : t('active')}</td>
-      <td className={cn(CELL, 'text-muted-foreground')}>{dayOf(teacher.createdAt)}</td>
+      </Td>
+      <Td className={cn(WIDE_ONLY, 'break-all text-muted-foreground')}>
+        {emailText(teacher.email)}
+      </Td>
+      {/* An open account says so plainly; only the one that is closed takes a chip. */}
+      <Td>{isClosed ? <ClosedAccountBadge /> : t('active')}</Td>
+      <Td className={cn(WIDE_ONLY, 'whitespace-nowrap tabular-nums text-muted-foreground')}>
+        {dayOf(teacher.createdAt)}
+      </Td>
       {canManage && (
-        <td className={CELL}>
+        <Td className="py-1">
           <TeacherActions teacher={teacher} isClosed={isClosed} onAsk={onAsk} />
-        </td>
+        </Td>
       )}
-    </tr>
+    </Tr>
   );
 }
 

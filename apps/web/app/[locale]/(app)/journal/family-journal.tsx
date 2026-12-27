@@ -49,8 +49,10 @@ export function FamilyJournal() {
       <div className="space-y-8">
         {byDay(entries).map(([day, ofDay]) => (
           <section key={day}>
-            <h2 className="mb-3 text-base font-semibold text-navy-900">{longDay(day)}</h2>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <h2 className="mb-4 text-lg font-semibold leading-[1.625rem] text-foreground first-letter:capitalize">
+              {longDay(day)}
+            </h2>
+            <div className="grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {ofDay.map((entry) => (
                 <JournalCard key={entry.id} entry={entry} />
               ))}

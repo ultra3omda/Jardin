@@ -1,9 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text } from 'react-native';
 
-import { FormField, FormSheet, colors, fonts } from '@klasso/ui-mobile';
+import { FormField, FormSheet, Text } from '@klasso/ui-mobile';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import { closeAccount } from '@/lib/api/auth';
 import { useSendOnce } from '@/lib/api/use-send-once';
@@ -37,15 +36,7 @@ export function CloseAccountSheet({ onClose }: { onClose: () => void }) {
         />
       }
     >
-      <Text
-        style={{
-          fontSize: 14,
-          lineHeight: 20,
-          fontFamily: fonts.body,
-          color: colors.ink[700],
-          marginBottom: 14,
-        }}
-      >
+      <Text variant="hint" style={{ marginBottom: 16 }}>
         {t('profile.closing.text')}
       </Text>
       <FormField

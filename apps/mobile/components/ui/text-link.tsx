@@ -1,5 +1,6 @@
-import { Pressable, Text, type ViewStyle } from 'react-native';
-import { colors, fonts } from '@klasso/ui-mobile';
+import { TOUCH_TARGET_PX } from '@ecole-saas/shared';
+import type { ViewStyle } from 'react-native';
+import { Tap, Text } from '@klasso/ui-mobile';
 import { OutsideLink } from './outside-link';
 
 type TextLinkProps = { label: string } & (
@@ -7,29 +8,27 @@ type TextLinkProps = { label: string } & (
   | { /** What it does in the app. */ onPress: () => void }
 );
 
-const PLACE: ViewStyle = { alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 6 };
+const PLACE: ViewStyle = {
+  alignSelf: 'center',
+  justifyContent: 'center',
+  minHeight: TOUCH_TARGET_PX.mobile,
+  paddingHorizontal: 8,
+};
 
-/** A quiet way to another page, under or beside the main action. */
+/** A quiet way to another page, under or beside the main action: in the colour that acts. */
 export function TextLink({ label, ...way }: TextLinkProps) {
   const words = (
-    <Text
-      style={{
-        fontSize: 13,
-        fontFamily: fonts.bodyMedium,
-        color: colors.ink[500],
-        textDecorationLine: 'underline',
-      }}
-    >
+    <Text variant="hint" tone="action" style={{ textAlign: 'center', textDecorationLine: 'underline' }}>
       {label}
     </Text>
   );
   return 'address' in way ? (
-    <OutsideLink address={way.address} hitSlop={4} style={PLACE}>
+    <OutsideLink address={way.address} style={PLACE}>
       {words}
     </OutsideLink>
   ) : (
-    <Pressable accessibilityRole="button" onPress={way.onPress} hitSlop={4} style={PLACE}>
+    <Tap onPress={way.onPress} tint="none" style={PLACE}>
       {words}
-    </Pressable>
+    </Tap>
   );
 }

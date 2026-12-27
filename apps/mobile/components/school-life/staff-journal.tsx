@@ -1,17 +1,17 @@
 import { isoDateIn } from '@ecole-saas/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
   Button,
   EmptyState,
   ErrorState,
   Picker,
-  colors,
+  Text,
+  haptic,
   type PickerOption,
 } from '@klasso/ui-mobile';
-import { CardSkeleton } from '@/components/ui/card-skeleton';
 import { NextPage } from '@/components/ui/next-page';
 import { useClassChoices } from '@/lib/api/class-choices';
 import {
@@ -25,7 +25,7 @@ import { formatLongDay, useSchoolTimeZone } from '@/lib/api/school-day';
 import { listOf } from '@/lib/i18n/punctuation';
 import { ConfirmedAction } from './confirmed-action';
 import { DayField } from './day-field';
-import { DayTitle } from './family-journal';
+import { DayTitle, JournalSkeleton } from './family-journal';
 import { GroupJournalSheet } from './group-journal-sheet';
 import { JournalCard } from './journal-card';
 import { JournalComposer } from './journal-composer';
@@ -35,7 +35,7 @@ import { SPOTS } from '@/lib/illustrations';
 export function StaffJournal() {
   const { t } = useTranslation();
   const { options, ownClassId, isLoading, isError, refetch } = useClassChoices();
-  if (isLoading) return <CardSkeleton height={120} />;
+  if (isLoading) return <JournalSkeleton />;
   if (isError) {
     return <ErrorState message={t('fields.classesNotLoaded')} onRetry={() => void refetch()} />;
   }
@@ -64,11 +64,13 @@ function DayJournal({ classes, ownClassId }: { classes: PickerOption[]; ownClass
       />
       <DayField day={day} latest={today} onDay={see} />
 
-      <View style={{ gap: 10, marginBottom: 12 }}>
+      <View style={{ gap: 12, marginBottom: 24 }}>
         {classId ? (
           <Button label={t('journal.fill')} onPress={() => setFilling(true)} />
         ) : (
-          <Text style={{ fontSize: 13, color: colors.ink[500] }}>{t('journal.fillHint')}</Text>
+          <Text variant="hint" tone="muted">
+            {t('journal.fillHint')}
+          </Text>
         )}
         <Button label={t('journal.addEntry')} variant="secondary" onPress={() => setWriting({})} />
       </View>
@@ -110,7 +112,7 @@ function DayEntries({ classId, day, onEdit, onSeeDay }: DayEntriesProps) {
   const [removing, setRemoving] = useState<DailyLogEntry | null>(null);
   const list = useJournalEntries({ classId, date: day });
 
-  if (list.isLoading) return <CardSkeleton height={120} />;
+  if (list.isLoading) return <JournalSkeleton />;
   if (!list.data) {
     return <ErrorState message={t('journal.notLoaded')} onRetry={() => void list.refetch()} />;
   }
@@ -125,27 +127,13 @@ function DayEntries({ classId, day, onEdit, onSeeDay }: DayEntriesProps) {
         <JournalCard
           key={entry.id}
           entry={entry}
+          onStation={() => onEdit(entry)}
           actions={
-            <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-              <Button
-                label={t('common.edit')}
-                accessibilityLabel={t('common.labelled', {
-                  label: t('common.edit'),
-                  value: entry.studentName,
-                })}
-                variant="secondary"
-                onPress={() => onEdit(entry)}
-              />
-              <Button
-                label={t('common.delete')}
-                accessibilityLabel={t('common.labelled', {
-                  label: t('common.delete'),
-                  value: entry.studentName,
-                })}
-                variant="ghost"
-                onPress={() => setRemoving(entry)}
-              />
-            </View>
+            <EntryActions
+              name={entry.studentName}
+              onEdit={() => onEdit(entry)}
+              onRemove={() => setRemoving(entry)}
+            />
           }
         />
       ))}
@@ -164,6 +152,38 @@ function DayEntries({ classId, day, onEdit, onSeeDay }: DayEntriesProps) {
           onClose={() => setRemoving(null)}
         />
       ) : null}
+    </View>
+  );
+}
+
+interface EntryActionsProps {
+  /** Whose entry it is: several are on the screen. */
+  name: string;
+  onEdit: () => void;
+  onRemove: () => void;
+}
+
+/** What the staff does with an entry. Removing warns the hand before it asks. */
+function EntryActions({ name, onEdit, onRemove }: EntryActionsProps) {
+  const { t } = useTranslation();
+  const said = (label: string) => t('common.labelled', { label, value: name });
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+      <Button
+        label={t('common.edit')}
+        accessibilityLabel={said(t('common.edit'))}
+        variant="secondary"
+        onPress={onEdit}
+      />
+      <Button
+        label={t('common.delete')}
+        accessibilityLabel={said(t('common.delete'))}
+        variant="ghost"
+        onPress={() => {
+          haptic('warning');
+          onRemove();
+        }}
+      />
     </View>
   );
 }

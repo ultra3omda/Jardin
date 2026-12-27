@@ -13,6 +13,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { ModalActions } from '@/components/ui/modal';
+import { Select } from '@/components/ui/select';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import {
   securityIncidentSchema,
@@ -21,9 +22,6 @@ import {
   type SecurityIncidentValues,
 } from '@/lib/validation/security.schemas';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
-
-const SELECT_CLASS =
-  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 export interface SecurityIncidentFormProps {
   defaultValues?: Partial<SecurityIncidentValues>;
@@ -65,13 +63,13 @@ export function SecurityIncidentForm({
             <FormItem>
               <FormLabel>{tField('type')}</FormLabel>
               <FormControl>
-                <select className={SELECT_CLASS} {...field} value={field.value ?? 'INTRUSION'}>
+                <Select {...field} value={field.value ?? 'INTRUSION'}>
                   {INCIDENT_TYPES.map((type) => (
                     <option key={type} value={type}>
                       {t(`types.${type}`)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -84,13 +82,13 @@ export function SecurityIncidentForm({
             <FormItem>
               <FormLabel>{t('severity')}</FormLabel>
               <FormControl>
-                <select className={SELECT_CLASS} {...field} value={field.value ?? 'LOW'}>
+                <Select {...field} value={field.value ?? 'LOW'}>
                   {SEVERITIES.map((severity) => (
                     <option key={severity} value={severity}>
                       {t(`severities.${severity}`)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -139,8 +137,8 @@ export function SecurityIncidentForm({
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={pending}>
-            {pending ? tCommon('saving') : submitLabel}
+          <Button type="submit" loading={pending}>
+            {submitLabel}
           </Button>
         </ModalActions>
       </form>

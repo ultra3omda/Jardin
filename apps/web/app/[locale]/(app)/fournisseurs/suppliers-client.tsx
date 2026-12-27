@@ -76,7 +76,7 @@ function SupplierTable({ suppliers, onEdit, onDelete }: TableProps) {
     >
       {suppliers.map((supplier) => (
         <DataRow key={supplier.id}>
-          <DataCell className="font-medium text-navy-900">
+          <DataCell className="font-medium text-foreground">
             {supplier.name}
             {supplier.notes && (
               <WrittenText className="font-normal text-muted-foreground">

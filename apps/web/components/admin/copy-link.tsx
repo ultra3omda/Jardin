@@ -48,7 +48,7 @@ export function CopyLink({ label, url, note, canOpen = false }: CopyLinkProps) {
   const hint = state === 'refused' ? t('refused') : note;
   return (
     <div>
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className="text-sm font-medium text-foreground">
         {label}
       </label>
       <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -60,7 +60,7 @@ export function CopyLink({ label, url, note, canOpen = false }: CopyLinkProps) {
           dir="ltr"
           aria-describedby={hint ? `${id}-note` : undefined}
           onFocus={(event) => event.target.select()}
-          className="min-w-0 flex-1 basis-56 bg-muted"
+          className="min-w-0 flex-1 basis-56 bg-sunken"
         />
         <Button
           type="button"
@@ -69,9 +69,9 @@ export function CopyLink({ label, url, note, canOpen = false }: CopyLinkProps) {
           onClick={() => void copy()}
         >
           {isCopied ? (
-            <Check className="me-2 h-4 w-4 text-emerald-700" aria-hidden="true" />
+            <Check className="h-4 w-4 text-positive" aria-hidden="true" />
           ) : (
-            <Copy className="me-2 h-4 w-4" aria-hidden="true" />
+            <Copy className="h-4 w-4" aria-hidden="true" />
           )}
           {action}
         </Button>
@@ -81,14 +81,14 @@ export function CopyLink({ label, url, note, canOpen = false }: CopyLinkProps) {
         {canOpen && (
           <Button asChild variant="outline">
             <a href={url} target="_blank" rel="noreferrer" aria-label={t('openNamed', { label })}>
-              <ExternalLink className="me-2 h-4 w-4" aria-hidden="true" />
+              <ExternalLink className="h-4 w-4" aria-hidden="true" />
               {t('open')}
             </a>
           </Button>
         )}
       </div>
       {hint && (
-        <p id={`${id}-note`} className="mt-1 text-xs text-muted-foreground">
+        <p id={`${id}-note`} className="mt-1 text-sm text-muted-foreground">
           {hint}
         </p>
       )}

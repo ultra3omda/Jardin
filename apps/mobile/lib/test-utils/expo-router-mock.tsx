@@ -164,7 +164,21 @@ export function Stack({ children }: { children?: ReactNode }) {
   return <>{children}</>;
 }
 
-/** Inside a page, it sets the header of this page: shown here as its title. */
-Stack.Screen = function StackScreen({ options }: { name?: string; options?: { title?: string } }) {
-  return options?.title ? <Text accessibilityRole="header">{options.title}</Text> : null;
+interface HeaderOptions {
+  title?: string;
+  /** What the bar draws before the title: the way back, on the first page of a section. */
+  headerLeft?: (props: { canGoBack?: boolean }) => ReactNode;
+}
+
+/**
+ * Inside a page, it sets the header of this page: shown here as its way back, when the page draws
+ * one, then its title.
+ */
+Stack.Screen = function StackScreen({ options }: { name?: string; options?: HeaderOptions }) {
+  return (
+    <>
+      {options?.headerLeft?.({ canGoBack: false })}
+      {options?.title ? <Text accessibilityRole="header">{options.title}</Text> : null}
+    </>
+  );
 };

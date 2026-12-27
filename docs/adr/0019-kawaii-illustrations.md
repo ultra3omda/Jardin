@@ -26,7 +26,7 @@ cream), in a Tunisian school (white walls, blue doors, zellige, bougainvillea). 
 - **The public site shows people.** The family film stands at the top of the home page, in place
   of the mock-up of a screen (the dashboard section below still shows the product), and a
   section shows the classroom and the office of the direction. The home page has thirteen
-  sections.
+  sections (ADR 0021 brings it to eight).
 - **Films are plain `mp4` files**, silent, of a few seconds, under 800 KB, each with its first
   frame as a picture. No Lottie and no animation library: point 5 of ADR 0008 stands.
 - **A film never forces itself on anybody.** It starts when it comes on the screen, never by
@@ -53,7 +53,8 @@ cream), in a Tunisian school (white walls, blue doors, zellige, bougainvillea). 
   (`app/(auth)/welcome.tsx`); the phone remembers it and goes to the login every other time.
 - A new empty page gets its picture only if one is drawn for it: the brief is the list, and
   nothing is generated outside it.
-- `components/landing/atoms/hero-mockup.tsx` is no longer shown.
+- `components/landing/atoms/hero-mockup.tsx`, the drawn screen the film replaced, was removed on
+  2026-12-26.
 
 ## Where
 

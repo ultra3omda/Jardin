@@ -4,13 +4,12 @@ import { Wallet } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { Figures } from '@/components/billing/figures';
+import { Figures, FiguresSkeleton } from '@/components/billing/figures';
 import { MovementTable } from '@/components/till/movement-table';
 import { TillHistory } from '@/components/till/till-history';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
-import { KpiSkeleton } from '@/components/ui/kpi-skeleton';
 import { PageHeader } from '@/components/ui/page-header';
 import { useOpenTill, type Closure, type OpenTill } from '@/lib/api/cash-register';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -39,7 +38,7 @@ export function CashRegisterClient() {
         actions={till && <TillActions onChoose={setAction} />}
       />
       {isLoading ? (
-        <KpiSkeleton />
+        <FiguresSkeleton />
       ) : till ? (
         <TillContent till={till} />
       ) : till === null ? (
@@ -100,7 +99,7 @@ function TillContent({ till }: { till: OpenTill }) {
         ]}
       />
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-navy-900">{t('movements')}</h2>
+        <h2 className="text-lg font-semibold text-foreground">{t('movements')}</h2>
         <MovementTable movements={till.movements} />
       </section>
     </>

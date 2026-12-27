@@ -73,5 +73,7 @@
   "leaveText": "ما أدخلته في هذه الصفحة غير محفوظ، وسيضيع.",
   "leaveWithoutSaving": "المغادرة دون حفظ",
   "outOfDateTime": "تعذّر التحديث. بعض المعلومات تعود إلى الساعة {time}.",
-  "outOfDateMoment": "تعذّر التحديث. بعض المعلومات تعود إلى {moment}."
+  "outOfDateMoment": "تعذّر التحديث. بعض المعلومات تعود إلى {moment}.",
+  "stepOf": "الخطوة {step} من {total}",
+  "removeFilter": "إزالة التصفية {name}"
 }

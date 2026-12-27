@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { ErrorState, colors } from '@klasso/ui-mobile';
+import { ErrorState, semantic } from '@klasso/ui-mobile';
 import { reportCrash } from '@/lib/crash-report';
 import { hideLaunchScreen } from '@/lib/launch-screen';
 
@@ -18,7 +18,7 @@ export function AppCrash({ error, retry }: ErrorBoundaryProps) {
   useEffect(hideLaunchScreen, []);
 
   return (
-    <View style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.paper[50] }}>
+    <View style={{ flex: 1, justifyContent: 'center', backgroundColor: semantic.page }}>
       <ErrorState
         message={t('common.brokenApp')}
         retryLabel={t('common.retry')}

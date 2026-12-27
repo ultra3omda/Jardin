@@ -126,6 +126,11 @@ function useLiveMessages(conversationId: string, add: Thread['add']): void {
         if (news.conversationId === conversationId) void add(news.message);
         void queryClient.invalidateQueries({ queryKey: CONVERSATIONS_KEY });
       },
+      // The other person has read: what was « sent » is read again, to be said « seen ».
+      onRead: (news) => {
+        if (news.conversationId !== conversationId || news.readerId === userId) return;
+        void queryClient.invalidateQueries({ queryKey: threadKey(conversationId) });
+      },
       onConnect: () => void queryClient.invalidateQueries({ queryKey: threadKey(conversationId) }),
     });
   }, [add, conversationId, queryClient, userId]);

@@ -11,6 +11,7 @@ import { FormField } from '@/components/crud/form-page';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Modal, ModalActions } from '@/components/ui/modal';
+import { Notice } from '@/components/ui/notice';
 import type { SentInvite } from '@/lib/api/admin-tenants';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -64,17 +65,13 @@ export function InviteDirectorDialog({
         <FormField label={t('directorEmail')} error={form.formState.errors.email?.message}>
           <Input type="email" dir="ltr" autoComplete="off" required {...form.register('email')} />
         </FormField>
-        {sending.error && (
-          <p role="alert" className="text-sm text-destructive">
-            {errorMessage(sending.error)}
-          </p>
-        )}
+        {sending.error && <Notice role="negative">{errorMessage(sending.error)}</Notice>}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose} disabled={sending.isPending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={sending.isPending}>
-            {sending.isPending ? tCommon('sending') : t('invitation.send')}
+          <Button type="submit" loading={sending.isPending}>
+            {t('invitation.send')}
           </Button>
         </ModalActions>
       </form>

@@ -100,7 +100,7 @@ export function GradePeriodModal(props: GradePeriodModalProps): JSX.Element {
           </FormField>
         </div>
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-negative">
             {error}
           </p>
         )}

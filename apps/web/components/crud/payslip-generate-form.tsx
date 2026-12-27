@@ -97,8 +97,8 @@ export function PayslipGenerateForm({
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={pending}>
-            {pending ? tCommon('pleaseWait') : t('payslips.generate')}
+          <Button type="submit" loading={pending}>
+            {t('payslips.generate')}
           </Button>
         </ModalActions>
       </form>

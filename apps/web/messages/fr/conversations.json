@@ -34,5 +34,9 @@
   "send": "Envoyer",
   "notSent": "Message non envoyé.",
   "nobodyReads": "{name} n'est plus dans l'établissement : personne ne lirait votre message.",
-  "writeToSomebodyElse": "Écrire à quelqu'un d'autre"
+  "writeToSomebodyElse": "Écrire à quelqu'un d'autre",
+  "seen": "Vu",
+  "sent": "Envoyé",
+  "chooseOne": "Choisissez une conversation",
+  "chooseOneText": "Elle s'ouvre ici, à côté de la liste."
 }

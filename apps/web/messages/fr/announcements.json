@@ -43,5 +43,6 @@
   "remove": "Supprimer l'annonce",
   "removed": "Annonce supprimée.",
   "withoutEmail": "{count, plural, one {Un parent n'a pas d'adresse e-mail : il ne reçoit pas les annonces.} other {{count} parents n'ont pas d'adresse e-mail : ils ne reçoivent pas les annonces.}}",
-  "seeWithoutEmail": "{count, plural, one {Voir ce parent} other {Voir ces parents}}"
+  "seeWithoutEmail": "{count, plural, one {Voir ce parent} other {Voir ces parents}}",
+  "write": "Écrire une annonce"
 }

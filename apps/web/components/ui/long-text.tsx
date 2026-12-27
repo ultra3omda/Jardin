@@ -46,7 +46,7 @@ export function LongText({ text, about, className }: Props): JSX.Element {
           aria-expanded={isOpen}
           aria-controls={id}
           onClick={() => setIsOpen(!isOpen)}
-          className="mt-1 rounded-sm py-1 text-sm font-medium text-ambre-600 hover:underline"
+          className="mt-1 rounded-sm py-1 text-sm font-medium text-primary hover:underline"
         >
           {t(isOpen ? 'readLess' : 'readMore')}
         </button>

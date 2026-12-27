@@ -38,4 +38,13 @@ describe('PageHeader', () => {
 
     expect(screen.getByRole('heading').parentElement).not.toHaveClass('basis-60');
   });
+
+  it('writes the title in the font of the page titles, smaller on a phone', () => {
+    render(<PageHeader title="Élèves" description="Gérez vos élèves" />);
+
+    const title = screen.getByRole('heading', { level: 1 });
+    expect(title).toHaveClass('font-display', 'font-semibold', 'text-foreground');
+    expect(title).toHaveClass('text-2xl', 'leading-8', 'sm:text-3xl', 'sm:leading-[2.375rem]');
+    expect(screen.getByText('Gérez vos élèves')).toHaveClass('text-base', 'text-muted-foreground');
+  });
 });

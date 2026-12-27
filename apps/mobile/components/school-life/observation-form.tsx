@@ -1,7 +1,8 @@
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, FormField, Picker, colors } from '@klasso/ui-mobile';
+import { Button, FormField, Notice, Picker, haptic } from '@klasso/ui-mobile';
 import { StudentPicker } from '@/components/students/student-picker';
 import { LeaveQuestion } from '@/components/ui/leave-question';
 import { observationCategories } from '@/lib/api/observations';
@@ -11,11 +12,33 @@ import { useObservationForm } from './use-observation-form';
 const TITLE_MAX = 160;
 const CONTENT_MAX = 5000;
 
+/** What became of the last sending: why it failed, or that it is written. */
+function Outcome({ failure, isSaved }: { failure: Error | null; isSaved: boolean }) {
+  const { t } = useTranslation();
+  if (failure) {
+    return (
+      <Notice role="negative" accessibilityRole="alert" style={{ marginBottom: 12 }}>
+        {t('observations.notSaved', { reason: failure.message })}
+      </Notice>
+    );
+  }
+  if (!isSaved) return null;
+  return (
+    <Notice role="positive" accessibilityLiveRegion="polite" style={{ marginBottom: 12 }}>
+      {t('observations.created')}
+    </Notice>
+  );
+}
+
 /** Writes what has just been noticed about a pupil, then is ready for the next one. */
 export function ObservationForm() {
   const { t } = useTranslation();
   const form = useObservationForm();
-  const { words, errors, changeText, saveError } = form;
+  const { words, errors, changeText, saveError, isSaved } = form;
+  // A save that went through is felt, as it is read.
+  useEffect(() => {
+    if (isSaved) haptic('success');
+  }, [isSaved]);
   return (
     <View>
       <StudentPicker
@@ -55,27 +78,7 @@ export function ObservationForm() {
         isChecked={words.visibleToParent}
         onChange={form.changeVisibility}
       />
-      {saveError ? (
-        <Text
-          accessibilityRole="alert"
-          style={{ fontSize: 13, color: colors.danger, marginBottom: 10 }}
-        >
-          {t('observations.notSaved', { reason: saveError.message })}
-        </Text>
-      ) : null}
-      {form.isSaved ? (
-        <Text
-          accessibilityLiveRegion="polite"
-          style={{
-            fontSize: 13,
-            fontWeight: '700',
-            color: colors.success,
-            marginBottom: 10,
-          }}
-        >
-          {t('observations.created')}
-        </Text>
-      ) : null}
+      <Outcome failure={saveError} isSaved={isSaved} />
       <Button label={t('common.create')} onPress={form.save} loading={form.isSaving} />
       <LeaveQuestion isUnsaved={form.isUnsaved} isSaving={form.isSaving} />
     </View>

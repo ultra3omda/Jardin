@@ -1,65 +1,55 @@
 /**
- * Guard test — design system V7 « Médina » token contract (@ecole-saas/shared).
+ * Guard test — design system V8 « Liaison » (ADR 0020, @ecole-saas/shared).
  *
- * Locks the mobile tokens (@klasso/ui-mobile) against the shared contract:
- *  - STRUCTURAL tokens must be IDENTICAL to web. The colors.ts header used to
- *    falsely claim "mirrors web exactly" — this enforces it instead of asserting
- *    it in prose.
- *  - BRAND tokens must stay the DELIBERATE punchier mobile values (locked,
- *    branding non touché): electric coral primary + teal/gold/grape accents.
- *  - The heading font must be Fraunces (was a dead "Cormorant Garamond" ghost).
+ * Locks the tokens of the mobile app (@klasso/ui-mobile) against the one contract the site is
+ * checked against too: the two can no longer drift apart, which they had done for months
+ * (teal buttons on the site, coral ones here).
  *
  * Imports the token files directly (not the package barrel) so Jest never loads
  * the RN component graph.
  */
-import { STRUCTURAL_TOKENS, MOBILE_BRAND_TOKENS, BRAND_FONTS } from '@ecole-saas/shared';
-import { colors } from '@klasso/ui-mobile/src/tokens/colors';
-import { typography } from '@klasso/ui-mobile/src/tokens/typography';
+import { BRAND_FONTS, SEMANTIC_COLORS, STATUS_COLORS } from '@ecole-saas/shared';
+import { DEFAULT_THEME } from '@klasso/ui-mobile/src/theme';
+import { semantic, statusColors } from '@klasso/ui-mobile/src/tokens/colors';
+import { fonts } from '@klasso/ui-mobile/src/tokens/fonts';
 import tailwind from '../../tailwind.config.js';
 
-describe('mobile design tokens conform to the shared V7 contract', () => {
-  describe('structural tokens (identical to web)', () => {
-    it('navy ramp matches the contract', () => {
-      expect(colors.navy).toEqual(STRUCTURAL_TOKENS.navy);
-    });
-    it('ink ramp matches the contract', () => {
-      expect(colors.ink).toEqual(STRUCTURAL_TOKENS.ink);
-    });
-    it('status colors match the contract', () => {
-      expect(colors.status).toEqual(STRUCTURAL_TOKENS.status);
-    });
-    it('surface + paper-100 match the contract', () => {
-      expect(colors.surface).toBe(STRUCTURAL_TOKENS.surface);
-      expect(colors.paper[100]).toBe(STRUCTURAL_TOKENS.paper100);
-    });
-  });
-
-  describe('brand tokens (deliberately punchier than web)', () => {
-    it('coral (ambre) is the electric mobile primary', () => {
-      expect(colors.ambre).toEqual(MOBILE_BRAND_TOKENS.ambre);
-      expect(colors.ambre[500]).toBe('#ff4318');
-    });
-    it('teal / gold / grape accents match the contract', () => {
-      expect(colors.teal).toEqual(MOBILE_BRAND_TOKENS.teal);
-      expect(colors.gold).toEqual(MOBILE_BRAND_TOKENS.gold);
-      expect(colors.grape).toEqual(MOBILE_BRAND_TOKENS.grape);
-    });
-    it('warm paper-50 + hairline line match the contract', () => {
-      expect(colors.paper[50]).toBe(MOBILE_BRAND_TOKENS.paper50);
-      expect(colors.line).toBe(MOBILE_BRAND_TOKENS.line);
+describe('The colours of the mobile app follow the shared contract', () => {
+  it('paper, ink and outlines are those of the site', () => {
+    expect(semantic).toMatchObject({
+      page: SEMANTIC_COLORS.surfacePage,
+      card: SEMANTIC_COLORS.surfaceCard,
+      sunken: SEMANTIC_COLORS.surfaceSunken,
+      night: SEMANTIC_COLORS.surfaceNav,
+      text: SEMANTIC_COLORS.textDefault,
+      textMuted: SEMANTIC_COLORS.textMuted,
+      textDisabled: SEMANTIC_COLORS.textDisabled,
+      hairline: SEMANTIC_COLORS.borderHairline,
+      control: SEMANTIC_COLORS.borderControl,
+      spark: SEMANTIC_COLORS.brandSpark,
+      sparkSoft: SEMANTIC_COLORS.brandSparkSoft,
     });
   });
 
-  it('gives the classes of Tailwind the shades of the app', () => {
-    const shades = tailwind.theme?.extend?.colors as Record<string, unknown>;
-    // `brand` is the colour of the school, known once someone has signed in.
-    expect({ ...colors, brand: shades.brand }).toMatchObject(shades);
+  it('the colour that acts is the teal of the site, no longer a coral', () => {
+    expect(semantic.action).toBe(SEMANTIC_COLORS.actionPrimary);
+    expect(semantic.actionPressed).toBe(SEMANTIC_COLORS.actionPrimaryActive);
+    expect(semantic.actionSoft).toBe(SEMANTIC_COLORS.actionPrimarySoft);
+    expect(DEFAULT_THEME.primary).toBe(SEMANTIC_COLORS.actionPrimary);
   });
 
-  describe('typography', () => {
+  it('the six status meanings are those of the site', () => {
+    expect(statusColors).toEqual(STATUS_COLORS);
+  });
+
+  it('leaves no colour to the classes of Tailwind', () => {
+    expect(tailwind).not.toHaveProperty('theme');
+  });
+
+  describe('the fonts', () => {
     it('heading font is Fraunces (not the old Cormorant ghost)', () => {
-      expect(typography.fontFamilyBrand).toContain(BRAND_FONTS.display); // "Fraunces"
-      expect(typography.fontFamilyBrand).not.toMatch(/cormorant/i);
+      expect(fonts.display).toContain(BRAND_FONTS.display);
+      expect(fonts.display).not.toMatch(/cormorant/i);
     });
   });
 });

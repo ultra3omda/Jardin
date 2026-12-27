@@ -1,3 +1,5 @@
+import type { IconName } from '@klasso/ui-mobile';
+
 import i18n from '@/lib/i18n';
 import { fetchApi } from './client';
 import { usePagedList } from './paged-list';
@@ -57,14 +59,15 @@ export function canWriteObservation(role: string | undefined): boolean {
   return role !== undefined && WRITE_ROLES.includes(role);
 }
 
-const CATEGORY_COLORS: Record<ObservationCategory, string> = {
-  LANGAGE: '#3b82f6',
-  MOTRICITE: '#02a896',
-  SOCIAL: '#ec4899',
-  AUTONOMIE: '#f08d00',
-  COGNITIF: '#671bf0',
-  ARTISTIQUE: '#ff4318',
-  AUTRE: '#475569',
+/** A domain is an icon and a word, never a colour (MASTER.md § 4.3). */
+const CATEGORY_ICONS: Record<ObservationCategory, IconName> = {
+  LANGAGE: 'message',
+  MOTRICITE: 'walk',
+  SOCIAL: 'users',
+  AUTONOMIE: 'hand',
+  COGNITIF: 'bulb',
+  ARTISTIQUE: 'palette',
+  AUTRE: 'eye',
 };
 
 /** A category this version does not know is shown as it is. */
@@ -74,15 +77,15 @@ function categoryLabel(category: ObservationCategory): string {
 
 /** The categories as choices of a `Picker`. */
 export function observationCategories(): { value: string; label: string }[] {
-  const categories = Object.keys(CATEGORY_COLORS) as ObservationCategory[];
+  const categories = Object.keys(CATEGORY_ICONS) as ObservationCategory[];
   return categories.map((value) => ({ value, label: categoryLabel(value) }));
 }
 
-/** How a category is named and coloured. */
-export function categoryOf({ category }: Observation): { label: string; color: string } {
+/** How a category is named and drawn. */
+export function categoryOf({ category }: Observation): { label: string; icon: IconName } {
   return {
     label: categoryLabel(category),
-    color: CATEGORY_COLORS[category] ?? CATEGORY_COLORS.AUTRE,
+    icon: CATEGORY_ICONS[category] ?? CATEGORY_ICONS.AUTRE,
   };
 }
 

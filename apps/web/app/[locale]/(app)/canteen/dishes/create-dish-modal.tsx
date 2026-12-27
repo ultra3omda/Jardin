@@ -123,7 +123,7 @@ function DishForm({ dish, create, update, onClose }: DishFormProps) {
           />
         ))}
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-negative">
             {errorMessage(error)}
           </p>
         )}
@@ -131,8 +131,8 @@ function DishForm({ dish, create, update, onClose }: DishFormProps) {
           <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={isPending}>
-            {isPending ? tCommon('saving') : dish ? tCommon('save') : t('createDish')}
+          <Button type="submit" loading={isPending}>
+            {dish ? tCommon('save') : t('createDish')}
           </Button>
         </ModalActions>
       </form>

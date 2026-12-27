@@ -68,11 +68,11 @@ function OpenPalette({ commands, onClose, onNavigate }: Omit<Props, 'open'>) {
     <dialog
       {...dialogProps}
       aria-label={t('title')}
-      className="fixed inset-0 !m-0 h-full max-h-none w-full max-w-none items-start justify-center bg-black/40 p-4 text-foreground backdrop:bg-transparent open:flex sm:pt-[12vh]"
+      className="fixed inset-0 !m-0 h-full max-h-none w-full max-w-none items-start justify-center bg-scrim p-4 text-foreground backdrop:bg-transparent open:flex sm:pt-[12vh]"
     >
-      <div className="flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-xl bg-white shadow-xl">
-        <div className="flex items-center gap-2 border-b border-border ps-4">
-          <Search className="h-4 w-4 shrink-0 text-ink-500" aria-hidden="true" />
+      <div className="flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-card shadow-modal duration-reveal ease-enter motion-safe:animate-in motion-safe:fade-in">
+        <div className="flex items-center gap-2 border-b border-hairline ps-4">
+          <Search className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <input
             ref={boxRef}
             type="text"
@@ -90,15 +90,15 @@ function OpenPalette({ commands, onClose, onNavigate }: Omit<Props, 'open'>) {
               setQuery(event.target.value);
             }}
             onKeyDown={onKeyDown}
-            className="min-w-0 flex-1 bg-transparent py-3 text-base outline-none placeholder:text-ink-500 sm:text-sm"
+            className="min-w-0 flex-1 bg-transparent py-3 text-base outline-none placeholder:text-muted-foreground"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label={t('close')}
-            className="flex h-11 w-11 shrink-0 items-center justify-center text-ink-500 hover:text-ink-900"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
         <ul
@@ -121,12 +121,12 @@ function OpenPalette({ commands, onClose, onNavigate }: Omit<Props, 'open'>) {
               onMouseMove={() => setActive(index)}
               onClick={() => choose(command)}
               className={cn(
-                'flex cursor-pointer items-baseline justify-between gap-3 px-4 py-2 text-sm',
-                index === active ? 'bg-paper-100 text-navy-900' : 'text-ink-700',
+                'flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 py-2 text-sm text-foreground',
+                index === active && 'bg-accent',
               )}
             >
               <span className="min-w-0 break-words">{command.label}</span>{' '}
-              <span className="shrink-0 text-xs text-ink-500">{command.group}</span>
+              <span className="shrink-0 text-sm text-muted-foreground">{command.group}</span>
             </li>
           ))}
         </ul>
@@ -161,12 +161,12 @@ function SearchStatus({ count, query, students, onRetry }: SearchStatusProps) {
   const t = useTranslations('common');
   const message = useSearchMessage(count, query, students);
   return (
-    <div className={message ? 'px-4 py-3 text-sm text-ink-500' : 'sr-only'}>
+    <div className={message ? 'px-4 py-3 text-sm text-muted-foreground' : 'sr-only'}>
       <p role="status" className="break-words">
         {message ?? t('results', { count })}
       </p>
       {students.failed && (
-        <button type="button" onClick={onRetry} className="font-medium text-navy-900 underline">
+        <button type="button" onClick={onRetry} className="font-medium text-primary underline underline-offset-4">
           {t('retry')}
         </button>
       )}

@@ -96,13 +96,12 @@ describe('the prices that search engines read', () => {
 
   it.each(LOCALES)('are the ones of the page, plan by plan (%s)', (locale) => {
     const { offers } = told(locale);
-    const { cta } = MESSAGES[locale].landing.pricing;
     renderInLocale(<Pricing />, locale);
 
-    expect(screen.getAllByRole('link', { name: cta })).toHaveLength(offers.length);
+    expect(screen.getAllByRole('heading', { level: 4 })).toHaveLength(offers.length);
     for (const { name, description, price } of offers) {
       const card = screen.getByRole('heading', { name }).parentElement;
-      expect(letters(card!.textContent)).toBe(letters(`${name}${description}${cta}`));
+      expect(letters(card!.textContent)).toBe(letters(`${name}${description}`));
       expect(description).toMatch(new RegExp(`^${price} `));
     }
   });

@@ -6,7 +6,7 @@ jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 import { RefreshControl } from 'react-native';
 
 import ParentCalendarScreen from '@/app/(app)/parent/calendar';
-import { WrittenText } from '@/components/ui/written-text';
+import { Written } from '@/components/ui/written';
 import type { CalendarEvent } from '@/lib/api/calendar';
 import { endSession, openSession } from '@/lib/auth/session';
 import { installFakeApi, json } from '@/lib/test-utils/fake-api';
@@ -100,7 +100,7 @@ it('gives the whole of a long note', async () => {
   const screen = await openScreen();
 
   // The one place for what people write: each paragraph runs in the direction of its language.
-  expect(screen.root.findByType(WrittenText).props.children).toBe(notes);
+  expect(screen.root.findByType(Written).props.children).toBe(notes);
   expect(screen.root.findAll(({ props }) => Boolean(props.numberOfLines))).toHaveLength(0);
 });
 

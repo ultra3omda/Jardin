@@ -14,5 +14,8 @@
   "isUnread": "Non lue.",
   "withUnread": "{count, plural, one {Notifications ({count} non lue)} other {Notifications ({count} non lues)}}",
   "close": "Fermer les notifications",
-  "seeAll": "Voir toutes les notifications"
+  "seeAll": "Voir toutes les notifications",
+  "today": "Aujourd'hui",
+  "yesterday": "Hier",
+  "upToDate": "Vous êtes à jour"
 }

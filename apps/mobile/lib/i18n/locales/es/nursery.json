@@ -35,6 +35,11 @@
       "class_teacher_removed": "Educador retirado de un grupo",
       "lesson_updated": "Actividad del horario modificada",
       "lesson_deleted": "Actividad del horario eliminada"
+    },
+    "groups": {
+      "title": "Mis grupos de hoy",
+      "notLoaded": "No se han podido cargar tus grupos.",
+      "askDirection": "Pide a la dirección que te asigne uno."
     }
   },
   "manage": {

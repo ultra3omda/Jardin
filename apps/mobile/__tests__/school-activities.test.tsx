@@ -8,13 +8,16 @@ jest.mock(
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 
+import { semantic } from '@klasso/ui-mobile';
 import type { ReactElement } from 'react';
+import { StyleSheet, type TextStyle } from 'react-native';
 
 import SchoolLifeScreen from '@/app/(app)/life';
 import ManageActivitiesScreen from '@/app/(app)/manage/activities';
 import ParentActivitiesScreen from '@/app/(app)/parent/activities';
 import { endSession, openSession } from '@/lib/auth/session';
 import type { AuthUser } from '@/lib/auth/types';
+import { iconNamesIn } from '@/lib/test-utils/drawings';
 import { installFakeApi, json, type FakeApi } from '@/lib/test-utils/fake-api';
 import { pressTwice } from '@/lib/test-utils/press-twice';
 import { WithQueries } from '@/lib/test-utils/queries';
@@ -277,7 +280,38 @@ describe('recording an activity', () => {
   });
 });
 
+/** Each kind of activity, the word a reader of French sees and the drawing next to it. */
+const KINDS = [
+  ['ART', 'Arts plastiques', 'palette'],
+  ['MUSIC', 'Musique', 'music'],
+  ['SPORT', 'Sport', 'ball'],
+  ['OUTING', 'Sortie', 'bus'],
+  ['OTHER', 'Autre', 'sparkles'],
+] as const;
+
+/** The colour a word is written in. */
+function inkOf(screen: Screen, word: string): string | undefined {
+  const [text] = screen.root.findAll(
+    (node) => (node.type as unknown) === 'Text' && node.props.children === word,
+  );
+  return StyleSheet.flatten<TextStyle>(text?.props.style as TextStyle).color as string | undefined;
+}
+
 describe('the activities a parent reads', () => {
+  it('name each kind in words, with a drawing, and give none a colour of its own', async () => {
+    openSchool(
+      KINDS.map(([category], index) => activity(`k${index}`, `Atelier ${index}`, { category })),
+    );
+
+    const screen = await open(<ParentActivitiesScreen />, PARENT);
+
+    expect(screen.texts()).toEqual(expect.arrayContaining(KINDS.map(([, word]) => word)));
+    expect(iconNamesIn(screen.root)).toEqual(KINDS.map(([, , drawing]) => drawing));
+    expect(KINDS.map(([, word]) => inkOf(screen, word))).toEqual(
+      KINDS.map(() => semantic.textMuted),
+    );
+  });
+
   it('come with their reports, in one request whatever their number', async () => {
     const others = Array.from({ length: 49 }, (_, i) => activity(`b${i}`, `Atelier ${i}`));
     const api = openSchool([{ ...ZOO, report: REPORT }, ...others]);

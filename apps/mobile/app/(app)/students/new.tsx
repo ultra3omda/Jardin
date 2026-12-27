@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-import { Reserved } from '@/components/ui/reserved';
+import { ClosedScreen } from '@/components/ui/closed-screen';
 import { StudentForm } from '@/components/students/student-form';
 import { useAuthStore } from '@/lib/auth/store';
 
@@ -9,7 +9,7 @@ import { useAuthStore } from '@/lib/auth/store';
 export default function NewStudentScreen() {
   const { t } = useTranslation();
   const role = useAuthStore((s) => s.user?.role);
-  if (role !== 'SCHOOL_ADMIN') return <Reserved text={t('students.onlySchoolAdds')} />;
+  if (role !== 'SCHOOL_ADMIN') return <ClosedScreen text={t('students.onlySchoolAdds')} />;
 
   return (
     <StudentForm

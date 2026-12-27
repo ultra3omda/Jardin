@@ -65,5 +65,26 @@
   "ofWholeClass": "{schoolType, select, kindergarten {todo el grupo} other {toda la clase}}",
   "eachChild": "Niño por niño",
   "fillEmpty": "Rellenar las casillas vacías",
-  "fillEmptyHint": "Lo que ya está relleno no cambia, y los ausentes se dejan aparte."
+  "fillEmptyHint": "Lo que ya está relleno no cambia, y los ausentes se dejan aparte.",
+  "thread": {
+    "title": "El hilo del día",
+    "presence": "Asistencia",
+    "note": "Unas palabras del equipo",
+    "mealGauge": "Comida: {filled} de {total}",
+    "napBar": "Duración de la siesta: {duration}",
+    "meals": {
+      "ateAll": "Se lo ha comido todo",
+      "ateHalf": "Ha comido la mitad",
+      "ateLittle": "Ha comido un poco",
+      "ateNothing": "No ha comido"
+    },
+    "naps": {
+      "noNap": "No ha dormido",
+      "halfHour": "Ha dormido 30 min",
+      "oneHour": "Ha dormido 1 h",
+      "oneHourHalf": "Ha dormido 1 h 30",
+      "twoHours": "Ha dormido 2 h",
+      "longer": "Ha dormido más de 2 h"
+    }
+  }
 }

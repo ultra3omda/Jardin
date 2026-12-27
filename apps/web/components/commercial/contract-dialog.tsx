@@ -16,6 +16,7 @@ import {
 import { ContractFields } from '@/components/commercial/contract-fields';
 import { Button } from '@/components/ui/button';
 import { Modal, ModalActions } from '@/components/ui/modal';
+import { Notice } from '@/components/ui/notice';
 import { attachContract, getContractLink, type OrganizationSummary } from '@/lib/api/commercial';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
@@ -76,16 +77,16 @@ export function ContractDialog({ organization, onClose }: ContractDialogProps) {
       <form onSubmit={submit} className="space-y-4">
         <ContractFields draft={draft} onChange={setDraft} />
         {problem && (
-          <p ref={bringIntoView} role="alert" className="text-sm text-destructive">
+          <Notice ref={bringIntoView} role="negative">
             {problem}
-          </p>
+          </Notice>
         )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose} disabled={saving.isPending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={saving.isPending}>
-            {saving.isPending ? tCommon('sending') : t('save')}
+          <Button type="submit" loading={saving.isPending}>
+            {t('save')}
           </Button>
         </ModalActions>
       </form>
@@ -106,14 +107,14 @@ function LastContract({ organizationId }: { organizationId: string }) {
   });
 
   return (
-    <div className="mb-6 rounded-md bg-muted px-4 py-3 text-sm">
+    <div className="mb-6 rounded-md bg-sunken px-4 py-3 text-sm text-foreground">
       <p className="text-muted-foreground">{t('last')}</p>
       {data ? (
         <a
           href={data.url}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-2 break-all font-medium text-primary hover:underline"
+          className="inline-flex min-h-11 items-center gap-2 break-all font-semibold text-primary hover:underline"
         >
           <bdi>{data.fileName}</bdi>
           <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />

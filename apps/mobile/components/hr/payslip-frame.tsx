@@ -1,9 +1,9 @@
 import { useMutation } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
+import { Button, ErrorState, Skeleton, Text } from '@klasso/ui-mobile';
 import { savesDocuments } from '@/lib/api/documents';
 import { HR_KEY, openPayslipPdf, usePayslip, type Payslip } from '@/lib/api/hr';
 import { NotDone } from '@/components/ui/not-done';
@@ -34,7 +34,7 @@ export function PayslipFrame({ id, children }: PayslipFrameProps) {
   }
   return (
     <View accessibilityRole="progressbar" accessibilityLabel={t('hr.payslips.loading')}>
-      <Skeleton height={LOADING_HEIGHT} radius={radius.lg} />
+      <Skeleton height={LOADING_HEIGHT} shape="block" />
     </View>
   );
 }
@@ -49,7 +49,7 @@ export function DownloadPayslip({ payslip }: { payslip: Payslip }) {
   return (
     <View style={{ gap: 8 }}>
       {currentLanguage() === PDF_LANGUAGE ? null : (
-        <Text style={{ fontSize: 13, lineHeight: 19, color: colors.ink[700] }}>
+        <Text variant="hint" tone="muted">
           {t('hr.payslips.pdfInFrench')}
         </Text>
       )}

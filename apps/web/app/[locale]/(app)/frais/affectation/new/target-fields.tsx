@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { FormField } from '@/components/crud/form-page';
 import { ClassOptions } from '@/components/students/class-options';
-import { SELECT_CLASS } from '@/components/ui/field-styles';
+import { Select } from '@/components/ui/select';
 import type { SchoolClass } from '@/lib/api/classes';
 import type { FeeType } from '@/lib/api/fees';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -53,7 +53,7 @@ export function TargetFields({ form, fee: { schoolYear }, classes, problem }: Pr
         </div>
       </fieldset>
       <FormField label={tField(target)} error={problem}>
-        <select required className={SELECT_CLASS} {...form.register('chosen')}>
+        <Select required {...form.register('chosen')}>
           <option value="">{tCommon('choose')}</option>
           {target === 'class' ? (
             <ClassOptions classes={ofTheYear} />
@@ -64,7 +64,7 @@ export function TargetFields({ form, fee: { schoolYear }, classes, problem }: Pr
               </option>
             ))
           )}
-        </select>
+        </Select>
       </FormField>
     </>
   );

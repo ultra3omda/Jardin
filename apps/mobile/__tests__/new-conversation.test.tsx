@@ -93,6 +93,17 @@ describe('somebody who does not wait for the answer', () => {
     return screen;
   }
 
+  it('is told by a screen reader that the conversation is on its way, then that it came', async () => {
+    const row = 'Écrire à Nadia Ben Ali, Parent de Lina Ben Ali, Élyes Ben Ali';
+    const screen = await choose();
+    expect(screen.byRole('button', row).props.accessibilityState).toMatchObject({ busy: true });
+
+    arrive(answer());
+    await screen.settle();
+
+    expect(screen.byRole('button', row).props.accessibilityState).toMatchObject({ busy: false });
+  });
+
   it('stays on the page they went back to', async () => {
     const screen = await choose();
     screen.unmount();

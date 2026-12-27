@@ -1,4 +1,6 @@
 /** Health records, menus, visitors, incidents and drills: long lists read on a phone. */
+jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-mock'));
+
 import type { JSX } from 'react';
 
 import { ofName } from '@ecole-saas/shared';
@@ -7,11 +9,15 @@ import ManageHealthScreen from '@/app/(app)/manage/health';
 import { DrillsTab } from '@/components/security/drills-tab';
 import { IncidentsTab } from '@/components/security/incidents-tab';
 import { VisitorsTab } from '@/components/security/visitors-tab';
+import { visit } from '@/lib/test-utils/expo-router-mock';
 import { fakeRegister, until } from './support/fake-register';
 import { fakeSchoolApi, refuse, signIn } from './support/fake-school-api';
 import { close, open, press, RENDER_TIMEOUT_MS, texts, type } from './support/screen';
 
 jest.setTimeout(RENDER_TIMEOUT_MS);
+
+// The part of a screen that is shown is in its address: each test opens the screen afresh.
+beforeEach(() => visit('/manage/canteen'));
 
 const AT = '2026-12-02T08:30:00.000Z';
 

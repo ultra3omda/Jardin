@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form';
 import { EmployeeSelect, type EmployeeOption } from '@/components/hr/employee-select';
 import { LEAVE_TYPES, namesOf } from '@/components/hr/labels';
 import { Button } from '@/components/ui/button';
+import { TEXTAREA_CLASS } from '@/components/ui/field-styles';
 import {
   Form,
   FormControl,
@@ -17,10 +18,9 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { ModalActions } from '@/components/ui/modal';
+import { Select } from '@/components/ui/select';
 import { leaveSchema, type LeaveValues } from '@/lib/validation/hr.schemas';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
-
-import { SELECT_CLASS, TEXTAREA_CLASS } from './field-class';
 
 export interface LeaveRequestFormProps {
   /** Whom it can be for, besides oneself. Left out, it is for oneself. */
@@ -79,13 +79,13 @@ export function LeaveRequestForm({
             <FormItem>
               <FormLabel>{t('leave.type')}</FormLabel>
               <FormControl>
-                <select className={SELECT_CLASS} {...field}>
+                <Select {...field}>
                   {Object.entries(namesOf(LEAVE_TYPES, t)).map(([type, label]) => (
                     <option key={type} value={type}>
                       {label}
                     </option>
                   ))}
-                </select>
+                </Select>
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -139,8 +139,8 @@ export function LeaveRequestForm({
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={pending}>
-            {pending ? tCommon('pleaseWait') : submitLabel}
+          <Button type="submit" loading={pending}>
+            {submitLabel}
           </Button>
         </ModalActions>
       </form>

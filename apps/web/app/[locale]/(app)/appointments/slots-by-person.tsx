@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Surface } from '@/components/ui/card';
 import { slotTime, type AppointmentSlot } from '@/lib/api/appointments';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -29,9 +30,11 @@ export function SlotsByPerson({ slots, action }: Props): JSX.Element {
   return (
     <ul className="grid items-start gap-4 lg:grid-cols-2">
       {people.map((ofPerson) => (
-        <li key={ofPerson[0].staffUserId} className="space-y-3 rounded-lg border bg-card p-4">
-          <PersonSlots slots={ofPerson} action={action} />
-        </li>
+        <Surface key={ofPerson[0].staffUserId} asChild>
+          <li className="space-y-3">
+            <PersonSlots slots={ofPerson} action={action} />
+          </li>
+        </Surface>
       ))}
     </ul>
   );
@@ -47,16 +50,16 @@ function PersonSlots({ slots, action }: Props): JSX.Element {
   return (
     <>
       <div>
-        <h3 className="font-semibold text-navy-900">{name}</h3>
+        <h3 className="text-base font-semibold leading-6 text-foreground">{name}</h3>
         {staffRole && (
-          <p className="text-sm text-ink-500">{roleName({ role: staffRole }, tFields)}</p>
+          <p className="text-sm text-muted-foreground">{roleName({ role: staffRole }, tFields)}</p>
         )}
       </div>
       {days.map((ofDay) => {
         const { day } = slotTime(ofDay[0], formats);
         return (
           <div key={day}>
-            <p className="text-sm font-medium first-letter:uppercase">{day}</p>
+            <p className="text-sm font-medium text-foreground first-letter:capitalize">{day}</p>
             <ul className="mt-1.5 flex flex-wrap gap-2">
               {ofDay.map((slot) => (
                 <li key={slot.id}>
@@ -82,16 +85,17 @@ function SlotTime({ slot, name, action }: SlotTimeProps): JSX.Element {
   const { day, hours } = slotTime(slot, useFormats());
   if (!action) {
     return (
-      <span className="block rounded-md border px-3 py-1.5 text-sm tabular-nums">{hours}</span>
+      <span className="flex h-11 items-center rounded-md bg-sunken px-4 text-sm tabular-nums text-foreground">
+        {hours}
+      </span>
     );
   }
   return (
     <Button
       type="button"
       variant="outline"
-      size="sm"
       aria-label={action.nameOf({ day, hours, name })}
-      className="gap-1.5 tabular-nums"
+      className="tabular-nums"
       onClick={() => action.onPick(slot)}
     >
       {hours}

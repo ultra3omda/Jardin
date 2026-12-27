@@ -14,7 +14,9 @@ import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { MealPlanForm } from '@/components/crud/meal-plan-form';
-import { WideTable } from '@/components/ui/wide-table';
+import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import { StatusChip } from '@/components/ui/status-chip';
+import { StatusIcon } from '@/components/ui/status-icon';
 import {
   listMealPlans,
   createMealPlan,
@@ -100,43 +102,46 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
         errorMessage={t('dietsNotLoaded')}
         emptyTitle={t('noDiet')}
         emptyDescription={t('noDietText')}
+        // The head holds the button that fills the list and nothing that must stay.
+        hidesActionWhenEmpty
         emptyAction={
           canManage ? { label: t('addDiet'), onClick: () => setCreateOpen(true) } : undefined
         }
         skeletonCols={4}
       >
-        <WideTable label={t('dietsTitle')}>
-          <thead>
-            <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
-              <th className="px-4 py-3">{tField('student')}</th>
-              <th className="px-4 py-3">{t('diet')}</th>
-              <th className="px-4 py-3">{t('allergies')}</th>
-              <th className="px-4 py-3">{tField('status')}</th>
-              {canManage && <th className="px-4 py-3">{tCommon('actions')}</th>}
-            </tr>
-          </thead>
-          <tbody>
+        <Table label={t('dietsTitle')}>
+          <TableHead>
+            <Th>{tField('student')}</Th>
+            <Th>{t('diet')}</Th>
+            <Th>{t('allergies')}</Th>
+            <Th>{tField('status')}</Th>
+            {canManage && <Th isActions>{tCommon('actions')}</Th>}
+          </TableHead>
+          <TableBody>
             {plans.map((p) => (
-              <tr key={p.id} className="border-b last:border-0 hover:bg-slate-50">
-                <td className="px-4 py-3 font-medium">{p.studentName}</td>
-                <td className="px-4 py-3">
-                  <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">
-                    {t(`regimes.${p.regime}`)}
-                  </span>
-                </td>
-                <td className="px-4 py-3 text-xs text-muted-foreground">{p.allergies ?? '—'}</td>
-                <td className="px-4 py-3">
-                  <span
-                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
-                      p.active ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-600'
-                    }`}
-                  >
+              <Tr key={p.id} className="[&>td]:py-2">
+                <Td className="whitespace-nowrap font-medium">{p.studentName}</Td>
+                {/* A diet is a kind of meal, not a state: its word, in ink. */}
+                <Td>{t(`regimes.${p.regime}`)}</Td>
+                <Td>
+                  {p.allergies ? (
+                    // An allergy asks for an action: a shape and its words, in that colour.
+                    <span className="flex items-start gap-1.5 font-medium text-negative">
+                      <StatusIcon role="negative" className="mt-0.5 h-4 w-4 shrink-0" />
+                      {p.allergies}
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">—</span>
+                  )}
+                </Td>
+                <Td>
+                  <StatusChip role={p.active ? 'positive' : 'neutral'}>
                     {t(p.active ? 'active' : 'inactive')}
-                  </span>
-                </td>
+                  </StatusChip>
+                </Td>
                 {canManage && (
-                  <td className="px-4 py-3">
-                    <div className="flex gap-2">
+                  <Td>
+                    <div className="flex justify-end gap-2">
                       <Button
                         variant="outline"
                         size="sm"
@@ -160,12 +165,12 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
                         {tCommon('delete')}
                       </Button>
                     </div>
-                  </td>
+                  </Td>
                 )}
-              </tr>
+              </Tr>
             ))}
-          </tbody>
-        </WideTable>
+          </TableBody>
+        </Table>
       </SearchableList>
 
       <CrudModal

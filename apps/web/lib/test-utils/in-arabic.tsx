@@ -52,7 +52,7 @@ const answering = (routes: Routes, change: (answer: Routes[string]) => Routes[st
 /** Once nothing is being loaded any more. */
 async function settled(): Promise<void> {
   await waitFor(() =>
-    expect(document.querySelector('[aria-busy="true"], .animate-pulse')).toBeNull(),
+    expect(document.querySelector('[aria-busy="true"], [class*="animate-pulse"]')).toBeNull(),
   );
 }
 

@@ -34,12 +34,15 @@ export const SPREAD: Analytics = {
   ],
 };
 
-/** The figures on screen, each under its name. */
-export function figuresOf(terms: HTMLElement[]): Record<string, string> {
+/** The figures of a band (`FigureBand`), each under its name: the cells are its list items. */
+export function figuresOf(cells: HTMLElement[]): Record<string, string> {
   return Object.fromEntries(
-    terms.map((term) => [
-      term.textContent ?? '',
-      (term.nextElementSibling?.textContent ?? '').replace(/\s/g, ' '),
-    ]),
+    cells.map((cell) => {
+      const [name = '', value = ''] = Array.from(
+        cell.firstElementChild?.children ?? [],
+        (part) => part.textContent ?? '',
+      );
+      return [name, value.replace(/\s/g, ' ')];
+    }),
   );
 }

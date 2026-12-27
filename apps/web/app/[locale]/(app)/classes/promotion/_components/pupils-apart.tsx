@@ -7,12 +7,13 @@ import { FormField } from '@/components/crud/form-page';
 import { ComboPicker } from '@/components/pickers/combo-picker';
 import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
+import { Select } from '@/components/ui/select';
 import { GRADUATED, type PromotionTargets } from '@/lib/api/class-promotion';
 import type { SchoolClass } from '@/lib/api/classes';
 import { useStudentDirectory } from '@/lib/api/student-directory';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
-import { SELECT, TargetOptions } from './targets';
+import { TargetOptions } from './targets';
 
 interface Props {
   sources: readonly SchoolClass[];
@@ -42,9 +43,9 @@ export function PupilsApart({ sources, targets, exceptions, onChange }: Props) {
   }
 
   return (
-    <div className="space-y-3 border-t pt-4">
+    <div className="space-y-3 border-t border-hairline pt-4">
       <div>
-        <h3 className="text-sm font-semibold">{t('apart')}</h3>
+        <h3 className="text-base font-semibold text-foreground">{t('apart')}</h3>
         <p className="text-sm text-muted-foreground">{t('apartText')}</p>
       </div>
       <PupilsApartList
@@ -70,22 +71,12 @@ export function PupilsApart({ sources, targets, exceptions, onChange }: Props) {
             />
           </FormField>
           <FormField label={t('to')}>
-            <select
-              className={SELECT}
-              value={target}
-              onChange={(event) => setTarget(event.target.value)}
-            >
+            <Select value={target} onChange={(event) => setTarget(event.target.value)}>
               <option value="">{tCommon('choose')}</option>
               <TargetOptions targets={targets} />
-            </select>
+            </Select>
           </FormField>
-          <Button
-            type="button"
-            variant="outline"
-            className="h-10"
-            disabled={!studentId || !target}
-            onClick={add}
-          >
+          <Button type="button" variant="outline" disabled={!studentId || !target} onClick={add}>
             {tCommon('add')}
           </Button>
         </div>
@@ -113,9 +104,12 @@ export function PupilsApartList({ targets, exceptions, onRemove }: ListProps) {
 
   if (chosen.length === 0) return null;
   return (
-    <ul className="divide-y rounded-md border text-sm">
+    <ul className="divide-y divide-hairline rounded-lg border border-hairline text-sm">
       {chosen.map(({ id, name, goes }) => (
-        <li key={id} className="flex items-center justify-between gap-3 px-3 py-2">
+        <li
+          key={id}
+          className="flex min-h-11 items-center justify-between gap-3 py-1 pe-1 ps-4 text-foreground"
+        >
           <span>{goes}</span>
           {onRemove && (
             <Button

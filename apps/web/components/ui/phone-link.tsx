@@ -7,7 +7,7 @@ export function PhoneLink({ number }: { number: string }) {
     <a
       href={`tel:${number.replace(NOT_DIALLED, '')}`}
       dir="ltr"
-      className="whitespace-nowrap font-medium text-navy-900 underline underline-offset-4"
+      className="whitespace-nowrap font-medium text-foreground underline underline-offset-4"
     >
       {number}
     </a>

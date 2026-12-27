@@ -7,6 +7,7 @@ import { ListPagination } from '@/components/crud/list-pagination';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
+import { SELECT_CLASS } from '@/components/ui/field-styles';
 import { PageHeader } from '@/components/ui/page-header';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { useTaughtClasses } from '@/lib/api/classroom';
@@ -29,13 +30,20 @@ export function HomeworkClient() {
   const { data, isLoading, refetch } = useResource([...HOMEWORK_LIST_KEY, classId, page], (token) =>
     listHomework(token, { classId, page, pageSize: PAGE_SIZE }),
   );
+  const give = () => setCreating(true);
+  // An empty list invites to give the first one itself: the button of the head steps back.
+  const isInvited = data?.total === 0;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={t('title')}
         description={t('intro')}
-        actions={<Button onClick={() => setCreating(true)}>{t('new')}</Button>}
+        actions={
+          <Button variant={isInvited ? 'outline' : 'default'} onClick={give}>
+            {t('new')}
+          </Button>
+        }
       />
       <ClassFilter
         classId={classId}
@@ -53,6 +61,7 @@ export function HomeworkClient() {
           illustration="aucun-devoir"
           title={t('none')}
           description={t(classId ? 'noneInClass' : 'giveFirst')}
+          action={{ label: t('give'), onClick: give }}
         />
       ) : (
         <>
@@ -101,6 +110,7 @@ function ClassFilter({ classId, onClass }: { classId: string; onClass: (id: stri
         noClass={tStudents('allClasses')}
         value={classId}
         onChange={onClass}
+        className={`${SELECT_CLASS} sm:w-72`}
       />
     </div>
   );

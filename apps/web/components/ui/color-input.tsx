@@ -41,7 +41,7 @@ export const ColorInput = forwardRef<HTMLInputElement, ColorInputProps>(
           aria-label={pickerLabel ?? defaultPickerLabel}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
-          className="h-9 w-9 cursor-pointer rounded border border-input"
+          className="h-11 w-11 cursor-pointer rounded-md border border-control bg-card"
         />
         <Input
           {...described}
@@ -55,7 +55,7 @@ export const ColorInput = forwardRef<HTMLInputElement, ColorInputProps>(
           onChange={(e) => onChange(e.target.value)}
           aria-label={label ?? (id ? undefined : t('colourCode'))}
           disabled={disabled}
-          className="w-32 font-mono uppercase"
+          className="w-32 font-mono"
         />
       </div>
     );

@@ -3,8 +3,10 @@ jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory
 jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-mock'));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
+import { ToastProvider } from '@klasso/ui-mobile';
+
 import ManageAppointmentsScreen from '@/app/(app)/manage/appointments';
-import { WrittenText } from '@/components/ui/written-text';
+import { Written } from '@/components/ui/written';
 import type { Appointment } from '@/lib/api/appointments';
 import { endSession, openSession } from '@/lib/auth/session';
 import type { UserRole } from '@/lib/auth/types';
@@ -26,12 +28,11 @@ const page = (items: Appointment[]) => json(200, { items, total: items.length })
 const schoolWith = (upcoming: Appointment[], routes: Routes = {}) =>
   installFakeApi({ [UPCOMING]: () => page(upcoming), [PAST]: () => page([]), ...routes });
 
-async function openScreenAs(role: UserRole = 'SCHOOL_ADMIN') {
+async function openScreenAs(role: UserRole = 'SCHOOL_ADMIN', withToasts = false) {
   await openSession(sessionOf({ ...PARENT, role }, 'current'));
+  const screen = <ManageAppointmentsScreen />;
   return render(
-    <WithQueries>
-      <ManageAppointmentsScreen />
-    </WithQueries>,
+    <WithQueries>{withToasts ? <ToastProvider>{screen}</ToastProvider> : screen}</WithQueries>,
   );
 }
 
@@ -50,7 +51,7 @@ it('says who asks, about whom, why, when and with whom', async () => {
   expect(screen.shows('pour Lina Ben Ali')).toBe(true);
   expect(screen.shows('Suivi scolaire')).toBe(true);
   // The one place for what people write: each paragraph runs in the direction of its language.
-  expect(screen.root.findByType(WrittenText).props.children).toBe('Elle a peur des contrôles.');
+  expect(screen.root.findByType(Written).props.children).toBe('Elle a peur des contrôles.');
   expect(screen.shows('jeudi 24 décembre 2026, 15:00 – 15:20')).toBe(true);
   expect(screen.shows('avec Sami Gharbi')).toBe(true);
   expect(screen.shows('Demandé')).toBe(true);
@@ -137,4 +138,36 @@ it('offers to try again when the agenda could not be read, instead of an empty o
 
   expect(screen.allByRole('button', 'Réessayer')).toHaveLength(1);
   expect(screen.shows('Aucun rendez-vous')).toBe(false);
+});
+
+it('says what was noted with the words of the button, then shows the state it leaves', async () => {
+  const over = appointment({ id: 'a2', status: 'CONFIRMED', parentName: 'Ali Jaziri' }, YESTERDAY);
+  let stored = over;
+  schoolWith([], {
+    [PAST]: () => page([stored]),
+    'PATCH /api/appointments/a2': () => {
+      stored = { ...over, status: 'NO_SHOW' };
+      return json(200, stored);
+    },
+  });
+  const screen = await openScreenAs('SCHOOL_ADMIN', true);
+  await screen.press('Passés', 'tab');
+
+  await screen.press('Absent : rendez-vous avec Ali Jaziri');
+
+  // The button names the action, the toast says it is done, the chip names the state: as on the site.
+  expect(screen.shows('Absence notée.')).toBe(true);
+  expect(screen.allByRole('text', 'Absent au rendez-vous')).toHaveLength(1);
+  // The toast is still up: a test renderer does not see the night it is written on.
+  screen.unmount();
+});
+
+it('calls an appointment that took place « Passé », as the site does', async () => {
+  const done = appointment({ id: 'a3', status: 'COMPLETED', parentName: 'Ali Jaziri' }, YESTERDAY);
+  schoolWith([], { [PAST]: () => page([done]) });
+  const screen = await openScreenAs();
+
+  await screen.press('Passés', 'tab');
+
+  expect(screen.allByRole('text', 'Passé')).toHaveLength(1);
 });

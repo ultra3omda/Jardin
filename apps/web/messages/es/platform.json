@@ -36,7 +36,8 @@
     "states": {
       "PROVISIONING": "Dominio en curso…",
       "ACTIVE": "Dominio activo",
-      "FAILED": "Fallo del dominio"
+      "FAILED": "Fallo del dominio",
+      "NONE": "Sin dominio"
     }
   },
   "newSchool": {
@@ -94,7 +95,10 @@
     "users": "Usuarios",
     "waitingDemos": "Solicitudes de demo pendientes",
     "manageSchools": "Gestionar los centros",
-    "auditLog": "Registro de auditoría"
+    "auditLog": "Registro de auditoría",
+    "figures": "Cifras de la plataforma",
+    "demosToAnswer": "{count, plural, one {{count} solicitud de demo pendiente} other {{count} solicitudes de demo pendientes}}",
+    "viewDemos": "Ver las solicitudes de demo"
   },
   "revenue": {
     "title": "Ingresos (suscripciones activas)",

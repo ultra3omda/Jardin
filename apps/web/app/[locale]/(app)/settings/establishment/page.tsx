@@ -1,6 +1,5 @@
 'use client';
 
-import { Building2, Palette, User, type LucideIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
@@ -13,6 +12,9 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Link } from '@/i18n/routing';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { SUPPORT_EMAIL } from '@/lib/config/contact';
+import { cn } from '@/lib/utils';
+
+import { SETTINGS_COLUMN, SettingsSection } from '../_components/settings-section';
 
 import { SchoolContact } from './school-contact';
 
@@ -33,10 +35,10 @@ export default function EstablishmentPage() {
   if (!user || !tenant) return null;
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className={cn(SETTINGS_COLUMN, 'space-y-8')}>
       <PageHeader title={t('school.title')} description={t('school.intro')} />
 
-      <Section icon={Building2} title={t('school.facts')}>
+      <SettingsSection title={t('school.facts')}>
         <Facts
           facts={[
             [tFields('schoolName'), tenant.name],
@@ -46,25 +48,22 @@ export default function EstablishmentPage() {
             [t('school.reference'), ltr(tenant.id)],
           ]}
         />
-        <p className="border-t bg-paper-50 px-6 py-3 text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {t.rich('school.askSupport', { email: SUPPORT_EMAIL, mail: mailToSupport })}
         </p>
-      </Section>
+      </SettingsSection>
 
       <SchoolAddresses slug={tenant.slug} />
 
-      <Section icon={Palette} title={t('look.title')}>
-        <div className="flex flex-wrap items-center justify-between gap-4 p-6">
-          <p className="text-sm text-muted-foreground">{t('look.intro')}</p>
-          <Button asChild variant="outline">
-            <Link href="/settings/branding">{t('school.changeLook')}</Link>
-          </Button>
-        </div>
-      </Section>
+      <SettingsSection title={t('look.title')} intro={t('look.intro')}>
+        <Button asChild variant="outline">
+          <Link href="/settings/branding">{t('school.changeLook')}</Link>
+        </Button>
+      </SettingsSection>
 
       <SchoolContact />
 
-      <Section icon={User} title={t('school.you')}>
+      <SettingsSection title={t('school.you')}>
         <Facts
           facts={[
             [t('school.fullName'), `${user.firstName} ${user.lastName}`],
@@ -72,36 +71,18 @@ export default function EstablishmentPage() {
             [t('school.role'), tFields('roles.SCHOOL_ADMIN')],
           ]}
         />
-      </Section>
+      </SettingsSection>
     </div>
-  );
-}
-
-interface SectionProps {
-  icon: LucideIcon;
-  title: string;
-  children: ReactNode;
-}
-
-function Section({ icon: Icon, title, children }: SectionProps) {
-  return (
-    <section className="overflow-hidden rounded-xl border bg-white shadow-sm">
-      <div className="flex items-center gap-3 border-b px-6 py-4">
-        <Icon className="h-5 w-5 text-ambre-500" aria-hidden="true" />
-        <h2 className="text-base font-semibold text-navy-900">{title}</h2>
-      </div>
-      {children}
-    </section>
   );
 }
 
 function Facts({ facts }: { facts: readonly (readonly [name: string, value: ReactNode])[] }) {
   return (
-    <dl className="grid grid-cols-1 gap-4 p-6 sm:grid-cols-2">
+    <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
       {facts.map(([name, value]) => (
         <div key={name} className="min-w-0">
-          <dt className="mb-1 text-sm text-muted-foreground">{name}</dt>
-          <dd className="break-words text-sm font-medium text-navy-900">{value}</dd>
+          <dt className="text-sm text-muted-foreground">{name}</dt>
+          <dd className="break-words font-medium text-foreground">{value}</dd>
         </div>
       ))}
     </dl>

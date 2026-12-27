@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors, radius } from '@klasso/ui-mobile';
-import { StatusChip } from '@/components/school-life/status-chip';
-import { PROBLEM_TEXT } from '@/lib/grades/grade-tone';
+import { Card, Icon, StatusChip, Text } from '@klasso/ui-mobile';
+import { CARD_ACTIONS_ROW, CardAction } from '@/components/ui/card-actions';
 import type { StatusLook } from './labels';
 
 export interface EntryAction {
@@ -22,67 +21,58 @@ interface EntryCardProps {
   /** What the entry is, for a screen reader: said after the name of each action. */
   name: string;
   actions?: EntryAction[];
+  /** Opens the entry: the whole card is then pressed, and an arrow says so. */
+  open?: Omit<EntryAction, 'isDestructive'>;
   /** What people wrote about it, and what to know before acting. */
   children?: ReactNode;
 }
 
 /** An entry of the staff file: a contract, a leave or a payslip. */
-export function EntryCard({ title, status, lines, name, actions = [], children }: EntryCardProps) {
+export function EntryCard({
+  title,
+  status,
+  lines,
+  name,
+  actions = [],
+  open,
+  children,
+}: EntryCardProps) {
+  const { t } = useTranslation();
+  const named = (label: string) => t('common.labelled', { label, value: name });
   return (
-    <View
-      style={{
-        backgroundColor: colors.surface,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.paper[100],
-        padding: 14,
-        marginBottom: 10,
-        gap: 4,
-      }}
+    <Card
+      style={{ marginBottom: 12, gap: 4 }}
+      onPress={open?.onPress}
+      accessibilityLabel={open ? named(open.label) : undefined}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+        <Text variant="cardTitle" style={{ flex: 1 }}>
           {title}
         </Text>
         <StatusChip {...status} />
+        {open ? <Icon name="forward" tone="muted" /> : null}
       </View>
       {lines.map((line) =>
         line ? (
-          <Text key={line} style={{ fontSize: 13, lineHeight: 19, color: colors.ink[700] }}>
+          <Text key={line} variant="hint">
             {line}
           </Text>
         ) : null,
       )}
       {children}
       {actions.length > 0 ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 6 }}>
-          {actions.map((action) => (
-            <CardAction key={action.label} {...action} name={name} />
+        <View style={CARD_ACTIONS_ROW}>
+          {actions.map(({ label, isDestructive, onPress }) => (
+            <CardAction
+              key={label}
+              label={label}
+              name={named(label)}
+              tone={isDestructive ? 'negative' : 'action'}
+              onPress={onPress}
+            />
           ))}
         </View>
       ) : null}
-    </View>
-  );
-}
-
-function CardAction({ label, isDestructive, name, onPress }: EntryAction & { name: string }) {
-  const { t } = useTranslation();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={t('common.labelled', { label, value: name })}
-      hitSlop={8}
-    >
-      <Text
-        style={{
-          fontSize: 13,
-          fontWeight: '600',
-          color: isDestructive ? PROBLEM_TEXT : colors.teal[700],
-        }}
-      >
-        {label}
-      </Text>
-    </Pressable>
+    </Card>
   );
 }

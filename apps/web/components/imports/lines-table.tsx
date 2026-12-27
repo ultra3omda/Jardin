@@ -2,9 +2,9 @@
 
 import { useTranslations } from 'next-intl';
 
-import { WideTable } from '@/components/ui/wide-table';
+import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import { StatusChip } from '@/components/ui/status-chip';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
-import { cn } from '@/lib/utils';
 
 export interface FileLine {
   /** As the spreadsheet numbers it, its titles being line 1. */
@@ -24,44 +24,38 @@ export function LinesTable({ lines }: { lines: FileLine[] }) {
   const tFields = useSchoolTexts('fields');
   if (lines.length === 0) return null;
   const hasNames = lines.some(({ name }) => name !== undefined);
-  const columns = [t('line'), hasNames && tFields('name'), t('result'), t('remarks')];
   const sorted = [...lines].sort((a, b) => rankOf(a) - rankOf(b) || a.row - b.row);
   return (
-    <WideTable label={t('perLine')} boxClassName="max-h-96">
-      <thead className="sticky top-0 bg-muted">
-        <tr>
-          {columns.filter(Boolean).map((title) => (
-            <th
-              key={String(title)}
-              scope="col"
-              className="px-3 py-2 text-start text-xs font-semibold text-muted-foreground"
-            >
-              {title}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody className="divide-y">
-        {sorted.map(({ row, name, result, isWrong, remarks }) => (
-          <tr key={`${row} ${remarks.join(' ')}`}>
-            <td className="px-3 py-2 tabular-nums">{row}</td>
-            {hasNames && <td className="px-3 py-2 font-medium">{name}</td>}
-            <td
-              className={cn(
-                'whitespace-nowrap px-3 py-2',
-                isWrong && 'font-medium text-destructive',
-              )}
-            >
-              {result}
-            </td>
-            <td className="space-y-1 px-3 py-2">
-              {remarks.map((remark) => (
+    <Table label={t('perLine')} boxClassName="max-h-96">
+      <TableHead className="sticky top-0">
+        <Th>{t('line')}</Th>
+        {hasNames && <Th>{tFields('name')}</Th>}
+        <Th>{t('result')}</Th>
+        <Th>{t('remarks')}</Th>
+      </TableHead>
+      <TableBody>
+        {sorted.map((line) => (
+          <Tr key={`${line.row} ${line.remarks.join(' ')}`}>
+            <Td className="tabular-nums">{line.row}</Td>
+            {hasNames && <Td className="font-medium text-foreground">{line.name}</Td>}
+            <Td className="whitespace-nowrap">
+              <Result line={line} />
+            </Td>
+            <Td className="space-y-1 py-2">
+              {line.remarks.map((remark) => (
                 <p key={remark}>{remark}</p>
               ))}
-            </td>
-          </tr>
+            </Td>
+          </Tr>
         ))}
-      </tbody>
-    </WideTable>
+      </TableBody>
+    </Table>
   );
+}
+
+/** A line to correct asks for an action; one with a remark is only to be read; the others say it plainly. */
+function Result({ line: { result, isWrong, remarks } }: { line: FileLine }) {
+  if (isWrong) return <StatusChip role="negative">{result}</StatusChip>;
+  if (remarks.length > 0) return <StatusChip role="info">{result}</StatusChip>;
+  return <>{result}</>;
 }

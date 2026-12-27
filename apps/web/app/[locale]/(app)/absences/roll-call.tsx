@@ -5,16 +5,13 @@ import { CalendarCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import {
-  ATTENDANCE_STATUS_TONE,
-  ATTENDANCE_STATUSES,
-} from '@/components/attendance/attendance-status-badge';
 import { ClassDayFilter, type ClassDay } from '@/components/attendance/class-day-filter';
 import { NotSaved } from '@/components/crud/not-saved';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { PageHeader } from '@/components/ui/page-header';
+import { StatusChip } from '@/components/ui/status-chip';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import type { AttendanceSheet, SheetLine } from '@/lib/api/attendance';
 import { useClassChoices, useSchoolTimeZone, type ClassChoices } from '@/lib/api/classroom';
@@ -23,7 +20,7 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useUnsavedChanges } from '@/lib/ui/use-unsaved-changes';
-import { RollCallTable } from './roll-call-table';
+import { ROLL_CALL_STATUSES, RollCallList } from './roll-call-list';
 import { useRollCall, type RollCallState } from './use-roll-call';
 
 /** Roll call of a class for a day. The API lets the direction and the teachers save it. */
@@ -94,10 +91,7 @@ function Sheet({ rollCall, canSave }: { rollCall: RollCallState; canSave: boolea
   const t = useSchoolTexts('rollCall');
   const tClasses = useSchoolTexts('classes');
   const errorMessage = useErrorMessage();
-  const { sheet, isLoading, loadError, reload, statusOf, mark } = rollCall;
-  const { unsavedCount, save, isSaving, saveError } = rollCall;
-  const stateOf = useStateText();
-
+  const { sheet, isLoading, loadError, reload } = rollCall;
   if (isLoading) return <TableSkeleton rows={6} cols={5} />;
   if (loadError || !sheet) {
     return (
@@ -114,28 +108,55 @@ function Sheet({ rollCall, canSave }: { rollCall: RollCallState; canSave: boolea
     );
   }
 
+  return <FilledSheet rollCall={rollCall} sheet={sheet} canSave={canSave} />;
+}
+
+interface FilledSheetProps {
+  rollCall: RollCallState;
+  sheet: AttendanceSheet;
+  canSave: boolean;
+}
+
+/** A sheet with pupils: the count, the list, and the bar that saves it. */
+function FilledSheet({ rollCall, sheet, canSave }: FilledSheetProps) {
+  const t = useSchoolTexts('rollCall');
+  const { statusOf, mark, unsavedCount, save, isSaving, saveError } = rollCall;
+  const state = useStateText()(sheet, unsavedCount);
+
   return (
     <>
-      <Counts lines={sheet.lines} statusOf={canSave ? statusOf : (line) => line.status} />
-      <div className="rounded-xl border bg-white shadow-sm">
-        <fieldset disabled={isSaving} className="min-w-0 overflow-x-auto">
-          <RollCallTable
+      <div className="space-y-2">
+        <Counts lines={sheet.lines} statusOf={canSave ? statusOf : (line) => line.status} />
+        {/* Read by whoever has a keyboard: a phone has none. */}
+        {canSave && (
+          <p className="hidden text-sm text-muted-foreground lg:block">{t('keysHint')}</p>
+        )}
+      </div>
+      {/* No `overflow-hidden` on the card: its bar would no longer stick to the screen. */}
+      <div className="rounded-lg border border-hairline bg-card">
+        <fieldset disabled={isSaving} className="min-w-0 overflow-hidden rounded-[inherit]">
+          <RollCallList
             lines={sheet.lines}
             statusOf={statusOf}
             onMark={canSave ? mark : undefined}
+            isSaving={isSaving}
           />
         </fieldset>
-        <SaveBar
-          state={stateOf(sheet, unsavedCount)}
-          save={canSave ? save : undefined}
-          isSaving={isSaving}
-          saveError={saveError}
-        />
+        {(canSave || state) && (
+          <SaveBar
+            state={state}
+            save={canSave ? save : undefined}
+            saveLabel={t(sheet.lastSaved ? 'update' : 'save')}
+            isSaving={isSaving}
+            saveError={saveError}
+          />
+        )}
       </div>
     </>
   );
 }
 
+/** How many pupils are in each state. It also tells which shape of the list means what. */
 function Counts({
   lines,
   statusOf,
@@ -143,26 +164,28 @@ function Counts({
   lines: SheetLine[];
   statusOf: (line: SheetLine) => SheetLine['status'];
 }) {
-  const t = useTranslations('rollCall.status');
+  const t = useTranslations('rollCall');
   const tCommon = useTranslations('common');
   return (
-    <div className="flex flex-wrap gap-3 text-sm">
-      {ATTENDANCE_STATUSES.map((status) => (
-        <span
-          key={status}
-          className={`rounded-full border px-3 py-1 text-xs font-medium ${ATTENDANCE_STATUS_TONE[status]}`}
-        >
-          {tCommon('labelled', {
-            label: t(status),
-            value: lines.filter((line) => statusOf(line) === status).length,
-          })}
-        </span>
+    <ul aria-label={t('counts')} className="flex flex-wrap gap-2">
+      {ROLL_CALL_STATUSES.map((status) => (
+        <li key={status} className="flex">
+          <StatusChip domain="attendance" value={status} size="md" className="tabular-nums">
+            {tCommon('labelled', {
+              label: t(`status.${status}`),
+              value: lines.filter((line) => statusOf(line) === status).length,
+            })}
+          </StatusChip>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
-/** Says at any moment whether what is on the screen is stored. */
+/**
+ * Says at any moment whether what is on the screen is stored. It is read in the bar that follows
+ * the screen, by whoever is at the bottom of a long sheet, and read out when it changes.
+ */
 function useStateText(): (sheet: AttendanceSheet, unsavedCount: number) => string {
   const t = useSchoolTexts('rollCall');
   const tCommon = useTranslations('common');
@@ -184,25 +207,26 @@ function useStateText(): (sheet: AttendanceSheet, unsavedCount: number) => strin
 function SaveBar({
   state,
   save,
+  saveLabel,
   isSaving,
   saveError,
 }: Pick<RollCallState, 'isSaving' | 'saveError'> & {
   state: string;
   /** Left out for those who may only read the sheet. */
   save?: () => void;
+  saveLabel: string;
 }) {
   const t = useTranslations('rollCall');
-  const tCommon = useTranslations('common');
   return (
-    <div className="sticky bottom-0 space-y-3 rounded-b-xl border-t bg-white px-4 py-3">
+    <div className="sticky bottom-0 space-y-3 rounded-b-lg border-t border-hairline bg-card px-4 py-3 shadow-raised">
       <NotSaved what={t('notSaved')} error={saveError} />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p role="status" className="text-sm text-muted-foreground">
+        <p role="status" className="min-w-0 flex-1 basis-48 text-sm text-muted-foreground">
           {state}
         </p>
         {save && (
-          <Button type="button" onClick={save} disabled={isSaving}>
-            {isSaving ? tCommon('saving') : t('save')}
+          <Button type="button" onClick={save} loading={isSaving} className="w-full sm:w-auto">
+            {saveLabel}
           </Button>
         )}
       </div>

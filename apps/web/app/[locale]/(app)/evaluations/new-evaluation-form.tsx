@@ -64,7 +64,7 @@ export function NewEvaluationForm(props: NewEvaluationFormProps): JSX.Element {
         }
       />
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-negative">
           {error}
         </p>
       )}
@@ -72,8 +72,8 @@ export function NewEvaluationForm(props: NewEvaluationFormProps): JSX.Element {
         <Button type="button" variant="outline" onClick={props.onClose} disabled={isSaving}>
           {tCommon('cancel')}
         </Button>
-        <Button type="submit" disabled={isSaving}>
-          {tCommon(isSaving ? 'saving' : 'create')}
+        <Button type="submit" loading={isSaving}>
+          {tCommon('create')}
         </Button>
       </ModalActions>
     </form>

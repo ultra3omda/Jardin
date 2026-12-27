@@ -14,12 +14,15 @@ import {
   Fab,
   FormField,
   KpiCard,
+  Notice,
   Picker,
   ScheduleGrid,
   ScreenHeader,
+  StatusChip,
+  Text,
   ThemeProvider,
   buildTheme,
-  colors,
+  semantic,
 } from '@klasso/ui-mobile';
 import { contrastRatio } from '@klasso/ui-mobile/src/tokens/contrast';
 import { render } from '@/lib/test-utils/render';
@@ -31,6 +34,30 @@ const CLASSES = [
   { value: 'ce1', label: 'CE1' },
 ];
 const MONDAY = { dayOfWeek: 1, periodStart: '08:00', periodEnd: '09:00' };
+
+const MEANINGS = ['positive', 'caution', 'negative', 'info', 'rest', 'neutral'] as const;
+
+function FilledChips() {
+  return (
+    <>
+      {MEANINGS.map((role) => (
+        <StatusChip key={role} role={role} filled label="Statut" />
+      ))}
+    </>
+  );
+}
+
+function Notices() {
+  return (
+    <>
+      {MEANINGS.filter((role) => role !== 'rest').map((role) => (
+        <Notice key={role} role={role} title="Titre">
+          Une phrase.
+        </Notice>
+      ))}
+    </>
+  );
+}
 
 const SHARED: [name: string, element: JSX.Element][] = [
   [
@@ -73,12 +100,45 @@ const SHARED: [name: string, element: JSX.Element][] = [
   [
     'a figure',
     <Card>
-      <KpiCard label="Élèves" value="124" variant="amber" sub="4 classes" />
+      <KpiCard label="Élèves" value="124" sub="4 classes" />
     </Card>,
   ],
   ['the top of a screen', <ScreenHeader title="Élèves" subtitle="124 inscrits" />],
   ['nothing to show', <EmptyState title="Aucun élève" description="Ajoutez le premier." />],
   ['a failure', <ErrorState onRetry={nothing} />],
+  [
+    'the top of a page, with its way back',
+    <ScreenHeader title="Adam Zouari" help="Petite section" onBack={nothing} backLabel="Retour" />,
+  ],
+  [
+    'nothing to show, and the button that fills it',
+    <EmptyState
+      title="Aucun message"
+      description="Écrivez à l'enseignante."
+      actionLabel="Écrire un message"
+      onAction={nothing}
+    />,
+  ],
+  ['a status', <StatusChip domain="attendance" value="LATE" label="Retard" />],
+  ['a grave status', <StatusChip domain="security" value="HIGH" label="Élevée" />],
+  ['a filled status of each meaning', <FilledChips />],
+  [
+    'a notice',
+    <Notice title="École de démonstration." actionLabel="En savoir plus" onAction={nothing}>
+      Les données sont effacées chaque nuit.
+    </Notice>,
+  ],
+  ['a notice of each meaning', <Notices />],
+  [
+    'a row to press',
+    <Card onPress={nothing}>
+      <Text variant="cardTitle">Facture 12</Text>
+      <Text variant="hint" tone="muted">
+        À régler avant le 5 janvier
+      </Text>
+      <Text tone="action">Voir</Text>
+    </Card>,
+  ],
   [
     'a timetable',
     <ScheduleGrid
@@ -172,6 +232,6 @@ it.each([
     .filter((color): color is string => typeof color === 'string');
 
   expect(borders).toHaveLength(1);
-  expect(contrastRatio(borders[0], colors.surface)).toBeGreaterThanOrEqual(3);
-  expect(contrastRatio(borders[0], colors.paper[50])).toBeGreaterThanOrEqual(3);
+  expect(contrastRatio(borders[0], semantic.card)).toBeGreaterThanOrEqual(3);
+  expect(contrastRatio(borders[0], semantic.page)).toBeGreaterThanOrEqual(3);
 });

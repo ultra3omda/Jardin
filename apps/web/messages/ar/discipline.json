@@ -14,6 +14,7 @@
     "RESOLVED": "منتهية"
   },
   "sanction": "العقوبة",
+  "notedOn": "سُجّلت حادثة يوم {day}.",
   "openCount": "{count, plural, zero {لا حوادث جارية} one {حادثة واحدة جارية} two {حادثتان جاريتان} few {{count} حوادث جارية} many {{count} حادثة جارية} other {{count} حادثة جارية}}",
   "resolvedCount": "{count, plural, zero {لا حوادث منتهية} one {واحدة منتهية} two {اثنتان منتهيتان} few {{count} منتهية} many {{count} منتهية} other {{count} منتهية}}",
   "notLoaded": "تعذّر تحميل الحوادث.",

@@ -6,6 +6,7 @@
   "none": "Aucune organisation",
   "noneText": "Les écoles que vous inscrivez apparaîtront ici.",
   "status": "Statut",
+  "registered": "Inscription",
   "states": {
     "PENDING_ONBOARDING": "Pas encore ouverte",
     "ACTIVE": "Ouverte",

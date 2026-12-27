@@ -1,35 +1,52 @@
-﻿import { useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
-import { Eyebrow } from './atoms/eyebrow';
+import { cn } from '@/lib/utils';
+
 import { Section } from './atoms/section';
-import { MODULES } from './modules';
+import { MODULE_COUNT, MODULE_GROUPS, MODULE_ICONS } from './modules';
+import { SECTION_INTRO, SECTION_TITLE } from './section-heading';
 
+/** Everything that a school can use: four groups, each with its tint, in plain words. */
 export function ModulesGrid() {
   const t = useTranslations('landing.modules');
   return (
-    <Section id="features">
-      <div className="mx-auto max-w-2xl text-center">
-        <Eyebrow className="mb-4 justify-center">{t('eyebrow')}</Eyebrow>
-        <h2 className="font-display text-3xl font-medium tracking-tight text-ink sm:text-4xl">
-          {t('title')}
-        </h2>
-        <p className="mt-4 text-lg text-ink-muted">{t('subtitle', { count: MODULES.length })}</p>
-      </div>
-      <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {MODULES.map(({ key, icon: Icon }) => (
-          <div
-            key={key}
-            className="group rounded-2xl border border-paper-edge bg-paper p-6 transition hover:border-terracotta hover:shadow-md"
-          >
-            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-terracotta/10 text-terracotta transition group-hover:rotate-[5deg]">
-              <Icon className="h-5 w-5" strokeWidth={1.5} aria-hidden />
-            </div>
-            <h3 className="mt-5 font-display text-lg font-semibold text-ink">
-              {t(`items.${key}.name`)}
+    <Section id="features" alt>
+      <h2 className={SECTION_TITLE}>{t('title')}</h2>
+      <p className={cn(SECTION_INTRO, 'max-w-2xl')}>{t('subtitle', { count: MODULE_COUNT })}</p>
+      <div className="mt-10 grid gap-5 lg:grid-cols-2">
+        {MODULE_GROUPS.map(({ name, modules, tint }) => (
+          <div key={name} className={cn('rounded-2xl p-6 sm:p-8', tint.panel)}>
+            <h3
+              className={cn(
+                'font-display text-2xl font-medium rtl:font-display-ar rtl:text-3xl',
+                tint.ink,
+              )}
+            >
+              {t(`groups.${name}`)}
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-              {t(`items.${key}.description`)}
-            </p>
+            <ul className="mt-6 space-y-6">
+              {modules.map((key) => {
+                const Icon = MODULE_ICONS[key];
+                return (
+                  <li key={key} className="flex items-start gap-4">
+                    <span
+                      className={cn(
+                        'flex h-11 w-11 flex-none items-center justify-center rounded-lg bg-card',
+                        tint.ink,
+                      )}
+                    >
+                      <Icon className="h-6 w-6" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <h4 className="font-semibold text-foreground">{t(`items.${key}.name`)}</h4>
+                      <p className="mt-0.5 leading-relaxed text-foreground">
+                        {t(`items.${key}.description`)}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         ))}
       </div>

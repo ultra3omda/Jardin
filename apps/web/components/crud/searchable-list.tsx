@@ -4,7 +4,6 @@ import { ListPagination } from '@/components/crud/list-pagination';
 import { ResourceListPage, type ResourceListPageProps } from '@/components/crud/resource-list-page';
 import { Input } from '@/components/ui/input';
 import type { PagedList } from '@/lib/hooks/use-paged-list';
-import { cn } from '@/lib/utils';
 
 /** The longest text the API searches for. */
 const LONGEST_SEARCH = 100;
@@ -52,7 +51,7 @@ export function SearchableList<T>({
       {...page}
       {...empty}
       action={
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
           {searchLabel && (
             <>
               <Input
@@ -75,11 +74,11 @@ export function SearchableList<T>({
       isLoading={list.isLoading}
       isError={list.isError}
       isEmpty={list.total === 0}
+      isSearching={isSearching}
       onRetry={list.refetch}
     >
-      <div aria-busy={list.isStale} className={cn(list.isStale && 'opacity-60')}>
-        {children}
-      </div>
+      {/* The rows of before stay readable while the new ones are on their way. */}
+      <div aria-busy={list.isStale}>{children}</div>
       <ListPagination
         page={list.page}
         pageSize={list.pageSize}

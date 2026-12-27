@@ -73,5 +73,7 @@
   "leaveText": "Lo que has escrito en esta página no está guardado: se perderá.",
   "leaveWithoutSaving": "Salir sin guardar",
   "outOfDateTime": "No se ha podido actualizar. Parte de la información es de una lectura anterior ({time}).",
-  "outOfDateMoment": "No se ha podido actualizar. Parte de la información es de una lectura anterior ({moment})."
+  "outOfDateMoment": "No se ha podido actualizar. Parte de la información es de una lectura anterior ({moment}).",
+  "stepOf": "Paso {step} de {total}",
+  "removeFilter": "Quitar el filtro {name}"
 }

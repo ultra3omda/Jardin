@@ -36,7 +36,8 @@
     "states": {
       "PROVISIONING": "Domain in progress…",
       "ACTIVE": "Domain active",
-      "FAILED": "Domain failed"
+      "FAILED": "Domain failed",
+      "NONE": "No domain"
     }
   },
   "newSchool": {
@@ -94,7 +95,10 @@
     "users": "Users",
     "waitingDemos": "Demo requests waiting",
     "manageSchools": "Manage the schools",
-    "auditLog": "Audit log"
+    "auditLog": "Audit log",
+    "figures": "Figures of the platform",
+    "demosToAnswer": "{count, plural, one {{count} demo request waiting} other {{count} demo requests waiting}}",
+    "viewDemos": "View the demo requests"
   },
   "revenue": {
     "title": "Revenue (active subscriptions)",

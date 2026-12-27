@@ -1,0 +1,45 @@
+/*
+ * What only the public pages draw (design-system/klasso/MASTER.md § 8.10,
+ * pages/site-public.md). The colours are those of the application: no value of its own.
+ */
+
+/*
+ * The school at the top of the page, with the shape of the file that each screen takes: the
+ * page does not jump when the picture arrives. A mark is centred on its place in the room.
+ */
+.school-picture {
+  aspect-ratio: 4 / 5;
+}
+.room-mark {
+  left: var(--tall-x);
+  top: var(--tall-y);
+  transform: translate(-50%, -50%);
+}
+@media (min-width: 640px) {
+  .school-picture {
+    aspect-ratio: 1600 / 905;
+  }
+  .room-mark {
+    left: var(--wide-x);
+    top: var(--wide-y);
+  }
+}
+
+/*
+ * The one movement of the page: when it opens, the school rises into its place. It is shown
+ * from the first instant, so nothing that is read waits for it; for somebody who asked their
+ * device for less movement it does not move at all.
+ */
+@keyframes landing-arrival {
+  from {
+    transform: translateY(16px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing-arrival {
+    animation: landing-arrival 320ms cubic-bezier(0, 0, 0, 1) both;
+  }
+}

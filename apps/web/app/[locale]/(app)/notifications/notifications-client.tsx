@@ -10,16 +10,23 @@ import {
   useOpenNotification,
 } from '@/components/notifications/use-notifications';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
-import { Illustration } from '@/components/ui/illustration';
 import { PageHeader } from '@/components/ui/page-header';
+import { Skeleton } from '@/components/ui/skeleton';
+import type { AppNotification } from '@/lib/api/notifications';
+import { useDelayedFlag } from '@/lib/ui/use-delayed-flag';
 import { cn } from '@/lib/utils';
 
+import { useNotificationDays } from './notification-days';
+
 const PAGE_SIZE = 20;
-/** Width of the picture of an empty list, in pixels. */
-const NOTHING_PICTURE_WIDTH = 140;
 /** The most the API gives in one answer. */
 const MAX_LISTED = 100;
+const SKELETON_LINES = [0, 1, 2, 3, 4];
+/** A list on the paper: a hairline around it, another between two of its lines. */
+const LIST_CLASS =
+  'divide-y divide-hairline overflow-hidden rounded-lg border border-hairline bg-card';
 
 /** Everything the school told the person signed in, and what they have not read yet. */
 export function NotificationsClient() {
@@ -28,7 +35,6 @@ export function NotificationsClient() {
   const [limit, setLimit] = useState(PAGE_SIZE);
   const { data, isError, isFetching, refetch } = useNotifications({ limit, unreadOnly });
   const { markAllRead } = useMarkAsRead();
-  const open = useOpenNotification();
   const unread = data?.unreadCount ?? 0;
 
   function show(onlyUnread: boolean) {
@@ -37,42 +43,43 @@ export function NotificationsClient() {
   }
 
   return (
-    <div className="space-y-4">
-      <PageHeader title={t('title')} description={t('intro')} />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="group"
-          aria-label={t('show')}
-          className="inline-flex rounded-md border p-0.5 text-sm"
-        >
-          <FilterButton isOn={!unreadOnly} onClick={() => show(false)}>
-            {t('all')}
-          </FilterButton>
-          <FilterButton isOn={unreadOnly} onClick={() => show(true)}>
-            {unread > 0 ? t('unreadNumber', { number: unread }) : t('unread')}
-          </FilterButton>
-        </div>
-        {unread > 0 && (
-          <Button type="button" variant="outline" size="sm" onClick={markAllRead}>
-            {t('markAllRead')}
-          </Button>
-        )}
+    <div className="space-y-6">
+      <PageHeader
+        title={t('title')}
+        description={t('intro')}
+        actions={
+          unread > 0 && (
+            <Button type="button" variant="outline" onClick={markAllRead}>
+              {t('markAllRead')}
+            </Button>
+          )
+        }
+      />
+      <div
+        role="group"
+        aria-label={t('show')}
+        className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-lg bg-sunken p-1"
+      >
+        <FilterButton isOn={!unreadOnly} onClick={() => show(false)}>
+          {t('all')}
+        </FilterButton>
+        <FilterButton isOn={unreadOnly} onClick={() => show(true)}>
+          {unread > 0 ? t('unreadNumber', { number: unread }) : t('unread')}
+        </FilterButton>
       </div>
 
       {isError && !data ? (
         <ErrorRetry message={t('notLoaded')} onRetry={() => void refetch()} />
       ) : null}
       {!isError && !data ? <LoadingRows /> : null}
-      {data?.items.length === 0 ? <NothingToRead unreadOnly={unreadOnly} /> : null}
-      {data && data.items.length > 0 ? (
-        <ul className="divide-y divide-border overflow-hidden rounded-xl border bg-card">
-          {data.items.map((notification) => (
-            <li key={notification.id}>
-              <NotificationRow notification={notification} onOpen={() => open(notification)} />
-            </li>
-          ))}
-        </ul>
+      {data?.items.length === 0 ? (
+        <EmptyState
+          illustration="tout-est-lu"
+          title={t('upToDate')}
+          description={t(unreadOnly ? 'allRead' : 'none')}
+        />
       ) : null}
+      {data && data.items.length > 0 ? <ByDay notifications={data.items} /> : null}
 
       {data && data.items.length < Math.min(data.total, MAX_LISTED) ? (
         <div className="flex justify-center">
@@ -90,12 +97,40 @@ export function NotificationsClient() {
   );
 }
 
+/** The notifications under the day they came, the latest day first. */
+function ByDay({ notifications }: { notifications: AppNotification[] }) {
+  const open = useOpenNotification();
+  const days = useNotificationDays(notifications);
+  return (
+    <div className="space-y-6">
+      {days.map(({ day, title, items }) => (
+        <section key={day} aria-labelledby={`day-${day}`} className="space-y-2">
+          <h2
+            id={`day-${day}`}
+            className="text-sm font-semibold text-muted-foreground first-letter:capitalize"
+          >
+            {title}
+          </h2>
+          <ul className={LIST_CLASS}>
+            {items.map((notification) => (
+              <li key={notification.id}>
+                <NotificationRow notification={notification} onOpen={() => open(notification)} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 interface FilterButtonProps {
   isOn: boolean;
   onClick: () => void;
   children: React.ReactNode;
 }
 
+/** As a tab is drawn: the one that is on lies on the sunken track like a card. */
 function FilterButton({ isOn, onClick, children }: FilterButtonProps) {
   return (
     <button
@@ -103,8 +138,10 @@ function FilterButton({ isOn, onClick, children }: FilterButtonProps) {
       onClick={onClick}
       aria-pressed={isOn}
       className={cn(
-        'rounded px-3 py-1.5 font-medium',
-        isOn ? 'bg-navy-700 text-white' : 'text-muted-foreground hover:bg-muted',
+        'min-h-11 rounded-md px-3 text-sm font-medium tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+        isOn
+          ? 'bg-card text-foreground shadow-raised'
+          : 'text-muted-foreground hover:text-foreground',
       )}
     >
       {children}
@@ -112,24 +149,26 @@ function FilterButton({ isOn, onClick, children }: FilterButtonProps) {
   );
 }
 
-function NothingToRead({ unreadOnly }: { unreadOnly: boolean }) {
-  const t = useTranslations('notifications');
-  return (
-    <div className="flex flex-col items-center rounded-xl border bg-card px-4 py-16 text-center">
-      <Illustration name="tout-est-lu" width={NOTHING_PICTURE_WIDTH} className="mb-3" />
-      <p className="text-sm font-medium">{t(unreadOnly ? 'allRead' : 'none')}</p>
-    </div>
-  );
-}
-
+/** Lines to the shape of those that come; none for an answer that comes at once. */
 function LoadingRows() {
   const t = useTranslations('notifications');
+  const isShown = useDelayedFlag(true);
   return (
-    <div role="status" className="space-y-2">
+    <div role="status" aria-busy="true">
       <span className="sr-only">{t('loading')}</span>
-      {[0, 1, 2, 3, 4].map((row) => (
-        <div key={row} className="h-16 animate-pulse rounded-lg bg-muted" aria-hidden="true" />
-      ))}
+      {isShown && (
+        <div className={LIST_CLASS}>
+          {SKELETON_LINES.map((line) => (
+            <div key={line} className="flex items-start gap-3 px-4 py-3">
+              <Skeleton className="h-10 w-10 shrink-0 rounded-md" />
+              <div className="flex-1 space-y-2 py-1">
+                <Skeleton className="h-4 w-1/3" />
+                <Skeleton className="h-3.5 w-2/3" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

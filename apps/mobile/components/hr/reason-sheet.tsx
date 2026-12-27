@@ -1,9 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text } from 'react-native';
 
-import { FormField, FormSheet, colors } from '@klasso/ui-mobile';
+import { FormField, FormSheet, Text, haptic } from '@klasso/ui-mobile';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import { HR_KEY } from '@/lib/api/hr';
 import { useSendOnce } from '@/lib/api/use-send-once';
@@ -38,6 +37,7 @@ export function ReasonSheet({
   const acting = useMutation({
     mutationFn: act,
     onSuccess: () => {
+      haptic('success');
       void queryClient.invalidateQueries({ queryKey: HR_KEY });
       onClose();
     },
@@ -65,9 +65,7 @@ export function ReasonSheet({
         />
       }
     >
-      <Text style={{ fontSize: 14, lineHeight: 20, color: colors.ink[700], marginBottom: 14 }}>
-        {description}
-      </Text>
+      <Text style={{ marginBottom: 16 }}>{description}</Text>
       <FormField
         label={label}
         required

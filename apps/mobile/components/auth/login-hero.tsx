@@ -1,91 +1,91 @@
-import { Image, Text, View, type ImageSourcePropType } from 'react-native';
-import { Trans, useTranslation } from 'react-i18next';
-import { whose } from '@ecole-saas/shared';
-import { ZelligePattern, colors, fonts, useTheme } from '@klasso/ui-mobile';
-import { useTenantStore } from '@/lib/tenant/store';
+import { RADIUS_PX, whose } from '@ecole-saas/shared';
+import { useTranslation } from 'react-i18next';
+import {
+  Image,
+  View,
+  useWindowDimensions,
+  type ImageSourcePropType,
+  type ViewStyle,
+} from 'react-native';
 
-const KLASSO_BOOK: ImageSourcePropType = require('../../assets/notification-icon.png');
-const LOGO_FRAME = {
-  width: 56,
-  height: 56,
-  borderRadius: 16,
-  backgroundColor: 'rgba(255,255,255,0.18)',
-} as const;
+import { Text, semantic } from '@klasso/ui-mobile';
+import { SPOTS } from '@/lib/illustrations';
+import { useTopEdge } from '@/lib/phone-edges';
+import { useTenantStore } from '@/lib/tenant/store';
+import { useKeyboardOpen } from '@/lib/use-keyboard-open';
+
+/** The mark of Klasso, as on the launch screen of the phone. */
+const KLASSO_MARK: ImageSourcePropType = require('../../assets/splash.png');
+const LOGO_SIDE = 44;
+/** The picture takes the top third of the screen, and no more than it was drawn for. */
+const SHARE_OF_THE_SCREEN = 1 / 3;
+const LARGEST_PICTURE = 280;
+const SMALLEST_PICTURE = 120;
+const MARGIN = 24;
+
+/** The one column of these screens: 28 rem at most, in the middle of a wide screen. */
+export const COLUMN: ViewStyle = { width: '100%', maxWidth: 448, alignSelf: 'center' };
 
 /**
- * Top of the login: the logo and name of the establishment when it has chosen
- * its own, in its colours; the Klasso brand otherwise.
+ * Top of the screens before the sign-in: the gate of the school on the paper, then whose app it
+ * is: the logo and the name of the establishment when its code was given, Klasso otherwise.
  */
 export function LoginHero() {
   const { t } = useTranslation();
-  const theme = useTheme();
   const school = useTenantStore((s) => s.name);
-  const name = school ?? t('common.appName');
   const logoUrl = useTenantStore((s) => s.brand?.logoUrl ?? null);
+  const name = school ?? t('common.appName');
 
   return (
-    <View
-      style={{
-        backgroundColor: theme.primaryDark,
-        padding: 24,
-        paddingTop: 64,
-        paddingBottom: 44,
-        overflow: 'hidden',
-        borderBottomLeftRadius: 28,
-        borderBottomRightRadius: 28,
-      }}
-    >
-      <ZelligePattern color={colors.gold[100]} opacity={0.12} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+    // The picture brings its own room below it.
+    <View style={[COLUMN, { paddingHorizontal: MARGIN }]}>
+      <GatePicture />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {logoUrl ? (
           <Image
             source={{ uri: logoUrl }}
-            style={LOGO_FRAME}
             accessibilityLabel={t('auth.logo', whose(name))}
+            style={{
+              width: LOGO_SIDE,
+              height: LOGO_SIDE,
+              borderRadius: RADIUS_PX.control,
+              backgroundColor: semantic.card,
+            }}
           />
         ) : null}
-        {school ? null : <KlassoMark />}
+        {school ? null : (
+          <Image source={KLASSO_MARK} alt="" style={{ width: LOGO_SIDE, height: LOGO_SIDE }} />
+        )}
         <View style={{ flexShrink: 1 }}>
-          <Text style={{ color: colors.white, fontSize: 25, fontFamily: fonts.displayBold }}>
-            {name}
-          </Text>
-          <Text
-            style={{
-              color: colors.gold[50],
-              fontSize: 13,
-              marginTop: 2,
-              fontFamily: fonts.bodySemibold,
-            }}
-          >
+          <Text variant="section">{name}</Text>
+          <Text variant="hint" tone="muted">
             {school ? t('auth.poweredBy') : t('auth.tagline')}
           </Text>
         </View>
       </View>
-      <Text
-        style={{
-          color: colors.white,
-          fontSize: 25,
-          fontFamily: fonts.display,
-          lineHeight: 32,
-          marginTop: 20,
-        }}
-      >
-        <Trans
-          i18nKey="auth.promise"
-          components={{
-            strong: <Text style={{ color: colors.gold[100], fontFamily: fonts.displayBold }} />,
-          }}
-        />
-      </Text>
     </View>
   );
 }
 
-/** The open book of the icon of the app. The name beside it says the rest. */
-function KlassoMark() {
+/**
+ * The picture only decorates: a screen reader skips it. It gives its place to the form while the
+ * keyboard is open, so that the fields and the button stay above it on a small phone.
+ */
+function GatePicture() {
+  const { width, height } = useWindowDimensions();
+  const top = useTopEdge();
+  const isTyping = useKeyboardOpen();
+  const room = Math.min(height * SHARE_OF_THE_SCREEN - top, width - 2 * MARGIN, LARGEST_PICTURE);
+  const side = Math.max(SMALLEST_PICTURE, Math.round(room));
+  if (isTyping) return <View style={{ height: top + MARGIN }} />;
   return (
-    <View style={[LOGO_FRAME, { alignItems: 'center', justifyContent: 'center' }]}>
-      <Image source={KLASSO_BOOK} style={{ width: 32, height: 32 }} alt="" />
-    </View>
+    <Image
+      source={SPOTS['entree-portail']}
+      resizeMode="contain"
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+      style={{ width: side, height: side, marginTop: top, alignSelf: 'center' }}
+    />
   );
 }

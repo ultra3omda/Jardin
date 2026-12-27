@@ -16,16 +16,15 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { SELECT_CLASS, TEXTAREA_CLASS } from '@/components/ui/field-styles';
 import { Input } from '@/components/ui/input';
 import { ModalActions } from '@/components/ui/modal';
+import { Select } from '@/components/ui/select';
 import type { ClassGroup } from '@/lib/api/classroom';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { homeworkSchema, type HomeworkValues } from '@/lib/validation/homework.schemas';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 import { AttachmentField } from './attachment-field';
-
-const FIELD_CLASS =
-  'flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 interface Choices {
   isError: boolean;
@@ -101,7 +100,7 @@ export function HomeworkForm({
               <FormControl>
                 <textarea
                   rows={4}
-                  className={FIELD_CLASS}
+                  className={TEXTAREA_CLASS}
                   placeholder={t('instructionsExample')}
                   {...field}
                 />
@@ -133,8 +132,8 @@ export function HomeworkForm({
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={pending || isSending}>
-            {pending ? tCommon('saving') : submitLabel}
+          <Button type="submit" loading={pending} disabled={isSending}>
+            {submitLabel}
           </Button>
         </ModalActions>
       </form>
@@ -161,7 +160,7 @@ function ClassField({
           <FormControl>
             <ClassSelect
               {...field}
-              className={FIELD_CLASS}
+              className={SELECT_CLASS}
               groups={classes.groups}
               noClass={tClasses('choose')}
               disabled={isFollowed}
@@ -191,14 +190,14 @@ function SubjectField({
         <FormItem>
           <FormLabel>{tField('subject')}</FormLabel>
           <FormControl>
-            <select className={FIELD_CLASS} {...field}>
+            <Select {...field}>
               <option value="">{tField('noSubject')}</option>
               {subjects.options.map(({ id, name }) => (
                 <option key={id} value={id}>
                   {name}
                 </option>
               ))}
-            </select>
+            </Select>
           </FormControl>
           {subjects.isError && (
             <ChoicesNotLoaded message={tField('subjectsNotLoaded')} onRetry={subjects.refetch} />

@@ -22,5 +22,9 @@
   "removeQuestion": "{schoolType, select, kindergarten {Supprimer cette activité ?} other {Supprimer ce cours ?}}",
   "removeText": "{subject}, le {day} de {start} à {end}.",
   "removed": "{schoolType, select, kindergarten {Activité supprimée.} other {Cours supprimé.}}",
-  "lessonsToReassign": "{schoolType, select, kindergarten {{count, plural, one {{count} activité à réattribuer} other {{count} activités à réattribuer}}} other {{count, plural, one {{count} cours à réattribuer} other {{count} cours à réattribuer}}}}"
+  "lessonsToReassign": "{schoolType, select, kindergarten {{count, plural, one {{count} activité à réattribuer} other {{count} activités à réattribuer}}} other {{count, plural, one {{count} cours à réattribuer} other {{count} cours à réattribuer}}}}",
+  "now": "Maintenant",
+  "dayShown": "Jour affiché",
+  "noLessonThatDay": "{schoolType, select, kindergarten {Aucune activité ce jour-là.} other {Aucun cours ce jour-là.}}",
+  "until": "jusqu'à {time}"
 }

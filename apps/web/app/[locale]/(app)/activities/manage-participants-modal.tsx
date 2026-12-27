@@ -82,7 +82,7 @@ export function ManageParticipantsModal({ activity, onClose }: Props) {
         {activity.classId ? (
           <FromRollCall activity={activity} />
         ) : (
-          <p className="rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
+          <p className="rounded-md bg-sunken px-4 py-3 text-sm text-muted-foreground">
             {t('attachClass')}
           </p>
         )}
@@ -99,7 +99,7 @@ export function ManageParticipantsModal({ activity, onClose }: Props) {
           <ErrorRetry message={t('participantsNotLoaded')} onRetry={participants.refetch} />
         )}
         <ModalActions>
-          <Button type="button" onClick={onClose} disabled={isChanging}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={isChanging}>
             {t('done')}
           </Button>
         </ModalActions>
@@ -129,8 +129,8 @@ function FromRollCall({ activity }: { activity: Activity }) {
   );
 
   return (
-    <section className="space-y-3 rounded-lg border border-ambre-200 bg-ambre-50 p-3">
-      <p className="text-sm font-semibold text-navy-900">
+    <section className="space-y-3 rounded-lg border border-hairline bg-sunken p-4">
+      <p className="text-sm font-semibold text-foreground">
         {t('attachedTo', { name: activity.className ?? tField('class') })}
       </p>
       <div className="flex flex-wrap items-end gap-3">
@@ -157,7 +157,7 @@ function FromRollCall({ activity }: { activity: Activity }) {
         </Button>
       </div>
       {filling.data && (
-        <p role="status" className="text-sm text-navy-900">
+        <p role="status" className="text-sm text-foreground">
           {filledText(filling.data, t)}
         </p>
       )}
@@ -179,25 +179,30 @@ function Enrolled({ activityId, participants }: ParticipantsProps) {
   );
   return (
     <section className="space-y-2">
-      <h3 className="text-sm font-semibold text-navy-900">
+      <h3 className="text-base font-semibold leading-6 text-foreground">
         {t('enrolledList', { number: participants.length })}
       </h3>
       {participants.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('nobodyEnrolled')}</p>
       ) : (
-        <ul className="divide-y rounded-md border">
+        <ul className="divide-y divide-hairline rounded-lg border border-hairline">
           {participants.map(({ studentId, studentName }) => (
-            <li key={studentId} className="flex items-center justify-between px-3 py-2 text-sm">
-              <span className="font-medium text-navy-900">{studentName}</span>
-              <button
+            <li
+              key={studentId}
+              className="flex min-h-11 items-center justify-between gap-3 py-1 pe-1 ps-3 text-sm"
+            >
+              <span className="min-w-0 break-words font-medium text-foreground">{studentName}</span>
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 aria-label={tCommon('labelled', { label: tCommon('remove'), value: studentName })}
                 onClick={() => removal.send(studentId)}
                 disabled={removal.isPending}
-                className="text-xs font-medium text-destructive hover:underline disabled:opacity-50"
+                className="shrink-0 text-negative"
               >
                 {tCommon('remove')}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -243,7 +248,7 @@ function AddPupil({ activityId, participants }: ParticipantsProps) {
         </Button>
       </div>
       {isEnrolled && !adding.isPending && (
-        <p role="status" className="text-xs text-muted-foreground">
+        <p role="status" className="text-sm text-muted-foreground">
           {t('alreadyEnrolled')}
         </p>
       )}

@@ -14,11 +14,11 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import type { PayslipLine } from '@/lib/api/hr';
 import { payslipLineSchema, type PayslipLineValues } from '@/lib/validation/hr.schemas';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
-import { SELECT_CLASS } from './field-class';
 import { AmountField } from './form-fields';
 
 type WrittenLine = Pick<PayslipLine, 'label' | 'kind'>;
@@ -74,13 +74,13 @@ export function PayslipComponentForm({ lines = [], pending, onSubmit }: PayslipC
               <FormItem>
                 <FormLabel>{tFields('type')}</FormLabel>
                 <FormControl>
-                  <select className={SELECT_CLASS} {...field}>
+                  <Select {...field}>
                     {Object.entries(namesOf(LINE_KINDS, t)).map(([code, name]) => (
                       <option key={code} value={code}>
                         {name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -93,14 +93,14 @@ export function PayslipComponentForm({ lines = [], pending, onSubmit }: PayslipC
           />
         </div>
         {twin && (
-          <p role="status" className="text-sm text-amber-800">
+          <p role="status" className="text-sm text-caution">
             {t(kind === 'EARNING' ? 'payslips.twinEarning' : 'payslips.twinDeduction', {
               label: twin.label,
             })}
           </p>
         )}
-        <Button type="submit" variant="outline" size="sm" disabled={pending}>
-          {tCommon(pending ? 'pleaseWait' : 'add')}
+        <Button type="submit" variant="outline" size="sm" loading={pending}>
+          {tCommon('add')}
         </Button>
       </form>
     </Form>

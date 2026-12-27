@@ -1,5 +1,5 @@
 import { router, type Href } from 'expo-router';
-import { NON_TAB_ROUTES, getTabsForRole } from '@/lib/tabs';
+import { NON_TAB_ROUTES, sectionsOf } from '@/lib/tabs';
 import type { UserRole } from './types';
 
 const HOME: Href = '/(app)/dashboard';
@@ -14,10 +14,7 @@ const IN_APP_PATH = /^\/([a-z]+)(?:\/|$)/;
 export function pathAfterLogin(next: unknown, role: UserRole): Href {
   if (typeof next !== 'string') return HOME;
   const section = IN_APP_PATH.exec(next)?.[1];
-  const sections: readonly string[] = [
-    ...getTabsForRole(role).map((tab) => tab.name),
-    ...NON_TAB_ROUTES,
-  ];
+  const sections: readonly string[] = [...sectionsOf(role), ...NON_TAB_ROUTES];
   return section && sections.includes(section) ? (next as Href) : HOME;
 }
 

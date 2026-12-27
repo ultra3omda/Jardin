@@ -15,6 +15,12 @@
     "orange": "Naranja",
     "slate": "Pizarra"
   },
+  "preview": {
+    "title": "Vista previa",
+    "button": "Guardar",
+    "chip": "Dirección",
+    "darker": "Este color es claro: los textos escritos con él se oscurecerán para que se puedan leer."
+  },
   "submit": "Abrir mi aplicación",
   "readyTitle": "Tu centro está listo",
   "readyText": "Todo está en su sitio. Ya puedes empezar.",

@@ -1,42 +1,43 @@
-﻿import { useTranslations } from 'next-intl';
-import { DatabaseBackup, KeyRound, Server, Shield, type LucideIcon } from 'lucide-react';
+import { DatabaseBackup, KeyRound, School, Server } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
-import { Section } from './atoms/section';
+import { cn } from '@/lib/utils';
 
-interface Item {
-  key: 'isolation' | 'access' | 'hosting' | 'backups';
-  icon: LucideIcon;
-}
+import { SECTION_TITLE } from './section-heading';
 
-const ITEMS: ReadonlyArray<Item> = [
-  { key: 'isolation', icon: Shield },
+const ITEMS = [
+  { key: 'isolation', icon: School },
   { key: 'access', icon: KeyRound },
   { key: 'hosting', icon: Server },
   { key: 'backups', icon: DatabaseBackup },
-];
+] as const;
 
+/**
+ * Where the data of a school is, and who sees it. The one dark band of the page, on the night
+ * surface of the menu of the application: the question on which a school decides.
+ */
 export function Trust() {
   const t = useTranslations('landing.trust');
   return (
-    <Section>
-      <h2 className="text-center font-display text-3xl font-medium tracking-tight text-ink sm:text-4xl">
-        {t('title')}
-      </h2>
-      <div className="mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-        {ITEMS.map(({ key, icon: Icon }) => (
-          <div key={key} className="flex flex-col">
-            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-olive/15 text-olive">
-              <Icon className="h-5 w-5" strokeWidth={1.5} aria-hidden />
+    <section className="bg-night py-16 text-on-night sm:py-24">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 className={cn(SECTION_TITLE, 'max-w-3xl text-balance text-on-night')}>{t('title')}</h2>
+        <dl className="mt-10 grid gap-x-12 gap-y-10 sm:grid-cols-2">
+          {ITEMS.map(({ key, icon: Icon }) => (
+            <div key={key} className="relative ps-16">
+              <dt className="text-lg font-semibold">
+                <span className="absolute start-0 top-0 flex h-11 w-11 items-center justify-center rounded-lg bg-on-night/10">
+                  <Icon className="h-6 w-6" aria-hidden="true" />
+                </span>
+                {t(`items.${key}.title`)}
+              </dt>
+              <dd className="mt-1.5 leading-relaxed text-on-night-muted">
+                {t(`items.${key}.description`)}
+              </dd>
             </div>
-            <h3 className="mt-5 font-display text-lg font-semibold text-ink">
-              {t(`items.${key}.title`)}
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-              {t(`items.${key}.description`)}
-            </p>
-          </div>
-        ))}
+          ))}
+        </dl>
       </div>
-    </Section>
+    </section>
   );
 }

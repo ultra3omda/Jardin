@@ -4,6 +4,7 @@
   "myTools": "Mis herramientas",
   "myToolsIntro": "Todo lo que puedes hacer desde tu móvil.",
   "run": "Gestionar el centro",
+  "account": "Mi cuenta",
   "closed": {
     "role": "Esta página no está abierta a tu cuenta. Pídela a la dirección si la necesitas."
   },

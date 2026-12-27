@@ -2,7 +2,8 @@
 
 import { FilterSelect } from '@/components/crud/filter-select';
 import { ClassOptions } from '@/components/students/class-options';
-import { FILTER } from '@/components/students/student-filters';
+import { FILTER_BOX } from '@/components/students/student-filters';
+import { Select } from '@/components/ui/select';
 import { useClasses } from '@/lib/api/classes';
 import { useFeeTypes } from '@/lib/api/fees';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -34,15 +35,15 @@ export function FeeFilters({ filter, onChange }: Props) {
   const years = [...new Set(fees.map(({ schoolYear }) => schoolYear))];
   return (
     <>
-      <select
+      <Select
         aria-label={tField('class')}
         value={filter.classId}
         onChange={(event) => onChange({ classId: event.target.value })}
-        className={FILTER}
+        boxClassName={FILTER_BOX}
       >
         <option value="">{tStudents('allClasses')}</option>
         <ClassOptions classes={classes} />
-      </select>
+      </Select>
       {years.length > 1 && (
         <FilterSelect
           label={tField('schoolYear')}
@@ -53,17 +54,17 @@ export function FeeFilters({ filter, onChange }: Props) {
           onChange={(schoolYear) => onChange({ schoolYear, feeTypeId: '' })}
         />
       )}
-      <select
+      <Select
         aria-label={t('fee')}
         value={filter.feeTypeId}
         onChange={(event) => onChange({ feeTypeId: event.target.value })}
-        className={FILTER}
+        boxClassName={FILTER_BOX}
       >
         <option value="">{t('owed.allFees')}</option>
         <FeeOptions
           fees={fees.filter((fee) => !filter.schoolYear || fee.schoolYear === filter.schoolYear)}
         />
-      </select>
+      </Select>
     </>
   );
 }

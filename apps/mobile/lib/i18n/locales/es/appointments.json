@@ -22,7 +22,7 @@
     "REQUESTED": "Solicitada",
     "CONFIRMED": "Confirmada",
     "CANCELLED": "Cancelada",
-    "COMPLETED": "Terminada",
+    "COMPLETED": "Pasada",
     "NO_SHOW": "No vino"
   },
   "cancelQuestion": "¿Cancelar esta cita?",
@@ -49,5 +49,14 @@
   "noChild": "Ninguno en particular",
   "childrenNotLoaded": "No se ha podido cargar la lista de tus hijos: indica el nombre del niño en tu mensaje.",
   "message": "Mensaje",
-  "messageHint": "Opcional. Lo leerán {{name}} y la dirección."
+  "messageHint": "Opcional. Lo leerán {{name}} y la dirección.",
+  "answers": {
+    "COMPLETED": "Terminada",
+    "NO_SHOW": "No vino"
+  },
+  "done": {
+    "CONFIRMED": "Cita confirmada.",
+    "COMPLETED": "Cita terminada.",
+    "NO_SHOW": "Ausencia anotada."
+  }
 }

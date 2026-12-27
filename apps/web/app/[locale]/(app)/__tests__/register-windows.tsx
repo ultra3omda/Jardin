@@ -185,7 +185,8 @@ export const REGISTER_WINDOWS: SendingWindow[] = [
   {
     file: 'canteen/dishes/create-dish-modal.tsx',
     window: () => <DishesClient />,
-    opener: 'Nouveau plat',
+    // The catalogue is empty: its page shows the one button that fills it.
+    opener: 'Créer le premier plat',
     typed: { 'Nom du plat': 'Couscous royal' },
     send: 'Créer le plat',
     sent: 'POST /api/canteen/dishes',

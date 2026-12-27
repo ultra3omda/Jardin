@@ -1,10 +1,20 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { changedFields, onlyChanged, whose } from '@ecole-saas/shared';
-import { Button, Choice, FormField, FormSheet, colors } from '@klasso/ui-mobile';
+import { RADIUS_PX, TOUCH_TARGET_PX, changedFields, onlyChanged, whose } from '@ecole-saas/shared';
+import {
+  Button,
+  Choice,
+  FormField,
+  FormSheet,
+  Icon,
+  Text,
+  haptic,
+  semantic,
+  useTheme,
+} from '@klasso/ui-mobile';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import { MEALS_KEY } from '@/lib/api/canteen';
@@ -49,6 +59,7 @@ export function MealPlanSheet({ student, plan, onClose }: MealPlanSheetProps) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: MEAL_PLANS_KEY });
       void queryClient.invalidateQueries({ queryKey: MEALS_KEY });
+      haptic('success');
       onClose();
     },
   });
@@ -105,12 +116,13 @@ function RegimeChoice({
   onChange: (regime: MealRegime) => void;
 }) {
   const { t } = useTranslation();
+  const theme = useTheme();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={t('canteen.diet')}>
-      <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ink[900], marginBottom: 8 }}>
+      <Text variant="label" style={{ marginBottom: 8 }}>
         {t('canteen.diet')}
       </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
         {MEAL_REGIMES.map((regime) => {
           const isChosen = regime === value;
           return (
@@ -118,23 +130,25 @@ function RegimeChoice({
               key={regime}
               role="radio"
               isChosen={isChosen}
-              onPress={() => onChange(regime)}
+              onPress={() => {
+                if (!isChosen) haptic('selection');
+                onChange(regime);
+              }}
               style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                minHeight: TOUCH_TARGET_PX.mobile,
                 borderWidth: 1,
-                borderColor: isChosen ? colors.action : colors.line,
-                backgroundColor: isChosen ? colors.action : colors.white,
-                borderRadius: 999,
-                paddingHorizontal: 14,
-                paddingVertical: 7,
+                borderColor: isChosen ? theme.primary : semantic.control,
+                backgroundColor: isChosen ? theme.primaryTint : semantic.card,
+                borderRadius: RADIUS_PX.control,
+                paddingHorizontal: 12,
               }}
             >
-              <Text
-                style={{
-                  fontSize: 13,
-                  fontWeight: '600',
-                  color: isChosen ? colors.white : colors.ink[900],
-                }}
-              >
+              {/* The chosen one has a tick: its colour is not alone to say so. */}
+              {isChosen ? <Icon name="check" size={16} tone="action" /> : null}
+              <Text variant="hintStrong" tone={isChosen ? 'action' : 'default'}>
                 {t(`canteen.regimes.${regime}`)}
               </Text>
             </Choice>

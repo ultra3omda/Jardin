@@ -1,12 +1,11 @@
 import { router, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, radius } from '@klasso/ui-mobile';
+import { Card, ICON_SIZE, Icon, Text, semantic, type IconName } from '@klasso/ui-mobile';
 import { ChildrenMarks } from '@/components/grades/children-marks';
 import { SchoolClasses, TaughtClasses } from '@/components/grades/class-averages';
-import { Chevron } from '@/components/ui/chevron';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { useAuthStore } from '@/lib/auth/store';
 import type { UserRole } from '@/lib/auth/types';
@@ -29,22 +28,20 @@ export default function PedagogyScreen() {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
-      contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: 32 }}
+      style={{ flex: 1, backgroundColor: semantic.page }}
+      contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, paddingBottom: 32 }}
     >
-      <View style={{ marginBottom: 20 }}>
-        <SectionHeading
-          section="pedagogy"
-          title={t('shell.tabs.pedagogy')}
-          subtitle={t(`pedagogy.overview.${overviewOf(role)}`)}
-        />
-      </View>
+      <SectionHeading
+        section="pedagogy"
+        title={t('shell.tabs.pedagogy')}
+        subtitle={t(`pedagogy.overview.${overviewOf(role)}`)}
+      />
 
       {isStaffOfClasses ? (
-        <>
-          <HomeLink label={t('evaluations.manage')} to="/(app)/pedagogy/evaluations" />
-          <HomeLink label={t('homework.manage')} to="/(app)/pedagogy/homework" />
-        </>
+        <View style={{ gap: 8, marginBottom: 32 }}>
+          <HomeLink icon="edit" label={t('evaluations.manage')} to="/(app)/pedagogy/evaluations" />
+          <HomeLink icon="book" label={t('homework.manage')} to="/(app)/pedagogy/homework" />
+        </View>
       ) : null}
 
       {role === 'TEACHER' ? <TaughtClasses title={t('classes.title')} /> : null}
@@ -54,25 +51,19 @@ export default function PedagogyScreen() {
   );
 }
 
-function HomeLink({ label, to }: { label: string; to: Href }) {
+/** A way into a part of the section: a row that opens it. */
+function HomeLink({ icon, label, to }: { icon: IconName; label: string; to: Href }) {
   return (
-    <Pressable
+    <Card
       onPress={() => router.push(to)}
-      accessibilityRole="button"
       accessibilityLabel={label}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        backgroundColor: colors.ink[900],
-        borderRadius: radius.lg,
-        paddingVertical: 14,
-        paddingHorizontal: 16,
-        marginBottom: 20,
-      }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 }}
     >
-      <Text style={{ color: colors.white, fontWeight: '700', fontSize: 14 }}>{label}</Text>
-      <Chevron towards="next" color={colors.ambre[500]} />
-    </Pressable>
+      <Icon name={icon} size={ICON_SIZE.button} tone="action" />
+      <Text variant="cardTitle" style={{ flex: 1 }}>
+        {label}
+      </Text>
+      <Icon name="forward" tone="muted" />
+    </Card>
   );
 }

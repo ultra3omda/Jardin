@@ -34,14 +34,17 @@ export function PromotionDone({ result, leftBehind, toYear, onRestart }: Props) 
   const toPrepare = TO_PREPARE.filter(({ label }) => !isKindergarten || label !== 'terms');
   return (
     <Card title={t('done')} takesFocus>
-      <p className="text-sm">{sumUp(result, toYear, t)}</p>
+      <p className="text-base text-foreground">{sumUp(result, toYear, t)}</p>
       <LeftBehind pupils={leftBehind} toYear={toYear} />
-      <div className="text-sm">
+      <div className="text-sm text-foreground">
         <p>{t('stillToDo', { year: toYear })}</p>
         <ul className="mt-2 list-disc space-y-1 ps-5">
           {toPrepare.map(({ href, label }) => (
             <li key={href}>
-              <Link href={href as Route} className="font-medium text-primary hover:underline">
+              <Link
+                href={href as Route}
+                className="font-semibold text-primary underline underline-offset-2"
+              >
                 {t(`prepare.${label}`)}
               </Link>
             </li>

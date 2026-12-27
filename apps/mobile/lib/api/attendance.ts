@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { colors } from '@klasso/ui-mobile';
 import { useAuthStore } from '@/lib/auth/store';
 import { fetchApi } from './client';
 import { usePagedList } from './paged-list';
@@ -14,12 +13,16 @@ import { usePagedList } from './paged-list';
 
 export type AttendanceStatus = 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED';
 
-export const ATTENDANCE_COLORS: Record<AttendanceStatus, string> = {
-  PRESENT: colors.success,
-  ABSENT: colors.danger,
-  LATE: colors.action,
-  EXCUSED: colors.ink[500],
-};
+/**
+ * In the order a touch moves a pupil through them. What each one looks like is said once, for
+ * the site and the app: `StatusChip domain="attendance"` (status-roles.ts of @ecole-saas/shared).
+ */
+export const ATTENDANCE_STATUSES: readonly AttendanceStatus[] = [
+  'PRESENT',
+  'LATE',
+  'ABSENT',
+  'EXCUSED',
+];
 
 /** A day recorded for a child, as their parents read it. */
 export interface RecordedDay {
@@ -136,9 +139,12 @@ export function useRollCall(classId: string, date: string) {
       const current = await fetchAttendanceSheet(classId, date);
       const entries = entriesToSave(sheet?.lines ?? [], current.lines, marks);
       const stored = entries.length > 0 ? await saveAttendanceBulk(classId, date, entries) : [];
-      return withStored(current, stored, authorName);
+      return { saved: withStored(current, stored, authorName), sentCount: entries.length };
     },
-    onSuccess: (saved) => {
+    onSuccess: ({ saved }) => {
+      // A reading of the sheet still on its way (the list pulled down, the app back in front) was
+      // written before the save: answered after it, it would bring back the sheet of before.
+      void queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, saved);
       setDraft({ sheetId, marks: NO_MARKS });
     },
@@ -158,7 +164,12 @@ export function useRollCall(classId: string, date: string) {
       marks[line.studentId] ?? line.status ?? UNMARKED,
     mark,
     unsavedCount: Object.keys(marks).length,
-    save: () => saving.mutate(sheetId),
+    /**
+     * `onSaved` is told how many lines were sent, once the sheet is stored: none when there was
+     * nothing to save. It is not called when the school refuses.
+     */
+    save: (onSaved?: (sentCount: number) => void) =>
+      saving.mutate(sheetId, { onSuccess: ({ sentCount }) => onSaved?.(sentCount) }),
     isSaving: saving.isPending,
     saveError: saving.isError && saving.variables === sheetId ? saving.error : null,
   };

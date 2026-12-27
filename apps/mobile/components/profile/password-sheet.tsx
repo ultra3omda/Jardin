@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text } from 'react-native';
 
-import { FormField, FormSheet, colors, fonts } from '@klasso/ui-mobile';
+import { FormField, FormSheet, Text } from '@klasso/ui-mobile';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import { TextLink } from '@/components/ui/text-link';
 import { NEW_PASSWORD_MIN, usePasswordForm } from './use-password-form';
@@ -33,15 +32,7 @@ export function PasswordSheet({ onClose }: { onClose: () => void }) {
         />
       }
     >
-      <Text
-        style={{
-          fontSize: 14,
-          lineHeight: 20,
-          fontFamily: fonts.body,
-          color: colors.ink[700],
-          marginBottom: 14,
-        }}
-      >
+      <Text variant="hint" style={{ marginBottom: 16 }}>
         {t('profile.password.text')}
       </Text>
       <FormField

@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { FormField, FormSheet, Picker } from '@klasso/ui-mobile';
+import { FormField, FormSheet, Picker, haptic } from '@klasso/ui-mobile';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
 import {
@@ -42,6 +42,7 @@ export function IncidentSheet({ onClose }: { onClose: () => void }) {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: SECURITY_INCIDENTS_KEY });
+      haptic('success');
       onClose();
     },
   });

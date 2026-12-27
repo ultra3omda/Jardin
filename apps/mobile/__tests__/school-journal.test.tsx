@@ -162,6 +162,36 @@ afterEach(async () => {
   jest.useRealTimers();
 });
 
+describe('the screen', () => {
+  it.each([
+    ['a teacher', TEACHER],
+    ['a parent', PARENT],
+  ])('is called as its tab is for %s: « Journal »', async (_who, user) => {
+    openSchool([AZIZ]);
+
+    const screen = await openJournal(user);
+
+    expect(screen.allByRole('header', 'Journal')).toHaveLength(1);
+    expect(screen.shows('Vie scolaire')).toBe(false);
+  });
+
+  it('tells a parent the day of their child in whole words, without an emoji', async () => {
+    openSchool([{ ...AZIZ, nap: 'Plus de 2 h' }]);
+
+    const screen = await openJournal(PARENT);
+
+    expect(screen.texts()).toEqual(
+      expect.arrayContaining([
+        'A tout mangé',
+        'A dormi plus de 2 h',
+        'Joyeux',
+        'Une belle journée.',
+      ]),
+    );
+    expect(screen.texts().filter((text) => /\p{Extended_Pictographic}/u.test(text))).toEqual([]);
+  });
+});
+
 describe('the journal of the staff', () => {
   it('opens on today at the school, for the class of the teacher', async () => {
     const api = openSchool([AZIZ, entry('old', 's3', 'Chedi Chaouch', { date: '2026-10-14' })]);
@@ -307,7 +337,7 @@ describe('the journal of a whole class', () => {
     await screen.press('Remplir pour la classe');
 
     await screen.press('Chedi Chaouch. Rien de noté');
-    await screen.press('Humeur : Chedi Chaouch : 😴 Fatigué', 'radio');
+    await screen.press('Humeur : Chedi Chaouch : Fatigué', 'radio');
     await screen.press('Repas : Chedi Chaouch : La moitié', 'radio');
     await screen.press('Repas : Chedi Chaouch : La moitié', 'radio');
     await screen.type('Activités : Chedi Chaouch', 'Jeux d’eau');

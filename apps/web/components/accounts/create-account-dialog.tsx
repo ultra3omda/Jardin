@@ -67,7 +67,7 @@ function TemporaryPassword({ account, onClose }: TemporaryPasswordProps) {
       dismissible={false}
       closeButton={false}
     >
-      <code className="block select-all rounded-md bg-muted px-4 py-3 text-center text-lg font-bold text-navy-900">
+      <code className="block select-all rounded-md bg-muted px-4 py-3 text-center text-lg font-bold text-foreground">
         {account.tempPassword}
       </code>
       <ModalActions>

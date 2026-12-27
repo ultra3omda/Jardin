@@ -12,7 +12,7 @@ import { act } from 'react';
 import { ScrollView } from 'react-native';
 import ConversationScreen from '@/app/(app)/messages/[id]';
 import MessagesScreen from '@/app/(app)/messages/index';
-import { WrittenText } from '@/components/ui/written-text';
+import { Written } from '@/components/ui/written';
 import type { Message, MessagesResponse } from '@/lib/api/messaging';
 import { endSession, openSession } from '@/lib/auth/session';
 import { leaveScreen, returnToScreen, router, visit } from '@/lib/test-utils/expo-router-mock';
@@ -131,7 +131,7 @@ describe('reading a conversation', () => {
     await screen.wait(0);
 
     // The one place for what people write: each paragraph runs in the direction of its language.
-    const shown = screen.root.findAll(({ type }) => type === WrittenText);
+    const shown = screen.root.findAll(({ type }) => type === Written);
     expect(shown.map(({ props }) => props.children)).toEqual([QUESTION.body, ANSWER.body]);
   });
 

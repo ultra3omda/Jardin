@@ -46,7 +46,7 @@ export function DocumentField({ form, upload }: Props): JSX.Element {
             href={documentUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm font-medium text-ambre-600 hover:underline"
+            className="text-sm font-medium text-primary hover:underline"
           >
             {t('openDocument')} <span className="sr-only">{tCommon('newTab')}</span>
           </a>

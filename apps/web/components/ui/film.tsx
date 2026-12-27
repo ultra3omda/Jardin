@@ -15,6 +15,10 @@ interface FilmProps {
   pauseLabel: string;
   playLabel: string;
   className?: string;
+  /** For a film cut to the shape of its place. */
+  videoClassName?: string;
+  /** Where the button lies, when the corner of the film is cut off. */
+  buttonClassName?: string;
 }
 
 /** Plays by itself, plays because somebody asked, or was stopped by somebody. */
@@ -26,7 +30,14 @@ type Wish = 'auto' | 'play' | 'pause';
  * for less movement, and anybody can stop it: it would otherwise move for as long as the page
  * is open.
  */
-export function Film({ name, pauseLabel, playLabel, className }: FilmProps) {
+export function Film({
+  name,
+  pauseLabel,
+  playLabel,
+  className,
+  videoClassName,
+  buttonClassName,
+}: FilmProps) {
   const { video, poster, width, height } = filmFiles(name);
   const film = useRef<HTMLVideoElement>(null);
   const [wish, setWish] = useState<Wish>('auto');
@@ -73,7 +84,7 @@ export function Film({ name, pauseLabel, playLabel, className }: FilmProps) {
         tabIndex={-1}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
-        className="block h-auto w-full"
+        className={cn('block h-auto w-full', videoClassName)}
       >
         <source src={video} type="video/mp4" />
       </video>
@@ -81,7 +92,10 @@ export function Film({ name, pauseLabel, playLabel, className }: FilmProps) {
         type="button"
         onClick={() => setWish(isPlaying ? 'pause' : 'play')}
         aria-label={isPlaying ? pauseLabel : playLabel}
-        className="absolute bottom-3 end-3 flex h-11 w-11 items-center justify-center rounded-full bg-navy-900/70 text-white backdrop-blur-sm transition hover:bg-navy-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        className={cn(
+          'absolute bottom-3 end-3 flex h-11 w-11 items-center justify-center rounded-full bg-night/70 text-on-night backdrop-blur-sm transition hover:bg-night focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-night',
+          buttonClassName,
+        )}
       >
         <Icon className="h-4 w-4" aria-hidden="true" />
       </button>

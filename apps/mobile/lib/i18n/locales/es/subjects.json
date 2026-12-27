@@ -1,6 +1,7 @@
 {
   "new": "Nueva asignatura",
   "edit": "Editar asignatura",
+  "saved": "Asignatura guardada.",
   "addFirst": "Añade una con «Nueva asignatura».",
   "coefficient": "Coeficiente",
   "range": "De {{min}} a {{max}}",

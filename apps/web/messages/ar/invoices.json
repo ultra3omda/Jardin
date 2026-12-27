@@ -124,5 +124,11 @@
   "maybeCreated": "لا نعرف إن كانت الفاتورة قد أُنشئت. قبل إعادة المحاولة، راجع قائمة الفواتير.",
   "quantityAndPrice": "{quantity} × {price}",
   "notesForParents": "يقرؤها الأولياء على الفاتورة.",
-  "notesForDirection": "لا يراها إلا الإدارة، ولا تظهر للأولياء."
+  "notesForDirection": "لا يراها إلا الإدارة، ولا تظهر للأولياء.",
+  "showLate": "{count, plural, zero {متأخرة، عرضها في القائمة} one {متأخرة، عرضها في القائمة} two {متأخرتان، عرضهما في القائمة} few {متأخرة، عرضها في القائمة} many {متأخرة، عرضها في القائمة} other {متأخرة، عرضها في القائمة}}",
+  "youOwe": "عليك <amount>{left}</amount>.",
+  "youOweLate": "عليك <amount>{left}</amount>، منها <amount>{late}</amount> متأخرة ({count, plural, zero {أول تاريخ استحقاق: {day}} one {تاريخ الاستحقاق: {day}} two {أول تاريخ استحقاق: {day}} few {أول تاريخ استحقاق: {day}} many {أول تاريخ استحقاق: {day}} other {أول تاريخ استحقاق: {day}}}).",
+  "paidSoFar": "المدفوع: <amount>{paid}</amount>",
+  "alreadyPaid": "{count, plural, zero {لا توجد فواتير مدفوعة} one {الفاتورة المدفوعة} two {الفاتورتان المدفوعتان} few {الفواتير المدفوعة} many {الفواتير المدفوعة} other {الفواتير المدفوعة}} ({count})",
+  "outOf": "من {total}"
 }

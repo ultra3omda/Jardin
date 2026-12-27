@@ -1,30 +1,29 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Text, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
 import { isoDateIn } from '@ecole-saas/shared';
-import { Button, EmptyState, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+  StatusChip,
+  Text,
+} from '@klasso/ui-mobile';
 import { DayField } from '@/components/school-life/day-field';
 import { useMealsOfDay, useMenusBetween, type CanteenMenu, type Meal } from '@/lib/api/canteen';
 import { MEAL_REGIMES } from '@/lib/api/meal-plans';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
 import i18n from '@/lib/i18n';
+import { SPOTS } from '@/lib/illustrations';
 import { listOf } from '@/lib/i18n/punctuation';
 import { useRefreshControl } from '@/lib/use-refresh-control';
 import { AllergyWatch } from './allergy-watch';
 import { dayName } from './day-name';
 import { MenuContents } from './menu-contents';
 import { DishesToCheck, PupilDiet } from './pupil-diet';
-import { SPOTS } from '@/lib/illustrations';
-
-const CARD = {
-  gap: 6,
-  padding: 14,
-  borderRadius: radius.lg,
-  borderWidth: 1,
-  borderColor: colors.line,
-  backgroundColor: colors.white,
-} as const;
 
 /** The meals of a day, for whoever cooks and serves them. */
 export function MealsSection() {
@@ -42,25 +41,18 @@ export function MealsSection() {
       renderItem={({ item }) => <MealCard meal={item} />}
       refreshControl={refreshControl}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ padding: 16, gap: 10 }}
+      contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 12 }}
       ListHeaderComponent={
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: 16 }}>
           <DayField day={day} onDay={setDay} />
-          <View style={CARD}>
-            <Text
-              accessibilityRole="header"
-              style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}
-            >
+          <Card style={{ gap: 8 }}>
+            <Text variant="cardTitle" accessibilityRole="header">
               {t('canteen.menuOn', { day: dayName(day) })}
             </Text>
             <DayMenu menus={menus} />
-          </View>
+          </Card>
           {meals.data ? <AllergyWatch meals={meals.data} /> : null}
-          {meals.data?.length ? (
-            <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ink[700] }}>
-              {mealsByDiet(meals.data)}
-            </Text>
-          ) : null}
+          {meals.data?.length ? <ToCook meals={meals.data} /> : null}
         </View>
       }
       ListEmptyComponent={<NoMeal meals={meals} />}
@@ -68,9 +60,11 @@ export function MealsSection() {
   );
 }
 
+const isToCook = ({ status }: Meal) => status !== 'CANCELLED';
+
 /** "32 repas : 20 Standard, 8 Halal, 4 Végétarien": what to cook, cancelled meals left out. */
 function mealsByDiet(meals: Meal[]): string {
-  const toCook = meals.filter(({ status }) => status !== 'CANCELLED');
+  const toCook = meals.filter(isToCook);
   if (toCook.length === 0) return i18n.t('canteen.allCancelled');
   const diets = MEAL_REGIMES.map((regime) => ({
     label: i18n.t(`canteen.regimes.${regime}`),
@@ -84,6 +78,23 @@ function mealsByDiet(meals: Meal[]): string {
   });
 }
 
+/** What the kitchen counts before the names: how many to cook, and how many are already served. */
+function ToCook({ meals }: { meals: Meal[] }) {
+  const { t } = useTranslation();
+  const toCook = meals.filter(isToCook);
+  const served = toCook.filter(({ status }) => status === 'SERVED').length;
+  return (
+    <View style={{ gap: 2 }}>
+      <Text variant="hintStrong">{mealsByDiet(meals)}</Text>
+      {toCook.length > 0 ? (
+        <Text variant="hint" tone="muted" accessibilityLiveRegion="polite">
+          {t('canteen.servedOf', { count: served, total: toCook.length })}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 /** Without a menu, no allergy can be compared with a dish: it says so. */
 function DayMenu({ menus }: { menus: ReturnType<typeof useMenusBetween> }) {
   const { t } = useTranslation();
@@ -91,7 +102,7 @@ function DayMenu({ menus }: { menus: ReturnType<typeof useMenusBetween> }) {
   if (!menus.data) {
     return (
       <>
-        <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.ink[700] }}>
+        <Text variant="hint" accessibilityRole="alert">
           {t('canteen.menuNotLoaded')}
         </Text>
         <Button
@@ -104,16 +115,16 @@ function DayMenu({ menus }: { menus: ReturnType<typeof useMenusBetween> }) {
   }
   const [menu]: (CanteenMenu | undefined)[] = menus.data;
   if (menu) return <MenuContents menu={menu} />;
-  return <Text style={{ fontSize: 13, color: colors.ink[700] }}>{t('canteen.noMenuThatDay')}</Text>;
+  return <Text variant="hint">{t('canteen.noMenuThatDay')}</Text>;
 }
 
 function NoMeal({ meals }: { meals: ReturnType<typeof useMealsOfDay> }) {
   const { t } = useTranslation();
   if (meals.isPending) {
     return (
-      <View style={{ gap: 10 }} accessibilityRole="progressbar">
+      <View style={{ gap: 12 }} accessibilityRole="progressbar">
         {[0, 1, 2].map((i) => (
-          <Skeleton key={i} height={72} radius={radius.lg} />
+          <Skeleton key={i} height={96} shape="block" />
         ))}
       </View>
     );
@@ -134,29 +145,27 @@ function NoMeal({ meals }: { meals: ReturnType<typeof useMealsOfDay> }) {
 
 function MealCard({ meal }: { meal: Meal }) {
   const { t } = useTranslation();
-  const isCancelled = meal.status === 'CANCELLED';
   return (
-    <View style={CARD}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-        <Text
-          style={{
-            flex: 1,
-            fontSize: 15,
-            fontWeight: '700',
-            color: isCancelled ? colors.ink[500] : colors.ink[900],
-          }}
-        >
-          {meal.studentName}
-        </Text>
-        <Text style={{ fontSize: 12, fontWeight: '600', color: colors.ink[500] }}>
-          {t(`canteen.status.${meal.status}`)}
-        </Text>
+    <Card style={{ gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <Text variant="cardTitle" tone={meal.status === 'CANCELLED' ? 'muted' : 'default'}>
+            {meal.studentName}
+          </Text>
+          {meal.className ? (
+            <Text variant="hint" tone="muted">
+              {meal.className}
+            </Text>
+          ) : null}
+        </View>
+        <StatusChip
+          domain="reservation"
+          value={meal.status}
+          label={t(`canteen.status.${meal.status}`)}
+        />
       </View>
-      {meal.className ? (
-        <Text style={{ fontSize: 12, color: colors.ink[500] }}>{meal.className}</Text>
-      ) : null}
       <PupilDiet meal={meal} />
       <DishesToCheck meal={meal} />
-    </View>
+    </Card>
   );
 }

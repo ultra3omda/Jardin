@@ -37,5 +37,11 @@
     "save": "Descargar estas contraseñas",
     "file": "Cuentas - {list}"
   },
-  "none": "Tu cuenta no puede importar ninguna lista."
+  "none": "Tu cuenta no puede importar ninguna lista.",
+  "steps": {
+    "label": "Pasos de la importación",
+    "choose": "Elegir el archivo",
+    "check": "Comprobar",
+    "confirm": "Confirmar"
+  }
 }

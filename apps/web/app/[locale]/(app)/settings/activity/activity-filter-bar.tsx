@@ -4,9 +4,9 @@ import { useTranslations } from 'next-intl';
 
 import { actionGroups } from '@/components/audit/action-names';
 import { FormField } from '@/components/crud/form-page';
-import { SelectBox } from '@/components/grades/select-box';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { listActivityPeople, type ActivityFilters } from '@/lib/api/school-activity';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -49,7 +49,7 @@ export function ActivityFilterBar({ filters, onChange, onClear }: ActivityFilter
         </FormField>
       </div>
       {onClear && (
-        <Button type="button" variant="outline" size="sm" onClick={onClear}>
+        <Button type="button" variant="outline" onClick={onClear}>
           {t('clearFilters')}
         </Button>
       )}
@@ -71,7 +71,7 @@ function PersonFilter({ value, onPick }: FilterProps) {
   })).filter(({ people }) => people.length > 0);
   return (
     <FormField label={t('person')} hint={isError ? t('peopleNotLoaded') : undefined}>
-      <SelectBox value={value} onChange={(event) => onPick(event.target.value)}>
+      <Select value={value} onChange={(event) => onPick(event.target.value)}>
         <option value="">{t('everybody')}</option>
         {kinds.map(({ role, people }) => (
           <optgroup key={role} label={t(`people.${role}`)}>
@@ -82,7 +82,7 @@ function PersonFilter({ value, onPick }: FilterProps) {
             ))}
           </optgroup>
         ))}
-      </SelectBox>
+      </Select>
     </FormField>
   );
 }
@@ -92,7 +92,7 @@ function ActionFilter({ value, onPick }: FilterProps) {
   const isNursery = useIsKindergarten();
   return (
     <FormField label={t('action')}>
-      <SelectBox value={value} onChange={(event) => onPick(event.target.value)}>
+      <Select value={value} onChange={(event) => onPick(event.target.value)}>
         <option value="">{t('allActions')}</option>
         {actionGroups(t, isNursery).map(({ label, beginning, actions }) => (
           <optgroup key={beginning} label={label}>
@@ -106,7 +106,7 @@ function ActionFilter({ value, onPick }: FilterProps) {
             ))}
           </optgroup>
         ))}
-      </SelectBox>
+      </Select>
     </FormField>
   );
 }

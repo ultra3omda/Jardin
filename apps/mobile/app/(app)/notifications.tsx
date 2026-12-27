@@ -1,266 +1,87 @@
+import { isoDateIn } from '@ecole-saas/shared';
+import type { Href } from 'expo-router';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { Href } from 'expo-router';
 
-import { Button, EmptyState, ErrorState, colors, radius, useTheme } from '@klasso/ui-mobile';
+import { Button, EmptyState, ErrorState, Skeleton, Text, semantic } from '@klasso/ui-mobile';
+import { NotificationRow } from '@/components/notifications/notification-row';
+import { Coming } from '@/components/ui/coming';
 import { Notice } from '@/components/ui/notice';
-import { Refusal } from '@/components/ui/refusal';
+import { SectionHeading } from '@/components/ui/section-heading';
 import {
-  useNotifications,
-  useMarkRead,
   useMarkAllRead,
+  useMarkRead,
+  useNotifications,
   type AppNotification,
 } from '@/lib/api/notifications';
+import { dayAfter, formatDay, useSchoolTimeZone } from '@/lib/api/school-day';
+import { asTitle } from '@/lib/i18n/punctuation';
+import { SPOTS } from '@/lib/illustrations';
 import { knownScreen, useOpenNotification } from '@/lib/notifications/routes';
 import { useRefreshControl } from '@/lib/use-refresh-control';
-import { SPOTS } from '@/lib/illustrations';
 
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
+const PLACEHOLDERS = [0, 1, 2, 3, 4];
+/** A title, a sentence of two lines and the time. */
+const ROW_HEIGHT = 104;
 
-const TYPE_COLORS: Record<string, string> = {
-  MESSAGE: '#60a5fa',
-  GRADE: '#34d399',
-  ATTENDANCE: '#f2683f',
-  INVOICE: '#f87171',
-  ANNOUNCEMENT: '#a78bfa',
-  SYSTEM: '#94a3b8',
-};
-
-function typeColor(type: string): string {
-  return TYPE_COLORS[type] ?? TYPE_COLORS.SYSTEM;
+interface Day {
+  day: string;
+  notifications: AppNotification[];
 }
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
-
-function relativeTime(iso: string, t: TFunction): string {
-  const elapsed = Date.now() - Date.parse(iso);
-  if (elapsed < MINUTE_MS) return t('common.ago.now');
-  if (elapsed < HOUR_MS) return t('common.ago.minutes', { count: Math.floor(elapsed / MINUTE_MS) });
-  if (elapsed < DAY_MS) return t('common.ago.hours', { count: Math.floor(elapsed / HOUR_MS) });
-  return t('common.ago.days', { count: Math.floor(elapsed / DAY_MS) });
+/** The notifications of each day at the school, in the order they came in: the latest first. */
+function byDay(notifications: AppNotification[], timeZone: string): Day[] {
+  return notifications.reduce<Day[]>((days, notification) => {
+    const day = isoDateIn(timeZone, new Date(notification.createdAt));
+    const last = days.at(-1);
+    if (last?.day !== day) return [...days, { day, notifications: [notification] }];
+    return [...days.slice(0, -1), { day, notifications: [...last.notifications, notification] }];
+  }, []);
 }
 
-// ---------------------------------------------------------------------------
-// Skeleton row
-// ---------------------------------------------------------------------------
-
-function NotifSkeleton() {
-  return (
-    <View
-      style={{
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        padding: 14,
-        flexDirection: 'row',
-        alignItems: 'flex-start',
-        gap: 12,
-        borderWidth: 1,
-        borderColor: colors.line,
-      }}
-    >
-      <View
-        style={{
-          marginTop: 4,
-          width: 8,
-          height: 8,
-          borderRadius: 4,
-          backgroundColor: colors.paper[100],
-          flexShrink: 0,
-        }}
-      />
-      <View style={{ flex: 1, gap: 6 }}>
-        <View style={{ height: 13, width: '70%', backgroundColor: colors.paper[100], borderRadius: 4 }} />
-        <View style={{ height: 11, width: '90%', backgroundColor: colors.paper[100], borderRadius: 4 }} />
-        <View style={{ height: 10, width: '30%', backgroundColor: colors.paper[100], borderRadius: 4 }} />
-      </View>
-    </View>
-  );
+function dayTitle(day: string, today: string, t: TFunction): string {
+  if (day === today) return t('common.today');
+  if (day === dayAfter(today, -1)) return t('common.yesterday');
+  return asTitle(formatDay(day, { weekday: 'long', day: 'numeric', month: 'long' }));
 }
-
-// ---------------------------------------------------------------------------
-// Notification row
-// ---------------------------------------------------------------------------
-
-interface NotifRowProps {
-  notification: AppNotification;
-  /** Left out when there is nothing to open nor to mark as read. */
-  onPress?: () => void;
-}
-
-function NotifRow({ notification: n, onPress }: NotifRowProps) {
-  const { t } = useTranslation();
-  const isUnread = !n.readAt;
-  const when = relativeTime(n.createdAt, t);
-  const read = `${n.title}. ${n.body} ${when}`;
-
-  const content = (
-    <>
-      {/* Type indicator dot */}
-      <View
-        style={{
-          marginTop: 4,
-          width: 8,
-          height: 8,
-          borderRadius: 4,
-          backgroundColor: typeColor(n.type),
-          flexShrink: 0,
-        }}
-      />
-
-      {/* Content */}
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            marginBottom: 3,
-          }}
-        >
-          <Text
-            style={{
-              fontSize: 14,
-              fontWeight: isUnread ? '700' : '600',
-              color: colors.ink[900],
-              flex: 1,
-              marginEnd: 8,
-            }}
-          >
-            {n.title}
-          </Text>
-          <Text style={{ fontSize: 11, lineHeight: 17, color: colors.ink[500], flexShrink: 0 }}>
-            {when}
-          </Text>
-        </View>
-
-        <Text
-          style={{
-            fontSize: 12,
-            color: isUnread ? colors.ink[700] : colors.ink[500],
-            lineHeight: 17,
-          }}
-        >
-          {n.body}
-        </Text>
-      </View>
-    </>
-  );
-
-  const style = {
-    backgroundColor: isUnread ? 'rgba(242,104,63,0.06)' : colors.white,
-    borderRadius: radius.lg,
-    padding: 14,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    borderWidth: 1,
-    borderColor: isUnread ? 'rgba(242,104,63,0.2)' : colors.line,
-  } as const;
-
-  if (!onPress) return <View style={style}>{content}</View>;
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={isUnread ? `${t('notifications.isUnread')} ${read}` : read}
-      style={style}
-    >
-      {content}
-    </Pressable>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Screen
-// ---------------------------------------------------------------------------
 
 export default function NotificationsScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const theme = useTheme();
   const inbox = useNotifications();
   const { data: notifications, refetch } = inbox;
   const refreshControl = useRefreshControl(refetch);
   const markRead = useMarkRead();
   const markAllRead = useMarkAllRead();
-  const openNotification = useOpenNotification();
-
-  function open(n: AppNotification, route: Href | null) {
-    if (!n.readAt) markRead.mutate(n.id);
-    if (route) openNotification(route);
-  }
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
-      contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 24 }}
+      style={{ flex: 1, backgroundColor: semantic.page }}
+      contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, paddingBottom: 32 }}
       refreshControl={refreshControl}
     >
-      {/* Header */}
-      <View style={{ padding: 20, paddingBottom: 12 }}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 8,
-          }}
-        >
-          <Text
-            accessibilityRole="header"
-            style={{ fontSize: 22, fontWeight: '700', color: colors.ink[900] }}
-          >
-            {t('notifications.title')}
-          </Text>
-          {notifications?.some((n) => !n.readAt) ? (
-            <Pressable
-              onPress={() => markAllRead.mutate()}
-              accessibilityRole="button"
-              hitSlop={8}
-              style={{
-                backgroundColor: theme.primary,
-                borderRadius: radius.md,
-                paddingHorizontal: 12,
-                paddingVertical: 8,
-              }}
-            >
-              <Text style={{ color: theme.onPrimary, fontSize: 12, fontWeight: '700' }}>
-                {t('notifications.markAllRead')}
-              </Text>
-            </Pressable>
-          ) : null}
+      <SectionHeading section="notifications" title={t('notifications.title')} />
+      {notifications?.some((n) => !n.readAt) ? (
+        <View style={{ alignSelf: 'flex-end', marginBottom: 8 }}>
+          <Button
+            label={t('notifications.markAllRead')}
+            variant="ghost"
+            onPress={() => markAllRead.mutate()}
+          />
         </View>
-        <Refusal error={markAllRead.error ?? markRead.error} />
-      </View>
+      ) : null}
+      <Refused error={markAllRead.error ?? markRead.error} />
 
       {!notifications && inbox.isError ? (
-        <ErrorState
-          message={t('notifications.notLoaded')}
-          onRetry={() => void refetch()}
-        />
+        <ErrorState message={t('notifications.notLoaded')} onRetry={() => void refetch()} />
       ) : !notifications ? (
-        <View
-          style={{ paddingHorizontal: 16, gap: 8 }}
-          accessibilityRole="progressbar"
-          accessibilityLabel={t('notifications.loading')}
-        >
-          <NotifSkeleton />
-          <NotifSkeleton />
-          <NotifSkeleton />
-          <NotifSkeleton />
-          <NotifSkeleton />
-        </View>
+        <Coming label={t('notifications.loading')}>
+          {PLACEHOLDERS.map((placeholder) => (
+            <Skeleton key={placeholder} height={ROW_HEIGHT} shape="block" />
+          ))}
+        </Coming>
       ) : notifications.length === 0 ? (
         <EmptyState
           picture={SPOTS['tout-est-lu']}
@@ -268,31 +89,87 @@ export default function NotificationsScreen() {
           description={t('notifications.noneText')}
         />
       ) : (
-        <View style={{ paddingHorizontal: 16, gap: 8 }}>
-          {notifications.map((n) => {
-            const route = knownScreen(n.destination?.mobile);
-            const canPress = !!route || !n.readAt;
+        <Inbox
+          notifications={notifications}
+          onRead={(n) => {
+            if (!n.readAt) markRead.mutate(n.id);
+          }}
+        />
+      )}
+
+      {notifications?.length ? <OlderOnes inbox={inbox} /> : null}
+    </ScrollView>
+  );
+}
+
+/** Why nothing was marked as read, in the words of the server. */
+function Refused({ error }: { error: Error | null }) {
+  if (!error) return null;
+  return (
+    <Text variant="hint" tone="negative" accessibilityRole="alert" style={{ marginBottom: 8 }}>
+      {error.message}
+    </Text>
+  );
+}
+
+/** The way to what came before, and the reason why it did not come. */
+function OlderOnes({ inbox }: { inbox: ReturnType<typeof useNotifications> }) {
+  const { t } = useTranslation();
+  return (
+    <View style={{ gap: 8, marginTop: 8 }}>
+      {inbox.isFetchNextPageError ? (
+        <Notice tone="error" text={t('notifications.olderNotLoaded')} />
+      ) : null}
+      {inbox.hasNextPage ? (
+        <Button
+          label={t('notifications.older')}
+          variant="ghost"
+          onPress={() => void inbox.fetchNextPage()}
+          loading={inbox.isFetchingNextPage}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+interface InboxProps {
+  notifications: AppNotification[];
+  /** Marks it as read, if it was not. */
+  onRead: (notification: AppNotification) => void;
+}
+
+/** One list, with the day above the first notification of each day. */
+function Inbox({ notifications, onRead }: InboxProps) {
+  const { t } = useTranslation();
+  const timeZone = useSchoolTimeZone();
+  const today = isoDateIn(timeZone);
+  const openNotification = useOpenNotification();
+
+  function open(notification: AppNotification, route: Href | null) {
+    onRead(notification);
+    if (route) openNotification(route);
+  }
+
+  return (
+    <View style={{ gap: 24 }}>
+      {byDay(notifications, timeZone).map(({ day, notifications: ofDay }) => (
+        <View key={day} style={{ gap: 8 }}>
+          <Text variant="hintStrong" tone="muted" accessibilityRole="header">
+            {dayTitle(day, today, t)}
+          </Text>
+          {ofDay.map((notification) => {
+            const route = knownScreen(notification.destination?.mobile);
+            const canPress = !!route || !notification.readAt;
             return (
-              <NotifRow
-                key={n.id}
-                notification={n}
-                onPress={canPress ? () => open(n, route) : undefined}
+              <NotificationRow
+                key={notification.id}
+                notification={notification}
+                onPress={canPress ? () => open(notification, route) : undefined}
               />
             );
           })}
-          {inbox.isFetchNextPageError ? (
-            <Notice tone="error" text={t('notifications.olderNotLoaded')} />
-          ) : null}
-          {inbox.hasNextPage ? (
-            <Button
-              label={t('notifications.older')}
-              variant="ghost"
-              onPress={() => void inbox.fetchNextPage()}
-              loading={inbox.isFetchingNextPage}
-            />
-          ) : null}
         </View>
-      )}
-    </ScrollView>
+      ))}
+    </View>
   );
 }

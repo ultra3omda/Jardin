@@ -14,7 +14,6 @@ interface ControlProps extends UseFormRegisterReturn {
   required: boolean;
   'aria-invalid': boolean;
   'aria-describedby': string | undefined;
-  className: string;
 }
 
 interface DemoFormFieldProps {
@@ -24,17 +23,18 @@ interface DemoFormFieldProps {
   children: (control: ControlProps) => ReactNode;
 }
 
-const CONTROL_CLASS =
-  'mt-1 min-h-11 w-full rounded-md border border-ink-faded bg-white px-3 py-2 text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-deep aria-[invalid=true]:border-rose-700 rtl:text-right';
-
-/** Label, control and error message of one field, tied together for screen readers. */
+/**
+ * Label, control and error message of one field, tied together for screen readers. The control
+ * is one of the application (`Input`, `Select`): the form of the public site looks like the
+ * forms a school will fill in afterwards.
+ */
 export function DemoFormField({ form, name, isRequired = false, children }: DemoFormFieldProps) {
   const t = useTranslations('landing.demoForm');
   const errorKey = form.formState.errors[name]?.message as FieldError | undefined;
   const errorId = `${name}-error`;
   return (
     <div>
-      <label htmlFor={name} className="text-sm font-medium text-ink">
+      <label htmlFor={name} className="mb-1.5 block text-sm font-medium text-foreground">
         {t(`fields.${name}`)}
         {isRequired && <span aria-hidden="true"> *</span>}
       </label>
@@ -44,10 +44,9 @@ export function DemoFormField({ form, name, isRequired = false, children }: Demo
         required: isRequired,
         'aria-invalid': Boolean(errorKey),
         'aria-describedby': errorKey ? errorId : undefined,
-        className: CONTROL_CLASS,
       })}
       {errorKey && (
-        <p id={errorId} className="mt-1 text-sm text-rose-700">
+        <p id={errorId} className="mt-1.5 text-sm text-negative">
           {t(`fieldErrors.${errorKey}`)}
         </p>
       )}

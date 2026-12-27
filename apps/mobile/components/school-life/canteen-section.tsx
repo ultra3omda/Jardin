@@ -1,9 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { EmptyState, ErrorState } from '@klasso/ui-mobile';
+import { EmptyState, ErrorState, Skeleton, useDelayedFlag } from '@klasso/ui-mobile';
 import { MenuCard } from '@/components/canteen/menu-card';
-import { CardSkeleton } from '@/components/ui/card-skeleton';
 import { MoreEntries } from '@/components/ui/searchable-list';
 import { useCanteenMenus } from '@/lib/api/canteen';
 import { SPOTS } from '@/lib/illustrations';
@@ -12,14 +11,20 @@ import { SPOTS } from '@/lib/illustrations';
 export function CanteenSection() {
   const { t } = useTranslation();
   const list = useCanteenMenus();
+  const isWaiting = useDelayedFlag(list.isLoading);
 
   if (list.isLoading) {
-    return (
-      <View style={{ gap: 10 }}>
-        <CardSkeleton height={100} />
-        <CardSkeleton height={100} />
+    return isWaiting ? (
+      <View
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel={t('common.loading')}
+        style={{ gap: 16 }}
+      >
+        <Skeleton height={104} shape="block" />
+        <Skeleton height={104} shape="block" />
       </View>
-    );
+    ) : null;
   }
   if (list.isError) {
     return <ErrorState message={t('canteen.menusNotLoaded')} onRetry={() => void list.refetch()} />;

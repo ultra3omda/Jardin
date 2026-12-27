@@ -22,5 +22,6 @@
   "added": "Evento añadido.",
   "removeText": "Nadie volverá a ver este evento. Esta acción no se puede deshacer.",
   "remove": "Eliminar el evento",
-  "removed": "Evento eliminado."
+  "removed": "Evento eliminado.",
+  "addOne": "Añadir un evento"
 }

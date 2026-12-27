@@ -259,6 +259,19 @@ describe('The activities page', () => {
   });
 
   describe('the list', () => {
+    it('names the type of an activity in words beside a line icon, without an emoji', async () => {
+      openSchool({ items: [ZOO, { ...ZOO, id: 'a2', name: 'Atelier libre', category: 'OTHER' }] });
+      renderScreen(<ActivitiesPage />);
+
+      const card = await screen.findByRole('article', { name: 'Atelier libre' });
+      const type = screen.getByRole('heading', { level: 2, name: 'Autre' });
+      const icon = type.querySelector('svg');
+      expect(icon).toHaveAttribute('aria-hidden', 'true');
+      expect(icon?.parentElement).toHaveClass('bg-sunken', 'text-muted-foreground');
+      expect(type.innerHTML + card.innerHTML).not.toMatch(/category-\d/);
+      expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+    });
+
     it('gives the day and the hour of the school', async () => {
       openSchool();
       renderScreen(<ActivitiesPage />);

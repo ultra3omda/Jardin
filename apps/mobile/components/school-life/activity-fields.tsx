@@ -15,26 +15,11 @@ interface ActivityFieldsProps {
   classes: ReturnType<typeof useClassChoices>;
 }
 
-export function ActivityFields({ form, classes }: ActivityFieldsProps) {
+/** The day, the hour once there is a day, and how long it lasts. */
+function WhenFields({ form: { texts, errors, change } }: { form: ActivityForm }) {
   const { t } = useTranslation();
-  const { texts, errors, change } = form;
   return (
     <>
-      <FormField
-        label={t('fields.name')}
-        required
-        value={texts.name}
-        onChangeText={change('name')}
-        error={errors.name}
-        maxLength={NAME_MAX}
-        placeholder={t('activities.nameExample')}
-      />
-      <Picker
-        label={t('fields.category')}
-        value={texts.category}
-        onChange={change('category')}
-        options={activityCategories()}
-      />
       <FormField
         label={t('fields.date')}
         value={texts.day}
@@ -64,6 +49,31 @@ export function ActivityFields({ form, classes }: ActivityFieldsProps) {
         placeholder="45"
         keyboardType="number-pad"
       />
+    </>
+  );
+}
+
+export function ActivityFields({ form, classes }: ActivityFieldsProps) {
+  const { t } = useTranslation();
+  const { texts, errors, change } = form;
+  return (
+    <>
+      <FormField
+        label={t('fields.name')}
+        required
+        value={texts.name}
+        onChangeText={change('name')}
+        error={errors.name}
+        maxLength={NAME_MAX}
+        placeholder={t('activities.nameExample')}
+      />
+      <Picker
+        label={t('fields.category')}
+        value={texts.category}
+        onChange={change('category')}
+        options={activityCategories()}
+      />
+      <WhenFields form={form} />
       {classes.isError ? (
         <ChoicesNotLoaded
           message={t('fields.classesNotLoaded')}

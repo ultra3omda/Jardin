@@ -451,20 +451,22 @@ describe('the conversations', () => {
 });
 
 describe('the notifications', () => {
-  it('say how long ago each one came', async () => {
+  it('say on which day each one came, and at what time at the school', async () => {
     const screen = await openIn('ar', <NotificationsScreen />, {}, PARENT);
 
-    expectArabic(screen, 'الآن', 'منذ 5 دقائق', 'منذ ساعتين', 'منذ 3 أيام', 'تحديد الكل كمقروء');
-    expect(buttonStarting(screen, 'غير مقروء. إعلام 1.')).toContain('الآن');
+    expectArabic(screen, 'اليوم', 'تحديد الكل كمقروء');
+    // Under the day, the hour: half past is half past in every language.
+    expect(screen.texts()).toEqual(expect.arrayContaining(['09:00', '08:55', '07:00']));
+    expect(buttonStarting(screen, 'غير مقروء. إعلام 1.')).toContain('09:00');
   });
 
   it.each([
-    ['en', '5 min ago', '3 days ago'],
-    ['es', 'Hace 5 min', 'Hace 3 días'],
-  ])('say it in %s too', async (language, minutes, days) => {
+    ['en', 'Today', 'Sunday 20 December'],
+    ['es', 'Hoy', 'Domingo, 20 de diciembre'],
+  ])('say it in %s too', async (language, today, earlier) => {
     const screen = await openIn(language, <NotificationsScreen />, {}, PARENT);
 
-    expect(screen.texts()).toEqual(expect.arrayContaining([minutes, days]));
+    expect(screen.texts()).toEqual(expect.arrayContaining([today, earlier, '08:55']));
   });
 
   it('say that the older ones did not come', async () => {

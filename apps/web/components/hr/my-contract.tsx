@@ -3,15 +3,16 @@
 import { useTranslations } from 'next-intl';
 
 import { SearchableList } from '@/components/crud/searchable-list';
+import { Td, Tr } from '@/components/ui/data-table';
 import { HR_KEY, listContracts, type EmploymentContract } from '@/lib/api/hr';
 import { useSchoolClock } from '@/lib/api/school-clock';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useFormats } from '@/lib/i18n/use-formats';
 
 import { standingOf, useContractDays } from './contract-text';
-import { CONTRACT_STANDINGS, CONTRACT_TONES, CONTRACT_TYPES, nameOf } from './labels';
-import { StaffTable } from './staff-table';
-import { StatusPill } from './status-pill';
+import { CONTRACT_TYPES, nameOf } from './labels';
+import { StaffTable, type StaffColumn } from './staff-table';
+import { ContractChip } from './status-chips';
 
 /** « 30 heures ». */
 const HOURS = { style: 'unit', unit: 'hour', unitDisplay: 'long' } as const;
@@ -21,9 +22,9 @@ export function MyContract() {
   const t = useTranslations('hr');
   const tFields = useTranslations('fields');
   const list = usePagedList([...HR_KEY, 'contracts', 'mine'], listContracts);
-  const columns = [
+  const columns: StaffColumn[] = [
     tFields('type'),
-    t('contracts.baseSalary'),
+    { name: t('contracts.baseSalary'), isNumber: true },
     t('contracts.dates'),
     t('contracts.weeklyHours'),
     tFields('status'),
@@ -55,18 +56,20 @@ function MyContractRow({ contract }: { contract: EmploymentContract }) {
   const { type, baseSalary, currency, weeklyHours } = contract;
   const standing = standingOf(contract, useSchoolClock().today());
   return (
-    <tr className="border-b last:border-0 hover:bg-slate-50">
-      <td className="px-4 py-3 font-medium">{nameOf(CONTRACT_TYPES, type, t)}</td>
-      <td className="whitespace-nowrap px-4 py-3">{money(baseSalary, currency)}</td>
-      <td className="px-4 py-3 text-muted-foreground first-letter:uppercase">
+    <Tr>
+      <Td className="whitespace-nowrap font-medium text-foreground">
+        {nameOf(CONTRACT_TYPES, type, t)}
+      </Td>
+      <Td isNumber>{money(baseSalary, currency)}</Td>
+      <Td className="tabular-nums text-muted-foreground first-letter:capitalize">
         {contractDays(contract)}
-      </td>
-      <td className="px-4 py-3">
+      </Td>
+      <Td className="tabular-nums">
         {weeklyHours === null ? t('contracts.hoursUnknown') : number(weeklyHours, HOURS)}
-      </td>
-      <td className="px-4 py-3">
-        <StatusPill label={t(CONTRACT_STANDINGS[standing])} tone={CONTRACT_TONES[standing]} />
-      </td>
-    </tr>
+      </Td>
+      <Td>
+        <ContractChip standing={standing} />
+      </Td>
+    </Tr>
   );
 }

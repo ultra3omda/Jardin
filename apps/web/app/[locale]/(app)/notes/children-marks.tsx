@@ -5,9 +5,10 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { FormField } from '@/components/crud/form-page';
-import { GradeBadge } from '@/components/grades/grade-badge';
+import { GradeInInk } from '@/components/grades/grade-in-ink';
 import { OptionsByYear } from '@/components/grades/options-by-year';
 import { SelectBox } from '@/components/grades/select-box';
+import { Surface } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { PageHeader } from '@/components/ui/page-header';
@@ -49,8 +50,8 @@ export function ChildrenMarks(): JSX.Element {
         <ErrorRetry message={t('notLoaded')} onRetry={refetch} />
       ) : (
         <div role="status" aria-busy="true" aria-label={t('loading')} className="space-y-4">
-          <Skeleton className="h-40 w-full rounded-xl" />
-          <Skeleton className="h-40 w-full rounded-xl" />
+          <Skeleton className="h-40 w-full rounded-lg" />
+          <Skeleton className="h-40 w-full rounded-lg" />
         </div>
       )}
     </div>
@@ -79,47 +80,61 @@ function Children({ marks }: { marks: ChildGrades[] }): JSX.Element {
 
 function ChildMarks({ child }: { child: ChildGrades }): JSX.Element {
   const t = useTranslations('marks');
-  const { list, mark } = useFormats();
-  const { studentId, childName, className, period, subjects, average } = child;
+  const { mark } = useFormats();
+  const { studentId, period, subjects } = child;
   const titleId = `marks-${studentId}`;
-  const termName = period ? `${period.name} ${period.schoolYear}` : '';
 
   return (
-    <section aria-labelledby={titleId} className="rounded-xl border bg-white p-5 shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 id={titleId} className="font-semibold text-navy-900">
-            {childName}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {list([className, termName].filter(Boolean))}
-          </p>
-        </div>
-        {average !== null && (
-          <p className="text-sm text-muted-foreground">
-            {t('overall')} <GradeBadge value={average} />
+    <Surface asChild>
+      <section aria-labelledby={titleId}>
+        <ChildHeading child={child} titleId={titleId} />
+        {subjects.length === 0 && (
+          <p className="mt-3 text-sm text-muted-foreground">
+            {t(period ? 'noneInTerm' : 'noTerm')}
           </p>
         )}
+        <ul className="mt-2 divide-y divide-hairline">
+          {subjects.map(({ subjectId, subjectName, subjectEmoji, coefficient, grade, outOf }) => (
+            <li key={subjectId} className="flex min-h-11 items-center justify-between gap-3 py-2">
+              <span className="flex flex-wrap items-baseline gap-x-2 text-sm text-foreground">
+                <span>
+                  {subjectEmoji && <span aria-hidden="true">{subjectEmoji} </span>}
+                  {subjectName}
+                </span>
+                <span className="text-muted-foreground">
+                  {t('coefficient', { value: mark(coefficient) })}
+                </span>
+              </span>
+              <GradeInInk value={grade} outOf={outOf} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    </Surface>
+  );
+}
+
+/** Who the marks are of, from which term, and the overall average at the end of the line. */
+function ChildHeading({ child, titleId }: { child: ChildGrades; titleId: string }): JSX.Element {
+  const t = useTranslations('marks');
+  const { list } = useFormats();
+  const { childName, className, period, average } = child;
+  const termName = period ? `${period.name} ${period.schoolYear}` : '';
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-2">
+      <div>
+        <h2 id={titleId} className="text-base font-semibold leading-6 text-foreground">
+          {childName}
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {list([className, termName].filter(Boolean))}
+        </p>
       </div>
-      {subjects.length === 0 && (
-        <p className="mt-3 text-sm text-ink-700">{t(period ? 'noneInTerm' : 'noTerm')}</p>
+      {average !== null && (
+        <p className="text-sm text-muted-foreground">
+          {t('overall')} <GradeInInk value={average} className="text-base" />
+        </p>
       )}
-      <ul className="mt-2 divide-y divide-slate-100">
-        {subjects.map(({ subjectId, subjectName, subjectEmoji, coefficient, grade, outOf }) => (
-          <li key={subjectId} className="flex items-center justify-between gap-3 py-2 text-sm">
-            <span className="flex flex-wrap items-baseline gap-x-2 text-ink-900">
-              <span>
-                {subjectEmoji && <span aria-hidden="true">{subjectEmoji} </span>}
-                {subjectName}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {t('coefficient', { value: mark(coefficient) })}
-              </span>
-            </span>
-            <GradeBadge value={grade} outOf={outOf} />
-          </li>
-        ))}
-      </ul>
-    </section>
+    </div>
   );
 }

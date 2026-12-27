@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { FormField, FormSheet } from '@klasso/ui-mobile';
+import { FormField, FormSheet, haptic } from '@klasso/ui-mobile';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import { readClockTime } from '@/lib/api/school-day';
 import { BUS_ROUTES_KEY, createBusRoute } from '@/lib/api/transport';
@@ -46,6 +46,7 @@ export function LineSheet({ onClose }: { onClose: () => void }) {
     mutationFn: createBusRoute,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: BUS_ROUTES_KEY });
+      haptic('success');
       onClose();
     },
   });

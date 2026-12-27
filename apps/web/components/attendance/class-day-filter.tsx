@@ -5,6 +5,7 @@ import { useId, useState } from 'react';
 
 import { ClassSelect } from '@/components/attendance/class-select';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { Input } from '@/components/ui/input';
 import type { ClassGroup } from '@/lib/api/classroom';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
@@ -90,11 +91,11 @@ export function ClassDayFilter({
         {tField('date')}
       </label>
       <div className="space-y-1">
-        <input
+        <Input
           id={`${id}-date`}
           type="date"
           max={latest}
-          className="h-10 rounded-md border bg-white px-3 text-sm"
+          className="w-auto"
           value={typedDate ?? date}
           disabled={disabled}
           aria-invalid={isToCome}
@@ -103,7 +104,7 @@ export function ClassDayFilter({
           onBlur={() => pendingMove || setTypedDate(null)}
         />
         {isToCome && (
-          <p id={`${id}-to-come`} role="alert" className="text-sm text-destructive">
+          <p id={`${id}-to-come`} role="alert" className="text-sm text-negative">
             {tRefusal('DAY_TO_COME')}
           </p>
         )}

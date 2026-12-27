@@ -65,6 +65,17 @@ describe('the marks a parent reads', () => {
     ]);
   });
 
+  it('are written in ink, whatever they are worth: a low mark is not a red one', async () => {
+    family([lina]);
+    open();
+
+    const child = within(await screen.findByRole('region', { name: 'Lina Ben Ali' }));
+    for (const mark of ['8,00/20', '18,00/20', '9,67/20']) {
+      expect(child.getByText(mark)).toHaveClass('text-foreground', 'tabular-nums');
+      expect(child.getByText(mark).className).not.toMatch(/positive|caution|negative/);
+    }
+  });
+
   it('can be those of an earlier term, not of one that has not started', async () => {
     const { requested } = family([lina]);
     const user = open();

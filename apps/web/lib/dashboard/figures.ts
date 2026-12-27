@@ -44,6 +44,11 @@ const REGISTER: [keyof DashboardRegister, AttendanceStatus][] = [
   ['excused', 'EXCUSED'],
 ];
 
+/** How the only child of a register was marked, once they were. */
+export function markedIn(register: DashboardRegister): AttendanceStatus | null {
+  return REGISTER.find(([column]) => register[column])?.[1] ?? null;
+}
+
 /** For the parent of one child a word says more than a number. */
 function childAttendance(
   { presentToday, todayAttendance, totalStudents }: DashboardOverview,
@@ -57,8 +62,8 @@ function childAttendance(
       note: t('notes.childrenPresent'),
     };
   }
-  const marked = REGISTER.find(([column]) => todayAttendance[column]);
-  return marked ? { value: status(marked[1]) } : notCalled(words);
+  const marked = markedIn(todayAttendance);
+  return marked ? { value: status(marked) } : notCalled(words);
 }
 
 /** The currency is in the note: next to such a long number, it would come out of the card. */
@@ -99,7 +104,6 @@ export const FIGURES = {
   pupils,
   /** The same for somebody who teaches: only theirs are counted. */
   ownPupils: pupils,
-  children: ({ totalStudents }, words) => counted(totalStudents, words),
 
   attendance: ({ attendanceRate, classesMarked, classesCount }, words) =>
     attendanceRate === null

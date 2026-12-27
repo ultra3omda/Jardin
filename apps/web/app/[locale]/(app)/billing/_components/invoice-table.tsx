@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { InvoiceStatusBadge } from '@/components/billing/invoice-status-badge';
 import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
 import { Button } from '@/components/ui/button';
-import { Link } from '@/i18n/routing';
+import { RowLink } from '@/components/ui/data-table';
 import type { Invoice } from '@/lib/api/billing';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -44,15 +44,23 @@ export function InvoiceTable({ invoices, onReceive }: Props) {
 function InvoiceRow({ invoice, onReceive }: { invoice: Invoice; onReceive: () => void }) {
   const t = useTranslations('invoices');
   const tCommon = useTranslations('common');
-  const { day, money } = useFormats();
+  const { day, list, money } = useFormats();
   const { id, number, title, studentName, className, currency } = invoice;
+  const shown = number ?? t('withoutNumber');
+  // Its name says what is read on it, and which one it is among those without a number.
+  const named = tCommon('labelled', {
+    label: t('view'),
+    value: number ?? list([shown, title]),
+  });
   const about = (label: string) => tCommon('labelled', { label, value: number ?? title });
 
   return (
-    <DataRow>
+    // A click anywhere on the row opens the invoice, and its number is the link that the keyboard
+    // and a screen reader find. Its one button records a payment, and only while one is due.
+    <DataRow href={`/billing/${id}`}>
       <DataCell>
-        <p className="whitespace-nowrap font-medium text-navy-900">
-          {number ?? t('withoutNumber')}
+        <p className="whitespace-nowrap font-medium text-foreground">
+          <RowLink label={named}>{shown}</RowLink>
         </p>
         <p className="text-muted-foreground">{title}</p>
       </DataCell>
@@ -62,14 +70,14 @@ function InvoiceRow({ invoice, onReceive }: { invoice: Invoice; onReceive: () =>
       </DataCell>
       <DataCell className="whitespace-nowrap">{day(invoice.dueDate)}</DataCell>
       <DataCell isNumber>{money(invoice.amount, currency)}</DataCell>
-      <DataCell isNumber className="font-medium">
+      <DataCell isNumber className="font-medium text-foreground">
         {money(invoice.balance, currency)}
       </DataCell>
       <DataCell>
         <InvoiceStatusBadge status={invoice.status} isOverdue={invoice.isOverdue} />
       </DataCell>
       <DataCell>
-        <div className="flex justify-end gap-2">
+        <div className="flex justify-end">
           {invoice.balance > 0 && (
             <Button
               type="button"
@@ -81,11 +89,6 @@ function InvoiceRow({ invoice, onReceive }: { invoice: Invoice; onReceive: () =>
               {t('receiveIt')}
             </Button>
           )}
-          <Button asChild variant="outline" size="sm">
-            <Link href={`/billing/${id}`} aria-label={about(t('view'))}>
-              {t('view')}
-            </Link>
-          </Button>
         </div>
       </DataCell>
     </DataRow>

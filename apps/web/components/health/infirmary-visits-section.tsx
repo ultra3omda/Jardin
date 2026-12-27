@@ -15,14 +15,14 @@ import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { InfirmaryVisitForm } from '@/components/crud/infirmary-visit-form';
-import { WideTable } from '@/components/ui/wide-table';
+import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import { StatusChip } from '@/components/ui/status-chip';
 import {
   listInfirmaryVisits,
   createInfirmaryVisit,
   updateInfirmaryVisit,
   deleteInfirmaryVisit,
   type InfirmaryVisit,
-  type InfirmaryOutcome,
   type SavedInfirmaryVisit,
 } from '@/lib/api/health';
 import { useSchoolClock, type SchoolClock } from '@/lib/api/school-clock';
@@ -31,13 +31,6 @@ import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import type { InfirmaryVisitValues } from '@/lib/validation/health.schemas';
 
 const VISITS_KEY = ['infirmary-visits', 'list'] as const;
-
-const OUTCOME_COLOURS: Record<InfirmaryOutcome, string> = {
-  RETURNED_TO_CLASS: 'bg-green-100 text-green-800',
-  SENT_HOME: 'bg-orange-100 text-orange-800',
-  REFERRED: 'bg-blue-100 text-blue-800',
-  EMERGENCY: 'bg-red-100 text-red-800',
-};
 
 function toFormValues(visit: InfirmaryVisit, clock: SchoolClock): Partial<InfirmaryVisitValues> {
   return {
@@ -130,39 +123,39 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
         errorMessage={t('visitsNotLoaded')}
         emptyTitle={t('noVisit')}
         emptyDescription={t('noVisitText')}
+        // The head holds the button that fills the list and nothing that must stay.
+        hidesActionWhenEmpty
         emptyAction={
           canManage ? { label: t('newVisit'), onClick: () => setCreateOpen(true) } : undefined
         }
         skeletonCols={5}
       >
-        <WideTable label={t('infirmary')}>
-          <thead>
-            <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
-              <th className="px-4 py-3">{tField('student')}</th>
-              <th className="px-4 py-3">{tField('date')}</th>
-              <th className="px-4 py-3">{tField('reason')}</th>
-              <th className="px-4 py-3">{t('outcome')}</th>
-              {canManage && <th className="px-4 py-3">{tCommon('actions')}</th>}
-            </tr>
-          </thead>
-          <tbody>
+        <Table label={t('infirmary')}>
+          <TableHead>
+            <Th>{tField('student')}</Th>
+            <Th>{tField('date')}</Th>
+            <Th>{tField('reason')}</Th>
+            <Th>{t('outcome')}</Th>
+            {canManage && <Th isActions>{tCommon('actions')}</Th>}
+          </TableHead>
+          <TableBody>
             {visits.map((v) => (
-              <tr key={v.id} className="border-b last:border-0 hover:bg-slate-50">
-                <td className="px-4 py-3 font-medium">{v.studentName}</td>
-                <td className="px-4 py-3 text-muted-foreground">{format.moment(v.visitedAt)}</td>
-                <td className="max-w-xs px-4 py-3 text-xs text-muted-foreground">
+              <Tr key={v.id}>
+                <Td className="whitespace-nowrap font-medium">{v.studentName}</Td>
+                <Td className="whitespace-nowrap tabular-nums text-muted-foreground">
+                  {format.moment(v.visitedAt)}
+                </Td>
+                <Td className="max-w-xs text-muted-foreground">
                   <WrittenText>{v.reason}</WrittenText>
-                </td>
-                <td className="px-4 py-3">
-                  <span
-                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${OUTCOME_COLOURS[v.outcome]}`}
-                  >
+                </Td>
+                <Td>
+                  <StatusChip domain="infirmary" value={v.outcome}>
                     {t(`outcomes.${v.outcome}`)}
-                  </span>
-                </td>
+                  </StatusChip>
+                </Td>
                 {canManage && (
-                  <td className="px-4 py-3">
-                    <div className="flex gap-2">
+                  <Td>
+                    <div className="flex justify-end gap-2">
                       <Button
                         variant="outline"
                         size="sm"
@@ -186,12 +179,12 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
                         {tCommon('delete')}
                       </Button>
                     </div>
-                  </td>
+                  </Td>
                 )}
-              </tr>
+              </Tr>
             ))}
-          </tbody>
-        </WideTable>
+          </TableBody>
+        </Table>
       </SearchableList>
 
       <CrudModal

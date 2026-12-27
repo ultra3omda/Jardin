@@ -13,7 +13,7 @@ export default function BulkImportPage() {
   const t = useSchoolTexts('students.import');
   const tImports = useTranslations('imports');
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="max-w-3xl space-y-6">
       <PageHeader title={t('title')} description={tImports('intro')} />
       <DirectionOnly refusal={t('refused')}>
         <BulkImportForm />

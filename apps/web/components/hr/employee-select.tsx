@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { forwardRef, type SelectHTMLAttributes } from 'react';
 
-import { SELECT_CLASS } from '@/components/crud/field-class';
+import { Select } from '@/components/ui/select';
 
 export interface EmployeeOption {
   id: string;
@@ -31,12 +31,12 @@ export const EmployeeSelect = forwardRef<HTMLSelectElement, Props>(function Empl
 ) {
   const t = useTranslations('hr');
   return (
-    <select ref={ref} className={SELECT_CLASS} {...select}>
+    <Select ref={ref} {...select}>
       <option value="" disabled={!oneself}>
         {oneself ?? t('chooseEmployee')}
       </option>
       {options(employees)}
       {former.length > 0 && <optgroup label={t('haveLeft')}>{options(former)}</optgroup>}
-    </select>
+    </Select>
   );
 });

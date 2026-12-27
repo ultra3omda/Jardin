@@ -51,7 +51,7 @@ export function ReportReader({ activity, report, onClose }: ReportReaderProps) {
       onClose={onClose}
     >
       <div className="space-y-4">
-        <WrittenText className="text-sm text-ink-700">{report.summary}</WrittenText>
+        <WrittenText className="text-base leading-6 text-foreground">{report.summary}</WrittenText>
         <Photos activityName={activity.name} urls={report.photoUrls.filter(canBeShown)} />
         <NotSaved what={tCommon('pdfNotDownloaded')} error={download.error} />
       </div>
@@ -79,14 +79,14 @@ function Photos({ activityName, urls }: { activityName: string; urls: string[] }
             href={url}
             target="_blank"
             rel="noreferrer"
-            className="block overflow-hidden rounded-lg"
+            className="block overflow-hidden rounded-lg border border-hairline ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- the size of the picture is not known */}
             <img
               src={url}
               alt={t('photoOf', { name: activityName, number: index + 1, total: urls.length })}
               loading="lazy"
-              className="aspect-[4/3] w-full bg-paper-100 object-cover"
+              className="aspect-[4/3] w-full bg-sunken object-cover"
             />
           </a>
         </li>

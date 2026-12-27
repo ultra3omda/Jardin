@@ -6,13 +6,13 @@ import { ClassSelect } from '@/components/attendance/class-select';
 import { ChoicesNotLoaded } from '@/components/crud/choices-not-loaded';
 import { StudentPicker } from '@/components/pickers/student-picker';
 import { StudentMultiSelect } from '@/components/students/student-multi-select';
+import { SELECT_CLASS } from '@/components/ui/field-styles';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useClassChoices } from '@/lib/api/classroom';
 import { useStudentDirectory } from '@/lib/api/student-directory';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { cn } from '@/lib/utils';
 import type { NewObservationValues } from '@/lib/validation/observations.schemas';
-import { FIELD_CLASS } from './observation-fields';
 
 const MODES = [
   { isGroup: false, label: 'one' },
@@ -30,7 +30,7 @@ export function ObservationAudience() {
       <div
         role="group"
         aria-label={t('about')}
-        className="inline-flex rounded-md border p-0.5 text-sm"
+        className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-lg bg-sunken p-1 text-sm"
       >
         {MODES.map(({ isGroup, label }) => (
           <button
@@ -42,10 +42,10 @@ export function ObservationAudience() {
               clearErrors(['studentId', 'classId', 'studentIds']);
             }}
             className={cn(
-              'rounded px-3 py-1.5 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              'min-h-11 rounded-md px-3 font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
               isGroup === chosen
-                ? 'bg-navy-700 text-white'
-                : 'text-muted-foreground hover:bg-muted',
+                ? 'bg-card text-foreground shadow-raised'
+                : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {t(label)}
@@ -102,7 +102,7 @@ function GroupFields() {
             <FormControl>
               <ClassSelect
                 ref={ref}
-                className={FIELD_CLASS}
+                className={SELECT_CLASS}
                 groups={classes.groups}
                 noClass={tClasses('choose')}
                 value={value}

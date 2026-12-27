@@ -17,7 +17,7 @@ export function RequestContact({ request }: { request: DemoRequestAdmin }) {
   return (
     <div className="space-y-1">
       {name && (
-        <p className="font-medium text-navy-900">
+        <p className="font-medium text-foreground">
           <bdi>{name}</bdi>
         </p>
       )}
@@ -26,7 +26,7 @@ export function RequestContact({ request }: { request: DemoRequestAdmin }) {
           <a
             href={mailTo(email)}
             dir="ltr"
-            className="break-all font-medium text-navy-900 underline underline-offset-4"
+            className="break-all font-medium text-foreground underline underline-offset-4"
           >
             {email}
           </a>

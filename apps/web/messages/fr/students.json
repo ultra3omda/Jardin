@@ -140,5 +140,6 @@
     "notLoaded": "Impossible de charger les inscriptions.",
     "count": "{schoolType, select, kindergarten {{count, plural, one {{count} enfant inscrit} other {{count} enfants inscrits}}} other {{count, plural, one {{count} élève inscrit} other {{count} élèves inscrits}}}}"
   },
-  "photo": "Photo"
+  "photo": "Photo",
+  "activeFilters": "Filtres appliqués"
 }

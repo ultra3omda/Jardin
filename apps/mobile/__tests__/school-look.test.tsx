@@ -221,7 +221,8 @@ describe('the logo of the school', () => {
     await openSettings();
 
     expect(texts()).toContain('Le logo se change depuis le site web.');
-    expect([...new Set(buttonNames())]).toEqual(['Enregistrer']);
+    // « Bouton » is the one of the preview, which shows the colour and does nothing.
+    expect([...new Set(buttonNames())]).toEqual(['Bouton', 'Enregistrer']);
   });
 });
 
@@ -245,6 +246,7 @@ describe('the settings, for somebody who reads Arabic', () => {
     jest.replaceProperty(Platform, 'OS', os);
     await openInArabic();
 
+    await screen.type('اللون الرئيسي', '#123456');
     await screen.press('حفظ');
 
     expect(screen.texts()).toContain('حُفظ مظهر مؤسستك.');

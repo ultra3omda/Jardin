@@ -1,37 +1,30 @@
+import { RADIUS_PX, whose } from '@ecole-saas/shared';
 import { router, type Href } from 'expo-router';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { whose } from '@ecole-saas/shared';
-import { EmptyState, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
+import {
+  Card,
+  EmptyState,
+  ErrorState,
+  Icon,
+  Skeleton,
+  Tap,
+  Text,
+  semantic,
+  useDelayedFlag,
+  type IconName,
+} from '@klasso/ui-mobile';
 import { YearPicker } from '@/components/classes/year-picker';
-import { StatusChip } from '@/components/school-life/status-chip';
+import { Tag } from '@/components/lists/tag';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { useMyClasses, type ClassSummary } from '@/lib/api/classes';
 import { useAuthStore } from '@/lib/auth/store';
+import { SPOTS } from '@/lib/illustrations';
 import { useClassesOfYear } from '@/lib/school/class-years';
 import { useTakesRollCall } from '@/lib/school/roll-call';
-import { SPOTS } from '@/lib/illustrations';
-
-const LEVEL_COLORS: Record<string, string> = {
-  CP: '#3b82f6',
-  CE1: '#22c55e',
-  CE2: '#10b981',
-  CM1: '#f59e0b',
-  CM2: '#f97316',
-  PS: '#a78bfa',
-  MS: '#8b5cf6',
-  GS: '#6d28d9',
-  TPS: '#c084fc',
-};
-
-function levelColor(level: string): string {
-  const upper = level.toUpperCase();
-  const known = Object.entries(LEVEL_COLORS).find(([name]) => upper.includes(name));
-  return known?.[1] ?? colors.navy[700];
-}
+import { useRefreshControl } from '@/lib/use-refresh-control';
 
 /** The classes: a teacher has their own, the rest of the team all those of the school. */
 export default function ClassesScreen() {
@@ -41,83 +34,94 @@ export default function ClassesScreen() {
   const isNursery = useAuthStore((s) => s.tenant?.type === 'KINDERGARTEN');
   const isTeacher = role === 'TEACHER';
   const givesMarks = !isNursery && (isTeacher || role === 'SCHOOL_ADMIN');
+  const classes = useMyClasses(isTeacher);
+  const refreshControl = useRefreshControl(classes.refetch);
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
-      contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: 32 }}
+      style={{ flex: 1, backgroundColor: semantic.page }}
+      contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, paddingBottom: 32 }}
+      refreshControl={refreshControl}
     >
-      <View style={{ marginBottom: 20 }}>
-        <SectionHeading
-          section="classes"
-          title={isTeacher ? t('classes.title') : t('shell.tabs.classes')}
-          subtitle={isTeacher ? t('classes.mine') : t('classes.all')}
-        />
-      </View>
+      <SectionHeading
+        section="classes"
+        title={isTeacher ? t('classes.title') : t('shell.tabs.classes')}
+        subtitle={isTeacher ? t('classes.mine') : t('classes.all')}
+      />
 
-      {givesMarks ? (
-        <View style={{ flexDirection: 'row', gap: 10, marginBottom: 20 }}>
-          <Shortcut icon="📋" label={t('homework.title')} to="/(app)/pedagogy/homework" isMain />
-          <Shortcut
-            icon="📝"
-            label={t('evaluations.title')}
-            to="/(app)/pedagogy/evaluations"
-            isMain
-          />
+      {givesMarks || isTeacher ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
+          {givesMarks ? (
+            <>
+              <Shortcut icon="book" label={t('homework.title')} to="/(app)/pedagogy/homework" />
+              <Shortcut
+                icon="document"
+                label={t('evaluations.title')}
+                to="/(app)/pedagogy/evaluations"
+              />
+            </>
+          ) : null}
+          {isTeacher ? (
+            <Shortcut icon="calendar" label={t('schedule.mine')} to="/(app)/classes/schedule" />
+          ) : null}
         </View>
       ) : null}
-      {isTeacher ? (
-        <View style={{ flexDirection: 'row', marginBottom: 20 }}>
-          <Shortcut icon="🗓️" label={t('schedule.mine')} to="/(app)/classes/schedule" />
-        </View>
-      ) : null}
 
-      <SchoolClasses isMine={isTeacher} />
+      <SchoolClasses classes={classes} isMine={isTeacher} />
     </ScrollView>
   );
 }
 
 interface ShortcutProps {
   /** Decorative: the label says it all. */
-  icon: string;
+  icon: IconName;
   label: string;
   to: Href;
-  isMain?: boolean;
 }
 
-function Shortcut({ icon, label, to, isMain }: ShortcutProps) {
+const SHORTCUT: ViewStyle = {
+  flexGrow: 1,
+  flexDirection: 'row',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 8,
+  paddingVertical: 11,
+  paddingHorizontal: 16,
+  borderRadius: RADIUS_PX.control,
+  borderWidth: 1,
+  borderColor: semantic.control,
+  backgroundColor: semantic.card,
+};
+
+/** A way to what a class is given, beside the roll call: outlined, the cards below are the action. */
+function Shortcut({ icon, label, to }: ShortcutProps) {
   return (
-    <Pressable
+    <Tap
       onPress={() => router.push(to)}
-      accessibilityRole="button"
+      accessibilityRole="link"
       accessibilityLabel={label}
-      style={{
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 12,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: isMain ? colors.ink[900] : colors.line,
-        backgroundColor: isMain ? colors.ink[900] : colors.white,
-      }}
+      tint="sunken"
+      style={SHORTCUT}
     >
-      <Text
-        style={{ color: isMain ? colors.white : colors.ink[900], fontWeight: '700', fontSize: 13 }}
-      >
-        {icon} {label}
-      </Text>
-    </Pressable>
+      <Icon name={icon} />
+      <Text variant="button">{label}</Text>
+    </Tap>
   );
 }
 
-function SchoolClasses({ isMine }: { isMine: boolean }) {
+interface SchoolClassesProps {
+  classes: ReturnType<typeof useMyClasses>;
+  isMine: boolean;
+}
+
+function SchoolClasses({ classes: { data, refetch, isLoading }, isMine }: SchoolClassesProps) {
   const { t } = useTranslation();
-  const { data, refetch, isLoading } = useMyClasses(isMine);
   const { classes, year, years, showYear } = useClassesOfYear(data ?? []);
 
   if (isLoading) return <CardPlaceholders />;
-  if (!data) return <NotLoaded onRetry={refetch} />;
+  if (!data) {
+    return <ErrorState message={t('fields.classesNotLoaded')} onRetry={() => void refetch()} />;
+  }
   if (data.length === 0) {
     const message = isMine ? t('classes.noneMine') : t('classes.noneInSchool');
     return <EmptyState picture={SPOTS['aucun-groupe']} title={message} />;
@@ -125,85 +129,71 @@ function SchoolClasses({ isMine }: { isMine: boolean }) {
   return (
     <View>
       <YearPicker years={years} value={year} onChange={showYear} />
-      {classes.map((schoolClass) => (
-        <ClassCard key={schoolClass.id} schoolClass={schoolClass} />
-      ))}
+      <View style={{ gap: 16 }}>
+        {classes.map((schoolClass) => (
+          <ClassCard key={schoolClass.id} schoolClass={schoolClass} />
+        ))}
+      </View>
     </View>
   );
 }
 
+const CARD_HEIGHT = 96;
+
+/** Nothing for a short wait, then the shape of the cards (MASTER.md § 8). */
 function CardPlaceholders() {
   const { t } = useTranslation();
+  const isShown = useDelayedFlag(true);
+  if (!isShown) return null;
   return (
     <View
-      style={{ gap: 10 }}
+      style={{ gap: 16 }}
       accessibilityRole="progressbar"
       accessibilityLabel={t('evaluations.loadingClasses')}
     >
       {[0, 1, 2].map((placeholder) => (
-        <Skeleton key={placeholder} height={90} radius={radius.lg} />
+        <Skeleton key={placeholder} height={CARD_HEIGHT} shape="block" />
       ))}
     </View>
   );
 }
 
-function NotLoaded({ onRetry }: { onRetry: () => unknown }) {
-  const { t } = useTranslation();
-  return <ErrorState message={t('fields.classesNotLoaded')} onRetry={() => void onRetry()} />;
-}
-
-function Card({ children, stripe }: { children: ReactNode; stripe?: string }) {
-  return (
-    <View
-      style={{
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.line,
-        ...(stripe && { borderStartWidth: 4, borderStartColor: stripe }),
-        padding: 14,
-        marginBottom: 10,
-      }}
-    >
-      {children}
-    </View>
-  );
-}
-
+/** A class is a card that opens its roll call: the whole of it answers to the finger. */
 function ClassCard({ schoolClass }: { schoolClass: ClassSummary }) {
   const { t } = useTranslation();
   const { id, name, level, subject, studentCount = 0 } = schoolClass;
   const takesRollCall = useTakesRollCall();
   return (
-    <Card stripe={levelColor(level)}>
-      <Text style={{ fontSize: 16, fontWeight: '700', color: colors.ink[900] }}>{name}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
-        <StatusChip label={level} color={levelColor(level)} />
-        <Text style={{ fontSize: 12, color: colors.ink[500] }}>
+    <Card
+      onPress={() => router.push({ pathname: '/(app)/classes/attendance/[id]', params: { id } })}
+      accessibilityLabel={t(takesRollCall ? 'rollCall.of' : 'rollCall.read.of', whose(name))}
+    >
+      <Text variant="cardTitle">{name}</Text>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: 8,
+          marginTop: 4,
+        }}
+      >
+        <Tag label={level} />
+        <Text variant="hint" tone="muted">
           {t('students.count', { count: studentCount })}
         </Text>
       </View>
       {subject ? (
-        <Text style={{ fontSize: 12, color: colors.muted, marginTop: 3 }}>{subject}</Text>
+        <Text variant="hint" tone="muted" style={{ marginTop: 4 }}>
+          {subject}
+        </Text>
       ) : null}
-      <Pressable
-        onPress={() => router.push({ pathname: '/(app)/classes/attendance/[id]', params: { id } })}
-        accessibilityRole="button"
-        accessibilityLabel={t(takesRollCall ? 'rollCall.of' : 'rollCall.read.of', whose(name))}
-        style={{
-          marginTop: 12,
-          paddingVertical: 10,
-          borderRadius: radius.md,
-          backgroundColor: colors.ambre[50],
-          borderWidth: 1,
-          borderColor: colors.ambre[100],
-          alignItems: 'center',
-        }}
-      >
-        <Text style={{ fontSize: 13, fontWeight: '700', color: colors.ambre[700] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 12 }}>
+        <Text variant="hintStrong" tone="action">
           {t(takesRollCall ? 'rollCall.title' : 'rollCall.read.see')}
         </Text>
-      </Pressable>
+        <Icon name="forward" tone="action" />
+      </View>
     </Card>
   );
 }

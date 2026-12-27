@@ -1,6 +1,8 @@
 'use client';
 
-import { WideTable } from '@/components/ui/wide-table';
+import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import { StatusChip } from '@/components/ui/status-chip';
+import { StatusIcon } from '@/components/ui/status-icon';
 import type { PromotionInput, PromotionPlanRow, PromotionPreview } from '@/lib/api/class-promotion';
 import type { SchoolClass } from '@/lib/api/classes';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -33,60 +35,65 @@ export function ReviewStep(props: Props) {
       takesFocus={takesFocus}
       onBack={onBack}
       next={{
-        label: t(isPending ? 'confirming' : 'confirm'),
+        label: t('confirm'),
         onClick: onConfirm,
-        disabled: isPending || total === 0 || hasMissingTarget,
+        disabled: total === 0 || hasMissingTarget,
+        isRunning: isPending,
       }}
       error={error}
     >
       <PlanTable plan={plan} toYear={choice.toYear} />
       <PupilsApartList targets={targets} exceptions={choice.exceptions} />
-      <p className="text-sm">{total === 0 ? t('nobodyMoves') : t('willMove', { count: total })}</p>
+      <p className="text-base text-foreground">
+        {total === 0 ? t('nobodyMoves') : t('willMove', { count: total })}
+      </p>
       <LeftBehind pupils={leftBehind} toYear={choice.toYear} />
     </StepCard>
   );
 }
 
-const CELL = 'px-4 py-2.5 text-start';
-
 function PlanTable({ plan, toYear }: { plan: readonly PromotionPlanRow[]; toYear: string }) {
   const t = useSchoolTexts('promotion');
   const tField = useSchoolTexts('fields');
   return (
-    <WideTable label={t('title')}>
-      <thead className="bg-muted/50 text-muted-foreground">
-        <tr>
-          {[t('from'), tField('students'), t('to')].map((column) => (
-            <th key={column} scope="col" className={`${CELL} font-medium`}>
-              {column}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
+    <Table label={t('title')}>
+      <TableHead>
+        <Th>{t('from')}</Th>
+        <Th isNumber>{tField('students')}</Th>
+        <Th>{t('to')}</Th>
+      </TableHead>
+      <TableBody>
         {plan.map((row) => (
-          <tr key={row.fromClassId} className="border-t">
-            <th scope="row" className={`${CELL} font-medium`}>
+          <Tr key={row.fromClassId}>
+            <th
+              scope="row"
+              className="h-11 border-t border-hairline px-4 text-start font-medium text-foreground"
+            >
               {row.fromClassName}
             </th>
-            <td className={`${CELL} tabular-nums`}>{row.studentCount}</td>
-            <td className={CELL}>
+            <Td isNumber>{row.studentCount}</Td>
+            <Td className="py-2">
               <Arrival row={row} toYear={toYear} />
-            </td>
-          </tr>
+            </Td>
+          </Tr>
         ))}
-      </tbody>
-    </WideTable>
+      </TableBody>
+    </Table>
   );
 }
 
 function Arrival({ row, toYear }: { row: PromotionPlanRow; toYear: string }) {
   const t = useSchoolTexts('promotion');
   if (row.isTargetMissing) {
-    return <span className="text-destructive">{t('missingTarget', { year: toYear })}</span>;
+    return (
+      <span className="inline-flex items-start gap-1.5 font-medium text-negative">
+        <StatusIcon role="negative" className="mt-0.5 h-4 w-4 shrink-0" />
+        {t('missingTarget', { year: toYear })}
+      </span>
+    );
   }
   if (row.action === 'SKIP') {
-    return <span className="text-muted-foreground">{t('ignored')}</span>;
+    return <StatusChip role="neutral">{t('ignored')}</StatusChip>;
   }
   return <>{row.action === 'GRADUATE' ? t('leaves') : row.toClassName}</>;
 }

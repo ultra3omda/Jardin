@@ -85,6 +85,33 @@ afterEach(async () => {
 });
 
 describe('the homework of a teacher', () => {
+  it('is read nearest first too by those who give it', async () => {
+    const due = (day: string) => ({ dueDate: `${day}T00:00:00.000Z` });
+    installFakeApi({
+      [LIST]: () =>
+        page([
+          homework('h1', 'Plus loin', due('2026-11-05')),
+          homework('h2', 'Demain', due('2026-10-16')),
+          homework('h3', 'Hier', due('2026-10-14')),
+          homework('h4', 'Ce soir', due('2026-10-15')),
+        ]),
+    });
+
+    const screen = await open(<HomeworkListScreen />);
+
+    const read = [
+      "Pour aujourd'hui",
+      'Ce soir',
+      'Pour demain',
+      'Demain',
+      'Plus tard',
+      'Plus loin',
+      'Déjà passés',
+      'Hier',
+    ];
+    expect(screen.texts().filter((text) => read.includes(text))).toEqual(read);
+  });
+
   it('comes by pages', async () => {
     const all = Array.from({ length: 21 }, (_, i) => homework(`h${i}`, `Exercice ${i}`));
     installFakeApi({
@@ -254,7 +281,7 @@ describe('following what is handed in', () => {
     const screen = await open(<HomeworkDetailScreen />);
 
     await screen.press('Aya Ben Ali : Rendu', 'radio');
-    await screen.press('Yassine Trabelsi : En retard', 'radio');
+    await screen.press('Yassine Trabelsi : Rendu en retard', 'radio');
     expect(isChosen(screen, 'Aya Ben Ali : Rendu')).toBe(true);
     await screen.run(() => finishFirst());
 
@@ -263,7 +290,7 @@ describe('following what is handed in', () => {
       { studentId: 's2', status: 'LATE' },
     ]);
     expect(isChosen(screen, 'Aya Ben Ali : Rendu')).toBe(true);
-    expect(isChosen(screen, 'Yassine Trabelsi : En retard')).toBe(true);
+    expect(isChosen(screen, 'Yassine Trabelsi : Rendu en retard')).toBe(true);
   });
 
   it('says when a status is not saved, and shows the one that is', async () => {
@@ -344,6 +371,40 @@ describe('the homework a parent reads', () => {
     await screen.press('Ouvrir la pièce jointe', 'link');
 
     expect(opening.mock.calls).toEqual([['https://assets.example.test/sheet.pdf']]);
+  });
+
+  it('reads nearest first, whatever order the school sends, and what is over last', async () => {
+    const due = (day: string) => ({ dueDate: `${day}T00:00:00.000Z` });
+    installFakeApi({
+      [FAMILY]: () =>
+        page([
+          forChild('h1', 'Dans trois semaines', due('2026-11-05')),
+          forChild('h2', 'Lundi prochain', due('2026-10-19')),
+          forChild('h3', 'Samedi', due('2026-10-17')),
+          forChild('h4', 'Demain', due('2026-10-16')),
+          forChild('h5', 'Ce soir', due('2026-10-15')),
+          forChild('h6', 'Hier', due('2026-10-14')),
+        ]),
+    });
+
+    const screen = await open(<ParentHomeworkScreen />, PARENT);
+
+    const read = [
+      "Pour aujourd'hui",
+      'Ce soir',
+      'Pour demain',
+      'Demain',
+      'Cette semaine',
+      'Samedi',
+      'Plus tard',
+      'Dans trois semaines',
+      'Lundi prochain',
+      'Déjà passés',
+      'Hier',
+    ];
+    expect(screen.texts().filter((text) => read.includes(text))).toEqual(read);
+    // Due today is not over: nothing says so before the day has passed.
+    expect(screen.texts().filter((text) => text === 'Échéance passée')).toHaveLength(1);
   });
 
   it('comes by pages, one line for each child', async () => {

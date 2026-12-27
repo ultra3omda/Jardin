@@ -1,8 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, Card, Picker, colors, fonts } from '@klasso/ui-mobile';
+import { Button, Card, Picker, Text } from '@klasso/ui-mobile';
 import { Refusal } from '@/components/ui/refusal';
 import { fetchImportModel, type ImportList, type ModelFormat } from '@/lib/api/imports';
 import { currentIntlLocale } from '@/lib/i18n';
@@ -47,15 +47,7 @@ export function FileCard({ lists, list, onChooseList, state }: FileCardProps) {
 
 function Explanation({ children }: { children: string }) {
   return (
-    <Text
-      style={{
-        fontSize: 13,
-        lineHeight: 19,
-        fontFamily: fonts.body,
-        color: colors.ink[500],
-        marginBottom: 12,
-      }}
-    >
+    <Text variant="hint" tone="muted" style={{ marginBottom: 12 }}>
       {children}
     </Text>
   );

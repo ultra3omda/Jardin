@@ -5,7 +5,6 @@ import {
   Building2,
   GraduationCap,
   HeartHandshake,
-  Loader2,
   type LucideIcon,
   Sparkles,
 } from 'lucide-react';
@@ -13,13 +12,13 @@ import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { Tabs } from '@/components/ui/tabs';
 import { useRouter } from '@/i18n/routing';
 import { demoLogin, type DemoPersona } from '@/lib/api/client';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useIsReady } from '@/lib/ui/use-is-ready';
-import { cn } from '@/lib/utils';
 
 type School = 'primary' | 'kindergarten';
 type Role = 'management' | 'teacher' | 'educator' | 'parent' | 'staff';
@@ -80,25 +79,26 @@ interface AccountButtonProps {
 
 function AccountButton({ role, isOpening, isDisabled, onOpen }: AccountButtonProps) {
   const t = useTranslations('demo.roles');
-  const Icon = isOpening ? Loader2 : ICONS[role];
+  const Icon = ICONS[role];
   return (
     <Button
       type="button"
       variant="outline"
       disabled={isDisabled}
+      loading={isOpening}
       onClick={onOpen}
-      className="h-auto min-h-10 justify-start gap-2 whitespace-normal px-3 text-start"
+      className="h-auto min-h-11 justify-start whitespace-normal px-3 py-2 text-start"
     >
-      <Icon
-        className={cn('h-4 w-4 shrink-0', isOpening ? 'animate-spin' : 'text-ambre-600')}
-        aria-hidden="true"
-      />
+      <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
       {t(role)}
     </Button>
   );
 }
 
-/** The demo schools, open to anybody in one press: pick the kind of school, then who to be. */
+/**
+ * The demo schools, open to anybody in one press: pick the kind of school, then who to be.
+ * Under a hairline, after the sign-in: the page is first for those who have an account.
+ */
 export function DemoAccountsBlock() {
   const t = useTranslations('demo');
   const errorMessage = useErrorMessage();
@@ -108,15 +108,12 @@ export function DemoAccountsBlock() {
   const isReady = useIsReady();
 
   return (
-    <section
-      aria-labelledby={titleId}
-      className="space-y-3 rounded-lg border border-border bg-surface p-4"
-    >
-      <h2 id={titleId} className="text-sm font-semibold text-ink-900">
+    <section aria-labelledby={titleId} className="space-y-3 border-t border-hairline pt-6">
+      <h2 id={titleId} className="text-lg font-semibold leading-[1.625rem] text-foreground">
         {t('title')}
       </h2>
-      <p className="text-sm text-ink-500">{t('intro')}</p>
-      <p className="text-sm font-medium text-ink-700">{t('notice')}</p>
+      <p className="text-sm text-muted-foreground">{t('intro')}</p>
+      <p className="text-sm font-medium text-foreground">{t('notice')}</p>
 
       <Tabs
         label={t('schoolLabel')}
@@ -138,9 +135,7 @@ export function DemoAccountsBlock() {
       </Tabs>
 
       {Boolean(error) && (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage(error)}
-        </p>
+        <Notice role="negative">{errorMessage(error)}</Notice>
       )}
     </section>
   );

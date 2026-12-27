@@ -10,9 +10,32 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { LANGUAGES } from '@/lib/i18n/languages';
 import { leaveOnceAgreed } from '@/lib/ui/unsaved-work';
 import { useToast } from '@/lib/ui/use-toast';
+import { cn } from '@/lib/utils';
+
+import { FOCUS_ON_NIGHT } from './on-night';
+
+/** What the choice looks like on the night surface of the menu, and on the card of the person. */
+const LOOKS = {
+  night: {
+    group: 'px-3 text-on-night-muted',
+    language: cn('hover:text-on-night', FOCUS_ON_NIGHT),
+    chosen: 'bg-night-active font-semibold text-on-night',
+  },
+  card: {
+    group: 'px-4 text-muted-foreground',
+    language:
+      'hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+    chosen: 'bg-sunken font-semibold text-foreground',
+  },
+} as const;
+
+interface Props {
+  surface?: keyof typeof LOOKS;
+}
 
 /** The language of the account, for the pages on every device and for the e-mails. */
-export function LanguageChoice() {
+export function LanguageChoice({ surface = 'night' }: Props) {
+  const look = LOOKS[surface];
   const t = useTranslations('shell');
   const pageLanguage = useLocale();
   const accountLanguage = useAuthStore((s) => s.user?.locale);
@@ -35,8 +58,12 @@ export function LanguageChoice() {
   }
 
   return (
-    <div role="group" aria-label={t('language')} className="flex items-center gap-1 px-2">
-      <Globe className="me-1.5 h-4 w-4 shrink-0" aria-hidden="true" />
+    <div
+      role="group"
+      aria-label={t('language')}
+      className={cn('flex items-center gap-1', look.group)}
+    >
+      <Globe className="me-1 h-5 w-5 shrink-0" aria-hidden="true" />
       {locales.map((language) => (
         <button
           key={language}
@@ -46,9 +73,11 @@ export function LanguageChoice() {
           aria-current={language === pageLanguage ? 'true' : undefined}
           disabled={save.isPending}
           onClick={() => choose(language)}
-          className={`min-h-8 min-w-8 rounded-md px-2 text-xs ${
-            language === pageLanguage ? 'bg-white/10 text-white' : 'hover:text-white'
-          }`}
+          className={cn(
+            'min-h-11 min-w-11 rounded-md px-2 text-sm disabled:cursor-progress',
+            look.language,
+            language === pageLanguage && look.chosen,
+          )}
         >
           {LANGUAGES[language].short}
         </button>

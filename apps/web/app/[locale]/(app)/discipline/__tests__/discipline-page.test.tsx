@@ -204,6 +204,51 @@ describe('The incidents of the school', () => {
     expect(screen.getByText('14/10/2026')).toBeTruthy();
     expect(screen.queryAllByRole('button')).toEqual([]);
   });
+
+  it('are told to a parent as what was noted, then the facts, without a table of faults', async () => {
+    signIn('PARENT');
+    const fight = incident('i3', { type: 'SUSPENSION', sanction: 'Trois jours à la maison' });
+    openSchool({ items: [fight], openCount: 1, resolvedCount: 0 });
+    openPage();
+
+    const note = within(await screen.findByRole('list', { name: 'Discipline' }));
+    expect(
+      note.getByRole('heading', { name: 'Un incident a été noté le mercredi 14 octobre 2026.' }),
+    ).toBeVisible();
+    expect(note.getByText('Bavardage pendant la dictée.')).toBeVisible();
+    expect(note.getByText('Trois jours à la maison')).toBeVisible();
+    // How serious it was is written in ink; only what is still open has a colour.
+    expect(note.getByText('Suspension')).not.toHaveAttribute('data-status');
+    expect(note.getByText('En cours')).toHaveAttribute('data-status', 'caution');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('show how serious each one is, and where it stands, with a shape and a word', async () => {
+    const grave = incident('i3', { studentName: 'Sami Gharbi', type: 'SUSPENSION' });
+    openSchool({ items: [CHAT, RESOLVED, grave], openCount: 2, resolvedCount: 1 });
+    openPage();
+
+    const chips = (name: RegExp) =>
+      within(screen.getByRole('row', { name }))
+        .getAllByText(/Mineur|Suspension|En cours|Résolu/)
+        .map((chip) => [chip.textContent, chip.getAttribute('data-status')]);
+    await screen.findByRole('row', { name: /Lina Ben Ali/ });
+    expect(chips(/Lina Ben Ali/)).toEqual([
+      ['Mineur', 'caution'],
+      ['En cours', 'caution'],
+    ]);
+    expect(chips(/Omar Mejri/)).toEqual([
+      ['Mineur', 'caution'],
+      ['Résolu', 'positive'],
+    ]);
+    expect(chips(/Sami Gharbi/)[0]).toEqual(['Suspension', 'negative']);
+    // The gravest is filled, to be seen before it is read; every chip has its shape.
+    const suspension = within(screen.getByRole('row', { name: /Sami Gharbi/ })).getByText(
+      'Suspension',
+    );
+    expect(suspension).toHaveClass('bg-negative-solid');
+    expect(suspension.querySelector('svg')).not.toBeNull();
+  });
 });
 
 describe('Reporting an incident', () => {

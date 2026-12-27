@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { haptic } from '@klasso/ui-mobile';
 import { HR_KEY, generatePayslip } from '@/lib/api/hr';
 import { useSendOnce } from '@/lib/api/use-send-once';
 import { PAYSLIP_CHANGE } from './payslip-frame';
@@ -11,6 +12,7 @@ export function useGeneratePayslip(onMade: (id: string) => void) {
     mutationKey: PAYSLIP_CHANGE,
     mutationFn: generatePayslip,
     onSuccess: async ({ id }) => {
+      haptic('success');
       await queryClient.invalidateQueries({ queryKey: HR_KEY });
       onMade(id);
     },

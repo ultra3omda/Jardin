@@ -1,6 +1,4 @@
-import { Text } from 'react-native';
-
-import { colors } from '@klasso/ui-mobile';
+import { Text } from '@klasso/ui-mobile';
 
 /**
  * Why a file was not sent, under the button that sends it. That button is often the last one of
@@ -11,8 +9,10 @@ export function FileRefused({ reason }: { reason: string | null }) {
   return (
     <Text
       ref={bringIntoView}
+      variant="hint"
+      tone="negative"
       accessibilityRole="alert"
-      style={{ fontSize: 13, color: colors.danger, marginTop: 6 }}
+      style={{ marginTop: 8 }}
     >
       {reason}
     </Text>
@@ -20,7 +20,7 @@ export function FileRefused({ reason }: { reason: string | null }) {
 }
 
 /** Only a browser sends files, and only there is a text an element of the page. */
-function bringIntoView(text: Text | null): void {
-  const element = text as unknown as Partial<Element> | null;
+function bringIntoView(text: unknown): void {
+  const element = text as Partial<Element> | null;
   element?.scrollIntoView?.({ block: 'nearest' });
 }

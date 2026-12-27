@@ -16,6 +16,12 @@
   "issuedOn": "Issued on {day}",
   "toIssue": "To issue",
   "noMark": "No marks",
+  "status": {
+    "NO_GRADES": "No marks",
+    "READY": "Ready",
+    "ISSUED": "Issued",
+    "OUTDATED": "To reissue"
+  },
   "outdated": "Marks changed since: this report card says {average}",
   "download": "Download",
   "downloadOf": "Download the report card of {name}",
@@ -25,7 +31,7 @@
   "previewOf": "Preview of the report card of {name}",
   "issue": "Issue",
   "issueOf": "Issue the report card of {name}",
-  "issueAll": "Issue all",
+  "issueAll": "Issue the report cards of {name}",
   "issueAgain": "Issue again",
   "issueAgainOf": "Issue the report card of {name} again",
   "issueQuestion": "Issue the report card of {name}?",

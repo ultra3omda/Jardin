@@ -59,6 +59,13 @@ function openBackOffice(page = <RollCall />): void {
 
 const button = (name: string) => screen.getByRole('button', { name });
 
+/** The way out is under the name of the person, at the end of the top bar. */
+async function signOutFromTheBar(): Promise<void> {
+  const person = within(screen.getByRole('banner')).getByRole('button', { name: /Direction$/ });
+  if (person.getAttribute('aria-expanded') === 'false') await userEvent.click(person);
+  await userEvent.click(button('Se déconnecter'));
+}
+
 beforeEach(() => {
   window.history.replaceState(null, '', '/fr/absences');
   vi.mocked(hardNavigate).mockReset();
@@ -81,7 +88,7 @@ describe('a page of the back-office that loads', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Chargement');
 
     expect(await screen.findByLabelText('Remarque')).toBeInTheDocument();
-    expect(button('Se déconnecter')).toBeInTheDocument();
+    expect(screen.getByRole('banner')).toBeInTheDocument();
   });
 
   it('says that the server is out of reach, keeps the session, and opens on a new try', async () => {
@@ -296,12 +303,12 @@ describe('signing out', () => {
     openBackOffice();
     await userEvent.type(screen.getByLabelText('Remarque'), 'Lina en retard');
 
-    await userEvent.click(button('Se déconnecter'));
+    await signOutFromTheBar();
     await userEvent.click(button('Rester'));
     expect(screen.getByLabelText('Remarque')).toHaveValue('Lina en retard');
     expect(hardNavigate).not.toHaveBeenCalled();
 
-    await userEvent.click(button('Se déconnecter'));
+    await signOutFromTheBar();
     await userEvent.click(button('Quitter sans enregistrer'));
     await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith('/fr/login'));
   });
@@ -312,7 +319,7 @@ describe('signing out', () => {
     openBackOffice();
     queryClient.setQueryData(['students'], ['Lina']);
 
-    await userEvent.click(button('Se déconnecter'));
+    await signOutFromTheBar();
 
     await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith('/fr/login'));
     expect(api.to('/api/auth/logout')).toHaveLength(1);
@@ -328,7 +335,7 @@ describe('signing out', () => {
     api.signOut = noNetwork;
     openBackOffice();
 
-    await userEvent.click(button('Se déconnecter'));
+    await signOutFromTheBar();
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Vous êtes toujours connecté sur cet appareil');

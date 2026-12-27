@@ -146,10 +146,14 @@ describe('in Arabic, no French word is left', () => {
       ...ROUTES,
       'POST /api/attendance/bulk': refusal,
     });
-    await screen.press('الطرابلسي 1 لينا: غائب', 'radio');
+    // The four statuses of a pupil open from their name.
+    await screen.press('لينا الطرابلسي 1');
+    expect(latinWordsOn(screen)).toEqual([]);
+    await screen.press('لينا الطرابلسي 1: غائب', 'radio');
     expect(latinWordsOn(screen)).toEqual([]);
 
-    await screen.press('حفظ المناداة');
+    // The roll call of that day was saved before: saving it again corrects it.
+    await screen.press('تحديث المناداة');
     expect(screen.shows('لم تُحفظ المناداة. سبب الرفض.')).toBe(true);
     await screen.press('اليوم السابق');
     expect(screen.shows('تغيير واحد غير محفوظ، سيضيع.')).toBe(true);
@@ -221,7 +225,11 @@ describe('the words chosen', () => {
     const screen = await open(TEACHER, <AttendanceScreen />, ROUTES, 'en');
 
     expect(screen.texts()).toEqual(
-      expect.arrayContaining(['Absent', 'Late', '5 students · 2 present']),
+      expect.arrayContaining([
+        'Absent',
+        'Late',
+        '5 students · 2 present, 1 late, 1 absent, 1 excused',
+      ]),
     );
     expect(screen.shows('Students not marked yet: 1. Last saved: 15/10/2026, 08:12, by')).toBe(
       true,

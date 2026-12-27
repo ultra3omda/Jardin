@@ -5,9 +5,10 @@ import { useForm } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
 import { Button } from '@/components/ui/button';
-import { SELECT_CLASS, TEXTAREA_CLASS } from '@/components/ui/field-styles';
+import { TEXTAREA_CLASS } from '@/components/ui/field-styles';
 import { Input } from '@/components/ui/input';
 import { Modal, ModalActions } from '@/components/ui/modal';
+import { Select } from '@/components/ui/select';
 import { CALENDAR_EVENT_TYPES, useCreateEvent, type CalendarEvent } from '@/lib/api/calendar';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useToast } from '@/lib/ui/use-toast';
@@ -61,13 +62,13 @@ export function CreateEventModal(props: Props): JSX.Element {
           <Input required dir="auto" placeholder={t('titleExample')} {...register('title')} />
         </FormField>
         <FormField label={tFields('type')} error={errors.type?.message}>
-          <select required className={SELECT_CLASS} {...register('type')}>
+          <Select required {...register('type')}>
             {CALENDAR_EVENT_TYPES.map((type) => (
               <option key={type} value={type}>
                 {t(`types.${type}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </FormField>
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField label={tFields('start')} error={errors.startDate?.message}>
@@ -81,7 +82,7 @@ export function CreateEventModal(props: Props): JSX.Element {
           <textarea rows={3} dir="auto" className={TEXTAREA_CLASS} {...register('notes')} />
         </FormField>
         {create.error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-negative">
             {errorText(create.error)}
           </p>
         )}
@@ -89,8 +90,8 @@ export function CreateEventModal(props: Props): JSX.Element {
           <Button type="button" variant="outline" onClick={onClose} disabled={create.isPending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={create.isPending}>
-            {tCommon(create.isPending ? 'adding' : 'add')}
+          <Button type="submit" loading={create.isPending}>
+            {tCommon('add')}
           </Button>
         </ModalActions>
       </form>

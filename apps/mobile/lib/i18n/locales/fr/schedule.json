@@ -23,5 +23,8 @@
   "nobodyYet": "Personne pour le moment",
   "room": "Salle",
   "roomExample": "Salle B (optionnel)",
-  "shareRoom": "Partager la salle"
+  "shareRoom": "Partager la salle",
+  "noLessonThatDay": "Aucun cours ce jour-là.",
+  "now": "Maintenant",
+  "fromTo": "De {{start}} à {{end}}"
 }

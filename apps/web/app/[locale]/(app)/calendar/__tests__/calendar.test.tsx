@@ -110,6 +110,58 @@ describe('The calendar of the school', () => {
     expect(screen.getByText('Photo de classe')).toBeVisible();
   });
 
+  it('lists the year month by month, each event with its type in words', async () => {
+    const holidays = event({
+      id: 'eid',
+      title: 'Aïd el-Fitr',
+      type: 'HOLIDAY',
+      startDate: '2027-06-30T00:00:00.000Z',
+      endDate: '2027-07-01T00:00:00.000Z',
+    });
+    const exams = event({
+      id: 'exams',
+      title: 'Examens du troisième trimestre',
+      type: 'EXAM',
+      startDate: '2027-07-05T00:00:00.000Z',
+      endDate: '2027-07-05T00:00:00.000Z',
+    });
+    calendarOf([event(), holidays, exams]);
+    openPage();
+
+    const june = within(await screen.findByRole('region', { name: 'juin 2027' }));
+    expect(june.getAllByRole('listitem').map((line) => line.textContent)).toEqual([
+      'samedi 19 juin 2027KermesseÉvénementSupprimer',
+      'du mercredi 30 juin 2027 au jeudi 1 juillet 2027Aïd el-FitrJour fériéSupprimer',
+    ]);
+    const july = within(screen.getByRole('region', { name: 'juillet 2027' }));
+    expect(july.getByText('Examens du troisième trimestre')).toBeVisible();
+    expect(july.getByText('Examen')).toBeVisible();
+  });
+
+  it('sets the days without school back, and gives no colour to a type', async () => {
+    calendarOf([event(), event({ id: 'winter', title: "Vacances d'hiver", type: 'VACATION' })]);
+    openPage();
+
+    const lineOf = async (title: string) => (await screen.findByText(title)).closest('li')!;
+    expect(await lineOf("Vacances d'hiver")).toHaveClass('bg-sunken');
+    expect(await lineOf('Kermesse')).not.toHaveClass('bg-sunken');
+    for (const type of ['Vacances', 'Événement']) {
+      expect(screen.getByText(type)).toHaveClass('text-muted-foreground');
+    }
+  });
+
+  it('offers in an empty year the button that fills it, and only one filled button', async () => {
+    const user = userEvent.setup();
+    calendarOf([]);
+    openPage();
+
+    const add = await screen.findByRole('button', { name: 'Ajouter un événement' });
+    expect(screen.getByRole('button', { name: 'Nouvel événement' })).toHaveClass('border-control');
+    await user.click(add);
+
+    expect(screen.getByRole('dialog', { name: 'Nouvel événement' })).toBeInTheDocument();
+  });
+
   it('lets an event in Arabic run from right to left', async () => {
     const inArabic = { title: 'عطلة الربيع (CE1)', notes: 'العودة يوم 5 أفريل.' };
     calendarOf([event(inArabic)]);

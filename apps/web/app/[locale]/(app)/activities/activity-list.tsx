@@ -57,7 +57,7 @@ export function ActivityList({ activities, canWrite, onOpen }: ActivityListProps
     <div className="space-y-8">
       {categories.map((category) => (
         <section key={category}>
-          <h2 className="mb-3 flex items-center gap-3 text-base font-semibold text-navy-900">
+          <h2 className="mb-4 flex items-center gap-3 text-lg font-semibold leading-[1.625rem] text-foreground">
             <CategoryEmblem category={category} /> {t(`categories.${category}`)}
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -73,15 +73,21 @@ export function ActivityList({ activities, canWrite, onOpen }: ActivityListProps
   );
 }
 
-/** Before the name of a category: its picture, or its emoji when none was drawn. */
+/** Before the name of a category: its picture, or its line icon when none was drawn. */
 function CategoryEmblem({ category }: { category: ActivityCategory }) {
-  const { picture, emoji } = CATEGORY_LOOKS[category];
-  if (!picture) return <span aria-hidden="true">{emoji}</span>;
+  const { picture, icon: Icon } = CATEGORY_LOOKS[category];
+  if (!picture) {
+    return (
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-sunken text-muted-foreground">
+        <Icon className="h-5 w-5" aria-hidden="true" />
+      </span>
+    );
+  }
   return (
     <Illustration
       name={picture}
       width={CATEGORY_PICTURE_WIDTH}
-      className="shrink-0 rounded-lg border border-paper-100"
+      className="shrink-0 rounded-lg border border-hairline"
     />
   );
 }

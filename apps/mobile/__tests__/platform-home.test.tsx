@@ -3,6 +3,8 @@ jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory
 jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-mock'));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
+import { ActivityIndicator } from 'react-native';
+
 import '@/lib/i18n';
 import { SuperAdminDashboard } from '@/components/dashboard/super-admin-dashboard';
 import { installFakeApi, json } from '@/lib/test-utils/fake-api';
@@ -33,6 +35,18 @@ const refused = () => json(403, { code: 'NOT_NOW' });
 const happened = (...events: object[]) => ({
   'GET /api/admin/audit': () => json(200, { items: events, total: events.length }),
 });
+
+/** Longer than the wait that shows nothing. */
+const SOON_AFTER = 250;
+
+/** An answer that comes when the test gives it, however long the screen takes to be drawn. */
+function held() {
+  let give: (answer: Response) => void = () => undefined;
+  const answer = new Promise<Response>((resolve) => {
+    give = resolve;
+  });
+  return { answer, give: (response: Response) => give(response) };
+}
 
 const NO_EVENT = 'Aucun événement récent.';
 const FIGURES_FAILED = 'Impossible de charger les chiffres de la plateforme.';
@@ -82,6 +96,35 @@ it.each([
   });
 
   expect(screen.texts().filter((text) => text.includes('démo'))).toEqual(said);
+});
+
+it('reads the demos that wait before the figures', async () => {
+  const screen = await openHome({
+    'GET /api/admin/overview': () => json(200, { ...FIGURES, pendingDemoRequests: 3 }),
+  });
+
+  expect(read(screen).slice(0, 2)).toEqual(['3 demandes de démo en attente', 'Établissements']);
+});
+
+it('shows the shape of what is coming while it waits, never a wheel', async () => {
+  const figures = held();
+  const events = held();
+  const screen = await openHome({
+    'GET /api/admin/overview': () => figures.answer,
+    'GET /api/admin/audit': () => events.answer,
+  });
+
+  await screen.run(() => new Promise((resolve) => setTimeout(resolve, SOON_AFTER)));
+
+  expect(screen.allByRole('progressbar')).toHaveLength(2);
+  expect(screen.root.findAll(({ type }) => type === ActivityIndicator)).toEqual([]);
+
+  figures.give(json(200, FIGURES));
+  events.give(json(200, { items: [EVENT], total: 1 }));
+  await screen.settle();
+
+  expect(screen.allByRole('progressbar')).toEqual([]);
+  expect(screen.shows('Établissements')).toBe(true);
 });
 
 it('says what was done, in which school or by whom, and when on the clock of Klasso', async () => {

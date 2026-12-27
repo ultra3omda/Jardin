@@ -1,4 +1,4 @@
-import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
+import { DEFAULT_BRAND, hexToHslTriplet, type TenantBrand } from '@ecole-saas/shared';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
@@ -174,7 +174,11 @@ describe('what is chosen while the rest is being saved', () => {
     write(screen.getByLabelText('Couleur secondaire'), '#654321');
     answer();
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled());
+    // The button keeps its name and turns while it saves: it is no longer busy once answered.
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Enregistrer' })).not.toHaveAttribute('aria-busy'),
+    );
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled();
     expect(screen.getByLabelText('Couleur secondaire')).toHaveValue('#654321');
     expect(screen.queryByText(/est enregistrée/)).not.toBeInTheDocument();
     await press('Enregistrer');
@@ -295,5 +299,86 @@ describe('the logo', () => {
     await choose(picture('image/png'));
 
     await isTold("Le logo n'est pas envoyé.");
+  });
+});
+
+describe('the preview of the colours', () => {
+  /** The box of examples, and the element that holds their colours. */
+  const examples = () =>
+    screen.getByText('Bouton principal').closest<HTMLElement>('[aria-hidden="true"]')!;
+  const painted = (name: string) => examples().parentElement!.style.getPropertyValue(name);
+
+  it('is made of the button, the link, the tabs and the status of the pages', async () => {
+    openPage();
+    await mainColour();
+    const shown = within(examples());
+
+    expect(shown.getByRole('button', { name: 'Bouton principal', hidden: true })).toBeVisible();
+    expect(shown.getByRole('button', { name: 'Bouton secondaire', hidden: true })).toBeVisible();
+    expect(shown.getByText('Exemple de lien')).toBeVisible();
+    expect(shown.getByRole('tab', { name: 'Onglet choisi', hidden: true })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    // A status keeps its green, its shape and its word, whatever the school chooses.
+    const present = shown.getByText('Présent');
+    expect(present).toHaveAttribute('data-status', 'positive');
+    expect(present.querySelector('svg')).not.toBeNull();
+    expect(screen.getByText(/gardent leurs couleurs/)).toBeVisible();
+  });
+
+  it('only shows: nothing in it is reached by the keyboard, a click or a screen reader', async () => {
+    openPage();
+    await mainColour();
+
+    expect(examples()).toHaveAttribute('inert');
+    expect(screen.queryByRole('button', { name: 'Bouton principal' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+  });
+
+  it('takes the colour being typed before anything is saved, and leaves the page as it is', async () => {
+    openPage();
+    write(await mainColour(), '#123456');
+
+    expect(painted('--primary')).toBe(hexToHslTriplet('#123456'));
+    expect(paint()).toBe(paintOf({}));
+  });
+
+  it('keeps the colour before while one is half typed', async () => {
+    openPage();
+    write(await mainColour(), '#12');
+
+    expect(painted('--primary')).toBe(hexToHslTriplet(STORED.primaryColor));
+  });
+
+  it('shows the colours of Klasso when they are typed over those of the school', async () => {
+    openPage();
+    write(await mainColour(), DEFAULT_BRAND.primaryColor);
+
+    expect(painted('--primary')).toBe(hexToHslTriplet(DEFAULT_BRAND.primaryColor));
+  });
+
+  it('says that the text of a pale colour is darkened, and shows the tint', async () => {
+    openPage();
+    write(await mainColour(), '#123456');
+    expect(screen.queryByText(/Cette couleur est claire/)).not.toBeInTheDocument();
+
+    write(await mainColour(), '#ffe680');
+
+    expect(await screen.findByText(/Cette couleur est claire/)).toBeVisible();
+    expect(screen.getByText('Teinte employée pour le texte.')).toBeVisible();
+    expect(painted('--primary-text')).not.toBe(painted('--primary'));
+  });
+});
+
+describe('the button that saves the look', () => {
+  it('has nothing to save until a colour or a picture changes', async () => {
+    openPage();
+    await mainColour();
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+
+    write(await mainColour(), '#123456');
+
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled();
   });
 });

@@ -1,7 +1,16 @@
 'use client';
 
-import { CalendarDays } from 'lucide-react';
+import {
+  CalendarDays,
+  Flag,
+  PartyPopper,
+  PencilLine,
+  TreePalm,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useId } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -18,22 +27,31 @@ import { useSchoolClock } from '@/lib/api/school-clock';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { cn } from '@/lib/utils';
 
-const TYPE_BADGE: Record<CalendarEventType, string> = {
-  VACATION: 'bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-200',
-  HOLIDAY: 'bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-200',
-  EVENT: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200',
-  EXAM: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200',
-  MEETING: 'bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-200',
+/** A type is a category, not a status: an icon and a word, no colour. */
+const TYPE_ICON: Record<CalendarEventType, LucideIcon> = {
+  VACATION: TreePalm,
+  HOLIDAY: Flag,
+  EVENT: PartyPopper,
+  EXAM: PencilLine,
+  MEETING: Users,
 };
+
+/** The days without school stand back, over their whole line. */
+const NO_SCHOOL: readonly CalendarEventType[] = ['VACATION', 'HOLIDAY'];
+
+const MONTH = { month: 'long', year: 'numeric' } as const;
+/** `2027-06`, of `2027-06-19T00:00:00.000Z`. */
+const MONTH_LENGTH = 7;
 
 interface Props {
   year: string;
-  /** Left out for those who only read the calendar. */
+  /** Both left out for those who only read the calendar. */
+  onAdd?: () => void;
   onDelete?: (event: CalendarEvent) => void;
 }
 
 /** What a school year holds: what is still to come, and what is over folded under it. */
-export function EventsOfYear({ year, onDelete }: Props): JSX.Element {
+export function EventsOfYear({ year, onAdd, onDelete }: Props): JSX.Element {
   const t = useTranslations('calendar');
   const events = useCalendar(year);
   const today = useSchoolClock().today();
@@ -53,21 +71,22 @@ export function EventsOfYear({ year, onDelete }: Props): JSX.Element {
       <EmptyState
         icon={<CalendarDays className="h-8 w-8" />}
         title={t('noneIn', { year })}
-        description={t(onDelete ? 'addFirst' : 'noneForReaders')}
+        description={t(onAdd ? 'addFirst' : 'noneForReaders')}
+        action={onAdd && { label: t('addOne'), onClick: onAdd }}
       />
     );
   }
   const past = events.data.filter((event) => isOver(event, today));
   const toCome = events.data.filter((event) => !isOver(event, today));
   return (
-    <div className="space-y-4">
-      {toCome.length > 0 && <EventList events={toCome} onDelete={onDelete} />}
+    <div className="space-y-6">
+      {toCome.length > 0 && <Months events={toCome} onDelete={onDelete} />}
       {past.length > 0 && (
-        <details open={toCome.length === 0} className="space-y-3">
-          <summary className="w-fit cursor-pointer rounded-sm py-1 text-sm font-medium text-ink-500 hover:underline">
+        <details open={toCome.length === 0} className="space-y-4">
+          <summary className="w-fit cursor-pointer rounded-sm py-2 text-sm font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
             {t('past', { count: past.length })}
           </summary>
-          <EventList events={past} onDelete={onDelete} />
+          <Months events={past} onDelete={onDelete} />
         </details>
       )}
     </div>
@@ -84,52 +103,82 @@ function useDaysOf(): (event: CalendarEvent) => string {
   };
 }
 
-function EventList({
-  events,
-  onDelete,
-}: {
+/** The events under the month they start in, in the order they came. */
+function byMonth(events: CalendarEvent[]): [month: string, CalendarEvent[]][] {
+  const months = new Map<string, CalendarEvent[]>();
+  for (const event of events) {
+    const month = event.startDate.slice(0, MONTH_LENGTH);
+    months.set(month, [...(months.get(month) ?? []), event]);
+  }
+  return [...months];
+}
+
+interface ListProps {
   events: CalendarEvent[];
   onDelete: Props['onDelete'];
-}): JSX.Element {
+}
+
+function Months({ events, onDelete }: ListProps): JSX.Element {
+  const { day } = useFormats();
+  // The same month may hold what is over and what is to come: each list names its own.
+  const id = useId();
+  return (
+    <div className="space-y-6">
+      {byMonth(events).map(([month, ofMonth]) => (
+        <section key={month} aria-labelledby={`${id}-${month}`} className="space-y-2">
+          <h2
+            id={`${id}-${month}`}
+            className="text-lg font-semibold leading-[1.625rem] text-foreground first-letter:capitalize"
+          >
+            {day(`${month}-01`, MONTH)}
+          </h2>
+          <ul className="divide-y divide-hairline overflow-hidden rounded-lg border border-hairline bg-card">
+            {ofMonth.map((event) => (
+              <EventLine key={event.id} event={event} onDelete={onDelete} />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function EventLine({ event, onDelete }: { event: CalendarEvent } & Pick<ListProps, 'onDelete'>) {
   const t = useTranslations('calendar');
   const tCommon = useTranslations('common');
   const daysOf = useDaysOf();
+  const { title, type, notes } = event;
+  const TypeIcon = TYPE_ICON[type];
   return (
-    <ul className="divide-y divide-border overflow-hidden rounded-lg border bg-card">
-      {events.map((event) => {
-        const { id, title, type, notes } = event;
-        return (
-          <li key={id} className="flex flex-wrap items-start gap-x-6 gap-y-2 p-4 text-sm">
-            <div className="min-w-0 flex-1 basis-60 space-y-1">
-              <p className="text-ink-500 first-letter:uppercase">{daysOf(event)}</p>
-              <p dir="auto" className="text-base font-medium text-navy-900">
-                {title}
-              </p>
-              {notes && <LongText text={notes} about={title} className="text-ink-500" />}
-            </div>
-            <span
-              className={cn(
-                'inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium',
-                TYPE_BADGE[type],
-              )}
-            >
-              {t(`types.${type}`)}
-            </span>
-            {onDelete && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label={tCommon('labelled', { label: tCommon('delete'), value: title })}
-                className="text-destructive"
-                onClick={() => onDelete(event)}
-              >
-                {tCommon('delete')}
-              </Button>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+    <li
+      className={cn(
+        'flex flex-wrap items-start gap-x-6 gap-y-2 px-4 py-3 text-sm sm:px-5',
+        NO_SCHOOL.includes(type) && 'bg-sunken',
+      )}
+    >
+      <div className="min-w-0 flex-1 basis-60 space-y-0.5">
+        <p className="text-muted-foreground first-letter:capitalize">{daysOf(event)}</p>
+        <p dir="auto" className="text-base font-semibold leading-6 text-foreground">
+          {title}
+        </p>
+        {notes && <LongText text={notes} about={title} className="text-muted-foreground" />}
+      </div>
+      <p className="inline-flex min-h-9 items-center gap-2 text-muted-foreground">
+        <TypeIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
+        {t(`types.${type}`)}
+      </p>
+      {onDelete && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-label={tCommon('labelled', { label: tCommon('delete'), value: title })}
+          className="text-negative hover:bg-negative-soft"
+          onClick={() => onDelete(event)}
+        >
+          {tCommon('delete')}
+        </Button>
+      )}
+    </li>
   );
 }

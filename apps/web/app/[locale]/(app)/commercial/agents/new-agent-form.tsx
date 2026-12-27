@@ -8,7 +8,9 @@ import { z } from 'zod';
 
 import { FormField } from '@/components/crud/form-page';
 import { Button } from '@/components/ui/button';
+import { Surface } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { createAgent } from '@/lib/api/commercial';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
@@ -33,7 +35,6 @@ const EMPTY: NewAgent = { firstName: '', lastName: '', email: '', password: '' }
 export function NewAgentForm() {
   const t = useTranslations('sales.agents');
   const tFields = useTranslations('fields');
-  const tCommon = useTranslations('common');
   const tAccounts = useTranslations('accounts');
   const errorMessage = useErrorMessage();
   const toast = useToast();
@@ -55,37 +56,35 @@ export function NewAgentForm() {
 
   const { errors } = formState;
   return (
-    <form
-      noValidate
-      className="grid grid-cols-1 gap-4 rounded-lg border bg-card p-6 sm:grid-cols-2"
-      onSubmit={handleSubmit((values) => creation.mutate(values))}
-    >
-      <FormField label={tFields('firstName')} error={errors.firstName?.message}>
-        <Input {...register('firstName')} autoComplete="off" required />
-      </FormField>
-      <FormField label={tFields('lastName')} error={errors.lastName?.message}>
-        <Input {...register('lastName')} autoComplete="off" required />
-      </FormField>
-      <FormField label={tFields('email')} error={errors.email?.message}>
-        <Input {...register('email')} type="email" dir="ltr" autoComplete="off" required />
-      </FormField>
-      <FormField
-        label={tAccounts('password')}
-        hint={t('passwordHint', { min: NEW_PASSWORD_MIN })}
-        error={errors.password?.message}
-      >
-        <Input {...register('password')} type="password" autoComplete="new-password" required />
-      </FormField>
-      {creation.error && (
-        <p role="alert" className="text-sm text-destructive sm:col-span-2">
-          {errorMessage(creation.error)}
-        </p>
-      )}
-      <div className="flex justify-end sm:col-span-2">
-        <Button type="submit" disabled={creation.isPending}>
-          {creation.isPending ? tCommon('pleaseWait') : t('create')}
-        </Button>
-      </div>
-    </form>
+    <Surface asChild className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <form noValidate onSubmit={handleSubmit((values) => creation.mutate(values))}>
+        <FormField label={tFields('firstName')} error={errors.firstName?.message}>
+          <Input {...register('firstName')} autoComplete="off" required />
+        </FormField>
+        <FormField label={tFields('lastName')} error={errors.lastName?.message}>
+          <Input {...register('lastName')} autoComplete="off" required />
+        </FormField>
+        <FormField label={tFields('email')} error={errors.email?.message}>
+          <Input {...register('email')} type="email" dir="ltr" autoComplete="off" required />
+        </FormField>
+        <FormField
+          label={tAccounts('password')}
+          hint={t('passwordHint', { min: NEW_PASSWORD_MIN })}
+          error={errors.password?.message}
+        >
+          <Input {...register('password')} type="password" autoComplete="new-password" required />
+        </FormField>
+        {creation.error && (
+          <Notice role="negative" className="sm:col-span-2">
+            {errorMessage(creation.error)}
+          </Notice>
+        )}
+        <div className="flex justify-end sm:col-span-2">
+          <Button type="submit" loading={creation.isPending}>
+            {t('create')}
+          </Button>
+        </div>
+      </form>
+    </Surface>
   );
 }

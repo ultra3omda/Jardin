@@ -9,8 +9,9 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { PageHeader } from '@/components/ui/page-header';
-import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { useGradePeriods, type GradePeriod } from '@/lib/api/grade-periods';
+
+import { WaitingTable } from '../_components/waiting-table';
 
 import { GradePeriodModal } from './_components/grade-period-modal';
 import { TermActionDialog, type TermAction } from './_components/term-action-dialog';
@@ -31,13 +32,16 @@ export default function GradePeriodsSettingsPage() {
     setDialog(next);
   };
   const close = () => setDialog(null);
+  const add = { label: t('new'), onClick: () => open({ kind: 'edit' }) };
+  // With no term yet, the button stands in the empty page: one main button at a time.
+  const isEmpty = data?.items.length === 0;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={t('title')}
         description={t('intro')}
-        actions={<Button onClick={() => open({ kind: 'edit' })}>{t('new')}</Button>}
+        actions={isEmpty ? undefined : <Button onClick={add.onClick}>{add.label}</Button>}
       />
       <Refusal error={refusal} />
       {data && data.items.length > 0 && (
@@ -47,15 +51,16 @@ export default function GradePeriodsSettingsPage() {
           onAct={(action, term) => open({ kind: 'act', action, term })}
         />
       )}
-      {data && data.items.length === 0 && (
+      {isEmpty && (
         <EmptyState
           icon={<CalendarRange className="h-8 w-8" aria-hidden="true" />}
           title={t('none')}
           description={t('noneHint')}
+          action={add}
         />
       )}
       {!data && isError && <ErrorRetry message={t('notLoaded')} onRetry={refetch} />}
-      {!data && !isError && <TableSkeleton rows={3} cols={6} />}
+      {!data && !isError && <WaitingTable rows={3} cols={6} />}
       {dialog?.kind === 'edit' && <GradePeriodModal term={dialog.term} onClose={close} />}
       {dialog?.kind === 'act' && (
         <TermActionDialog {...dialog} onRefused={setRefusal} onClose={close} />

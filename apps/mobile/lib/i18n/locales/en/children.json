@@ -3,5 +3,6 @@
   "none": "No child linked to your account",
   "noneText": "The school can link your child to your account.",
   "notLoaded": "Your children could not be loaded.",
-  "noClass": "No class"
+  "noClass": "No class",
+  "writeToSchool": "Write to the school"
 }

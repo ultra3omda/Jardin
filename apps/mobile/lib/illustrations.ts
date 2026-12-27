@@ -25,6 +25,7 @@ export const SPOTS = {
   'ecole-prete': require('../assets/illustrations/ecole-prete.webp'),
   'tout-est-regle': require('../assets/illustrations/tout-est-regle.webp'),
   'page-introuvable': require('../assets/illustrations/page-introuvable.webp'),
+  'entree-portail': require('../assets/illustrations/entree-portail.webp'),
 } as const satisfies Record<string, ImageSourcePropType>;
 
 export type SpotName = keyof typeof SPOTS;

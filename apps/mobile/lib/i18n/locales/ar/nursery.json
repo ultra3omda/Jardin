@@ -51,6 +51,11 @@
       "class_teacher_removed": "سحب منشّط من مجموعة",
       "lesson_updated": "تعديل نشاط في جدول الأوقات",
       "lesson_deleted": "حذف نشاط من جدول الأوقات"
+    },
+    "groups": {
+      "title": "مجموعاتي اليوم",
+      "notLoaded": "تعذّر تحميل مجموعاتك.",
+      "askDirection": "اطلب من الإدارة أن تسند إليك مجموعة."
     }
   },
   "manage": {

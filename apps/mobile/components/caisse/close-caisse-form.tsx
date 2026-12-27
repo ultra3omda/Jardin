@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { Button, FormField } from '@klasso/ui-mobile';
+import { Button, FormField, haptic } from '@klasso/ui-mobile';
 import { MoneyRefusal } from '@/components/billing/money-refusal';
 import { AmountField } from '@/components/ui/amount-field';
 import { Notice } from '@/components/ui/notice';
@@ -29,7 +29,11 @@ interface CloseCaisseFormProps {
 export function CloseCaisseForm({ session, onClosed }: CloseCaisseFormProps) {
   const { t } = useTranslation();
   const closing = useMoneyWrite(closeSession);
-  const close = useSendOnce(async (count: Count) => onClosed(await closing.mutateAsync(count)));
+  const close = useSendOnce(async (count: Count) => {
+    // Where a closing really leaves, once however often the button is pressed: the hand is warned.
+    haptic('warning');
+    onClosed(await closing.mutateAsync(count));
+  });
   const [typed, setTyped] = useState('');
   const [note, setNote] = useState('');
   const [isChecked, setChecked] = useState(false);
@@ -46,7 +50,7 @@ export function CloseCaisseForm({ session, onClosed }: CloseCaisseFormProps) {
   }
 
   return (
-    <FormCard title={t('caisse.close')}>
+    <FormCard title={t('caisse.close')} help={t('caisse.closeWarning')}>
       <AmountField
         label={t('caisse.inDinars', { label: t('caisse.counted') })}
         required
@@ -56,7 +60,7 @@ export function CloseCaisseForm({ session, onClosed }: CloseCaisseFormProps) {
         hint={t('caisse.countedHint')}
       />
       {variance === null ? null : (
-        <View accessibilityLiveRegion="polite" style={{ marginBottom: 14 }}>
+        <View accessibilityLiveRegion="polite" style={{ marginBottom: 16 }}>
           <CountVerdict variance={variance} />
         </View>
       )}
@@ -74,9 +78,10 @@ export function CloseCaisseForm({ session, onClosed }: CloseCaisseFormProps) {
       ) : null}
       <View style={{ gap: 12 }}>
         <NotClosed error={closing.error} />
+        {/* Outlined: the filled button of the page records a movement. */}
         <Button
           label={t('caisse.close')}
-          variant="danger"
+          variant="secondary"
           loading={closing.isPending}
           onPress={submit}
         />

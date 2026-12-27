@@ -1,14 +1,15 @@
+import { RADIUS_PX } from '@ecole-saas/shared';
 import { useTranslation } from 'react-i18next';
-import { Pressable } from 'react-native';
+import { View } from 'react-native';
 
-import { KpiCard } from '@klasso/ui-mobile';
+import { KpiCard, Tap } from '@klasso/ui-mobile';
 import type { DashboardOverview } from '@/lib/api/dashboard';
 import type { FigureCard as Card } from '@/lib/dashboard/cards';
 import { FIGURES } from '@/lib/dashboard/figures';
 import { listOf } from '@/lib/i18n/punctuation';
 import { useOpenScreen } from '@/lib/open-screen';
 
-/** Two cards side by side. */
+/** Two figures side by side. */
 export const HALF_OF_LINE = { width: '47.5%', flexGrow: 1 } as const;
 
 interface FigureCardProps {
@@ -16,24 +17,32 @@ interface FigureCardProps {
   overview: DashboardOverview;
 }
 
-/** One figure, which opens the list that it counts. */
+/** One figure, which opens the list that it counts when the phone has one. */
 export function FigureCard({ card, overview }: FigureCardProps) {
   const { t } = useTranslation();
   const openScreen = useOpenScreen();
-  const { figure, name = figure, variant, icon, route } = card;
+  const { figure, name = figure, route } = card;
   const label = t(`home.figures.${name}`);
   const { value, note } = FIGURES[figure](overview, t);
-  const said = listOf([value, note].filter((part) => part != null));
+  const said = t('common.labelled', {
+    label,
+    value: listOf([value, note].filter((part) => part != null)),
+  });
+  const cell = <KpiCard label={label} value={value ?? ''} sub={note} />;
+  if (!route) {
+    return (
+      <View accessible accessibilityLabel={said} style={HALF_OF_LINE}>
+        {cell}
+      </View>
+    );
+  }
   return (
-    <Pressable
-      onPress={route ? () => openScreen(route) : undefined}
-      accessible
-      accessibilityRole={route ? 'button' : undefined}
-      accessibilityLabel={t('common.labelled', { label, value: said })}
-      style={({ pressed }) => ({ ...HALF_OF_LINE, opacity: pressed && route ? 0.7 : 1 })}
+    <Tap
+      onPress={() => openScreen(route)}
+      accessibilityLabel={said}
+      style={{ ...HALF_OF_LINE, borderRadius: RADIUS_PX.container }}
     >
-      {/* Without a figure, its line stays empty and the note says why: the cards keep one height. */}
-      <KpiCard label={label} value={value ?? ''} variant={variant} icon={icon} sub={note} />
-    </Pressable>
+      {cell}
+    </Tap>
   );
 }

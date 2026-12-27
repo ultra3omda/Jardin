@@ -1,13 +1,14 @@
 import { useEffect } from 'react';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView } from 'react-native';
 
-import { Button, ErrorState, Skeleton, colors } from '@klasso/ui-mobile';
+import { Button, ErrorState, Skeleton, Text } from '@klasso/ui-mobile';
 import { Composer } from '@/components/messages/composer';
 import { MessageThread } from '@/components/messages/message-thread';
 import { NobodyReads } from '@/components/messages/nobody-reads';
 import { useThreadScroll } from '@/components/messages/use-thread-scroll';
+import { Coming } from '@/components/ui/coming';
 import { PageAboveKeyboard } from '@/components/ui/form-screen';
 import { Notice } from '@/components/ui/notice';
 import { useAuthStore } from '@/lib/auth/store';
@@ -22,6 +23,8 @@ import {
 import { useScreenFocus } from '@/lib/use-screen-focus';
 
 const NO_MESSAGES: Message[] = [];
+/** A message of one line, with its time under it. */
+const BUBBLE_HEIGHT = 64;
 
 /** Conversation thread with a compose box — available to every role. */
 export default function ConversationScreen() {
@@ -67,7 +70,7 @@ export default function ConversationScreen() {
         ) : thread.isPending ? (
           <ThreadSkeleton />
         ) : (
-          <Text style={{ color: colors.ink[500], textAlign: 'center', marginTop: 32 }}>
+          <Text tone="muted" style={{ textAlign: 'center', marginTop: 32 }}>
             {t('conversations.noMessage')}
           </Text>
         )}
@@ -95,17 +98,19 @@ function useReadReceipt(
   }, [isOpen, lastReceivedId, markRead]);
 }
 
+/** Three bubbles of different widths, where the messages will be. */
 function ThreadSkeleton() {
   const { t } = useTranslation();
   return (
-    <View
-      style={{ gap: 8, marginTop: 8 }}
-      accessibilityRole="progressbar"
-      accessibilityLabel={t('conversations.loadingMessages')}
-    >
-      <Skeleton width="66%" height={40} radius={16} />
-      <Skeleton width="50%" height={40} radius={16} style={{ alignSelf: 'flex-end' }} />
-      <Skeleton width="60%" height={40} radius={16} />
-    </View>
+    <Coming label={t('conversations.loadingMessages')}>
+      <Skeleton width="66%" height={BUBBLE_HEIGHT} shape="block" />
+      <Skeleton
+        width="50%"
+        height={BUBBLE_HEIGHT}
+        shape="block"
+        style={{ alignSelf: 'flex-end' }}
+      />
+      <Skeleton width="60%" height={BUBBLE_HEIGHT} shape="block" />
+    </Coming>
   );
 }

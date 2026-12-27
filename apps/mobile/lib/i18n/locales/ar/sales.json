@@ -6,6 +6,7 @@
   "none": "لا توجد مؤسسات",
   "noneText": "ستظهر هنا المؤسسات التي تسجّلها.",
   "status": "الحالة",
+  "registered": "التسجيل",
   "states": {
     "PENDING_ONBOARDING": "لم تُفتح بعد",
     "ACTIVE": "مفتوحة",

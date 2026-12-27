@@ -49,7 +49,7 @@ export default function AdminAuditPage() {
         />
       )}
       {data && data.total > 0 && (
-        <div className={isStale ? 'space-y-4 opacity-60' : 'space-y-4'} aria-busy={isStale}>
+        <div className="space-y-4" aria-busy={isStale}>
           <AuditTable entries={data.items} />
           <ListPagination
             {...data}

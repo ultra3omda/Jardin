@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 import { TEXTAREA_CLASS } from '@/components/ui/field-styles';
+import { Notice } from '@/components/ui/notice';
 import { sendMessage, type Message } from '@/lib/api/messaging';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
@@ -49,21 +50,18 @@ export function MessageComposer({ conversationId, onSent }: Props): JSX.Element 
   }
 
   return (
-    <>
+    <div className="space-y-3 border-t border-hairline px-4 py-3">
       {last?.error && (
-        <p
-          role="alert"
-          className="border-t border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive"
-        >
-          {t('notSent')} {errorText(last.error)}
-        </p>
+        <Notice role="negative" title={t('notSent')}>
+          {errorText(last.error)}
+        </Notice>
       )}
       <form
         onSubmit={(event) => {
           event.preventDefault();
           submit();
         }}
-        className="flex items-end gap-2 border-t bg-background px-4 py-3"
+        className="flex items-end gap-2"
       >
         <textarea
           aria-label={t('yourMessage')}
@@ -73,7 +71,7 @@ export function MessageComposer({ conversationId, onSent }: Props): JSX.Element 
           rows={2}
           maxLength={LONGEST_MESSAGE}
           placeholder={t('yourMessage')}
-          className={cn(TEXTAREA_CLASS, 'flex-1 resize-none')}
+          className={cn(TEXTAREA_CLASS, 'min-w-0 flex-1 resize-none')}
           onKeyDown={(event) => {
             if (event.key !== 'Enter' || event.shiftKey) return;
             event.preventDefault();
@@ -84,6 +82,6 @@ export function MessageComposer({ conversationId, onSent }: Props): JSX.Element 
           {isSending ? tCommon('sending') : t('send')}
         </Button>
       </form>
-    </>
+    </div>
   );
 }

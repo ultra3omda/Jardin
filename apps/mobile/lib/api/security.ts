@@ -15,12 +15,6 @@ const INCIDENT_TYPES: SecurityIncidentType[] = ['INTRUSION', 'THEFT', 'INJURY', 
 const SEVERITIES: SecuritySeverity[] = ['LOW', 'MEDIUM', 'HIGH'];
 const DRILL_TYPES: DrillType[] = ['FIRE', 'EARTHQUAKE', 'LOCKDOWN', 'OTHER'];
 
-export const SEVERITY_COLOR: Record<SecuritySeverity, string> = {
-  LOW: '#f59e0b',
-  MEDIUM: '#f97316',
-  HIGH: '#ef4444',
-};
-
 /** The choices of the forms, in the language of the reader. */
 export function incidentTypes() {
   return INCIDENT_TYPES.map((value) => ({ value, label: i18n.t(`security.types.${value}`) }));

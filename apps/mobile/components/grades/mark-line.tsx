@@ -1,9 +1,8 @@
+import { RADIUS_PX, TOUCH_TARGET_PX, whose } from '@ecole-saas/shared';
 import { useTranslation } from 'react-i18next';
-import { Text, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 
-import { whose } from '@ecole-saas/shared';
-import { colors, radius } from '@klasso/ui-mobile';
-import { PROBLEM_TEXT } from '@/lib/grades/grade-tone';
+import { Text, semantic, statusColors, textVariants } from '@klasso/ui-mobile';
 import { cleanMark, pupilName, scoreText } from '@/lib/grades/marks';
 import type { MarkEntryRow } from '@/lib/grades/use-mark-entry';
 import { isLayoutRtl } from '@/lib/i18n';
@@ -15,6 +14,12 @@ interface MarkLineProps {
   onType: (text: string) => void;
 }
 
+/** A row a teacher fills in standing up (MASTER.md § 3). */
+const ROW_HEIGHT = 56;
+/** Room for « 19,75 ». */
+const FIELD_WIDTH = 72;
+const { fontFamily, fontSize } = textVariants.cardTitle;
+
 /** One pupil of the sheet: their mark, and why it is not saved when it is not. */
 export function MarkLine({ row, maxScore, canEdit, onType }: MarkLineProps) {
   const { t } = useTranslation();
@@ -22,34 +27,42 @@ export function MarkLine({ row, maxScore, canEdit, onType }: MarkLineProps) {
   return (
     <View
       style={{
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
+        justifyContent: 'center',
+        minHeight: ROW_HEIGHT,
+        backgroundColor: semantic.card,
+        borderRadius: RADIUS_PX.container,
         borderWidth: 1,
-        borderColor: message ? colors.danger : colors.line,
-        paddingVertical: 10,
+        // A mark that was refused: its line is outlined, and says why under the name.
+        borderColor: message ? statusColors.negative.fg : semantic.hairline,
+        paddingVertical: 4,
         paddingHorizontal: 12,
         marginBottom: 8,
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 15, color: colors.ink[900] }}>{pupilName(pupil)}</Text>
+          <Text>{pupilName(pupil)}</Text>
           {pupil.leftClass ? (
-            <Text style={{ fontSize: 12, color: colors.ink[500] }}>{t('marks.leftClass')}</Text>
+            <Text variant="hint" tone="muted">
+              {t('marks.leftClass')}
+            </Text>
           ) : null}
         </View>
         {canEdit ? (
           <MarkField row={row} maxScore={maxScore} onType={onType} />
         ) : (
-          <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>
+          // In ink, whatever the mark.
+          <Text variant="cardTitle">
             {saved === null ? '—' : `${scoreText(saved)}/${scoreText(maxScore)}`}
           </Text>
         )}
       </View>
       {message ? (
         <Text
+          variant="hint"
+          tone="negative"
           accessibilityLiveRegion="polite"
-          style={{ fontSize: 12, color: PROBLEM_TEXT, marginTop: 6 }}
+          style={{ marginVertical: 4 }}
         >
           {message}
         </Text>
@@ -75,22 +88,26 @@ function MarkField({ row, maxScore, onType }: Omit<MarkLineProps, 'canEdit'>) {
         onChangeText={(typed) => onType(cleanMark(typed))}
         keyboardType="decimal-pad"
         placeholder="—"
-        placeholderTextColor={colors.ink[500]}
+        placeholderTextColor={semantic.textMuted}
         accessibilityLabel={t('marks.ofPupil', whose(`${pupil.firstName} ${pupil.lastName}`))}
         accessibilityHint={message ?? undefined}
         style={{
-          width: 64,
-          height: 44,
+          width: FIELD_WIDTH,
+          minHeight: TOUCH_TARGET_PX.mobile,
           borderWidth: 1,
-          borderColor: message ? colors.danger : colors.line,
-          borderRadius: radius.md,
+          borderColor: message ? statusColors.negative.fg : semantic.control,
+          borderRadius: RADIUS_PX.control,
+          backgroundColor: semantic.card,
           textAlign: 'center',
-          fontSize: 15,
-          fontWeight: '700',
-          color: colors.ink[900],
+          fontFamily,
+          fontSize,
+          fontVariant: ['tabular-nums'],
+          color: semantic.text,
         }}
       />
-      <Text style={{ fontSize: 13, color: colors.ink[500] }}>/{scoreText(maxScore)}</Text>
+      <Text variant="hint" tone="muted">
+        /{scoreText(maxScore)}
+      </Text>
     </View>
   );
 }

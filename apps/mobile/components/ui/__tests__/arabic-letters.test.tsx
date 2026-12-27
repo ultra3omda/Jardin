@@ -16,20 +16,33 @@ const spacing = (screen: Screen, text: string): number | undefined => {
 };
 
 const titled = (title: string) => <ScreenHeader title={title} />;
-const counted = (value: string) => <KpiCard label="1" value={value} variant="blue" />;
+const counted = (value: string) => <KpiCard label="1" value={value} />;
 
-describe.each([
-  ['a title', titled],
-  ['a figure', counted],
-])('%s', (_name, shown) => {
+const ARABIC = ['الرئيسية', 'CP-A الياسمين'];
+
+describe('a title', () => {
   it('is set a little tighter in Latin letters', async () => {
-    const screen = await render(shown('Accueil'));
+    const screen = await render(titled('Accueil'));
 
     expect(spacing(screen, 'Accueil')).toBeLessThan(0);
   });
 
-  it.each(['الرئيسية', 'CP-A الياسمين'])('leaves the letters of « %s » as they are', async (text) => {
-    const screen = await render(shown(text));
+  it.each(ARABIC)('leaves the letters of « %s » as they are', async (text) => {
+    const screen = await render(titled(text));
+
+    expect(spacing(screen, text)).toBe(0);
+  });
+});
+
+describe('a figure', () => {
+  it('is written in the face of the texts, which nothing tightens', async () => {
+    const screen = await render(counted('1 240'));
+
+    expect(spacing(screen, '1 240') ?? 0).toBe(0);
+  });
+
+  it.each(ARABIC)('leaves the letters of « %s » as they are', async (text) => {
+    const screen = await render(counted(text));
 
     expect(spacing(screen, text)).toBe(0);
   });

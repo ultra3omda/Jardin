@@ -19,7 +19,7 @@ export function KpiSkeleton() {
       role="status"
     >
       {Array.from({ length: 4 }).map((_, i) => (
-        <div key={i} className="rounded-xl border border-paper-100 bg-white p-5 shadow-sm">
+        <div key={i} className="rounded-lg border border-hairline bg-card p-5">
           {/* Big number placeholder */}
           <Skeleton className="mb-3 h-8 w-2/5" style={{ animationDelay: `${i * 80}ms` }} />
           {/* Label placeholder */}

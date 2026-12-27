@@ -14,6 +14,7 @@
     "RESOLVED": "Résolu"
   },
   "sanction": "Sanction",
+  "notedOn": "Un incident a été noté le {day}.",
   "openCount": "{count, plural, one {{count} incident en cours} other {{count} incidents en cours}}",
   "resolvedCount": "{count, plural, one {{count} résolu} other {{count} résolus}}",
   "notLoaded": "Impossible de charger les incidents.",

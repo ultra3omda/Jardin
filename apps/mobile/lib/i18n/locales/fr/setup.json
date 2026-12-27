@@ -15,6 +15,12 @@
     "orange": "Orange",
     "slate": "Ardoise"
   },
+  "preview": {
+    "title": "Aperçu",
+    "button": "Enregistrer",
+    "chip": "Direction",
+    "darker": "Cette couleur est claire : les textes écrits avec elle seront assombris pour rester lisibles."
+  },
   "submit": "Ouvrir mon application",
   "readyTitle": "Votre établissement est prêt",
   "readyText": "Tout est en place. Vous pouvez commencer.",

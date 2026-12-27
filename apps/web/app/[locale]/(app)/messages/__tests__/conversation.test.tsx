@@ -192,6 +192,31 @@ describe('A conversation', () => {
     expect(within(log()).getByText('Merci beaucoup')).toBeVisible();
   });
 
+  it('says « Vu » as soon as the other person reads, without the page being opened again', async () => {
+    let readAt: string | null = null;
+    const sent = schoolWith([], {
+      [`GET ${CONVERSATION}/messages`]: () => ({
+        items: [{ ...ANSWERED, readAt }],
+        hasMore: false,
+      }),
+    });
+    const timesAsked = () => sent.filter(({ path }) => path.endsWith('/messages')).length;
+    renderScreen(<Conversation />);
+    const [mine] = await within(log()).findAllByRole('listitem');
+    expect(mine).toHaveTextContent(/Envoyé$/);
+    const { onRead } = vi.mocked(listenToMessages).mock.lastCall![0];
+
+    // What I read myself, and what is read in another conversation, change nothing here.
+    readAt = '2026-12-22T09:06:00.000Z';
+    act(() => onRead?.({ conversationId: 'c1', readerId: ME, readAt: readAt! }));
+    act(() => onRead?.({ conversationId: 'c2', readerId: 'nadia', readAt: readAt! }));
+    expect(timesAsked()).toBe(1);
+
+    act(() => onRead?.({ conversationId: 'c1', readerId: 'nadia', readAt: readAt! }));
+
+    await waitFor(() => expect(within(log()).getByRole('listitem')).toHaveTextContent(/Vu$/));
+  });
+
   it('leaves out what is written in another conversation', async () => {
     schoolWith([ASKED]);
     renderScreen(<Conversation />);

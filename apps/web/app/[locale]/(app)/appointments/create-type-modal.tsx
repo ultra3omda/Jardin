@@ -64,7 +64,7 @@ export function CreateTypeModal({ onClose }: { onClose: () => void }): JSX.Eleme
           />
         </FormField>
         {create.error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-negative">
             {errorText(create.error)}
           </p>
         )}
@@ -72,8 +72,8 @@ export function CreateTypeModal({ onClose }: { onClose: () => void }): JSX.Eleme
           <Button type="button" variant="outline" onClick={onClose} disabled={create.isPending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" disabled={create.isPending}>
-            {create.isPending ? tCommon('saving') : t('createType')}
+          <Button type="submit" loading={create.isPending}>
+            {t('createType')}
           </Button>
         </ModalActions>
       </form>

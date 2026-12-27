@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -116,5 +116,45 @@ describe('the page of the notifications', () => {
     await user.click(screen.getByRole('button', { name: 'Réessayer' }));
 
     expect(await screen.findByText('Fermeture')).toBeInTheDocument();
+  });
+});
+
+describe('how the notifications are shown', () => {
+  it('lists them under the day they came', async () => {
+    openPage(fakeNotifications(['Fermeture', 'Réunion']));
+
+    const today = await screen.findByRole('region', { name: "Aujourd'hui" });
+
+    expect(within(today).getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('tells what one is about by an icon, and what is unread by a dot in the colour that acts', async () => {
+    openPage(fakeNotifications(['Fermeture', 'Réunion'], ['Réunion']));
+
+    const [unread, read] = (await screen.findAllByRole('link')).filter((link) =>
+      /Fermeture|Réunion/.test(link.textContent ?? ''),
+    );
+
+    for (const line of [unread, read]) {
+      const icon = line!.querySelector('svg')!.parentElement!;
+      expect(icon).toHaveClass('bg-sunken', 'text-muted-foreground');
+      expect(icon).not.toHaveAttribute('style');
+    }
+    expect(unread!.querySelector('.bg-primary')).toHaveAttribute('aria-hidden', 'true');
+    expect(read!.querySelector('.bg-primary')).toBeNull();
+    // No coloured ground behind what is unread.
+    expect(unread!.className).toBe(read!.className);
+  });
+
+  it('says with a picture that there is nothing left to read', async () => {
+    openPage(fakeNotifications([]));
+
+    const empty = await screen.findByRole('status', { name: 'Vous êtes à jour' });
+
+    expect(empty).toHaveTextContent('Aucune notification pour le moment.');
+    expect(empty.querySelector('img')).toHaveAttribute(
+      'src',
+      expect.stringContaining('tout-est-lu'),
+    );
   });
 });

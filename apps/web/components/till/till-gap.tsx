@@ -16,7 +16,9 @@ export function TillGap({ variance, className }: { variance: number | null; clas
         ? t('balanced')
         : t(variance > 0 ? 'over' : 'short', { amount: money(Math.abs(variance)) });
   return (
-    <span className={cn('font-medium', Boolean(variance) && 'text-destructive', className)}>
+    <span
+      className={cn('font-medium tabular-nums', Boolean(variance) && 'text-destructive', className)}
+    >
       {gap}
     </span>
   );

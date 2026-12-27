@@ -2,6 +2,7 @@
   "title": "Assessments",
   "intro": "Those of this year. To look at a past year, choose one of its classes or terms.",
   "new": "New assessment",
+  "create": "Create an assessment",
   "newIn": "New assessment, {name}",
   "editTitle": "Edit the assessment",
   "count": "{count, plural, one {{count} assessment} other {{count} assessments}}",

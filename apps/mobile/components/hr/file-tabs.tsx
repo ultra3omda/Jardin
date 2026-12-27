@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { ComponentType } from 'react';
 import { View } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { semantic } from '@klasso/ui-mobile';
 import { SegmentedTabs } from '@/components/lists/segmented-tabs';
 
 interface FilePart {
@@ -20,7 +20,7 @@ export function FileTabs({ parts }: { parts: readonly [FilePart, ...FilePart[]] 
   const { tab } = useLocalSearchParams<{ tab?: string }>();
   const { value, Content } = parts.find((part) => part.value === tab) ?? parts[0];
   return (
-    <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
+    <View style={{ flex: 1, backgroundColor: semantic.page }}>
       <View style={{ margin: 16, marginBottom: 0 }}>
         <SegmentedTabs
           tabs={parts}

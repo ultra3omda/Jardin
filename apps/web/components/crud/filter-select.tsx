@@ -2,6 +2,8 @@
 
 import { useId } from 'react';
 
+import { Select } from '@/components/ui/select';
+
 export interface FilterSelectProps<T extends string> {
   /** What is chosen: "Statut". */
   label: string;
@@ -27,11 +29,12 @@ export function FilterSelect<T extends string>({
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
-      <select
+      <Select
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value as T | '')}
-        className="h-10 rounded-md border bg-white px-3 text-sm"
+        // As wide as its longest choice, wherever it stands.
+        boxClassName="w-fit max-w-full"
       >
         <option value="">{all}</option>
         {Object.entries<string>(options).map(([option, name]) => (
@@ -39,7 +42,7 @@ export function FilterSelect<T extends string>({
             {name}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   );
 }

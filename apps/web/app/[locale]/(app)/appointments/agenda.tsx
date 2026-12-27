@@ -6,12 +6,12 @@ import { useState } from 'react';
 
 import { ListPagination } from '@/components/crud/list-pagination';
 import { Button } from '@/components/ui/button';
+import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { LongText } from '@/components/ui/long-text';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { Tabs } from '@/components/ui/tabs';
-import { WideTable } from '@/components/ui/wide-table';
 import {
   APPOINTMENTS,
   hasStarted,
@@ -29,11 +29,15 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useToast } from '@/lib/ui/use-toast';
+import { cn } from '@/lib/utils';
 
 import { CancelAppointment } from './cancel-appointment';
 import { StatusBadge } from './status-badge';
 
 const PERIODS: Period[] = ['upcoming', 'past'];
+
+/** A cell of several lines: who, about whom; the day, the hours, with whom. */
+const CELL = 'py-3';
 
 const NOTHING = {
   upcoming: { title: 'noneUpcoming', description: 'noneUpcomingText' },
@@ -72,27 +76,20 @@ function AgendaPage({ period }: { period: Period }): JSX.Element {
   if (list.total === 0) {
     const { title, description } = NOTHING[period];
     return (
-      <EmptyState
-        illustration="aucun-rendez-vous"
-        title={t(title)}
-        description={t(description)}
-      />
+      <EmptyState illustration="aucun-rendez-vous" title={t(title)} description={t(description)} />
     );
   }
-  const columns = [t('parent'), tFields('type'), t('slot'), tFields('status'), tCommon('actions')];
+  const columns = [t('parent'), tFields('type'), t('slot'), tFields('status')];
   return (
     <div className="space-y-4">
-      <WideTable label={t('title')} isStale={list.isStale} className="divide-y divide-border">
-        <thead className="bg-muted/50 text-xs text-muted-foreground">
-          <tr>
-            {columns.map((column) => (
-              <th key={column} scope="col" className="px-4 py-3 text-start font-semibold">
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
+      <Table label={t('title')} isStale={list.isStale}>
+        <TableHead>
+          {columns.map((column) => (
+            <Th key={column}>{column}</Th>
+          ))}
+          <Th isActions>{tCommon('actions')}</Th>
+        </TableHead>
+        <TableBody>
           {list.items.map((appointment) => (
             <AgendaRow
               key={appointment.id}
@@ -100,8 +97,8 @@ function AgendaPage({ period }: { period: Period }): JSX.Element {
               onCancel={() => setToCancel(appointment)}
             />
           ))}
-        </tbody>
-      </WideTable>
+        </TableBody>
+      </Table>
       <ListPagination {...list} counted={t('count', { count: list.total })} />
       {toCancel && (
         <CancelAppointment
@@ -127,31 +124,33 @@ function AgendaRow({ appointment, onCancel }: RowProps): JSX.Element {
   const { day, hours } = slotTime(slot, useFormats());
   const parent = appointment.parentName ?? t('deletedAccount');
   return (
-    <tr className="align-top">
-      <td className="min-w-40 px-4 py-3">
-        <p className="font-medium">{parent}</p>
-        {studentName && <p className="text-ink-500">{t('about', { name: studentName })}</p>}
-      </td>
-      <td className="min-w-48 max-w-xs px-4 py-3">
+    <Tr className="align-top">
+      <Td className={cn(CELL, 'min-w-40')}>
+        <p className="font-medium text-foreground">{parent}</p>
+        {studentName && (
+          <p className="text-muted-foreground">{t('about', { name: studentName })}</p>
+        )}
+      </Td>
+      <Td className={cn(CELL, 'min-w-48 max-w-xs')}>
         <p>{typeName ?? '—'}</p>
-        {note && <LongText text={note} about={parent} className="mt-1 text-ink-500" />}
-      </td>
-      <td className="whitespace-nowrap px-4 py-3">
-        <p>{day}</p>
+        {note && <LongText text={note} about={parent} className="mt-1 text-muted-foreground" />}
+      </Td>
+      <Td className={cn(CELL, 'whitespace-nowrap')}>
+        <p className="first-letter:capitalize">{day}</p>
         <p className="tabular-nums">{hours}</p>
         {!keepsOneAgenda && slot.staffName && (
-          <p className="text-ink-500">{t('with', { name: slot.staffName })}</p>
+          <p className="text-muted-foreground">{t('with', { name: slot.staffName })}</p>
         )}
-      </td>
-      <td className="px-4 py-3">
+      </Td>
+      <Td className={CELL}>
         <StatusBadge status={status} />
-      </td>
-      <td className="px-4 py-3">
+      </Td>
+      <Td className="py-2">
         {isOpen(appointment) && (
           <Answers appointment={appointment} parent={parent} onCancel={onCancel} />
         )}
-      </td>
-    </tr>
+      </Td>
+    </Tr>
   );
 }
 
@@ -178,7 +177,7 @@ function Answers({ appointment, parent, onCancel }: RowProps & { parent: string 
       },
     );
   const labelOf = (status: Answer) =>
-    status === 'CONFIRMED' ? tCommon('confirm') : t(`statuses.${status}`);
+    status === 'CONFIRMED' ? tCommon('confirm') : t(`answers.${status}`);
   const named = (label: string) => tCommon('labelled', { label, value: t('of', whose(parent)) });
 
   return (
@@ -188,7 +187,8 @@ function Answers({ appointment, parent, onCancel }: RowProps & { parent: string 
           key={status}
           type="button"
           size="sm"
-          variant={status === 'CONFIRMED' ? 'default' : 'outline'}
+          // The one filled button of the page opens a time slot: an answer is outlined.
+          variant="outline"
           aria-label={named(labelOf(status))}
           disabled={answer.isPending}
           onClick={() => send(status)}
@@ -201,7 +201,7 @@ function Answers({ appointment, parent, onCancel }: RowProps & { parent: string 
         size="sm"
         variant="ghost"
         aria-label={named(tCommon('cancel'))}
-        className="text-destructive"
+        className="text-negative hover:bg-negative-soft"
         disabled={answer.isPending}
         onClick={onCancel}
       >

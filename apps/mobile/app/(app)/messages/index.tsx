@@ -1,20 +1,23 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { ScrollView, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
+  Card,
   EmptyState,
   ErrorState,
   Fab,
+  ICON_SIZE,
+  Icon,
   Skeleton,
-  colors,
-  radius,
-  useTheme,
+  Text,
+  semantic,
 } from '@klasso/ui-mobile';
-import { isoDateIn } from '@ecole-saas/shared';
+import { PersonMark } from '@/components/messages/person-mark';
+import { Coming } from '@/components/ui/coming';
 import { SectionHeading } from '@/components/ui/section-heading';
+import { UnreadPill } from '@/components/ui/unread-pill';
 import { useAuthStore } from '@/lib/auth/store';
 import {
   fullNameOf,
@@ -22,144 +25,123 @@ import {
   useConversations,
   type Conversation,
 } from '@/lib/api/messaging';
-import { clockTimeIn, formatDay, useSchoolTimeZone } from '@/lib/api/school-day';
+import { useSchoolTimeZone } from '@/lib/api/school-day';
 import { listOf } from '@/lib/i18n/punctuation';
+import { SPOTS } from '@/lib/illustrations';
+import { lastTime } from '@/lib/messaging/last-time';
 import { useRefreshControl } from '@/lib/use-refresh-control';
 import { useScreenFocus } from '@/lib/use-screen-focus';
-import { SPOTS } from '@/lib/illustrations';
 
-const AVATAR_COLORS = ['#f2683f', '#60a5fa', '#34d399', '#f87171', '#a78bfa', '#fb923c', '#38bdf8', '#4ade80'];
+/** A row a parent reads at arm's length (MASTER.md § 3). */
+const ROW_HEIGHT = 64;
+/** Keeps the last conversation above the floating button. */
+const ROOM_FOR_BUTTON = 96;
+const PLACEHOLDERS = [0, 1, 2, 3];
 
-/** The time of a message of today, else its day. */
-function formatTime(instant: string, timeZone: string): string {
-  const at = new Date(instant);
-  const day = isoDateIn(timeZone, at);
-  if (day === isoDateIn(timeZone)) return clockTimeIn(timeZone, at);
-  return formatDay(day, { day: '2-digit', month: '2-digit' });
-}
-
-function avatarColor(id: string): string {
-  return AVATAR_COLORS[(id.charCodeAt(0) || 0) % AVATAR_COLORS.length];
-}
+const ROW: ViewStyle = {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 12,
+  minHeight: ROW_HEIGHT,
+  paddingVertical: 12,
+};
 
 function ThreadRow({ conv, meId }: { conv: Conversation; meId?: string }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const timeZone = useSchoolTimeZone();
   const other = otherParticipant(conv, meId);
   if (!other) return null;
   const name = fullNameOf(other);
   const preview = conv.lastMessage?.body ?? t('conversations.notStarted');
   const unread = conv.unreadCount;
+  const isUnread = unread > 0;
   const spoken = [t('conversations.withPerson', { name })];
-  if (unread > 0) spoken.push(t('conversations.unread', { count: unread }));
-  const color = avatarColor(other.userId);
+  if (isUnread) spoken.push(t('conversations.unread', { count: unread }));
 
   return (
-    <Pressable
-      onPress={() => router.push({ pathname: '/(app)/messages/[id]', params: { id: conv.id, name } })}
-      accessibilityRole="button"
+    <Card
+      onPress={() =>
+        router.push({ pathname: '/(app)/messages/[id]', params: { id: conv.id, name } })
+      }
       accessibilityLabel={listOf(spoken)}
-      style={{
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        padding: 14,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        borderWidth: 1,
-        borderColor: unread > 0 ? 'rgba(242,104,63,0.25)' : colors.line,
-        marginBottom: 8,
-      }}
+      style={ROW}
     >
-      <View
-        style={{
-          width: 44,
-          height: 44,
-          borderRadius: 22,
-          backgroundColor: color + '1a',
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderWidth: 1.5,
-          borderColor: color + '40',
-        }}
-      >
-        <Text style={{ fontSize: 16, fontWeight: '700', color: colors.ink[700] }}>
-          {other.firstName.charAt(0).toUpperCase()}
-        </Text>
-      </View>
+      <PersonMark firstName={other.firstName} lastName={other.lastName} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
-          <Text
-            style={{
-              fontSize: 14,
-              fontWeight: unread > 0 ? '700' : '600',
-              color: colors.ink[900],
-              flex: 1,
-              marginEnd: 8,
-            }}
-            numberOfLines={1}
-          >
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+          {/* What is not read yet is in bold, with its counter: never on a coloured background. */}
+          <Text variant={isUnread ? 'cardTitle' : 'body'} numberOfLines={1} style={{ flex: 1 }}>
             {name}
           </Text>
-          <Text style={{ fontSize: 11, color: colors.ink[500] }}>
-            {formatTime(conv.updatedAt, timeZone)}
+          <Text variant="hint" tone="muted">
+            {lastTime(conv.updatedAt, timeZone)}
           </Text>
         </View>
         {other.active ? null : (
-          <Text style={{ fontSize: 12, fontWeight: '600', color: colors.ink[700] }}>
+          <Text variant="hint" tone="muted">
             {t('conversations.hasLeft')}
           </Text>
         )}
-        <Text
-          style={{ fontSize: 12, color: unread > 0 ? colors.ink[700] : colors.ink[500] }}
-          numberOfLines={1}
-        >
+        <Text variant="hint" tone={isUnread ? 'default' : 'muted'} numberOfLines={1}>
           {preview}
         </Text>
       </View>
-      {unread > 0 ? (
-        <View
-          style={{
-            minWidth: 20,
-            height: 20,
-            paddingHorizontal: 6,
-            borderRadius: 10,
-            backgroundColor: theme.primary,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Text style={{ fontSize: 10, fontWeight: '700', color: theme.onPrimary }}>{unread}</Text>
-        </View>
-      ) : null}
-    </Pressable>
+      {isUnread ? <UnreadPill count={unread} /> : null}
+    </Card>
   );
 }
 
 function AnnouncementsLink() {
   const { t } = useTranslation();
   return (
-    <Pressable
+    <Card
       onPress={() => router.push('/(app)/messages/announcements')}
-      accessibilityRole="button"
-      style={{
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        padding: 14,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        borderWidth: 1,
-        borderColor: colors.line,
-        marginBottom: 16,
-      }}
+      style={{ ...ROW, marginBottom: 24 }}
     >
-      <Ionicons name="megaphone-outline" size={20} color={colors.ambre[700]} />
-      <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: colors.ink[900] }}>
+      <Icon name="megaphone" size={ICON_SIZE.button} tone="action" />
+      <Text variant="cardTitle" style={{ flex: 1 }}>
         {t('announcements.ofSchool')}
       </Text>
-    </Pressable>
+      <Icon name="forward" tone="muted" />
+    </Card>
+  );
+}
+
+interface ConversationsProps {
+  list: ReturnType<typeof useConversations>;
+  meId?: string;
+}
+
+/** Loading, failed, empty or there: never one for another. */
+function Conversations({ list: { data, isError, refetch }, meId }: ConversationsProps) {
+  const { t } = useTranslation();
+  if (!data && isError) {
+    return <ErrorState message={t('conversations.notLoaded')} onRetry={() => void refetch()} />;
+  }
+  if (!data) {
+    return (
+      <Coming label={t('conversations.loading')}>
+        {PLACEHOLDERS.map((placeholder) => (
+          <Skeleton key={placeholder} height={ROW_HEIGHT} shape="block" />
+        ))}
+      </Coming>
+    );
+  }
+  if (data.items.length === 0) {
+    return (
+      <EmptyState
+        picture={SPOTS['aucun-message']}
+        title={t('conversations.none')}
+        description={t('conversations.noneText')}
+      />
+    );
+  }
+  return (
+    <View style={{ gap: 8 }}>
+      {data.items.map((conversation) => (
+        <ThreadRow key={conversation.id} conv={conversation} meId={meId} />
+      ))}
+    </View>
   );
 }
 
@@ -167,53 +149,27 @@ export default function MessagesScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const meId = useAuthStore((s) => s.user?.id);
-  const { data, isError, refetch } = useConversations(useScreenFocus());
-  const refreshControl = useRefreshControl(refetch);
+  const conversations = useConversations(useScreenFocus());
+  const refreshControl = useRefreshControl(conversations.refetch);
+  const writeNew = () => router.push('/(app)/messages/new');
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
+    <View style={{ flex: 1, backgroundColor: semantic.page }}>
       <ScrollView
         refreshControl={refreshControl}
-        contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, paddingBottom: 96 }}
+        contentContainerStyle={{
+          padding: 16,
+          paddingTop: insets.top + 16,
+          paddingBottom: ROOM_FOR_BUTTON,
+        }}
       >
-        <View style={{ marginBottom: 16 }}>
-          <SectionHeading section="messages" title={t('conversations.title')} />
-        </View>
+        <SectionHeading section="messages" title={t('conversations.title')} />
         <AnnouncementsLink />
 
-      {!data && isError ? (
-        <ErrorState
-          message={t('conversations.notLoaded')}
-          onRetry={() => {
-            void refetch();
-          }}
-        />
-      ) : !data ? (
-        <View
-          style={{ gap: 8 }}
-          accessibilityRole="progressbar"
-          accessibilityLabel={t('conversations.loading')}
-        >
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} height={72} radius={radius.lg} />
-          ))}
-        </View>
-      ) : data.items.length === 0 ? (
-        <EmptyState
-          picture={SPOTS['aucun-message']}
-          title={t('conversations.none')}
-          description={t('conversations.noneText')}
-        />
-      ) : (
-        data.items.map((c) => <ThreadRow key={c.id} conv={c} meId={meId} />)
-      )}
+        <Conversations list={conversations} meId={meId} />
       </ScrollView>
 
-      <Fab
-        label={t('conversations.new')}
-        extended
-        onPress={() => router.push('/(app)/messages/new')}
-      />
+      <Fab label={t('conversations.new')} extended onPress={writeNew} />
     </View>
   );
 }

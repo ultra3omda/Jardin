@@ -1,8 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
+import { RADIUS_PX } from '@ecole-saas/shared';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Choice, colors, fonts, radius, useTheme } from '@klasso/ui-mobile';
+import { Choice, Icon, Text, semantic, useTheme } from '@klasso/ui-mobile';
 import type { OpenBalance, OpenBalanceChoice } from '@/lib/api/students';
 import { formatAmount } from '@/lib/school/money';
 
@@ -21,23 +21,20 @@ export function OpenBalanceQuestion({ name, owed, chosen, onChoose }: OpenBalanc
   const { t } = useTranslation();
   const { due, upcoming } = owed;
   const amounts = { name, due: formatAmount(due), upcoming: formatAmount(upcoming) };
-  const text = { fontSize: 15, lineHeight: 21, fontFamily: fonts.body, color: colors.ink[700] };
   if (upcoming === 0) {
     return (
       <View style={{ gap: 12, paddingBottom: 12 }}>
-        <Text style={text}>{t('students.leaving.owesDue', amounts)}</Text>
-        <Text style={text}>{t('students.leaving.stays')}</Text>
+        <Text>{t('students.leaving.owesDue', amounts)}</Text>
+        <Text>{t('students.leaving.stays')}</Text>
       </View>
     );
   }
   return (
     <View style={{ gap: 12, paddingBottom: 12 }}>
-      <Text style={text}>
+      <Text>
         {t(due === 0 ? 'students.leaving.owesUpcoming' : 'students.leaving.owes', amounts)}
       </Text>
-      <Text style={{ ...text, fontFamily: fonts.bodySemibold, color: colors.ink[900] }}>
-        {t('students.leaving.whatOfIt')}
-      </Text>
+      <Text variant="cardTitle">{t('students.leaving.whatOfIt')}</Text>
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={t('students.leaving.whatOfIt')}
@@ -76,28 +73,22 @@ function ExplainedChoice({ label, explanation, isChosen, onChoose }: ExplainedCh
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        padding: 14,
-        borderRadius: radius.md,
+        padding: 16,
+        borderRadius: RADIUS_PX.control,
         borderWidth: 1,
-        borderColor: isChosen ? theme.primary : colors.line,
-        backgroundColor: isChosen ? theme.primaryTint : colors.surface,
+        borderColor: isChosen ? theme.primary : semantic.control,
+        backgroundColor: isChosen ? theme.primaryTint : semantic.card,
       }}
     >
       <View style={{ flex: 1, gap: 2 }}>
-        <Text
-          style={{
-            fontSize: 15,
-            fontFamily: fonts.bodySemibold,
-            color: isChosen ? theme.primaryText : colors.ink[900],
-          }}
-        >
+        <Text variant="cardTitle" tone={isChosen ? 'action' : 'default'}>
           {label}
         </Text>
-        <Text style={{ fontSize: 13, fontFamily: fonts.body, color: colors.ink[500] }}>
+        <Text variant="hint" tone="muted">
           {explanation}
         </Text>
       </View>
-      {isChosen ? <Ionicons name="checkmark-circle" size={20} color={theme.primary} /> : null}
+      {isChosen ? <Icon name="check" tone="action" /> : null}
     </Choice>
   );
 }

@@ -6,6 +6,7 @@
   "none": "No hay organizaciones",
   "noneText": "Los centros que inscribas aparecerán aquí.",
   "status": "Estado",
+  "registered": "Inscripción",
   "states": {
     "PENDING_ONBOARDING": "Aún sin abrir",
     "ACTIVE": "Abierto",

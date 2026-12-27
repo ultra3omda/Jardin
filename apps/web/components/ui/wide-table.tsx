@@ -30,7 +30,7 @@ export function WideTable({ label, isStale, className, boxClassName, children }:
       aria-busy={isStale}
       {...(isCut && { role: 'group', 'aria-label': label, tabIndex: 0 })}
       className={cn(
-        'relative overflow-x-auto rounded-xl border bg-card shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'relative overflow-x-auto rounded-lg border border-hairline bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         boxClassName,
       )}
     >

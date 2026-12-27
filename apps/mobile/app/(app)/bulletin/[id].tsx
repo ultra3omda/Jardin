@@ -1,8 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { Text, semantic } from '@klasso/ui-mobile';
 import { BulletinDownloads } from '@/components/bulletins/bulletin-downloads';
 import { ChildrenMarks } from '@/components/grades/children-marks';
 import { useAuthStore } from '@/lib/auth/store';
@@ -18,26 +18,17 @@ export default function BulletinScreen() {
       <View
         style={{
           flex: 1,
-          backgroundColor: colors.paper[50],
+          gap: 8,
+          backgroundColor: semantic.page,
           padding: 24,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Text
-          style={{ fontSize: 15, fontWeight: '600', color: colors.ink[700], textAlign: 'center' }}
-        >
+        <Text variant="cardTitle" style={{ textAlign: 'center' }}>
           {t('reportCards.title')}
         </Text>
-        <Text
-          style={{
-            fontSize: 13,
-            color: colors.ink[500],
-            textAlign: 'center',
-            marginTop: 6,
-            lineHeight: 19,
-          }}
-        >
+        <Text tone="muted" style={{ textAlign: 'center' }}>
           {t('reportCards.forStaff')}
         </Text>
       </View>
@@ -48,8 +39,8 @@ export default function BulletinScreen() {
     <ScrollView
       // The page stays open behind the others: it starts afresh for another child.
       key={id}
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
-      contentContainerStyle={{ padding: 20, paddingBottom: 32 }}
+      style={{ flex: 1, backgroundColor: semantic.page }}
+      contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
     >
       <ChildrenMarks studentId={id} />
       <BulletinDownloads studentId={id} />

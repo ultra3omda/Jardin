@@ -1,10 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useEvent } from 'expo';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Image, Pressable, StyleSheet, View } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { Icon, semantic } from '@klasso/ui-mobile';
 import { FILMS, type FilmName } from '@/lib/illustrations';
 
 /** Side of the round sign that says whether the film plays, in points. */
@@ -85,11 +84,10 @@ export function Film({ name, pauseLabel, playLabel }: FilmProps) {
           borderRadius: SIGN_SIDE / 2,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: colors.navy[900],
-          opacity: 0.75,
+          backgroundColor: semantic.night,
         }}
       >
-        <Ionicons name={isPlaying ? 'pause' : 'play'} size={18} color={colors.white} />
+        <Icon name={isPlaying ? 'pause' : 'play'} size={18} color={semantic.card} filled />
       </View>
     </Pressable>
   );

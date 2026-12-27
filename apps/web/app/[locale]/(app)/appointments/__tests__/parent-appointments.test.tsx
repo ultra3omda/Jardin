@@ -74,6 +74,36 @@ describe('Appointments, for a parent', () => {
     expect(director.getByText('Direction')).toBeInTheDocument();
   });
 
+  it('invites who has no appointment to ask for one, and leads to the free times', async () => {
+    const user = userEvent.setup();
+    schoolWith({ slots: [slot()] });
+    openPage();
+
+    const nothing = await screen.findByRole('status', { name: 'Aucun rendez-vous prévu' });
+    expect(nothing.querySelector('img')).toHaveAttribute(
+      'src',
+      expect.stringContaining('aucun-rendez-vous'),
+    );
+    await user.click(within(nothing).getByRole('button', { name: 'Demander un rendez-vous' }));
+
+    expect(screen.getByRole('heading', { name: 'Créneaux libres' })).toHaveFocus();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('does not offer to ask while there is no free time or no reason to choose', async () => {
+    schoolWith({ slots: [] });
+    const { unmount } = openPage();
+    await screen.findByText(/Aucun créneau libre pour le moment/);
+    expect(screen.getByRole('status', { name: 'Aucun rendez-vous prévu' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Demander un rendez-vous' })).toBeNull();
+    unmount();
+
+    schoolWith({ slots: [slot()] }, { 'GET /api/appointments/types': () => [] });
+    openPage();
+    await screen.findByText(/n'a pas encore indiqué les motifs/);
+    expect(screen.queryByRole('button', { name: 'Demander un rendez-vous' })).toBeNull();
+  });
+
   it('books with a person, for a reason and about a child', async () => {
     const user = userEvent.setup();
     const sent = schoolWith(

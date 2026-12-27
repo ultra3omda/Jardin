@@ -188,3 +188,19 @@ describe('the subject form', () => {
     expect(sent).toEqual([]);
   });
 });
+
+describe('a school without any subject offered', () => {
+  it.each([
+    ['none at all', []],
+    ['archived ones only', [SUBJECTS[3]!]],
+  ])('has one button to add the first, in the empty page (%s)', async (_, items) => {
+    fakeGradebook(withSubjects(items));
+    const user = open();
+    expect(await screen.findByRole('status', { name: 'Aucune matière' })).toBeInTheDocument();
+
+    // `getByRole` would refuse two of them: the one of the page head is gone.
+    await user.click(screen.getByRole('button', { name: 'Nouvelle matière' }));
+
+    expect(screen.getByRole('dialog', { name: 'Nouvelle matière' })).toBeInTheDocument();
+  });
+});

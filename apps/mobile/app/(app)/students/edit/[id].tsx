@@ -1,12 +1,13 @@
+import { RADIUS_PX } from '@ecole-saas/shared';
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { Skeleton, semantic, useDelayedFlag } from '@klasso/ui-mobile';
 import { StudentFileError } from '@/components/students/student-file-error';
 import { StudentForm } from '@/components/students/student-form';
-import { Reserved } from '@/components/ui/reserved';
+import { ClosedScreen } from '@/components/ui/closed-screen';
 import { getStudent } from '@/lib/api/students';
 import { useAuthStore } from '@/lib/auth/store';
 
@@ -28,7 +29,7 @@ export default function EditStudentScreen() {
     enabled: !!id && isAllowed,
   });
 
-  if (!isAllowed) return <Reserved text={t('students.onlySchoolEdits')} />;
+  if (!isAllowed) return <ClosedScreen text={t('students.onlySchoolEdits')} />;
   if (student) {
     return (
       <StudentForm
@@ -41,15 +42,40 @@ export default function EditStudentScreen() {
       />
     );
   }
+  if (isLoading) return <FormPlaceholder />;
   return (
     <View
-      style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: colors.paper[50] }}
+      style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: semantic.page }}
     >
-      {isLoading ? (
-        <ActivityIndicator color={colors.ambre[500]} />
-      ) : (
-        <StudentFileError error={error} onRetry={() => void refetch()} />
-      )}
+      <StudentFileError error={error} onRetry={() => void refetch()} />
+    </View>
+  );
+}
+
+const FIELD_HEIGHT = 48;
+
+/** Nothing for a short wait, then the shape of the form (MASTER.md § 8). */
+function FormPlaceholder() {
+  const { t } = useTranslation();
+  const isShown = useDelayedFlag(true);
+  return (
+    <View style={{ flex: 1, padding: 16, backgroundColor: semantic.page }}>
+      {isShown ? (
+        <View
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel={t('common.loading')}
+          style={{ gap: 16 }}
+        >
+          <Skeleton width="40%" height={18} />
+          {[0, 1, 2, 3].map((field) => (
+            <View key={field} style={{ gap: 8 }}>
+              <Skeleton width="30%" height={14} />
+              <Skeleton height={FIELD_HEIGHT} radius={RADIUS_PX.control} />
+            </View>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }

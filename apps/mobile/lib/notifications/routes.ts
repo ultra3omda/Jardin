@@ -25,6 +25,15 @@ const SCREENS: readonly Href[] = [
   '/(app)/pedagogy',
 ];
 
+/**
+ * The part of a screen that a notification is about, when the API names the screen alone. The
+ * chosen part lives in the address (`?tab=`): without it, the screen would stay on the one that
+ * was chosen last. A visit to the infirmary is what leads to the health of the children.
+ */
+const PART_OPENED: Partial<Record<string, Href>> = {
+  '/(app)/parent/health': '/(app)/parent/health?tab=infirmary',
+};
+
 export const NOTIFICATIONS_ROUTE: Href = '/(app)/notifications';
 
 /**
@@ -35,7 +44,9 @@ export const NOTIFICATIONS_ROUTE: Href = '/(app)/notifications';
 export function knownScreen(screen: unknown): Href | null {
   if (typeof screen !== 'string') return null;
   if (IN_MESSAGES_SECTION.test(screen)) return screen as Href;
-  return SCREENS.find((known) => known === screen) ?? null;
+  const known = SCREENS.find((route) => route === screen);
+  if (!known) return null;
+  return PART_OPENED[screen] ?? known;
 }
 
 /**

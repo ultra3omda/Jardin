@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { haptic } from '@klasso/ui-mobile';
 import { HR_KEY, requestLeave, type LeaveInput, type LeaveType } from '@/lib/api/hr';
 import { useSendOnce } from '@/lib/api/use-send-once';
 import { dayProblem, hasProblem, lastDayProblem } from './form-checks';
@@ -29,6 +30,7 @@ export function useLeaveForm(onSent: () => void) {
   const sending = useMutation({
     mutationFn: (input: LeaveInput) => requestLeave(input),
     onSuccess: () => {
+      haptic('success');
       void queryClient.invalidateQueries({ queryKey: HR_KEY });
       onSent();
     },

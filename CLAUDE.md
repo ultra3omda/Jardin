@@ -2,7 +2,7 @@
 
 > **Ce fichier est lu automatiquement par Claude Code au démarrage de chaque session dans ce repo.**
 > Il contient le contexte projet, les standards de qualité et la méthode de travail. Ne pas le supprimer.
-> **Dernière mise à jour : 2026-12-26** (tout est servi par le VPS — voir « Hébergement & déploiement » ; programme d'amélioration en production depuis le 2026-12-25 ; illustrations et films en préprod depuis le 2026-12-26 — voir `docs/roadmap.md`).
+> **Dernière mise à jour : 2026-12-26** (tout est servi par le VPS — voir « Hébergement & déploiement » ; programme d'amélioration en production depuis le 2026-12-25 ; finances, contrôles GitHub, illustrations et films en production depuis le 2026-12-26 — voir `docs/roadmap.md`).
 
 ---
 
@@ -56,7 +56,7 @@
 
 ---
 
-## 📍 État actuel du projet (2026-12-25)
+## 📍 État actuel du projet (2026-12-26)
 
 Le projet est en **phase GTM/consolidation** — bien au-delà de la roadmap initiale. Livré en prod :
 
@@ -67,17 +67,21 @@ Le projet est en **phase GTM/consolidation** — bien au-delà de la roadmap ini
 - **Relations & communication** : Parents↔Élèves N-N · Messagerie 1:1 Socket.IO · Annonces · Notifications (push Expo + email + SMS Orange)
 - **RH/Finance** : Contrats, congés, paie (fiches TND) · Facturation parents · Abonnements SaaS + checkout ClicToPay
 - **Plateforme** : Console super-admin (tenants, invites, audit, analytics MRR/ARR réels, purge démo) · Pipeline commercial + onboarding organisation · Demo-login 1-clic self-healing + seeds démo tunisiens (cf. `docs/DEMO_CREDENTIALS.md`, `docs/demo-scenarios.md`)
-- **Design** : système V7 "Médina" (navy/terracotta/cream, Fraunces + Public Sans + Markazi Text), landing bilingue FR/AR, responsive mobile, accent corail partagé web/mobile
+- **Design** : en production, système V7 "Médina" (navy/terracotta/cream, Fraunces + Public Sans + Markazi Text), landing bilingue FR/AR, responsive mobile. En préprod, système V8 « Liaison » (ADR 0020) : une seule identité pour le site et le mobile — papier, encre, turquoise pour agir, six sens de statut, corail en décor
 
 ### Travaux les plus récents (décembre 2026)
 - **Migration sur le VPS** (PR #228-237) : voir « Hébergement & déploiement »
 - **Programme « Amélioration générale »** (PR #238-254), en production depuis le 2026-12-25 : comptes et sessions, tous les modules de l'école, quatre langues, application mobile — voir `docs/roadmap.md`
-- **Illustrations et films kawaii** (PR #257-259, ADR 0019), en préprod depuis le 2026-12-26 : pages vides du site et de l'application, page d'accueil publique, connexion, premiers pas de l'application en trois films. Sources et journal : `design-system/klasso/assets/` sur la branche `design/illustrations`
+- **Illustrations et films kawaii** (PR #257-260, ADR 0019), en production depuis le 2026-12-26 (PR #262, avec les finances #248 et leur migration `invoice_numbers`, et les contrôles GitHub #242) : pages vides du site et de l'application, page d'accueil publique, connexion, premiers pas de l'application en trois films. Sources et journal : `design-system/klasso/assets/` sur la branche `design/illustrations`
 - Sur le serveur, activés le 2026-12-25 : redémarrage automatique, surveillance toutes les cinq minutes, restauration d'essai chaque mois, remise à neuf des démonstrations et ménage des sessions chaque nuit
 
 ### Prochaines étapes probables (à confirmer avec l'utilisateur)
-- **En préprod depuis le 2026-12-25, à mettre en production sur accord explicite** : finances (PR #248, avec migration) et contrôles GitHub (PR #242 ; `uptime.yml`, `dependabot.yml` et le formulaire `backfill-student-links.yml` ne servent qu'une fois sur `main`)
-- **En préprod depuis le 2026-12-26, à mettre en production sur accord explicite** : illustrations et films (PR #257-259). Les films de l'application (`expo-video`, bibliothèque native) n'arrivent sur les téléphones qu'avec une nouvelle version pour les stores ; rien n'a encore été vérifié sur un vrai téléphone. `apps/web/components/landing/atoms/hero-mockup.tsx` n'est plus affiché : à supprimer sur accord
+- **En préprod depuis le 2026-12-26, à mettre en production sur accord explicite** : refonte V8 « Liaison » (ADR 0020, `design-system/klasso/`), les neuf vagues (PR #256, #261, #265, #267 à #272 et la suivante) — socle de couleurs, composants communs, menu et entrée, accueils et fil du jour, appel et élèves, messages et notes, vie scolaire et paramètres, factures et paiements (l'affichage seul), console et site public. Les anciens noms de couleurs (`navy-*`, `ambre-*`, `slate-*`…) n'existent plus : une classe qui les emploie ne peint rien, et un test la refuse. Elle est entrée dans `fatma` après l'accord donné pour la PR #262, qui s'arrête juste avant elle
+- **Avec elle, relecture par la direction artistique (2026-12-27, ADR 0021)** : la page publique passe de quatorze blocs à huit et montre les vrais écrans de Klasso ; dans l'application, le menu perd sa colonne vide sur l'accueil, le profil, la langue et la sortie passent sous le nom de la personne, et chaque accueil d'une école commence par un bonjour. Les écrans montrés sur la page publique (`apps/web/public/captures/`) sont des photographies de l'application : les refaire quand l'appel, le journal ou l'accueil de la direction changent
+- **Seconde relecture visuelle (2026-12-27, ADR 0022)** : la page publique s'ouvre sur l'école en coupe, dont chaque pièce porte son module (plus de film) ; modules en quatre panneaux de couleur, formule du visiteur encadrée ; dans l'application, les accueils d'une école ont une bande de couleur avec une scène, des cartes de chiffres à icône et des raccourcis en tuiles. Une couleur de catégorie nomme un domaine, jamais un état. `components/ui/film.tsx` et `scene-famille` ne servent plus : à supprimer sur accord
+- **Refonte V8, à essayer sur un vrai téléphone** : icônes Lucide (`lucide-react-native`, `react-native-svg`), vibrations (`expo-haptics`) et polices arabes embarquées sont dans l'application ; ce sont des bibliothèques natives, elles demandent une nouvelle version pour les stores, comme les films ci-dessous
+- **Films de l'application sur les téléphones** : `expo-video` est une bibliothèque native, ils n'arrivent qu'avec une nouvelle version pour les stores ; rien n'a encore été vérifié sur un vrai téléphone
+- **Test lent élucidé le 2026-12-26** : `school-boundaries.e2e-spec.ts` dépassait 20 s quand PostgreSQL venait de compter des tables qu'un fichier de tests précédent avait vidées ; il choisissait alors un plan de 90 s. Le fichier demande maintenant un `ANALYZE` après avoir créé ses écoles. L'étape « What was slow in the database » de `ci.yml` (`apps/api/test/support/slow-statements.sh`) n'a plus de raison d'être : à retirer sur accord
 - Bibliothèques à mettre à jour, puis Next.js 15 à part
 - Soumission stores réelle (EAS Submit — credentials Apple/Google à fournir)
 - Activation subdomain wildcard `*.klasso.tn` (V1.7-B, voir D25) · protection par ligne de PostgreSQL (RLS), chantier à part
@@ -85,7 +89,7 @@ Le projet est en **phase GTM/consolidation** — bien au-delà de la roadmap ini
 ### Sources de vérité
 - **`docs/roadmap.md`** — roadmap master + décisions lockées D1-D27. ⚠️ Historique tenu à jour jusqu'au 2026-05-27 seulement ; pour l'état réel après cette date, faire foi à `gh pr list --state merged` (PR #79 → #138 : tracks T2a-T2d, GTM, parent app, SDK 54).
 - **`docs/languages.md`** — où s'écrit chaque texte, ton et vocabulaire des quatre langues (fr/en/es/ar)
-- **`docs/adr/`** — 19 ADRs (auth, white-label, mobile, messaging, EDT, bulletins, design system, admin SaaS, onboarding commercial, liens vers les documents, illustrations…)
+- **`docs/adr/`** — 22 ADRs (auth, white-label, mobile, messaging, EDT, bulletins, design system, admin SaaS, onboarding commercial, liens vers les documents, illustrations…)
 - **`docs/architecture.md`**, **`docs/GUIDE_UTILISATION.md`**, **`docs/deploy/`**, **`docs/operations/`**, **`docs/payments/clictopay-recette.md`**, **`docs/notifications/orange-sms.md`**
 
 ---
@@ -181,7 +185,7 @@ gh workflow run seed-demo.yml               # (re)seed des données démo, exéc
 ### Skills
 | Skill | Quand |
 |---|---|
-| `frontend-design` | **OBLIGATOIRE** avant toute création/refonte UI (web ou mobile) — respecter le design system V7 (`docs/design-system.md`, ADR 0013/0014) |
+| `frontend-design` | **OBLIGATOIRE** avant toute création/refonte UI (web ou mobile) — respecter le design system V8 « Liaison » (`design-system/klasso/MASTER.md` et la fiche de la vue dans `pages/`, résumé dans `docs/design-system.md`, ADR 0020) |
 | `superpowers:*` (brainstorming, writing-plans, executing-plans…) | Le pattern specs/plans dans `docs/superpowers/` vient de là |
 | `docx`/`pptx`/`xlsx`/`pdf` | Livrables documentaires |
 

@@ -51,7 +51,7 @@ function ExpenseRow({ expense, onEdit, onDelete }: Omit<Props, 'expenses'> & { e
     <DataRow>
       <DataCell className="whitespace-nowrap">{day(paidAt)}</DataCell>
       <DataCell>
-        <p className="font-medium text-navy-900">{category}</p>
+        <p className="font-medium text-foreground">{category}</p>
         {notes && <WrittenText className="text-muted-foreground">{notes}</WrittenText>}
       </DataCell>
       <DataCell>

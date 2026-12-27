@@ -4,10 +4,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
-import { TEXTAREA_CLASS } from '@/components/crud/field-class';
 import { NotSaved } from '@/components/crud/not-saved';
 import { useSendOnce } from '@/components/crud/use-send-once';
 import { Button } from '@/components/ui/button';
+import { TEXTAREA_CLASS } from '@/components/ui/field-styles';
 import {
   Form,
   FormControl,

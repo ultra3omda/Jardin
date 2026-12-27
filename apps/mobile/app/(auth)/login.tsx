@@ -1,19 +1,20 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { chosenLanguage } from '@ecole-saas/shared';
-import { Text, View } from 'react-native';
+import { View, type TextInput } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Button, FormField, colors, fonts } from '@klasso/ui-mobile';
+import { Button, FormField, haptic } from '@klasso/ui-mobile';
 import { DemoAccounts } from '@/components/auth/demo-accounts';
-import { LoginHero } from '@/components/auth/login-hero';
+import { EntryScreen } from '@/components/auth/entry-screen';
+import { LoginTrouble, isTypedWrong, type LoginProblem } from '@/components/auth/login-trouble';
+import { PasswordField } from '@/components/auth/password-field';
 import { TenantPickerModal } from '@/components/auth/tenant-picker-modal';
-import { FormScreen } from '@/components/ui/form-screen';
 import { LegalLinks } from '@/components/ui/legal-links';
 import { Notice } from '@/components/ui/notice';
 import { TextLink } from '@/components/ui/text-link';
 import { login } from '@/lib/api/auth';
 import { demoLogin, type DemoPersona } from '@/lib/api/demo-login';
-import { interpretDemoError, interpretLoginError, type LoginFailure } from '@/lib/auth/login-flow';
+import { interpretDemoError, interpretLoginError } from '@/lib/auth/login-flow';
 import { openAfterLogin } from '@/lib/auth/return-path';
 import { saveTenantSlug } from '@/lib/auth/secure-storage';
 import { useAuthStore, type SessionEndReason } from '@/lib/auth/store';
@@ -21,10 +22,8 @@ import { currentLanguage } from '@/lib/i18n';
 import { changeLanguage } from '@/lib/i18n/change-language';
 import { usePushesLeft } from '@/lib/notifications/use-pushes-left';
 import { useChosenSchool } from '@/lib/tenant/use-chosen-school';
-import { siteUrl } from '@/lib/web-site';
 
-/** Why an attempt failed. */
-type Problem = 'notInSchool' | LoginFailure;
+const FORGOTTEN_PASSWORD = '/(auth)/forgot-password';
 
 /** What to know of the session that has just ended. A logout says nothing: it was asked for. */
 const ENDINGS = {
@@ -39,21 +38,27 @@ function lastEnding() {
 }
 
 export default function LoginScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const router = useRouter();
   /** Set by the session gate: the page that was asked for without a session. */
   const { next } = useLocalSearchParams<{ next?: string }>();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [isReadable, setReadable] = useState(false);
+  const passwordField = useRef<TextInput>(null);
   const [pending, setPending] = useState<'login' | DemoPersona | null>(null);
   const [ending, setEnding] = useState(lastEnding);
-  const [problem, setProblem] = useState<Problem | null>(null);
+  const [problem, setProblem] = useState<LoginProblem | null>(null);
   // Multi-tenant: slugs to choose from when one email exists in several schools.
   const [tenantChoices, setTenantChoices] = useState<string[] | null>(null);
   const school = useChosenSchool();
   usePushesLeft();
+
+  /** Says why nobody was let in; what was typed wrong is corrected where it was typed. */
+  function refuse(reason: LoginProblem) {
+    setProblem(reason);
+    if (isTypedWrong(reason)) passwordField.current?.focus();
+  }
 
   // Without a slug the API finds the establishment by itself, and asks which one when there are
   // several; the slug is then the one picked, or the one whose code was given on this device.
@@ -72,13 +77,14 @@ export default function LoginScreen() {
       const theirs = chosenLanguage(user);
       if (theirs && theirs !== currentLanguage()) await changeLanguage(theirs);
       setTenantChoices(null);
+      haptic('success');
       openAfterLogin(next, user.role);
     } catch (error) {
       const result = interpretLoginError(error);
       setTenantChoices(result.type === 'tenant-required' ? result.slugs : null);
       if (result.type === 'failed') {
         const isRefusedThere = result.reason === 'invalidCredentials' && tenantSlug === school.slug;
-        setProblem(isRefusedThere && school.slug ? 'notInSchool' : result.reason);
+        refuse(isRefusedThere && school.slug ? 'notInSchool' : result.reason);
       }
     } finally {
       setPending(null);
@@ -92,6 +98,7 @@ export default function LoginScreen() {
     setProblem(null);
     try {
       const { user } = await demoLogin(persona);
+      haptic('success');
       openAfterLogin(next, user.role);
     } catch (error) {
       setProblem(interpretDemoError(error));
@@ -113,83 +120,57 @@ export default function LoginScreen() {
 
   return (
     <>
-      <FormScreen contentContainerStyle={{ flexGrow: 1 }}>
-        <LoginHero />
+      <EntryScreen title={t('auth.welcome')} text={t('auth.subtitle')}>
+        {ending ? <Notice tone="info" text={t(ENDINGS[ending])} /> : null}
+        <LoginTrouble problem={problem} />
 
-        <View style={{ padding: 24, gap: 14 }}>
-          <Text
-            style={{
-              fontSize: 20,
-              fontFamily: fonts.displayBold,
-              color: colors.ink[900],
-              textAlign: 'center',
-            }}
-          >
-            {t('auth.welcome')}
-          </Text>
-          <Text style={{ fontSize: 13, color: colors.ink[500], textAlign: 'center' }}>
-            {t('auth.subtitle')}
-          </Text>
-
-          {ending ? <Notice tone="info" text={t(ENDINGS[ending])} /> : null}
-          {problem ? (
-            <Notice tone="error" text={t(`auth.failures.${problem}`, { school: school.name })} />
-          ) : null}
+        <View>
+          <FormField
+            label={t('auth.email')}
+            value={email}
+            onChangeText={setEmail}
+            placeholder={t('auth.emailPlaceholder')}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="email-address"
+            autoComplete="email"
+          />
+          <PasswordField
+            value={password}
+            onChangeText={setPassword}
+            inputRef={passwordField}
+            onSubmit={() => void handleLogin()}
+            error={
+              isTypedWrong(problem)
+                ? t(`auth.failures.${problem ?? 'invalidCredentials'}`, { school: school.name })
+                : undefined
+            }
+          />
           {problem === 'notInSchool' ? (
             <TextLink label={t('auth.searchElsewhere')} onPress={() => void searchElsewhere()} />
           ) : null}
-
-          <View>
-            <FormField
-              label={t('auth.email')}
-              value={email}
-              onChangeText={setEmail}
-              placeholder={t('auth.emailPlaceholder')}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="email-address"
-              autoComplete="email"
-            />
-            <FormField
-              label={t('auth.password')}
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry={!isReadable}
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="current-password"
-              onSubmitEditing={() => void handleLogin()}
-            />
-            <TextLink
-              label={t(isReadable ? 'auth.hidePassword' : 'auth.showPassword')}
-              onPress={() => setReadable(!isReadable)}
-            />
-          </View>
-
-          <Button
-            label={t('auth.submit')}
-            onPress={() => void handleLogin()}
-            loading={pending === 'login'}
-            disabled={!email.trim() || !password || pending !== null}
-          />
-          <TextLink
-            label={t('auth.forgotPassword')}
-            address={siteUrl('/forgot-password', i18n.language)}
-          />
-
-          <DemoAccounts
-            onChoose={(persona) => void handleDemo(persona)}
-            opening={pending === 'login' ? null : pending}
-            isDisabled={pending !== null}
-          />
-
-          <TextLink
-            label={t(school.slug ? 'auth.otherSchoolCode' : 'auth.schoolCode')}
-            onPress={() => void handleChangeSchool()}
-          />
-          <LegalLinks />
         </View>
-      </FormScreen>
+
+        <Button
+          label={t('auth.submit')}
+          onPress={() => void handleLogin()}
+          loading={pending === 'login'}
+          disabled={!email.trim() || !password || pending !== null}
+        />
+        <TextLink label={t('auth.forgotPassword')} onPress={() => router.push(FORGOTTEN_PASSWORD)} />
+
+        <DemoAccounts
+          onChoose={(persona) => void handleDemo(persona)}
+          opening={pending === 'login' ? null : pending}
+          isDisabled={pending !== null}
+        />
+
+        <TextLink
+          label={t(school.slug ? 'auth.otherSchoolCode' : 'auth.schoolCode')}
+          onPress={() => void handleChangeSchool()}
+        />
+        <LegalLinks />
+      </EntryScreen>
 
       <TenantPickerModal
         visible={tenantChoices !== null}

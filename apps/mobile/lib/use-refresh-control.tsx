@@ -1,6 +1,6 @@
 import { useState, type JSX } from 'react';
 import { RefreshControl } from 'react-native';
-import { colors } from '@klasso/ui-mobile';
+import { useTheme } from '@klasso/ui-mobile';
 
 /**
  * Pull down to reload: `refreshControl={useRefreshControl(refetch)}` on a
@@ -9,6 +9,7 @@ import { colors } from '@klasso/ui-mobile';
  */
 export function useRefreshControl(refetch: () => Promise<unknown>): JSX.Element {
   const [isRefreshing, setRefreshing] = useState(false);
+  const { primary } = useTheme();
 
   async function refresh() {
     setRefreshing(true);
@@ -20,8 +21,8 @@ export function useRefreshControl(refetch: () => Promise<unknown>): JSX.Element 
     <RefreshControl
       refreshing={isRefreshing}
       onRefresh={() => void refresh()}
-      tintColor={colors.ambre[500]}
-      colors={[colors.ambre[500]]}
+      tintColor={primary}
+      colors={[primary]}
     />
   );
 }

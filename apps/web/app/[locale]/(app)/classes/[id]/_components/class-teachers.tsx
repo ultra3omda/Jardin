@@ -1,5 +1,6 @@
 'use client';
 
+import { Star } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -37,13 +38,13 @@ export function ClassTeachers({ schoolClass, canManage }: Props) {
         <AssignTeacherForm schoolClass={schoolClass} onDone={() => setIsAdding(false)} />
       )}
       {assignments.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('noTeacher')}</p>
+        <p className="text-base text-muted-foreground">{t('noTeacher')}</p>
       ) : (
-        <ul className="divide-y rounded-lg border bg-card">
+        <ul className="divide-y divide-hairline rounded-lg border border-hairline bg-card">
           {assignments.map((assignment) => (
             <li
               key={assignment.id}
-              className="flex items-center justify-between gap-3 px-4 py-2 text-sm"
+              className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5 pe-2 ps-4 text-sm"
             >
               <Assignment assignment={assignment} />
               {canManage && (
@@ -51,7 +52,7 @@ export function ClassTeachers({ schoolClass, canManage }: Props) {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="text-destructive hover:text-destructive"
+                  className="text-negative hover:bg-negative-soft"
                   aria-label={tCommon('labelled', {
                     label: tCommon('remove'),
                     value: nameOf(assignment),
@@ -87,10 +88,12 @@ function Assignment({ assignment }: { assignment: ClassTeacher }) {
   const t = useTranslations('classes');
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <span className="font-medium">{nameOf(assignment)}</span>
+      <span className="font-medium text-foreground">{nameOf(assignment)}</span>
       <span className="text-muted-foreground">{assignment.subject}</span>
       {assignment.isMainTeacher && (
-        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+        // A role, not a status: an icon and a word on a sunken background.
+        <span className="inline-flex min-h-6 items-center gap-1.5 rounded-full bg-sunken pe-2.5 ps-2 text-xs font-semibold text-muted-foreground">
+          <Star className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           {t('main')}
         </span>
       )}

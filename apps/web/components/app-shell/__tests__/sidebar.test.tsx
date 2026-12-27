@@ -127,7 +127,6 @@ describe('the menu at the side', () => {
 
   it('shows the domain of the page, and follows the person from page to page', async () => {
     const { rerender } = showBackOffice();
-    expect(pages('Accueil')).toBeInTheDocument();
 
     page.pathname = '/fr/billing';
     rerender(<BackOffice />);
@@ -146,6 +145,60 @@ describe('the menu at the side', () => {
     page.pathname = '/fr/students';
     rerender(<BackOffice />);
     expect(pages('Scolarité')).toBeInTheDocument();
+  });
+
+  it('leads straight to a page that is alone in its domain, and keeps no empty column for it', () => {
+    showBackOffice();
+    expect(screen.getByRole('link', { name: 'Accueil' })).toHaveAttribute('href', '/dashboard');
+    expect(screen.getByRole('link', { name: 'Accueil' })).toHaveAttribute('aria-current', 'true');
+    expect(pages('Accueil')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Accueil' })).not.toBeInTheDocument();
+  });
+
+  it('opens the pages of a domain over the first page, until the person turns away', async () => {
+    const user = userEvent.setup();
+    showBackOffice();
+
+    await user.click(domain('Finance'));
+    expect(pages('Finance')).toBeInTheDocument();
+    expect(domain('Finance')).toHaveAttribute('aria-expanded', 'true');
+    screen.getByRole('link', { name: 'Paiements' }).focus();
+    await user.keyboard('{Escape}');
+    expect(pages('Finance')).not.toBeInTheDocument();
+    expect(domain('Finance')).toHaveFocus();
+    expect(domain('Finance')).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(domain('Finance'));
+    await user.click(opener());
+    expect(pages('Finance')).not.toBeInTheDocument();
+  });
+
+  it('gives a page alone in its domain its own name', () => {
+    signIn('PARENT');
+    showBackOffice();
+    expect(screen.getByRole('link', { name: 'Mes factures' })).toHaveAttribute('href', '/payments');
+    expect(screen.queryByText('Finance')).not.toBeInTheDocument();
+  });
+
+  it.each(['SUPER_ADMIN', 'COMMERCIAL'] as const)(
+    'lays nothing over a page that is in no domain (%s)',
+    (role) => {
+      signIn(role);
+      page.pathname = '/fr/notifications';
+      showBackOffice();
+
+      expect(screen.getAllByRole('navigation')).toHaveLength(1);
+      expect(screen.queryByRole('button', { expanded: true })).not.toBeInTheDocument();
+    },
+  );
+
+  it('keeps the pages of the domain in place when the person works in it', async () => {
+    page.pathname = '/fr/billing';
+    const user = userEvent.setup();
+    showBackOffice();
+
+    await user.keyboard('{Escape}');
+    expect(pages('Finance')).toBeInTheDocument();
   });
 
   it('marks the entry of the page only, not the one above it', () => {

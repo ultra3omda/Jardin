@@ -8,9 +8,12 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { ThemeProvider } from '@klasso/ui-mobile';
+import { ArabicFacesProvider, ThemeProvider, ToastProvider } from '@klasso/ui-mobile';
+import { SECTION_PAGES } from '@/components/ui/page-header';
 import { PageDirection } from '@/components/ui/page-direction';
 import { TranslatedUi } from '@/components/ui/translated-ui';
+import { useArabicFonts } from '@/lib/arabic-fonts';
+import { useBottomBar } from '@/lib/bottom-bar';
 import { hideLaunchScreen } from '@/lib/launch-screen';
 import { useTenantStore } from '@/lib/tenant/store';
 import { themeOf } from '@/lib/tenant/theme';
@@ -25,8 +28,9 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 });
 
 export default function RootLayout() {
-  // V7 brand typography — Fraunces (display) + Public Sans (body). The keys
-  // here are the family names referenced by the `fonts` design token.
+  // The faces of the app — Fraunces (display) + Public Sans (body). The keys
+  // here are the family names referenced by the `fonts` design token. The Arabic
+  // faces are not here: only an app in Arabic fetches them, see `useArabicFonts`.
   const [fontsLoaded, fontError] = useFonts({
     'Fraunces-SemiBold': require('../assets/fonts/Fraunces-SemiBold.ttf'),
     'Fraunces-Bold': require('../assets/fonts/Fraunces-Bold.ttf'),
@@ -36,13 +40,17 @@ export default function RootLayout() {
     'PublicSans-Bold': require('../assets/fonts/PublicSans-Bold.ttf'),
   });
 
-  useEffect(() => {
-    // Hide the splash once fonts resolve — OR on error, so a font failure can
-    // never strand the app on the splash (text just falls back to system).
-    if (fontsLoaded || fontError) hideLaunchScreen();
-  }, [fontsLoaded, fontError]);
+  // Asked for at the same time, above the gate: a page in Arabic changes face as little as possible.
+  const arabicFonts = useArabicFonts();
+  // Open once fonts resolve — OR on error, so a font failure can never strand
+  // the app on the splash (text just falls back to system).
+  const canOpen = (fontsLoaded || fontError !== null) && !arabicFonts.areAwaited;
 
-  if (!fontsLoaded && !fontError) {
+  useEffect(() => {
+    if (canOpen) hideLaunchScreen();
+  }, [canOpen]);
+
+  if (!canOpen) {
     return null; // splash stays visible
   }
 
@@ -51,7 +59,9 @@ export default function RootLayout() {
     // indicator) so screens can avoid being clipped — see the per-group layouts.
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <ThemedApp />
+        <ArabicFacesProvider value={arabicFonts.areThere}>
+          <ThemedApp />
+        </ArabicFacesProvider>
       </QueryClientProvider>
     </SafeAreaProvider>
   );
@@ -59,18 +69,22 @@ export default function RootLayout() {
 
 /**
  * Applies the connected establishment's brand colour (white-label) on top of
- * the default Médina palette. Reads the tenant store reactively so the accent
- * updates as soon as a school is selected; falls back to Médina pre-auth or
+ * the colours of Klasso. Reads the tenant store reactively so the accent
+ * updates as soon as a school is selected; falls back to Klasso pre-auth or
  * when the tenant has no custom brand.
  */
 function ThemedApp() {
   const brand = useTenantStore((s) => s.brand);
   const theme = useMemo(() => themeOf(brand), [brand]);
+  // The one toast of the app comes up above the bar of the tabs, where there is one.
+  const bottomBar = useBottomBar((bar) => bar.height);
   return (
     <ThemeProvider value={theme}>
       <TranslatedUi>
         <PageDirection>
-          <Stack screenOptions={{ headerShown: false }} />
+          <ToastProvider bottomOffset={bottomBar}>
+            <Stack screenOptions={SECTION_PAGES} />
+          </ToastProvider>
         </PageDirection>
       </TranslatedUi>
       <StatusBar style="auto" />

@@ -169,16 +169,55 @@ describe('Appointments, for the team', () => {
       openPage();
 
       const coming = await rowOf('Nadia Ben Ali');
-      expect(coming.queryByRole('button', { name: /^(Terminé|Absent)/ })).not.toBeInTheDocument();
+      expect(coming.queryByRole('button', { name: /^(Passé|Absent)/ })).not.toBeInTheDocument();
 
       await user.click(screen.getByRole('tab', { name: 'Passés' }));
       const over = await rowOf('Ali Jaziri');
-      expect(over.getByRole('button', { name: /^Terminé/ })).toBeInTheDocument();
+      expect(over.getByRole('button', { name: /^Passé/ })).toBeInTheDocument();
       expect(over.queryByRole('button', { name: /^Confirmer/ })).not.toBeInTheDocument();
       await user.click(over.getByRole('button', { name: /^Absent/ }));
 
       await waitFor(() => expect(sentBy(sent, 'PATCH')).toHaveLength(1));
       expect(sentBy(sent, 'PATCH')[0]!.body).toEqual({ status: 'NO_SHOW' });
+      // The button keeps its name to the end: what is confirmed says the same words.
+      expect(await screen.findByText('Noté : absent au rendez-vous.')).toBeInTheDocument();
+    });
+
+    it('says where each one stands with a word and a shape, never a colour alone', async () => {
+      const standing = ['REQUESTED', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'] as const;
+      schoolWith({
+        upcoming: standing.map((status) =>
+          appointment({ id: status, status, parentName: `Parent ${status}` }),
+        ),
+      });
+      openPage();
+
+      const chipOf = async (status: string, word: string) =>
+        (await rowOf(`Parent ${status}`)).getByText(word).closest('[data-status]')!;
+      const chips = [
+        await chipOf('REQUESTED', 'Demandé'),
+        await chipOf('CONFIRMED', 'Confirmé'),
+        await chipOf('COMPLETED', 'Passé'),
+        await chipOf('CANCELLED', 'Annulé'),
+        await chipOf('NO_SHOW', 'Absent au rendez-vous'),
+      ];
+      expect(chips.map((chip) => chip.getAttribute('data-status'))).toEqual([
+        'info',
+        'positive',
+        'neutral',
+        'neutral',
+        'caution',
+      ]);
+      for (const chip of chips) expect(chip.querySelector('svg')).toBeInTheDocument();
+    });
+
+    it('keeps one filled button on the page: an answer is outlined', async () => {
+      schoolWith({ upcoming: [appointment()] });
+      openPage();
+
+      const row = await rowOf('Nadia Ben Ali');
+      expect(row.getByRole('button', { name: /^Confirmer/ })).toHaveClass('border-control');
+      expect(screen.getByRole('button', { name: /Nouveau créneau/ })).toHaveClass('bg-primary');
     });
 
     it('offers nothing more for an appointment that is over or cancelled', async () => {

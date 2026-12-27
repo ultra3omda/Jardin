@@ -1,16 +1,30 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 
-import { whose } from '@ecole-saas/shared';
-import { ConfirmDialog, colors, radius } from '@klasso/ui-mobile';
-import { Badge } from '@/components/ui/badge';
+import { RADIUS_PX, whose } from '@ecole-saas/shared';
+import { ConfirmDialog, StatusChip, Tap, Text, haptic, semantic } from '@klasso/ui-mobile';
+import { Initials } from '@/components/lists/initials';
 import { Refusal } from '@/components/ui/refusal';
 import { setAccountActive } from '@/lib/api/accounts';
 import { HR_KEY } from '@/lib/api/hr';
 import { DIRECTORY_KEY, type DirectoryKind, type StaffUser } from '@/lib/api/staff';
 import { emailText } from '@/lib/email-text';
+
+const ROW_HEIGHT = 64;
+
+const ROW: ViewStyle = {
+  minHeight: ROW_HEIGHT,
+  justifyContent: 'center',
+  paddingStart: 12,
+  paddingEnd: 4,
+  paddingVertical: 8,
+  borderWidth: 1,
+  borderColor: semantic.hairline,
+  borderRadius: RADIUS_PX.container,
+  backgroundColor: semantic.card,
+};
 
 /** Somebody who has, or had, access to the school. */
 export function AccountRow({ kind, account }: { kind: DirectoryKind; account: StaffUser }) {
@@ -20,35 +34,31 @@ export function AccountRow({ kind, account }: { kind: DirectoryKind; account: St
   const name = `${account.firstName} ${account.lastName}`;
   const isClosed = account.deletedAt !== null;
 
+  function ask() {
+    // The hand is warned before the question that closes an account (MASTER.md § 8).
+    haptic('warning');
+    setIsAsking(true);
+  }
+
   return (
-    <View
-      style={{
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.line,
-        padding: 14,
-        marginBottom: 10,
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 15, fontWeight: '600', color: colors.ink[900] }}>{name}</Text>
-          <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 2 }}>
+    <View style={ROW}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Initials firstName={account.firstName} lastName={account.lastName} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text>{name}</Text>
+          <Text variant="hint" tone="muted">
             {emailText(account.email, t)}
           </Text>
           {isClosed ? (
-            <View style={{ marginTop: 6 }}>
-              <Badge>{t('accounts.closed')}</Badge>
-            </View>
+            <StatusChip role="neutral" label={t('accounts.closed')} style={{ marginTop: 4 }} />
           ) : null}
         </View>
         <RowButton
           label={isClosed ? t('accounts.reopen') : t('accounts.close')}
           name={name}
-          color={isClosed ? colors.ink[900] : colors.danger}
+          isRemoving={!isClosed}
           disabled={change.isPending}
-          onPress={() => (isClosed ? change.mutate(true) : setIsAsking(true))}
+          onPress={() => (isClosed ? change.mutate(true) : ask())}
         />
       </View>
       <Refusal error={change.error} />
@@ -85,23 +95,25 @@ interface RowButtonProps {
   label: string;
   /** Whose account it is: the same button is on every row. */
   name: string;
-  color: string;
+  /** It takes something away: written in the colour of what needs care. */
+  isRemoving: boolean;
   disabled: boolean;
   onPress: () => void;
 }
 
-function RowButton({ label, name, color, disabled, onPress }: RowButtonProps) {
+function RowButton({ label, name, isRemoving, disabled, onPress }: RowButtonProps) {
   const { t } = useTranslation();
+  const tone = disabled ? 'disabled' : isRemoving ? 'negative' : 'action';
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       disabled={disabled}
-      accessibilityRole="button"
       accessibilityLabel={t('common.actionOn', { action: label, what: name })}
-      hitSlop={8}
-      style={{ paddingStart: 12 }}
+      style={{ justifyContent: 'center', paddingHorizontal: 8, borderRadius: RADIUS_PX.control }}
     >
-      <Text style={{ color, fontWeight: '600', fontSize: 13 }}>{label}</Text>
-    </Pressable>
+      <Text variant="hintStrong" tone={tone}>
+        {label}
+      </Text>
+    </Tap>
   );
 }

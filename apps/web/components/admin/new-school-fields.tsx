@@ -6,8 +6,8 @@ import { useRef } from 'react';
 import { useFormContext } from 'react-hook-form';
 
 import { FormField, FormSection } from '@/components/crud/form-page';
-import { SELECT_CLASS } from '@/components/ui/field-styles';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { ApiError } from '@/lib/api/api-error';
 import { newSchoolSchema, type NewSchoolValues } from '@/lib/validation/tenant.schemas';
 
@@ -71,13 +71,13 @@ function SchoolFields() {
         <Input {...code} dir="ltr" autoCapitalize="none" spellCheck={false} required />
       </FormField>
       <FormField label={t('schoolType')} error={errors.type?.message}>
-        <select {...register('type')} className={SELECT_CLASS}>
+        <Select {...register('type')}>
           {TYPES.map((type) => (
             <option key={type} value={type}>
               {t(`schoolTypes.${type}`)}
             </option>
           ))}
-        </select>
+        </Select>
       </FormField>
     </>
   );

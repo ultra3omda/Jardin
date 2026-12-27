@@ -1,6 +1,6 @@
 'use client';
 
-import { X } from 'lucide-react';
+import { Check, Info, TriangleAlert, X, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -14,11 +14,14 @@ import {
 } from '@/lib/ui/use-toast';
 import { cn } from '@/lib/utils';
 
-// Opaque: a message may lie over a table or a form.
-const VARIANT_CLASSES: Record<ToastVariant, string> = {
-  success: 'border-green-500/40 bg-green-50 text-green-900',
-  error: 'border-destructive/40 bg-red-50 text-destructive',
-  info: 'border-navy-500/30 bg-slate-50 text-navy-900',
+/**
+ * A message floats on the night surface, the same for all: its shape says what it is, in the
+ * colour of the dot of its meaning, which can be told from the dark behind it.
+ */
+const SHAPES: Record<ToastVariant, [shape: LucideIcon, colour: string]> = {
+  success: [Check, 'text-positive-dot'],
+  error: [TriangleAlert, 'text-negative-dot'],
+  info: [Info, 'text-info-dot'],
 };
 
 /**
@@ -70,6 +73,7 @@ function Message({ toast: { id, message, variant } }: { toast: Toast }) {
   const dismiss = useToastStore((s) => s.dismiss);
   const [isHeld, setIsHeld] = useState(false);
   const stays = variant === 'error' || isHeld;
+  const [Shape, colour] = SHAPES[variant];
 
   useEffect(() => {
     if (stays) return undefined;
@@ -83,16 +87,14 @@ function Message({ toast: { id, message, variant } }: { toast: Toast }) {
       onMouseLeave={() => setIsHeld(false)}
       onFocus={() => setIsHeld(true)}
       onBlur={() => setIsHeld(false)}
-      className={cn(
-        'pointer-events-auto flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-sm shadow-lg',
-        VARIANT_CLASSES[variant],
-      )}
+      className="pointer-events-auto flex items-start gap-3 rounded-lg bg-night px-4 py-3 text-sm text-on-night shadow-floating"
     >
-      <span className="min-w-0 break-words">{message}</span>
+      <Shape className={cn('mt-0.5 h-4 w-4 shrink-0', colour)} aria-hidden="true" />
+      <span className="min-w-0 flex-1 break-words">{message}</span>
       <button
         type="button"
         onClick={() => dismiss(id)}
-        className="-my-1.5 -me-2 shrink-0 rounded-md p-1.5 hover:bg-black/5"
+        className="-my-1.5 -me-2 shrink-0 rounded-md p-1.5 hover:bg-night-active focus-visible:outline focus-visible:outline-2 focus-visible:outline-on-night"
         aria-label={t('closeMessage')}
       >
         <X className="h-4 w-4" aria-hidden="true" />

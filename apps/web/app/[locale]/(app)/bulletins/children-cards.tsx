@@ -5,6 +5,7 @@ import { FileText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+import { Surface } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { PageHeader } from '@/components/ui/page-header';
@@ -49,23 +50,27 @@ function ChildSection({ child }: { child: ChildCards }): JSX.Element {
   const titleId = `cards-${child.studentId}`;
 
   return (
-    <section aria-labelledby={titleId} className="rounded-xl border bg-white p-5 shadow-sm">
-      <h2 id={titleId} className="font-semibold text-navy-900">
-        {child.studentName}
-      </h2>
-      <p className="text-sm text-muted-foreground">{child.className}</p>
-      {child.bulletins.length === 0 && <p className="mt-3 text-sm text-ink-700">{t('none')}</p>}
-      <ul className="mt-2 divide-y divide-slate-100">
-        {child.bulletins.map((card) => (
-          <CardLine key={card.gradePeriodId} child={child} card={card} download={download} />
-        ))}
-      </ul>
-      {download.isError && (
-        <p role="alert" className="mt-2 text-sm text-destructive">
-          {errorMessage(download.error)}
-        </p>
-      )}
-    </section>
+    <Surface asChild>
+      <section aria-labelledby={titleId}>
+        <h2 id={titleId} className="text-base font-semibold leading-6 text-foreground">
+          {child.studentName}
+        </h2>
+        <p className="text-sm text-muted-foreground">{child.className}</p>
+        {child.bulletins.length === 0 && (
+          <p className="mt-3 text-sm text-muted-foreground">{t('none')}</p>
+        )}
+        <ul className="mt-2 divide-y divide-hairline">
+          {child.bulletins.map((card) => (
+            <CardLine key={card.gradePeriodId} child={child} card={card} download={download} />
+          ))}
+        </ul>
+        {download.isError && (
+          <p role="alert" className="mt-2 text-sm text-negative">
+            {errorMessage(download.error)}
+          </p>
+        )}
+      </section>
+    </Surface>
   );
 }
 
@@ -80,26 +85,25 @@ function CardLine({ child, card, download }: CardLineProps): JSX.Element {
   const { dayOf } = useFormats();
   const term = `${card.gradePeriodName} ${card.schoolYear}`;
   const name = child.studentName;
+  const path = cardPath(child.studentId, card.gradePeriodId);
+  // The file being made: its button turns until it is saved.
+  const isOnItsWay = download.isPending && download.variables.path === path;
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+    <li className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
       <span>
-        <span className="block font-medium text-ink-900">{term}</span>
-        <span className="text-muted-foreground">
+        <span className="block font-medium text-foreground">{term}</span>
+        <span className="tabular-nums text-muted-foreground">
           {t('issuedOn', { day: dayOf(card.generatedAt) })}
         </span>
       </span>
       <Button
         variant="outline"
         size="sm"
-        disabled={download.isPending}
+        loading={isOnItsWay}
+        disabled={download.isPending && !isOnItsWay}
         aria-label={t('downloadTermOf', { ...whose(name), term })}
-        onClick={() =>
-          download.mutate({
-            path: cardPath(child.studentId, card.gradePeriodId),
-            name: t('fileOf', { name, term }),
-          })
-        }
+        onClick={() => download.mutate({ path, name: t('fileOf', { name, term }) })}
       >
         {t('download')}
       </Button>

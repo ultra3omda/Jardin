@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klasso V8 « Liaison » : aperçu du système de design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Markazi+Text:wght@500;600&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*__TOKENS__*/
+</style>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--surface-page);color:var(--text-default);font-family:var(--primitive-font-family-body);font-size:var(--primitive-font-size-16);line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+button{font:inherit;color:inherit}
+svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:72rem;margin:0 auto;padding:var(--primitive-space-8) var(--primitive-space-5) var(--primitive-space-16)}
+.doc-title{font-family:var(--primitive-font-family-display);font-weight:600;font-size:clamp(1.75rem,4vw,2.5rem);line-height:1.15;letter-spacing:-0.01em}
+.lead{max-width:44rem;margin-top:var(--primitive-space-3);color:var(--text-muted);font-size:var(--primitive-font-size-18);line-height:1.6}
+section{margin-top:var(--primitive-space-16)}
+section>h2{font-family:var(--primitive-font-family-display);font-weight:600;font-size:var(--primitive-font-size-24);line-height:var(--primitive-font-leading-24)}
+section>.why{max-width:44rem;margin-top:var(--primitive-space-2);color:var(--text-muted)}
+.grid{display:grid;gap:var(--primitive-space-4);margin-top:var(--primitive-space-6)}
+.g2{grid-template-columns:repeat(auto-fit,minmax(20rem,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))}
+.card{background:var(--card-bg);border:1px solid var(--card-border);border-radius:var(--card-radius);padding:var(--primitive-space-5)}
+.card h3{font-size:var(--primitive-font-size-16);font-weight:600}
+.hint{color:var(--text-muted);font-size:var(--primitive-font-size-14);line-height:var(--primitive-font-leading-14)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--primitive-space-3)}
+.stack{display:flex;flex-direction:column;gap:var(--primitive-space-3)}
+.spread{display:flex;align-items:center;justify-content:space-between;gap:var(--primitive-space-3)}
+.num{font-variant-numeric:tabular-nums}
+
+/* Boutons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--primitive-space-2);min-height:var(--button-height);padding:0 var(--primitive-space-4);border:1px solid transparent;border-radius:var(--button-radius);font-weight:600;font-size:var(--primitive-font-size-14);cursor:pointer;transition:background-color var(--motion-press),border-color var(--motion-press),transform var(--motion-press)}
+.btn:focus-visible,.field:focus-visible,.tab:focus-visible,.seg button:focus-visible,.brandpick button:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+.btn:active{transform:scale(0.98)}
+.btn-primary{background:var(--button-primary-bg);color:var(--button-primary-fg)}
+.btn-primary:hover,.btn-primary.is-hover{background:var(--button-primary-bg-hover)}
+.btn-primary.is-active{background:var(--button-primary-bg-active)}
+.btn-secondary{background:var(--button-secondary-bg);border-color:var(--button-secondary-border);color:var(--button-secondary-fg)}
+.btn-secondary:hover{background:var(--button-secondary-bg-hover)}
+.btn-ghost{background:transparent;color:var(--button-ghost-fg)}
+.btn-ghost:hover{background:var(--button-ghost-bg-hover)}
+.btn-danger{background:var(--button-danger-bg);color:var(--button-danger-fg)}
+.btn.is-focus{box-shadow:var(--focus-ring)}
+.btn[disabled]{background:var(--button-disabled-bg);color:var(--button-disabled-fg);border-color:transparent;cursor:not-allowed;transform:none}
+.btn-lg{min-height:var(--size-control-lg);font-size:var(--primitive-font-size-16);width:100%}
+.spin{width:1em;height:1em;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;animation:spin 700ms linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Champs */
+.lbl{display:block;font-size:var(--primitive-font-size-14);font-weight:500;margin-bottom:var(--primitive-space-1)}
+.field{width:100%;min-height:var(--field-height);padding:0 var(--primitive-space-3);background:var(--field-bg);border:1px solid var(--field-border);border-radius:var(--field-radius);font:inherit;color:inherit;transition:border-color var(--motion-press)}
+.field::placeholder{color:var(--field-placeholder)}
+.field:hover{border-color:var(--field-border-hover)}
+.field.is-focus{box-shadow:var(--focus-ring);border-color:var(--field-border-focus)}
+.field.is-error{border-color:var(--field-border-error)}
+.field[disabled]{background:var(--surface-sunken);color:var(--text-disabled)}
+.err{display:flex;gap:var(--primitive-space-1);align-items:center;margin-top:var(--primitive-space-1);color:var(--status-negative-fg);font-size:var(--primitive-font-size-14)}
+
+/* Pastilles de statut : une forme, un mot, une couleur */
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:var(--chip-height);padding:0 10px 0 8px;border-radius:var(--chip-radius);font-size:var(--primitive-font-size-12);font-weight:600;line-height:1;white-space:nowrap;background:var(--c-bg);color:var(--c-fg)}
+.chip svg.i{width:14px;height:14px;stroke-width:2.5}
+.s-positive{--c-bg:var(--status-positive-bg);--c-fg:var(--status-positive-fg);--c-dot:var(--status-positive-dot)}
+.s-caution{--c-bg:var(--status-caution-bg);--c-fg:var(--status-caution-fg);--c-dot:var(--status-caution-dot)}
+.s-negative{--c-bg:var(--status-negative-bg);--c-fg:var(--status-negative-fg);--c-dot:var(--status-negative-dot)}
+.s-info{--c-bg:var(--status-info-bg);--c-fg:var(--status-info-fg);--c-dot:var(--status-info-dot)}
+.s-rest{--c-bg:var(--status-rest-bg);--c-fg:var(--status-rest-fg);--c-dot:var(--status-rest-dot)}
+.s-neutral{--c-bg:var(--status-neutral-bg);--c-fg:var(--status-neutral-fg);--c-dot:var(--status-neutral-dot)}
+
+/* Tableaux */
+table{width:100%;border-collapse:collapse;font-size:var(--primitive-font-size-14)}
+th{text-align:start;font-weight:500;color:var(--table-header-fg);background:var(--table-header-bg);padding:0 var(--primitive-space-4);height:2.5rem}
+td{padding:0 var(--primitive-space-4);height:var(--table-row-height);border-top:1px solid var(--table-row-border)}
+tbody tr{transition:background-color var(--motion-press)}
+tbody tr:hover{background:var(--table-row-hover)}
+.tablebox{border:1px solid var(--card-border);border-radius:var(--card-radius);overflow:hidden;background:var(--card-bg)}
+.end{text-align:end}
+
+/* Couleurs */
+.sw{border:1px solid var(--border-hairline);border-radius:var(--radius-container);overflow:hidden;background:var(--surface-card)}
+.sw i{display:block;height:3.5rem}
+.sw div{padding:var(--primitive-space-3)}
+.sw b{display:block;font-size:var(--primitive-font-size-14);font-weight:600}
+.sw code,.ratio{font-family:var(--primitive-font-family-mono);font-size:var(--primitive-font-size-12);color:var(--text-muted)}
+
+/* Onglets, segments */
+.tabs{display:flex;gap:var(--primitive-space-1);border-bottom:1px solid var(--border-hairline)}
+.tab{padding:var(--primitive-space-3) var(--primitive-space-3);border:0;background:none;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--text-muted);font-weight:500;font-size:var(--primitive-font-size-14);cursor:pointer;border-radius:var(--radius-mark) var(--radius-mark) 0 0}
+.tab[aria-selected="true"]{color:var(--action-primary-text);border-bottom-color:var(--action-primary)}
+.seg{display:inline-flex;padding:3px;background:var(--surface-sunken);border-radius:var(--radius-control);gap:2px}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:calc(var(--radius-control) - 3px);font-size:var(--primitive-font-size-14);font-weight:500;color:var(--text-muted);cursor:pointer;transition:background-color var(--motion-press)}
+.seg button[aria-pressed="true"]{background:var(--surface-card);color:var(--text-default);box-shadow:var(--elevation-raised)}
+
+/* États vides, erreurs, squelettes */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--primitive-space-3);padding:var(--primitive-space-6) var(--primitive-space-4)}
+.empty p{max-width:22rem}
+.art{width:9rem;height:7rem}
+.notice{display:flex;gap:var(--primitive-space-3);align-items:flex-start;padding:var(--primitive-space-3) var(--primitive-space-4);border-radius:var(--radius-control);background:var(--c-bg);color:var(--c-fg);font-size:var(--primitive-font-size-14)}
+.notice b{font-weight:600}
+.sk{display:block;border-radius:var(--radius-mark);background:linear-gradient(90deg,var(--skeleton-base) 25%,var(--skeleton-shine) 50%,var(--skeleton-base) 75%);background-size:200% 100%;animation:shine var(--skeleton-period) linear infinite}
+@keyframes shine{from{background-position:200% 0}to{background-position:-200% 0}}
+.toast{display:inline-flex;align-items:center;gap:var(--primitive-space-3);padding:var(--primitive-space-3) var(--primitive-space-4);background:var(--toast-bg);color:var(--toast-fg);border-radius:var(--toast-radius);box-shadow:var(--toast-shadow);font-size:var(--primitive-font-size-14)}
+.toast svg{color:#7FD6A1}
+
+/* Directions comparées */
+.dir{border-radius:var(--radius-container);overflow:hidden;border:1px solid var(--border-hairline);background:var(--d-page);color:var(--d-ink);font-family:var(--d-font)}
+.dir .bar{background:var(--d-nav);color:#fff;padding:10px 14px;font-family:var(--d-display);font-weight:600}
+.dir .in{padding:14px;display:flex;flex-direction:column;gap:10px}
+.dir .t{font-family:var(--d-display);font-weight:600;font-size:1.25rem}
+.dir .b{align-self:flex-start;background:var(--d-action);color:#fff;border-radius:10px;padding:8px 14px;font-weight:600;font-size:.875rem}
+.dir .box{background:#fff;border:1px solid var(--d-line);border-radius:12px;padding:10px 12px;font-size:.875rem}
+.dirnote{margin-top:var(--primitive-space-3)}
+.pick{display:inline-block;margin-top:var(--primitive-space-2);font-size:var(--primitive-font-size-12);font-weight:600;color:var(--action-primary-text);background:var(--action-primary-soft);border-radius:var(--radius-pill);padding:4px 10px}
+
+/* Cadres d'écran */
+.desk{border:1px solid var(--border-hairline);border-radius:var(--radius-floating);overflow:hidden;background:var(--surface-page);display:grid;grid-template-columns:13rem 1fr;min-height:30rem}
+.desk nav{background:var(--nav-bg);color:var(--nav-fg);padding:var(--primitive-space-4) var(--primitive-space-3);display:flex;flex-direction:column;gap:2px}
+.desk .brand{font-family:var(--primitive-font-family-display);font-weight:600;font-size:1.25rem;color:#fff;padding:0 var(--primitive-space-3) var(--primitive-space-4)}
+.desk .brand span{color:var(--brand-spark)}
+.desk nav a{display:flex;align-items:center;gap:var(--primitive-space-3);padding:10px var(--primitive-space-3);border-radius:var(--radius-control);color:var(--nav-fg-muted);font-size:var(--primitive-font-size-14);font-weight:500;text-decoration:none}
+.desk nav a.on{background:var(--nav-item-active-bg);color:var(--nav-item-active-fg)}
+.desk main{padding:var(--primitive-space-6);display:flex;flex-direction:column;gap:var(--primitive-space-5);min-width:0}
+.h1{font-family:var(--primitive-font-family-display);font-weight:600;font-size:var(--primitive-font-size-30);line-height:var(--primitive-font-leading-30)}
+.todo{display:flex;align-items:center;gap:var(--primitive-space-3);padding:var(--primitive-space-3) 0;border-top:1px solid var(--border-hairline)}
+.todo:first-of-type{border-top:0}
+.todo .mk{width:8px;height:8px;border-radius:50%;background:var(--c-dot);flex:none}
+.todo .tx{flex:1;min-width:0}
+.todo b{font-weight:600;display:block}
+.figs{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--border-hairline);border-radius:var(--radius-container);background:var(--surface-card)}
+.figs div{padding:var(--primitive-space-4);border-inline-start:1px solid var(--border-hairline)}
+.figs div:first-child{border-inline-start:0}
+.figs b{display:block;font-size:var(--primitive-font-size-24);font-weight:600;line-height:1.2}
+.phone{width:20rem;max-width:100%;border:1px solid var(--border-hairline);border-radius:2rem;background:var(--surface-page);overflow:hidden;display:flex;flex-direction:column;height:39rem}
+.phone .scr{flex:1;overflow:auto;padding:var(--primitive-space-5) var(--primitive-space-4);display:flex;flex-direction:column;gap:var(--primitive-space-4)}
+.phone .tb{display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface-card);border-top:1px solid var(--border-hairline);padding:6px 4px 10px}
+.phone .tb span{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:500;color:var(--text-muted);min-height:48px;justify-content:center}
+.phone .tb span.on{color:var(--action-primary-text)}
+.phone .tb svg.i{width:22px;height:22px}
+.phone .h1{font-size:1.75rem;line-height:1.2}
+
+/* Le fil du jour */
+.fil{position:relative;display:flex;flex-direction:column;gap:var(--primitive-space-4);padding-inline-start:2.5rem}
+.fil::before{content:"";position:absolute;inset-block:0.75rem;inset-inline-start:1rem;width:2px;background:var(--border-hairline);border-radius:1px}
+.st{position:relative}
+.st .ic{position:absolute;inset-inline-start:-2.5rem;top:0;width:2rem;height:2rem;border-radius:50%;display:grid;place-items:center;background:var(--c-bg,var(--surface-card));color:var(--c-fg,var(--text-muted));border:1px solid var(--border-hairline)}
+.st .ic svg.i{width:16px;height:16px}
+.st small{display:block;color:var(--text-muted);font-size:var(--primitive-font-size-14)}
+.st b{font-weight:600}
+.gauge{display:flex;gap:3px;margin-top:6px}
+.gauge i{height:6px;flex:1;border-radius:3px;background:var(--meal-gauge-track)}
+.gauge i.f{background:var(--g,var(--meal-gauge))}
+.gauge.nap{--g:var(--nap-gauge)}
+
+/* Appel */
+.call{display:flex;align-items:center;gap:var(--primitive-space-3);min-height:var(--size-row-regular);padding:0 var(--primitive-space-3);background:var(--surface-card);border:1px solid var(--border-hairline);border-radius:var(--radius-container)}
+.call .nm{flex:1;font-weight:500}
+.call button{border:0;cursor:pointer;min-height:36px}
+.av{width:2rem;height:2rem;border-radius:50%;display:grid;place-items:center;background:var(--action-primary-soft);color:var(--action-primary-text);font-size:12px;font-weight:600;flex:none}
+.sticky{margin-top:auto;position:sticky;bottom:0;background:linear-gradient(transparent,var(--surface-page) 30%);padding-top:var(--primitive-space-5)}
+
+/* Feuille (démonstration du mouvement) */
+.stage{position:relative;height:15rem;border:1px solid var(--border-hairline);border-radius:var(--radius-container);overflow:hidden;background:var(--surface-sunken)}
+.scrim{position:absolute;inset:0;background:var(--dialog-scrim);opacity:0;transition:opacity var(--motion-leave);pointer-events:none}
+.sheet{position:absolute;inset-inline:0;bottom:0;background:var(--surface-card);border-radius:var(--dialog-radius) var(--dialog-radius) 0 0;box-shadow:var(--dialog-shadow);padding:var(--primitive-space-5);transform:translateY(100%);transition:transform var(--motion-leave)}
+.stage.open .scrim{opacity:1;transition:opacity var(--motion-surface)}
+.stage.open .sheet{transform:none;transition:transform var(--motion-surface)}
+.swap{min-height:5.5rem}
+.swap .real{opacity:0;transition:opacity var(--motion-reveal)}
+.swap.done .real{opacity:1}
+.swap.done .ghost{display:none}
+.swap:not(.done) .real{display:none}
+
+.brandpick{display:inline-flex;gap:var(--primitive-space-2);align-items:center;flex-wrap:wrap}
+.brandpick button{width:2rem;height:2rem;border-radius:50%;border:2px solid var(--surface-card);outline:1px solid var(--border-control);background:var(--b);cursor:pointer}
+.brandpick button[aria-pressed="true"]{outline:2px solid var(--text-default)}
+[dir="rtl"]{font-family:var(--primitive-font-family-body-ar)}
+[dir="rtl"] .h1{font-family:var(--primitive-font-family-display-ar);font-size:2.125rem}
+@media (max-width:46rem){.desk{grid-template-columns:1fr}.desk nav{display:none}.figs{grid-template-columns:repeat(2,1fr)}.figs div:nth-child(3){border-inline-start:0}.figs div:nth-child(n+3){border-top:1px solid var(--border-hairline)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:0.01ms!important}.btn:active{transform:none}.sk{background:var(--skeleton-base)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3ZM12 9v4M12 17h.01"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></symbol>
+  <symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M17 4a4 4 0 0 1 0 8M22 21v-1a6 6 0 0 0-3-5.2"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2ZM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7Z"/></symbol>
+  <symbol id="card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></symbol>
+  <symbol id="msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></symbol>
+  <symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="meal" viewBox="0 0 24 24"><path d="M4 2v7a3 3 0 0 0 6 0V2M7 2v20M20 15V2a5 5 0 0 0-4 5v6a2 2 0 0 0 2 2h2Zm0 0v7"/></symbol>
+  <symbol id="smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></symbol>
+  <symbol id="frown" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M16 16s-1.5-2-4-2-4 2-4 2M9 9h.01M15 9h.01"/></symbol>
+  <symbol id="brush" viewBox="0 0 24 24"><path d="m14 4 6 6-9 9H5v-6ZM12 6l6 6"/></symbol>
+  <symbol id="pen" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16ZM14 6l4 4"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header>
+    <h1 class="doc-title">Klasso V8 « Liaison »</h1>
+    <p class="lead">Un seul carnet pour trois lecteurs : la direction, l'enseignant, le parent. Cette page montre le système proposé avec ses vraies valeurs. Rien n'est encore appliqué aux écrans de Klasso.</p>
+    <div class="row" style="margin-top:var(--primitive-space-5)">
+      <span class="hint">Couleur d'une école, pour essayer :</span>
+      <span class="brandpick" role="group" aria-label="Couleur de l'école">
+        <button style="--b:#0B7375" data-brand="" aria-pressed="true" aria-label="Klasso"></button>
+        <button style="--b:#6D3FC4" data-brand="#6D3FC4,#5A32A6,#4A2889,#EFE9FB" aria-pressed="false" aria-label="Violet"></button>
+        <button style="--b:#1F5FAE" data-brand="#1F5FAE,#1A4F92,#153F75,#E6EFFA" aria-pressed="false" aria-label="Bleu"></button>
+        <button style="--b:#A3442A" data-brand="#A3442A,#8A3922,#702E1B,#FBEDE8" aria-pressed="false" aria-label="Terre cuite"></button>
+      </span>
+      <span class="hint">Seuls les boutons, les liens et le focus changent. Les statuts ne bougent pas.</span>
+    </div>
+  </header>
+
+  <section>
+    <h2>Trois directions envisagées</h2>
+    <p class="why">La première garde ce que les écoles connaissent déjà de Klasso et unifie le site et le mobile. Les deux autres rompent avec la marque actuelle.</p>
+    <div class="grid g3">
+      <div>
+        <div class="dir" style="--d-page:#F8F6F1;--d-ink:#14262E;--d-nav:#0F2A32;--d-action:#0B7375;--d-line:#E5E0D5;--d-font:'Public Sans',sans-serif;--d-display:'Fraunces',Georgia,serif">
+          <div class="bar">Klasso</div>
+          <div class="in"><div class="t">Bonjour, Fatma</div><div class="box">Adam a mangé la moitié de son repas.</div><div class="row"><span class="chip s-positive"><svg class="i"><use href="#check"/></svg>Présent</span><span class="chip s-caution"><svg class="i"><use href="#clock"/></svg>Retard</span></div><span class="b">Faire l'appel</span></div>
+        </div>
+        <p class="dirnote"><b>A. Liaison</b><br><span class="hint">Turquoise médina, papier chaud, menu bleu pétrole, Fraunces pour les titres. Même identité sur le site et le mobile.</span><br><span class="pick">Retenue dans ce document</span></p>
+      </div>
+      <div>
+        <div class="dir" style="--d-page:#FBFBF9;--d-ink:#15233B;--d-nav:#1F5FAE;--d-action:#1F5FAE;--d-line:#E3E7EE;--d-font:system-ui,sans-serif;--d-display:system-ui,sans-serif">
+          <div class="bar">Klasso</div>
+          <div class="in"><div class="t">Bonjour, Fatma</div><div class="box">Adam a mangé la moitié de son repas.</div><div class="row"><span class="chip s-positive"><svg class="i"><use href="#check"/></svg>Présent</span><span class="chip s-caution"><svg class="i"><use href="#clock"/></svg>Retard</span></div><span class="b">Faire l'appel</span></div>
+        </div>
+        <p class="dirnote"><b>B. Tablier bleu</b><br><span class="hint">Blanc de chaux et bleu des portes de Sidi Bou Saïd, une seule police sans empattement. Net, mais proche de beaucoup de logiciels.</span></p>
+      </div>
+      <div>
+        <div class="dir" style="--d-page:#F5F3EC;--d-ink:#1B2A22;--d-nav:#1F4D3A;--d-action:#1F5A44;--d-line:#DFDCCF;--d-font:'Public Sans',sans-serif;--d-display:'Fraunces',Georgia,serif">
+          <div class="bar">Klasso</div>
+          <div class="in"><div class="t">Bonjour, Fatma</div><div class="box">Adam a mangé la moitié de son repas.</div><div class="row"><span class="chip s-positive"><svg class="i"><use href="#check"/></svg>Présent</span><span class="chip s-caution"><svg class="i"><use href="#clock"/></svg>Retard</span></div><span class="b">Faire l'appel</span></div>
+        </div>
+        <p class="dirnote"><b>C. Ardoise</b><br><span class="hint">Vert du tableau noir et craie. Très « école », mais le vert d'action se confond avec le vert « présent ».</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Couleurs</h2>
+    <p class="why">Le turquoise agit, le rouge alerte, le corail décore. Chaque rapport de contraste ci-dessous est mesuré par cette page, sur fond blanc.</p>
+    <div class="grid g4" id="swatches"></div>
+  </section>
+
+  <section>
+    <h2>Statuts</h2>
+    <p class="why">Six sens, toujours rendus par une forme, un mot et une couleur : la couleur seule ne dit jamais rien. Chaque domaine de l'école se range dans ces six sens.</p>
+    <div class="grid g2">
+      <div class="card stack">
+        <h3>Les six sens</h3>
+        <div class="row"><span class="chip s-positive"><svg class="i"><use href="#check"/></svg>Fait, présent, payé</span><span class="chip s-caution"><svg class="i"><use href="#clock"/></svg>À surveiller</span><span class="chip s-negative"><svg class="i"><use href="#alert"/></svg>Demande une action</span></div>
+        <div class="row"><span class="chip s-info"><svg class="i"><use href="#info"/></svg>Prévu, à venir</span><span class="chip s-rest"><svg class="i"><use href="#moon"/></svg>Repos, sieste</span><span class="chip s-neutral"><svg class="i"><use href="#minus"/></svg>Sans suite</span></div>
+        <p class="hint">Un repas ou une sieste est une quantité, pas un jugement : on montre une jauge, sans rouge. Seul « N'a pas mangé » passe en « à surveiller ».</p>
+      </div>
+      <div class="tablebox">
+        <table>
+          <thead><tr><th>Domaine</th><th>Ce que l'on voit</th></tr></thead>
+          <tbody>
+            <tr><td>Présences</td><td><span class="row"><span class="chip s-positive"><svg class="i"><use href="#check"/></svg>Présent</span><span class="chip s-caution"><svg class="i"><use href="#clock"/></svg>Retard</span><span class="chip s-negative"><svg class="i"><use href="#x"/></svg>Absent</span><span class="chip s-neutral"><svg class="i"><use href="#minus"/></svg>Excusé</span></span></td></tr>
+            <tr><td>Factures</td><td><span class="row"><span class="chip s-positive"><svg class="i"><use href="#check"/></svg>Payée</span><span class="chip s-caution"><svg class="i"><use href="#clock"/></svg>Payée en partie</span><span class="chip s-info"><svg class="i"><use href="#info"/></svg>À régler</span><span class="chip s-negative"><svg class="i"><use href="#alert"/></svg>En retard</span></span></td></tr>
+            <tr><td>Devoirs</td><td><span class="row"><span class="chip s-info"><svg class="i"><use href="#info"/></svg>À rendre</span><span class="chip s-positive"><svg class="i"><use href="#check"/></svg>Rendu</span><span class="chip s-caution"><svg class="i"><use href="#clock"/></svg>Rendu en retard</span></span></td></tr>
+            <tr><td>Humeur</td><td><span class="row"><span class="chip s-positive"><svg class="i"><use href="#smile"/></svg>Joyeux</span><span class="chip s-rest"><svg class="i"><use href="#moon"/></svg>Fatigué</span><span class="chip s-caution"><svg class="i"><use href="#frown"/></svg>Contrarié</span></span></td></tr>
+            <tr><td>Alertes</td><td><span class="row"><span class="chip s-negative"><svg class="i"><use href="#alert"/></svg>Allergie : arachide</span><span class="chip s-caution"><svg class="i"><use href="#clock"/></svg>Incident ouvert</span></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Typographie</h2>
+    <p class="why">Fraunces donne le titre de la page, comme l'étiquette d'un cahier. Public Sans fait tout le reste, chiffres compris. En arabe : Markazi Text et IBM Plex Sans Arabic, un cran plus grands.</p>
+    <div class="grid g2">
+      <div class="card stack">
+        <div class="h1">Cahier de liaison</div>
+        <div style="font-size:var(--primitive-font-size-18);font-weight:600">Vendredi 25 décembre</div>
+        <p>Adam a participé au collage de feuilles ramassées dans la cour, puis il a dormi plus de deux heures.</p>
+        <p class="hint">Dernier enregistrement à 16 h 20, par Leila Mansour.</p>
+        <p class="num" style="font-weight:600">2 498,000 TND</p>
+      </div>
+      <div class="card stack" dir="rtl" lang="ar">
+        <div class="h1">دفتر المراسلة</div>
+        <div style="font-size:1.25rem;font-weight:600">الجمعة 25 ديسمبر</div>
+        <p style="font-size:1.0625rem;line-height:1.8">شارك آدم في نشاط لصق أوراق الأشجار ثم نام أكثر من ساعتين.</p>
+        <p class="hint" style="font-size:.9375rem">آخر تسجيل على الساعة 16:20</p>
+        <p class="row"><span class="chip s-positive"><svg class="i"><use href="#check"/></svg>حاضر</span><span class="chip s-caution"><svg class="i"><use href="#clock"/></svg>متأخر</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Composants et états</h2>
+    <p class="why">Chaque composant existe une seule fois et connaît tous ses états : repos, survol, appui, focus, inactif, chargement, erreur.</p>
+    <div class="grid g2">
+      <div class="card stack">
+        <h3>Boutons</h3>
+        <div class="row"><button class="btn btn-primary">Enregistrer l'appel</button><button class="btn btn-secondary">Importer un fichier</button><button class="btn btn-ghost">Annuler</button><button class="btn btn-danger">Supprimer</button></div>
+        <div class="row"><button class="btn btn-primary is-hover">Survol</button><button class="btn btn-primary is-active">Appui</button><button class="btn btn-primary is-focus">Focus</button><button class="btn btn-primary" disabled>Inactif</button><button class="btn btn-primary" disabled style="background:var(--button-primary-bg);color:var(--button-primary-fg);opacity:.85"><span class="spin"></span>Enregistrement</button></div>
+        <p class="hint">Un seul bouton plein par écran. Pendant l'envoi, il garde sa largeur, tourne et ne répond plus.</p>
+      </div>
+      <div class="card stack">
+        <h3>Champs</h3>
+        <div><label class="lbl" for="f1">Nom de l'élève</label><input id="f1" class="field" placeholder="Rechercher par nom ou prénom"></div>
+        <div><label class="lbl" for="f2">Adresse e-mail du parent</label><input id="f2" class="field is-error" value="salma@exemple" aria-describedby="e2"><p class="err" id="e2"><svg class="i"><use href="#alert"/></svg>Il manque la fin de l'adresse, par exemple « .tn ».</p></div>
+        <div class="row"><input class="field is-focus" value="Focus" aria-label="Champ en focus" style="flex:1"><input class="field" value="Inactif" disabled aria-label="Champ inactif" style="flex:1"></div>
+      </div>
+      <div class="card stack">
+        <h3>Onglets et choix</h3>
+        <div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="true">Journal</button><button class="tab" role="tab" aria-selected="false">Activités</button><button class="tab" role="tab" aria-selected="false">Cantine</button></div>
+        <div class="seg" role="group" aria-label="Période"><button aria-pressed="true">Jour</button><button aria-pressed="false">Semaine</button><button aria-pressed="false">Mois</button></div>
+        <div class="toast" role="status"><svg class="i"><use href="#check"/></svg>Appel enregistré</div>
+      </div>
+      <div class="card stack">
+        <h3>Messages de la page</h3>
+        <div class="notice s-info"><svg class="i"><use href="#info"/></svg><span><b>École de démonstration.</b> Les données sont effacées chaque nuit.</span></div>
+        <div class="notice s-negative"><svg class="i"><use href="#alert"/></svg><span><b>La liste n'a pas pu être chargée.</b> Vérifiez votre connexion, puis réessayez.</span></div>
+        <button class="btn btn-secondary" style="align-self:flex-start">Réessayer</button>
+      </div>
+      <div class="card">
+        <div class="empty">
+          <svg class="art" viewBox="0 0 180 140" role="img" aria-label="Un cahier ouvert et vide">
+            <ellipse cx="90" cy="124" rx="62" ry="7" fill="var(--primitive-color-paper-100)"/>
+            <path d="M22 34c22-8 44-8 66 2v82c-22-10-44-10-66-2Z" fill="var(--surface-card)" stroke="var(--primitive-color-ink-700)" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M158 34c-22-8-44-8-66 2v82c22-10 44-10 66-2Z" fill="var(--surface-card)" stroke="var(--primitive-color-ink-700)" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M34 54c14-4 28-4 42 0M34 68c14-4 28-4 42 0M104 54c14-4 28-4 42 0" stroke="var(--primitive-color-paper-300)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+            <path d="M132 30v36l8-6 8 6V28Z" fill="var(--brand-spark)"/>
+            <circle cx="46" cy="22" r="5" fill="var(--primitive-color-teal-200)"/>
+          </svg>
+          <h3>Aucun message pour l'instant</h3>
+          <p class="hint">Écrivez à l'enseignante d'Adam : elle reçoit une notification.</p>
+          <button class="btn btn-primary">Écrire un message</button>
+        </div>
+      </div>
+      <div class="card stack">
+        <h3>Chargement</h3>
+        <p class="hint">Un squelette à la forme de ce qui arrive, jamais un rond qui tourne au milieu de la page.</p>
+        <div class="row"><span class="sk" style="width:2rem;height:2rem;border-radius:50%"></span><span class="stack" style="flex:1;gap:8px"><span class="sk" style="height:12px;width:55%"></span><span class="sk" style="height:10px;width:35%"></span></span><span class="sk" style="width:4rem;height:1.5rem;border-radius:999px"></span></div>
+        <div class="row"><span class="sk" style="width:2rem;height:2rem;border-radius:50%"></span><span class="stack" style="flex:1;gap:8px"><span class="sk" style="height:12px;width:45%"></span><span class="sk" style="height:10px;width:30%"></span></span><span class="sk" style="width:4rem;height:1.5rem;border-radius:999px"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Mouvement</h2>
+    <p class="why">Rien ne bouge tout seul. Un mouvement répond à un geste, dure moins d'un tiers de seconde, et la sortie est plus courte que l'entrée. Avec « réduire les animations », tout devient immédiat.</p>
+    <div class="grid g2">
+      <div class="card stack">
+        <h3>Une feuille qui s'ouvre</h3>
+        <div class="stage" id="stage"><div class="scrim"></div><div class="sheet"><b>Marquer Aziz en retard</b><p class="hint">Arrivé à 8 h 25.</p><div class="row" style="margin-top:var(--primitive-space-3)"><button class="btn btn-primary" data-sheet>Confirmer</button><button class="btn btn-ghost" data-sheet>Annuler</button></div></div></div>
+        <button class="btn btn-secondary" style="align-self:flex-start" data-sheet>Ouvrir la feuille</button>
+        <p class="hint">Entrée 240 ms, sortie 120 ms. Sur le téléphone, une vibration légère accompagne « Confirmer ».</p>
+      </div>
+      <div class="card stack">
+        <h3>Du squelette au contenu</h3>
+        <div class="swap" id="swap">
+          <div class="ghost stack"><span class="sk" style="height:14px;width:60%"></span><span class="sk" style="height:12px;width:90%"></span><span class="sk" style="height:12px;width:75%"></span></div>
+          <div class="real stack"><b>3 factures à régler</b><span class="hint">597,000 TND, dont une en retard depuis le 5 décembre.</span></div>
+        </div>
+        <button class="btn btn-secondary" style="align-self:flex-start" id="reload">Recharger</button>
+        <p class="hint">Le squelette n'apparaît qu'après 150 ms d'attente, puis le contenu le remplace en 180 ms, sans glisser.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Trois écrans, pour voir</h2>
+    <p class="why">La direction ouvre sur ce qu'il y a à traiter, pas sur des chiffres décorés. Le parent lit la journée de son enfant dans l'ordre où elle s'est passée. L'enseignant fait l'appel d'un doigt.</p>
+    <div class="desk" style="margin-top:var(--primitive-space-6)">
+      <nav aria-label="Menu">
+        <div class="brand">Klasso<span>.</span></div>
+        <a class="on" href="#"><svg class="i"><use href="#home"/></svg>Accueil</a>
+        <a href="#"><svg class="i"><use href="#users"/></svg>Scolarité</a>
+        <a href="#"><svg class="i"><use href="#book"/></svg>Pédagogie</a>
+        <a href="#"><svg class="i"><use href="#cal"/></svg>Vie scolaire</a>
+        <a href="#"><svg class="i"><use href="#card"/></svg>Finance</a>
+        <a href="#"><svg class="i"><use href="#msg"/></svg>Communication</a>
+      </nav>
+      <main>
+        <div><div class="h1">Bonjour, Hatem</div><p class="hint">Vendredi 25 décembre, École Pilote</p></div>
+        <div class="card">
+          <h3>À traiter aujourd'hui</h3>
+          <div style="margin-top:var(--primitive-space-2)">
+            <div class="todo s-negative"><span class="mk"></span><span class="tx"><b>9 factures en retard</b><span class="hint num">2 498,000 TND à recouvrer</span></span><button class="btn btn-secondary">Relancer</button></div>
+            <div class="todo s-caution"><span class="mk"></span><span class="tx"><b>1 absence sans motif</b><span class="hint">Anis Riahi, CP-A</span></span><button class="btn btn-secondary">Voir</button></div>
+            <div class="todo s-info"><span class="mk"></span><span class="tx"><b>2 rendez-vous demandés</b><span class="hint">Des parents attendent une réponse</span></span><button class="btn btn-secondary">Répondre</button></div>
+          </div>
+        </div>
+        <div class="figs">
+          <div><span class="hint">Élèves</span><b class="num">44</b><span class="hint">3 classes</span></div>
+          <div><span class="hint">Présence</span><b class="num">93 %</b><span class="hint">Appel fait partout</span></div>
+          <div><span class="hint">À recouvrer</span><b class="num">2 498</b><span class="hint">dinars</span></div>
+          <div><span class="hint">Moyenne</span><b class="num">13,67</b><span class="hint">Trimestre 1</span></div>
+        </div>
+      </main>
+    </div>
+
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(20rem,1fr));justify-items:center">
+      <div class="phone" aria-label="Écran du parent">
+        <div class="scr">
+          <div><div class="h1">La journée d'Adam</div><p class="hint">Vendredi 25 décembre, Petite section</p></div>
+          <div class="fil">
+            <div class="st s-positive"><span class="ic"><svg class="i"><use href="#check"/></svg></span><b>Présent</b><small>Accueilli ce matin par Leila</small></div>
+            <div class="st"><span class="ic"><svg class="i"><use href="#brush"/></svg></span><b>Collage de feuilles</b><small>Ramassées dans la cour</small></div>
+            <div class="st"><span class="ic"><svg class="i"><use href="#meal"/></svg></span><b>A mangé la moitié</b><div class="gauge" role="img" aria-label="Deux quarts du repas"><i class="f"></i><i class="f"></i><i></i><i></i></div></div>
+            <div class="st s-rest"><span class="ic"><svg class="i"><use href="#moon"/></svg></span><b>A dormi plus de 2 h</b><div class="gauge nap" role="img" aria-label="Longue sieste"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></div></div>
+            <div class="st s-caution"><span class="ic"><svg class="i"><use href="#frown"/></svg></span><b>Un peu contrarié</b><small>En fin d'après-midi</small></div>
+            <div class="st"><span class="ic"><svg class="i"><use href="#pen"/></svg></span><b>Le mot de Leila</b><small>A aidé à ranger les jeux sans qu'on le demande.</small></div>
+          </div>
+          <button class="btn btn-secondary btn-lg">Écrire à Leila</button>
+        </div>
+        <div class="tb"><span class="on"><svg class="i"><use href="#home"/></svg>Accueil</span><span><svg class="i"><use href="#book"/></svg>Journal</span><span><svg class="i"><use href="#msg"/></svg>Messages</span><span><svg class="i"><use href="#user"/></svg>Profil</span></div>
+      </div>
+
+      <div class="phone" aria-label="Écran de l'enseignant">
+        <div class="scr">
+          <div><div class="h1">Appel</div><p class="hint">Petite section, 7 enfants. Tous présents par défaut.</p></div>
+          <div class="stack" id="roll">
+            <div class="call"><span class="av">AG</span><span class="nm">Aziz Gharbi</span><button class="chip s-caution" data-s="1"><svg class="i"><use href="#clock"/></svg><span>Retard</span></button></div>
+            <div class="call"><span class="av">AZ</span><span class="nm">Adam Zouari</span><button class="chip s-positive" data-s="0"><svg class="i"><use href="#check"/></svg><span>Présent</span></button></div>
+            <div class="call"><span class="av">LB</span><span class="nm">Lina Ben Ali</span><button class="chip s-positive" data-s="0"><svg class="i"><use href="#check"/></svg><span>Présent</span></button></div>
+            <div class="call"><span class="av">SK</span><span class="nm">Sirine Karoui</span><button class="chip s-negative" data-s="2"><svg class="i"><use href="#x"/></svg><span>Absent</span></button></div>
+            <div class="call"><span class="av">YM</span><span class="nm">Youssef Mrad</span><button class="chip s-positive" data-s="0"><svg class="i"><use href="#check"/></svg><span>Présent</span></button></div>
+          </div>
+          <p class="hint">Touchez un statut pour le changer.</p>
+          <div class="sticky"><button class="btn btn-primary btn-lg">Enregistrer l'appel</button></div>
+        </div>
+        <div class="tb"><span class="on"><svg class="i"><use href="#home"/></svg>Accueil</span><span><svg class="i"><use href="#users"/></svg>Groupes</span><span><svg class="i"><use href="#book"/></svg>Journal</span><span><svg class="i"><use href="#msg"/></svg>Messages</span></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement, css = getComputedStyle(root);
+  function hex(name) { return css.getPropertyValue(name).trim(); }
+  function lum(h) { h = h.replace('#', ''); var c = [0, 2, 4].map(function (i) { var v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+  function ratio(a, b) { var x = lum(a), y = lum(b); return ((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)).toFixed(1).replace('.', ','); }
+  var list = [
+    ['Papier', '--primitive-color-paper-50', 'Fond de page'], ['Encre', '--primitive-color-ink-900', 'Titres et texte'], ['Encre douce', '--primitive-color-ink-600', 'Aides, dates'],
+    ['Nuit', '--primitive-color-night-800', 'Menu du site'], ['Turquoise', '--primitive-color-teal-600', 'Boutons, liens'], ['Corail', '--primitive-color-coral-500', 'Décor seulement'],
+    ['Vert', '--primitive-color-green-700', 'Fait, présent, payé'], ['Ambre', '--primitive-color-amber-700', 'À surveiller'], ['Rouge', '--primitive-color-red-700', 'Demande une action'],
+    ['Bleu', '--primitive-color-blue-700', 'Prévu, à venir'], ['Violet', '--primitive-color-violet-700', 'Repos, sieste'], ['Gris', '--primitive-color-grey-700', 'Sans suite']
+  ];
+  var box = document.getElementById('swatches');
+  list.forEach(function (s) {
+    var v = hex(s[1]), el = document.createElement('div'); el.className = 'sw';
+    el.innerHTML = '<i style="background:' + v + '"></i><div><b>' + s[0] + '</b><span class="hint">' + s[2] + '</span><br><code>' + v + '</code> <span class="ratio">' + ratio(v, '#FFFFFF') + ' : 1</span></div>';
+    box.appendChild(el);
+  });
+  document.querySelectorAll('.brandpick button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.brandpick button').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      var names = ['--action-primary', '--action-primary-hover', '--action-primary-active', '--action-primary-soft'], v = b.dataset.brand ? b.dataset.brand.split(',') : [];
+      names.forEach(function (n, i) { if (v[i]) root.style.setProperty(n, v[i]); else root.style.removeProperty(n); });
+      if (v[0]) root.style.setProperty('--action-primary-text', v[0]); else root.style.removeProperty('--action-primary-text');
+    });
+  });
+  var stage = document.getElementById('stage');
+  document.querySelectorAll('[data-sheet]').forEach(function (b) { b.addEventListener('click', function () { stage.classList.toggle('open'); }); });
+  var swap = document.getElementById('swap');
+  function load() { swap.classList.remove('done'); setTimeout(function () { swap.classList.add('done'); }, 1100); }
+  document.getElementById('reload').addEventListener('click', load); load();
+  var states = [['s-positive', 'check', 'Présent'], ['s-caution', 'clock', 'Retard'], ['s-negative', 'x', 'Absent'], ['s-neutral', 'minus', 'Excusé']];
+  document.querySelectorAll('#roll button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var n = (Number(b.dataset.s) + 1) % states.length, s = states[n]; b.dataset.s = n;
+      b.className = 'chip ' + s[0]; b.querySelector('use').setAttribute('href', '#' + s[1]); b.querySelector('span').textContent = s[2];
+    });
+  });
+  document.querySelectorAll('.tabs').forEach(function (t) { t.addEventListener('click', function (e) { var b = e.target.closest('.tab'); if (!b) return; t.querySelectorAll('.tab').forEach(function (o) { o.setAttribute('aria-selected', String(o === b)); }); }); });
+  document.querySelectorAll('.seg').forEach(function (t) { t.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; t.querySelectorAll('button').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); }); }); });
+})();
+</script>
+</body>
+</html>

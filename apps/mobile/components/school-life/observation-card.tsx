@@ -1,14 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
+import { RADIUS_PX } from '@ecole-saas/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Text, View } from 'react-native';
+import { Image, View } from 'react-native';
 
-import { colors, radius } from '@klasso/ui-mobile';
+import { Card, Icon, Text, semantic } from '@klasso/ui-mobile';
+import { CategoryTag } from '@/components/ui/category-tag';
 import { OutsideLink } from '@/components/ui/outside-link';
-import { WrittenText } from '@/components/ui/written-text';
+import { Written } from '@/components/ui/written';
 import { categoryOf, type Observation, type ObservationMedia } from '@/lib/api/observations';
 import { formatMoment, useSchoolTimeZone } from '@/lib/api/school-day';
-import { StatusChip } from './status-chip';
 import { isWebAddress } from './web-address';
 
 interface ObservationCardProps {
@@ -22,41 +22,28 @@ export function ObservationCard({ observation, actions }: ObservationCardProps) 
   const timeZone = useSchoolTimeZone();
   const { title, studentName, authorName, content, observedAt } = observation;
   return (
-    <View
-      style={{
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.line,
-        padding: 14,
-        marginBottom: 12,
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text style={{ flex: 1, fontSize: 13, fontWeight: '600', color: colors.ink[700] }}>
+    <Card style={{ marginBottom: 16 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+        <Text variant="hintStrong" tone="muted" style={{ flexGrow: 1, flexShrink: 1 }}>
           {studentName}
         </Text>
-        <StatusChip {...categoryOf(observation)} />
+        <CategoryTag {...categoryOf(observation)} />
       </View>
-      <Text
-        accessibilityRole="header"
-        style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900], marginTop: 6 }}
-      >
+      <Text variant="cardTitle" accessibilityRole="header" style={{ marginTop: 8 }}>
         {title}
       </Text>
-      <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 3 }}>
+      <Text variant="hint" tone="muted" style={{ marginTop: 2 }}>
         {[formatMoment(observedAt, timeZone), authorName].filter(Boolean).join(' · ')}
       </Text>
-      <WrittenText style={{ fontSize: 13, color: colors.ink[700], lineHeight: 19, marginTop: 8 }}>
-        {content}
-      </WrittenText>
+      <Written style={{ marginTop: 8 }}>{content}</Written>
       <MediaLinks observation={observation} />
       {actions}
-    </View>
+    </Card>
   );
 }
 
 const THUMB_SIZE = 72;
+const PLAY_SIZE = 28;
 
 /** Each opens on its own, where it can be enlarged and kept. */
 function MediaLinks({ observation: { title, media } }: { observation: Observation }) {
@@ -76,9 +63,9 @@ function MediaLinks({ observation: { title, media } }: { observation: Observatio
           style={{
             width: THUMB_SIZE,
             height: THUMB_SIZE,
-            borderRadius: radius.md,
+            borderRadius: RADIUS_PX.control,
             overflow: 'hidden',
-            backgroundColor: colors.paper[100],
+            backgroundColor: semantic.sunken,
             alignItems: 'center',
             justifyContent: 'center',
           }}
@@ -94,6 +81,6 @@ function Thumbnail({ media: { kind, url } }: { media: ObservationMedia }) {
   return kind === 'PHOTO' ? (
     <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} />
   ) : (
-    <Ionicons name="play-circle-outline" size={28} color={colors.ink[500]} />
+    <Icon name="play" size={PLAY_SIZE} tone="muted" />
   );
 }

@@ -9,12 +9,20 @@
   },
   "presentCount": "{{count}} present",
   "presentCount_plural": "{{count}} present",
+  "lateCount": "{{count}} late",
+  "lateCount_plural": "{{count}} late",
+  "absentCount": "{{count}} absent",
+  "absentCount_plural": "{{count}} absent",
+  "excusedCount": "{{count}} excused",
+  "excusedCount_plural": "{{count}} excused",
   "neverSaved": "The roll call has not been saved yet.",
   "notMarked": "Students not marked yet: {{number}}.",
   "lastSaved": "Last saved: {{at}}, by {{by}}.",
   "notLoaded": "The roll call of this class could not be loaded.",
   "notSaved": "The roll call has not been saved. {{reason}}",
   "save": "Save the roll call",
+  "update": "Update the roll call",
+  "saved": "Roll call saved",
   "leaveQuestion": "Change day without saving the roll call?",
   "leave": "Change without saving",
   "markedIn": "{{status}}, marked in {{name}} ({{year}})",
@@ -30,5 +38,7 @@
     "see": "See the roll call",
     "of": "See the roll call of {{name}}"
   },
-  "notMarkedYet": "Not marked yet"
+  "notMarkedYet": "Not marked yet",
+  "chooseStatus": "Opens the four statuses.",
+  "next": "Tap to change to “{{status}}”."
 }

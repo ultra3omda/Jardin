@@ -3,8 +3,9 @@
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
-import { WideTable } from '@/components/ui/wide-table';
-import type { Meal, ReservationStatus } from '@/lib/api/canteen-reservation';
+import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
+import { StatusChip } from '@/components/ui/status-chip';
+import type { Meal } from '@/lib/api/canteen-reservation';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { PupilDiet } from './pupil-diet';
@@ -17,13 +18,8 @@ export interface MealRow {
   meal?: Meal;
 }
 
-const STATUS_BADGE: Record<ReservationStatus, string> = {
-  RESERVED: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200',
-  CANCELLED: 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300',
-  SERVED: 'bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-200',
-};
-
-const CELL = 'px-3 py-3 sm:px-4';
+/** Less room at the sides on a phone, where the three columns must fit. */
+const CELL = 'px-3 py-2.5 sm:px-4';
 
 export interface MealsTableProps {
   rows: MealRow[];
@@ -40,47 +36,33 @@ export function MealsTable({ rows, isBusy, onReserve, onCancel }: MealsTableProp
   const tStudents = useSchoolTexts('students');
   const headers = [tField('student'), t('dietAndAllergies'), t('meal')];
   return (
-    <WideTable label={t('mealsTitle')} className="divide-y divide-border">
-      <thead className="bg-muted/50">
-        <tr>
-          {headers.map((header) => (
-            <th
-              key={header}
-              scope="col"
-              className={`${CELL} text-start text-xs font-semibold uppercase tracking-wide text-muted-foreground`}
-            >
-              {header}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-border">
+    <Table label={t('mealsTitle')}>
+      <TableHead>
+        {headers.map((header) => (
+          <Th key={header} className="px-3 sm:px-4">
+            {header}
+          </Th>
+        ))}
+      </TableHead>
+      <TableBody>
         {rows.map(({ studentId, name, className, meal }) => (
-          <tr key={studentId} className="align-top hover:bg-muted/30">
-            <td className={`${CELL} text-sm`}>
+          <Tr key={studentId} className="align-top">
+            <Td className={CELL}>
               <p className="font-medium">{name}</p>
-              <p className="text-xs text-muted-foreground">
-                {className ?? tStudents('withoutClass')}
-              </p>
-            </td>
-            <td className={CELL}>
-              {meal ? (
-                <PupilDiet meal={meal} />
-              ) : (
-                <span className="text-sm text-muted-foreground">—</span>
-              )}
-            </td>
-            <td className={CELL}>
+              <p className="text-muted-foreground">{className ?? tStudents('withoutClass')}</p>
+            </Td>
+            <Td className={CELL}>
+              {meal ? <PupilDiet meal={meal} /> : <span className="text-muted-foreground">—</span>}
+            </Td>
+            <Td className={CELL}>
               {/* The button goes under the status on a phone, where a fourth column would not fit. */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 {meal ? (
-                  <span
-                    className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_BADGE[meal.status]}`}
-                  >
+                  <StatusChip domain="reservation" value={meal.status}>
                     {t(`status.${meal.status}`)}
-                  </span>
+                  </StatusChip>
                 ) : (
-                  <span className="text-sm text-muted-foreground">{t('notBooked')}</span>
+                  <span className="text-muted-foreground">{t('notBooked')}</span>
                 )}
                 {meal?.status === 'RESERVED' && (
                   <Button
@@ -94,7 +76,9 @@ export function MealsTable({ rows, isBusy, onReserve, onCancel }: MealsTableProp
                   </Button>
                 )}
                 {(!meal || meal.status === 'CANCELLED') && (
+                  // In outline: the one filled button of the page books the whole class.
                   <Button
+                    variant="outline"
                     size="sm"
                     aria-label={tCommon('labelled', { label: t('book'), value: name })}
                     disabled={isBusy}
@@ -104,10 +88,10 @@ export function MealsTable({ rows, isBusy, onReserve, onCancel }: MealsTableProp
                   </Button>
                 )}
               </div>
-            </td>
-          </tr>
+            </Td>
+          </Tr>
         ))}
-      </tbody>
-    </WideTable>
+      </TableBody>
+    </Table>
   );
 }

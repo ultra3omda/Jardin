@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+
 import { DrillsSection } from '@/components/security/drills-section';
 import { VisitorsSection } from '@/components/security/visitors-section';
 import type { SafetyDrill, SecurityIncident, VisitorLog } from '@/lib/api/security';
@@ -6,6 +8,9 @@ import { openWindow, sendAsItIs } from '@/lib/test-utils/without-words';
 import { DRILL_TYPES, INCIDENT_TYPES, SEVERITIES } from '@/lib/validation/security.schemas';
 
 import SecurityPage from '../page';
+
+// The tab that is shown is in the address.
+vi.mock('next/navigation', () => import('@/lib/api/__tests__/fake-address'));
 
 const THEFT: SecurityIncident = {
   id: 'i1',

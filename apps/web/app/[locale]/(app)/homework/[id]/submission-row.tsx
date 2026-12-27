@@ -5,6 +5,9 @@ import { useState, type FormEvent } from 'react';
 
 import { NotSaved } from '@/components/crud/not-saved';
 import { Button } from '@/components/ui/button';
+import { Td, Tr } from '@/components/ui/data-table';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import {
   SUBMISSION_STATUSES,
   useRecordSubmission,
@@ -43,44 +46,46 @@ export function SubmissionRow({ homeworkId, submission }: SubmissionRowProps) {
   }
 
   return (
-    <tr className="align-top hover:bg-muted/30">
-      <th scope="row" className="px-4 py-3 text-start text-sm font-medium sm:min-w-52">
-        {name}
-        {!inClass && (
-          <span className="block text-xs font-normal text-muted-foreground">{t('leftClass')}</span>
-        )}
+    <Tr className="align-top">
+      <th
+        scope="row"
+        className="border-t border-hairline px-4 py-3 text-start font-medium text-foreground sm:min-w-52"
+      >
+        <span className="flex min-h-11 flex-col justify-center">
+          {name}
+          {!inClass && <span className="font-normal text-muted-foreground">{t('leftClass')}</span>}
+        </span>
       </th>
-      <td className="px-4 py-3">
-        <select
+      <Td className="py-3">
+        <Select
           value={status}
           onChange={(event) => recording.mutate({ status: event.target.value as SubmissionStatus })}
           aria-label={tCommon('labelled', { label: tField('status'), value: name })}
-          className="h-9 rounded-md border bg-white px-2 text-sm"
+          boxClassName="w-48"
         >
           {SUBMISSION_STATUSES.map((value) => (
             <option key={value} value={value}>
               {t(`status.${value}`)}
             </option>
           ))}
-        </select>
-        <p role="status" className="mt-1 h-4 text-xs text-muted-foreground">
+        </Select>
+        <p role="status" className="mt-1 min-h-5 text-sm text-muted-foreground">
           {recording.isPending ? tCommon('saving') : recording.isSuccess && tCommon('saved')}
         </p>
-      </td>
-      <td className="w-full min-w-64 space-y-2 px-4 py-3">
+      </Td>
+      <Td className="w-full min-w-64 space-y-2 py-3">
         <form onSubmit={saveComment} className="flex gap-2">
-          <input
+          <Input
             value={comment}
             onChange={(event) => setTyped(event.target.value)}
             maxLength={COMMENT_MAX}
             placeholder={t('commentOptional')}
             aria-label={t('commentFor', { name })}
-            className="h-9 w-full min-w-0 rounded-md border bg-white px-2 text-sm"
+            className="min-w-0"
           />
           {isCommentChanged && (
             <Button
               type="submit"
-              size="sm"
               disabled={recording.isPending}
               aria-label={t('saveCommentFor', { name })}
             >
@@ -101,7 +106,7 @@ export function SubmissionRow({ homeworkId, submission }: SubmissionRowProps) {
             error={recording.error}
           />
         )}
-      </td>
-    </tr>
+      </Td>
+    </Tr>
   );
 }

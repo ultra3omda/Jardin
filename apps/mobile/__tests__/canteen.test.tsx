@@ -10,6 +10,7 @@ import ManageCanteenScreen from '@/app/(app)/manage/canteen';
 import ManageHealthScreen from '@/app/(app)/manage/health';
 import { CanteenSection } from '@/components/school-life/canteen-section';
 import { endSession } from '@/lib/auth/session';
+import { visit } from '@/lib/test-utils/expo-router-mock';
 import { empty, json } from '@/lib/test-utils/fake-api';
 import { WithQueries } from '@/lib/test-utils/queries';
 import { render, useFakeClock, type Screen } from '@/lib/test-utils/render';
@@ -31,7 +32,11 @@ import {
 
 jest.setTimeout(60_000);
 
-beforeEach(() => useFakeClock(NOW));
+// The part of a screen that is shown is in its address: each test opens the screen afresh.
+beforeEach(() => {
+  useFakeClock(NOW);
+  visit('/manage/canteen');
+});
 afterEach(async () => {
   await endSession(null);
   jest.useRealTimers();
@@ -105,6 +110,20 @@ describe('Meals of the day in the kitchen', () => {
     const screen = await openKitchen();
 
     expect(screen.texts()).toContain('3 repas : 2 Standard, 1 Halal');
+  });
+
+  it('says how many of them are served already, and where each meal stands', async () => {
+    fakeCanteen({
+      meals: [
+        mealOf('Ali Zouari'),
+        mealOf('Sami Gharbi', { status: 'SERVED' }),
+        mealOf('Nour Ayari', { status: 'CANCELLED' }),
+      ],
+    });
+    const screen = await openKitchen();
+
+    expect(screen.texts()).toContain('1 servi sur 2');
+    expect(screen.texts()).toEqual(expect.arrayContaining(['Réservé', 'Servi', 'Annulé']));
   });
 
   it('says that no allergy is compared when the day has no menu', async () => {
@@ -240,6 +259,8 @@ describe('Meals of the day in the kitchen', () => {
     screen.unmount();
     const readBefore = api.callsTo(MEALS).length;
 
+    // Opened again from the hub, the canteen starts on the meals of the day.
+    visit('/manage/canteen');
     await render(
       <WithQueries>
         <ManageCanteenScreen />

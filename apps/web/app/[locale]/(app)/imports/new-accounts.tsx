@@ -1,9 +1,11 @@
 'use client';
 
+import { Download } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
-import { WideTable } from '@/components/ui/wide-table';
+import { Surface } from '@/components/ui/card';
+import { Table, TableBody, TableHead, Td, Th, Tr } from '@/components/ui/data-table';
 import type { NewAccount } from '@/lib/api/imports';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { downloadCsv, toCsv } from '@/lib/ui/export-csv';
@@ -30,46 +32,41 @@ export function NewAccounts({ accounts, listName }: Props) {
       ]),
     );
   return (
-    <section className="space-y-4 rounded-lg border bg-card p-6">
-      <div className="space-y-1">
-        <h2 className="text-lg font-semibold">{t('title')}</h2>
-        <p className="text-sm text-muted-foreground">{t('how')}</p>
-      </div>
-      <Button type="button" variant="outline" size="sm" onClick={save}>
-        {t('save')}
-      </Button>
-      <WideTable label={t('title')} boxClassName="max-h-96">
-        <thead className="sticky top-0 bg-muted">
-          <tr>
+    <Surface asChild className="space-y-4">
+      <section>
+        <div className="space-y-1">
+          <h2 className="text-lg font-semibold leading-[1.625rem] text-foreground">{t('title')}</h2>
+          <p className="text-sm text-muted-foreground">{t('how')}</p>
+        </div>
+        <Button type="button" variant="outline" onClick={save}>
+          <Download className="h-4 w-4" aria-hidden="true" />
+          {t('save')}
+        </Button>
+        <Table label={t('title')} boxClassName="max-h-96">
+          <TableHead className="sticky top-0">
             {[tFields('name'), tFields('email'), tAccounts('password')].map((title) => (
-              <th
-                key={title}
-                scope="col"
-                className="px-3 py-2 text-start text-xs font-semibold text-muted-foreground"
-              >
-                {title}
-              </th>
+              <Th key={title}>{title}</Th>
             ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y">
-          {accounts.map(({ email, firstName, lastName, tempPassword }) => (
-            <tr key={email}>
-              <td className="px-3 py-2 font-medium">
-                {firstName} {lastName}
-              </td>
-              <td className="px-3 py-2">
-                <bdi>{email}</bdi>
-              </td>
-              <td className="px-3 py-2">
-                <code dir="ltr" className="select-all">
-                  {tempPassword}
-                </code>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </WideTable>
-    </section>
+          </TableHead>
+          <TableBody>
+            {accounts.map(({ email, firstName, lastName, tempPassword }) => (
+              <Tr key={email}>
+                <Td className="font-medium text-foreground">
+                  {firstName} {lastName}
+                </Td>
+                <Td>
+                  <bdi>{email}</bdi>
+                </Td>
+                <Td>
+                  <code dir="ltr" className="select-all font-mono">
+                    {tempPassword}
+                  </code>
+                </Td>
+              </Tr>
+            ))}
+          </TableBody>
+        </Table>
+      </section>
+    </Surface>
   );
 }

@@ -45,7 +45,9 @@ export function DayEntries({ classId, date, onEdit, onSeeDay }: DayEntriesProps)
 
   return (
     <section className="space-y-4">
-      <h2 className="text-base font-semibold text-navy-900">{longDay(date)}</h2>
+      <h2 className="text-lg font-semibold leading-[1.625rem] text-foreground first-letter:capitalize">
+        {longDay(date)}
+      </h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((entry) => (
           <JournalCard
@@ -67,7 +69,7 @@ export function DayEntries({ classId, date, onEdit, onSeeDay }: DayEntriesProps)
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="text-destructive"
+                  className="text-negative"
                   aria-label={tCommon('labelled', {
                     label: tCommon('delete'),
                     value: entry.studentName,

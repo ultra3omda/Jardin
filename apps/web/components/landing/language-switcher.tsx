@@ -36,9 +36,9 @@ function LanguageLinks({ query }: { query?: string }) {
     <div
       role="group"
       aria-label={t('siteLanguage')}
-      className="inline-flex items-center gap-1 rounded-md border bg-background p-1"
+      className="inline-flex items-center gap-0.5 rounded-lg border border-hairline bg-sunken p-1"
     >
-      <Globe className="ms-2 h-4 w-4 text-muted-foreground" aria-hidden />
+      <Globe className="mx-2 h-4 w-4 text-muted-foreground" aria-hidden />
       {locales.map((loc) => (
         <Link
           key={loc}
@@ -48,9 +48,11 @@ function LanguageLinks({ query }: { query?: string }) {
           lang={loc}
           aria-label={LANGUAGES[loc].name}
           aria-current={locale === loc ? 'true' : undefined}
-          className={`rounded px-2.5 py-1 text-sm font-medium transition ${
+          // The same shape as the tabs of the application: a sunken track, the chosen one laid
+          // on it like a card.
+          className={`inline-flex min-h-9 min-w-9 items-center justify-center rounded-md px-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
             locale === loc
-              ? 'bg-primary text-primary-foreground'
+              ? 'bg-card text-foreground shadow-raised'
               : 'text-muted-foreground hover:text-foreground'
           }`}
         >
