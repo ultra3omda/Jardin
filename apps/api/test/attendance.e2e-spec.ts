@@ -350,6 +350,11 @@ describe('Roll call (e2e)', () => {
 
       await record(ABSENT);
       await record(EXCUSED); // a justification is not a new absence
+      // Mails leave one after the other: this one waits for those of the tests before.
+      await harness.eventually(
+        () => harness.mailsTo(mother.email),
+        (mails) => mails.length > 0,
+      );
       await settled();
 
       expect(await school.noticesOf(mother.id)).toHaveLength(1);
