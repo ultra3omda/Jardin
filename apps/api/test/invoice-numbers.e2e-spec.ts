@@ -2,6 +2,7 @@
  * The number of an invoice, on a real database: one series by school and calendar
  * year, in the order invoices are created, without a gap or a double.
  */
+import { isoDateIn } from '@ecole-saas/shared';
 import { type Tenant, UserRole } from '@prisma/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,11 +10,18 @@ import { createInvoice } from '../src/billing/invoice-writer';
 import { type Account, SchoolHarness } from './support/school-harness';
 
 const AT_ONCE = 20;
+const YEAR_LENGTH = 'YYYY'.length;
 const INVOICE = {
   title: 'Scolarité octobre',
   dueDate: '2026-10-05',
   items: [{ label: 'Mensualité', quantity: 1, unitPrice: 150.5 }],
 };
+
+/**
+ * The year on the clock of a school. Its invoices are numbered by it: in the last hour of
+ * December in UTC, a school of Tunis is already in the next year, and the tests are not.
+ */
+const yearAt = ({ timezone }: Tenant): string => isoDateIn(timezone).slice(0, YEAR_LENGTH);
 
 describe('The number of an invoice (e2e)', () => {
   let harness: SchoolHarness;
@@ -54,18 +62,18 @@ describe('The number of an invoice (e2e)', () => {
   });
 
   it('starts at 1 in each school and follows the order of the invoices', async () => {
-    const other = await harness.account(await harness.openSchool(), UserRole.SCHOOL_ADMIN);
-    const year = new Date().getFullYear();
+    const neighbour = await harness.openSchool();
+    const other = await harness.account(neighbour, UserRole.SCHOOL_ADMIN);
 
-    expect(await bill(director)).toBe(`${year}-000001`);
-    expect(await bill(director)).toBe(`${year}-000002`);
-    expect(await bill(other)).toBe(`${year}-000001`);
+    expect(await bill(director)).toBe(`${yearAt(school)}-000001`);
+    expect(await bill(director)).toBe(`${yearAt(school)}-000002`);
+    expect(await bill(other)).toBe(`${yearAt(neighbour)}-000001`);
   });
 
   it('gives twenty numbers in a row to twenty invoices created at the same moment', async () => {
     const numbers = await Promise.all(Array.from({ length: AT_ONCE }, () => bill(director)));
 
-    const year = new Date().getFullYear();
+    const year = yearAt(school);
     const expected = Array.from(
       { length: AT_ONCE },
       (_, i) => `${year}-${String(i + 1).padStart(6, '0')}`,
@@ -87,14 +95,14 @@ describe('The number of an invoice (e2e)', () => {
     };
     await expect(write(school.id, refuse)).rejects.toThrow('refused');
 
-    expect(await write(school.id)).toBe(`${new Date().getFullYear()}-000001`);
+    expect(await write(school.id)).toBe(`${yearAt(school)}-000001`);
   });
 
   it('does not give the number of a cancelled invoice to another one', async () => {
     const cancelled = await harness.as(director).post('/api/billing/invoices').send(INVOICE);
     await harness.as(director).delete(`/api/billing/invoices/${cancelled.body.id}`).expect(204);
 
-    expect(await bill(director)).toBe(`${new Date().getFullYear()}-000002`);
+    expect(await bill(director)).toBe(`${yearAt(school)}-000002`);
   });
 
   it('refuses a total that an invoice cannot hold', async () => {

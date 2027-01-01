@@ -100,7 +100,7 @@ describe('the payslips of the staff in Arabic', () => {
       `الأجر الخام: ${formatAmount(1550.5)}`,
       `الصافي للدفع: ${formatAmount(1500.375)}`,
       'مسودة',
-      'سامي الغربي (غادر المؤسسة)',
+      'سامي الغربي (حساب معطّل)',
       'صادرة',
     );
   });
@@ -127,9 +127,12 @@ describe('the payslips of the staff in Arabic', () => {
     await screen.press('إعداد');
     expectArabic(screen, 'أدخل الشهر، مثال: \u20682026-12\u2069.', 'اختر موظفًا.');
 
-    await screen.type('الشهر', '2026-12');
+    await screen.type('الشهر', '٢٠٢٧-٠١');
+    expectArabic(screen, 'لم يبدأ هذا الشهر بعد.');
+
+    await screen.type('الشهر', '٢٠٢٦-١٢');
     await screen.press('الموظف. اختر…');
-    await screen.press('سامي الغربي (غادر المؤسسة)', 'radio');
+    await screen.press('سامي الغربي (حساب معطّل)', 'radio');
     await screen.press('إعداد');
     expectArabic(screen, 'سبب الرفض.');
   });
@@ -149,6 +152,20 @@ describe('a draft in Arabic', () => {
       'الصافي للدفع',
       'لا تعوّض هذه الوثيقة التصريح القانوني.',
     );
+  });
+
+  it('says which days the contract covers, and that nobody reads it on a closed account', async () => {
+    const days = { firstDay: '2026-11-24', lastDay: '2026-11-30' };
+    const screen = await openTheFirst({ ...DRAFT, employeeActive: false, partialMonth: days });
+    expectArabic(
+      screen,
+      `من ${formatDay('2026-11-24')} إلى ${formatDay('2026-11-30')}`,
+      'من أجر شهر كامل',
+    );
+
+    await screen.press('إصدار');
+
+    expectArabic(screen, 'الحساب مغلق');
   });
 
   it('names what is wrong in a line, and says that it is already there', async () => {
@@ -214,6 +231,7 @@ describe('an issued payslip in Arabic', () => {
       'سيظهر السبب لـليلى منصور.',
       'سبب الإلغاء',
       'اذكر السبب.',
+      'رجوع',
     );
   });
 

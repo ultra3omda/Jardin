@@ -183,12 +183,11 @@ describe('HR payroll (e2e)', () => {
 
     // teacherB (no payslip of teacherA) cannot read teacherA's payslip by id.
     const someA = (list.body.items as Array<{ id: string }>)[0];
-    if (someA) {
-      await request(app.getHttpServer())
-        .get(`/api/hr/payslips/${someA.id}`)
-        .set('Authorization', `Bearer ${teacherB.accessToken}`)
-        .expect(404);
-    }
+    expect(someA).toBeDefined();
+    await request(app.getHttpServer())
+      .get(`/api/hr/payslips/${someA?.id}`)
+      .set('Authorization', `Bearer ${teacherB.accessToken}`)
+      .expect(404);
   });
 });
 

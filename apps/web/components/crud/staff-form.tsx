@@ -102,7 +102,7 @@ export function StaffCreateForm({
 }
 
 export interface StaffEditFormProps {
-  person: Pick<StaffUser, 'firstName' | 'lastName' | 'email'>;
+  person: Pick<StaffUser, 'firstName' | 'lastName' | 'email' | 'phone'>;
   pending: boolean;
   /** Says above the buttons that the last attempt failed, and why. */
   notSaved?: ReactNode;
@@ -125,6 +125,7 @@ export function StaffEditForm({
     firstName: person.firstName,
     lastName: person.lastName,
     email: shownAddress(person.email),
+    phone: person.phone ?? '',
   }));
   const hasEmail = opened.email !== '';
   const [schema] = useState(() => editStaffSchema({ hasEmail }));
@@ -135,7 +136,7 @@ export function StaffEditForm({
   const submit = form.handleSubmit((typed) => {
     const changed = changedFields(opened, typed);
     if (changed.length === 0) return onCancel();
-    onSubmit(onlyChanged(typed, changed));
+    onSubmit(onlyChanged({ ...typed, phone: typed.phone || null }, changed));
   });
 
   return (
@@ -177,6 +178,21 @@ export function StaffEditForm({
                 <Input type="email" dir="ltr" {...field} />
               </FormControl>
               <FormDescription>{t(hasEmail ? 'emailHint' : 'noEmailHint')}</FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="phone"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>
+                {tFields('phone')} {tCommon('optional')}
+              </FormLabel>
+              <FormControl>
+                <Input type="tel" dir="ltr" {...field} />
+              </FormControl>
               <FormMessage />
             </FormItem>
           )}

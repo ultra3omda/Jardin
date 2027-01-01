@@ -20,8 +20,16 @@ interface Props {
 /** What a payslip says, for the direction and for its employee. */
 export function PayslipSheet({ payslip, lineAction }: Props) {
   const t = useTranslations('hr');
-  const { money } = useFormats();
-  const { currency, components, baseSalary, grossSalary, totalDeductions, netSalary } = payslip;
+  const { day, money } = useFormats();
+  const {
+    partialMonth,
+    currency,
+    components,
+    baseSalary,
+    grossSalary,
+    totalDeductions,
+    netSalary,
+  } = payslip;
   const amount = (value: string) => money(value, currency);
   // Each language has its own place for the sign: the one it gives to a negative amount.
   const taken = (value: string) => money(-Number(value), currency);
@@ -30,6 +38,14 @@ export function PayslipSheet({ payslip, lineAction }: Props) {
   return (
     <div className="space-y-4">
       <PayslipState payslip={payslip} />
+      {partialMonth && (
+        <p className="text-sm">
+          {t('payslips.partialMonth', {
+            first: day(partialMonth.firstDay),
+            last: day(partialMonth.lastDay),
+          })}
+        </p>
+      )}
       <WideTable label={t('payslips.detail')}>
         <tbody>
           <Row label={t('contracts.baseSalary')} amount={amount(baseSalary)} />

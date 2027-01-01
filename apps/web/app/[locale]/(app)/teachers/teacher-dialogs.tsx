@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { CloseAccountDialog } from '@/components/accounts/close-account-dialog';
 import { CorrectAccountDialog } from '@/components/accounts/correct-account-dialog';
 import { CreateAccountDialog } from '@/components/accounts/create-account-dialog';
+import { useWhatStops } from '@/components/hr/what-stops';
 import { createTeacher, updateTeacher, type StaffUser } from '@/lib/api/staff';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
@@ -25,8 +26,6 @@ interface Props {
 
 export function TeacherDialogs({ question, onClose }: Props) {
   const t = useSchoolTexts('teachers');
-  const tAccounts = useTranslations('accounts');
-  const tSchedule = useTranslations('schedule');
   if (question.kind === 'create') {
     return (
       <CreateAccountDialog
@@ -53,10 +52,24 @@ export function TeacherDialogs({ question, onClose }: Props) {
     );
   }
   if (kind === 'subjects') return <ManageSubjectsModal teacher={teacher} onClose={onClose} />;
+  return <CloseTeacher teacher={teacher} onClose={onClose} />;
+}
+
+function CloseTeacher({ teacher, onClose }: { teacher: StaffUser; onClose: () => void }) {
+  const t = useTranslations('hr.staff.closing');
+  const tAccounts = useTranslations('accounts');
+  const tSchedule = useTranslations('schedule');
+  const whatStops = useWhatStops(teacher.id);
+  const sentences = [
+    t('noSignIn'),
+    ...whatStops,
+    tAccounts('closeText.teachers', { mark: tSchedule('toReassign') }),
+    t('rest'),
+  ];
   return (
     <CloseAccountDialog
       name={`${teacher.firstName} ${teacher.lastName}`}
-      consequence={tAccounts('closeText.teachers', { mark: tSchedule('toReassign') })}
+      consequence={sentences.join(' ')}
       close={(token) => updateTeacher(token, teacher.id, { isActive: false })}
       refresh={SHOW_TEACHERS}
       onClose={onClose}

@@ -65,7 +65,7 @@ describe('the contracts of the staff', () => {
 
     expect(rowOf('Salma Gharbi')).toHaveTextContent(/1\s250,500 TND/);
     expect(rowOf('Salma Gharbi')).toHaveTextContent('à partir du 01/09/2026');
-    expect(rowOf('Rim Gharbi')).toHaveTextContent('Rim Gharbi (parti)');
+    expect(rowOf('Rim Gharbi')).toHaveTextContent('Rim Gharbi (compte désactivé)');
     expect(rowOf('Rim Gharbi')).toHaveTextContent('du 01/09/2026 au 30/11/2026');
     expect(rowOf('Rim Gharbi')).toHaveTextContent('Terminé');
   });
@@ -134,6 +134,7 @@ describe('the contracts of the staff', () => {
           startDate: '2027-01-04',
           endDate: null,
           weeklyHours: null,
+          notes: null,
         },
       ],
     ]);
@@ -180,7 +181,7 @@ describe('the contracts of the staff', () => {
     const user = await openContracts();
 
     await user.click(await inRow('Salma', 'Modifier'));
-    expect(inWindow().getByLabelText('Fin (facultatif)')).toHaveValue('2027-06-30');
+    expect(inWindow().getByLabelText('Fin')).toHaveValue('2027-06-30');
     expect(inWindow().queryByText(/Ce contrat est terminé/)).not.toBeInTheDocument();
     await user.selectOptions(inWindow().getByLabelText('Type de contrat'), 'CDI');
     await user.clear(inWindow().getByLabelText('Fin (facultatif)'));
@@ -197,6 +198,61 @@ describe('the contracts of the staff', () => {
         ],
       ]),
     );
+  });
+
+  it('are not written for a fixed term without its end', async () => {
+    const sent = school();
+    const user = await openContracts();
+
+    await user.click(await inRow('Salma', 'Modifier'));
+    await user.selectOptions(inWindow().getByLabelText('Type de contrat'), 'CDD');
+    await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
+
+    expect(
+      await inWindow().findByText('Un contrat à durée déterminée a une date de fin.'),
+    ).toBeInTheDocument();
+    expect(written(sent)).toEqual([]);
+  });
+
+  it('still take the salary of a fixed term that was written without its end', async () => {
+    const old = aContract({ type: 'CDD' });
+    const sent = school([old], { 'PATCH /api/hr/contracts/contract-1': () => old });
+    const user = await openContracts();
+
+    await user.click(await inRow('Salma', 'Modifier'));
+    await user.clear(inWindow().getByLabelText('Salaire de base (TND)'));
+    await user.type(inWindow().getByLabelText('Salaire de base (TND)'), '1300');
+    await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() =>
+      expect(written(sent)).toEqual([
+        ['PATCH', '/api/hr/contracts/contract-1', { baseSalary: 1300 }],
+      ]),
+    );
+  });
+
+  it('keep the notes of the direction, which are corrected on their own', async () => {
+    const noted = aContract({ notes: "Période d'essai jusqu'au 30/11" });
+    const sent = school([noted], { 'PATCH /api/hr/contracts/contract-1': () => noted });
+    const user = await openContracts();
+
+    expect(rowOf('Salma')).toHaveTextContent("Période d'essai jusqu'au 30/11");
+    await user.click(await inRow('Salma', 'Modifier'));
+    await user.clear(inWindow().getByLabelText('Notes de la direction (facultatif)'));
+    await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() =>
+      expect(written(sent)).toEqual([['PATCH', '/api/hr/contracts/contract-1', { notes: null }]]),
+    );
+  });
+
+  it('say, where a salary is corrected, which payslips will take it', async () => {
+    school();
+    const user = await openContracts();
+
+    await user.click(await inRow('Salma', 'Modifier'));
+
+    expect(inWindow().getByText(/un brouillon déjà préparé garde l'ancien/)).toBeVisible();
   });
 
   it('run again once the end of one that is over is moved, as the window says', async () => {

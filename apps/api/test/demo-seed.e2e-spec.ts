@@ -94,6 +94,16 @@ describe('The seed (e2e)', () => {
     }
   });
 
+  it('shows no contribution, tax nor certificate that Klasso does not work out or keep', async () => {
+    const ofTheDemos = { tenant: { slug: { in: [...DEMO_SCHOOL_SLUGS] } } };
+    const lines = await db.payslipComponent.findMany({ where: ofTheDemos });
+    const leaves = await db.leaveRequest.findMany({ where: ofTheDemos });
+
+    expect(new Set(lines.map(({ label }) => label))).toEqual(new Set(['Prime de transport']));
+    expect(leaves.length).toBeGreaterThan(0);
+    expect(leaves.filter(({ reason }) => /certificat|joint/i.test(reason ?? ''))).toEqual([]);
+  });
+
   it('gives every environment the offers of Klasso and its own super-admin', async () => {
     expect(await db.subscriptionPlan.count({ where: { active: true } })).toBeGreaterThanOrEqual(6);
     const admins = await db.user.findMany({

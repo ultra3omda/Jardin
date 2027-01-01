@@ -13,8 +13,11 @@ import { visit } from '@/lib/test-utils/expo-router-mock';
 
 import { fakeSchoolApi, refuse, signIn } from './support/fake-school-api';
 import {
+  appears,
   buttonNames,
   close,
+  dangerButtons,
+  disabledAmong,
   open,
   press,
   pressTwice,
@@ -88,7 +91,7 @@ describe('the list of the payslips', () => {
 
     expect(texts()).toEqual(
       expect.arrayContaining([
-        'Hédi Mansour (parti)',
+        'Hédi Mansour (compte désactivé)',
         'Novembre 2026',
         `Brut : ${formatAmount(1550.5)}`,
         `Net à payer : ${formatAmount(1500.375)}`,
@@ -152,13 +155,14 @@ describe('a new payslip', () => {
   });
 
   it('is offered for those who left, while a notice may be paid', async () => {
+    itIs('2027-02-10T09:00:00Z');
     const calls = await openPayslips(null, made);
     await press('Générer une fiche de paie');
 
     // Hédi left in October.
     await type('Mois', '2027-01');
     await press('Employé.');
-    await press('Hédi Mansour (parti)');
+    await press('Hédi Mansour (compte désactivé)');
     await type('Mois', '2027-02');
     await press('Générer');
     // Not offered any more, though they had been chosen for another month.
@@ -179,6 +183,35 @@ describe('a new payslip', () => {
 
     expect(texts()).toContain('Indiquez le mois, par exemple 2026-12.');
     expect(sent(calls)).toEqual([]);
+  });
+
+  it('is not made for a month to come, which is said under the month', async () => {
+    const calls = await openPayslips(null, made);
+    await press('Générer une fiche de paie');
+    await press('Employé.');
+    await press('Sonia Ayari');
+
+    await type('Mois', '2027-01');
+    await press('Générer');
+    expect(said()).toContain("Ce mois n'a pas encore commencé.");
+    expect(sent(calls)).toEqual([]);
+
+    await type('Mois', '2026-12');
+    expect(said()).not.toContain("Ce mois n'a pas encore commencé.");
+    await press('Générer');
+    expect(sent(calls)[0]?.body).toEqual({ userId: 'sonia', period: '2026-12' });
+  });
+
+  it('takes the month in the digits of an Arabic keyboard', async () => {
+    const calls = await openPayslips(null, made);
+    await press('Générer une fiche de paie');
+    await press('Employé.');
+    await press('Sonia Ayari');
+
+    await type('Mois', '٢٠٢٦-١١');
+    await press('Générer');
+
+    expect(sent(calls)[0]?.body).toEqual({ userId: 'sonia', period: '2026-11' });
   });
 
   it('says why it cannot be made, and keeps what was chosen', async () => {
@@ -223,6 +256,74 @@ describe('a draft', () => {
     expect(amountOf('Retenues')).toBe(formatAmount(50.125));
     expect(amountOf('Net à payer')).toBe(formatAmount(1500.375));
     expect(said()).toContain('Klasso ne calcule ni les cotisations CNSS ni l');
+  });
+
+  it('says above its lines which days of the month the contract covers', async () => {
+    const days = { firstDay: '2026-11-24', lastDay: '2026-11-30' };
+    await openPayslips(payslipOf({ partialMonth: days }));
+    await openTheOnly();
+
+    const written = texts();
+    const warning = written.findIndex((text) =>
+      text.startsWith('Le contrat couvre seulement du 24/11/2026 au 30/11/2026'),
+    );
+    expect(warning).toBeGreaterThan(-1);
+    expect(warning).toBeLessThan(written.indexOf('Salaire de base'));
+  });
+
+  it('says nothing of the days of a month that is covered whole', async () => {
+    await openPayslips(payslipOf({ partialMonth: null }));
+    await openTheOnly();
+
+    expect(said()).not.toContain('Le contrat couvre seulement');
+  });
+
+  const WAITING = ['Émettre', 'Supprimer', 'Retirer : Prime'];
+
+  it('is neither issued nor deleted while a line is being added', async () => {
+    let isHeld = false;
+    await openPayslips(withLines, () => ({
+      [`POST ${ONE}/components`]: async () => {
+        isHeld = await appears(() => disabledAmong(...WAITING).length === WAITING.length);
+        return withLines;
+      },
+    }));
+    await openTheOnly();
+    expect(disabledAmong(...WAITING)).toEqual([]);
+
+    await type('Libellé', 'Transport');
+    await type('Montant (TND)', '60');
+    await press('Ajouter');
+
+    expect(isHeld).toBe(true);
+    expect(disabledAmong(...WAITING)).toEqual([]);
+  });
+
+  it('is neither issued nor deleted while a line is being taken off', async () => {
+    let isHeld = false;
+    await openPayslips(withLines, () => ({
+      [`DELETE ${ONE}/components/line-1`]: async () => {
+        isHeld = await appears(() => disabledAmong(...WAITING).length === WAITING.length);
+        return withLines;
+      },
+    }));
+    await openTheOnly();
+
+    await press('Retirer : Prime');
+
+    expect(isHeld).toBe(true);
+    expect(disabledAmong(...WAITING)).toEqual([]);
+  });
+
+  it('is to be handed to somebody who cannot read it here any more', async () => {
+    await openPayslips(payslipOf({ employeeActive: false }));
+    await openTheOnly();
+
+    await press('Émettre');
+
+    expect(said()).toContain('Son compte est fermé');
+    expect(said()).toContain('remettez-la-lui');
+    expect(said()).not.toContain('pourra la lire');
   });
 
   it('keeps the line that is typed until the school has recorded it', async () => {
@@ -381,6 +482,9 @@ describe('an issued payslip', () => {
 
     await press('Annuler la fiche');
     expect(texts()).toContain('Annuler cette fiche de paie ?');
+    // « Annuler » beside « Annuler la fiche » would be read as the same answer.
+    expect(buttonNames()).toContain('Retour');
+    expect(buttonNames()).not.toContain('Annuler');
     await press('Annuler la fiche');
     expect(texts()).toContain('Donnez le motif.');
     expect(sent(calls)).toEqual([]);
@@ -398,6 +502,27 @@ describe('an issued payslip', () => {
     expect(said()).toContain(
       `Remplace la fiche émise le 01/12/2026, annulée le 23/12/2026 (net ${formatAmount(1450.5)}). Motif : Prime oubliée`,
     );
+  });
+
+  it('is not cancelled by the way back', async () => {
+    const calls = await openPayslips(issued);
+    await openTheOnly();
+    await press('Annuler la fiche');
+
+    await press('Retour');
+
+    expect(texts()).not.toContain('Annuler cette fiche de paie ?');
+    expect(sent(calls)).toEqual([]);
+  });
+
+  it('is cancelled in red, and told by the direction to somebody whose account is closed', async () => {
+    await openPayslips({ ...issued, employeeActive: false });
+    await openTheOnly();
+    await press('Annuler la fiche');
+
+    expect(dangerButtons()).toEqual(['Annuler la fiche']);
+    expect(said()).toContain('Son compte est fermé : prévenez cette personne');
+    expect(said()).not.toContain('lira le motif');
   });
 
   it('is shown by the browser of the phone, at an address that needs no session', async () => {

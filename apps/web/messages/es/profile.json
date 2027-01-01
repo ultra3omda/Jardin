@@ -17,7 +17,8 @@
     "text": "Se cerrará la sesión en tus dispositivos y ya no podrás entrar en Klasso. Tus próximas citas se cancelarán. Tu centro conserva los expedientes escolares y las facturas donde figura tu nombre.",
     "password": "Tu contraseña actual",
     "confirm": "Eliminar mi cuenta",
-    "running": "Eliminando…"
+    "running": "Eliminando…",
+    "staffFile": "Tu contrato y tus permisos siguen en el expediente del centro, y se avisa a la dirección."
   },
   "title": "Mi perfil",
   "intro": "Tus datos, tu contraseña, tus notificaciones y los dispositivos donde tu cuenta está abierta.",

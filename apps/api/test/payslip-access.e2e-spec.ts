@@ -76,6 +76,33 @@ describe('Who reads the payslips (e2e)', () => {
       expect(body.cancelledVersions).toMatchObject([{ reason: 'Prime oubliée' }]);
     });
 
+    it('is told of both, without a word of what is on the payslip', async () => {
+      const teacher = await employee();
+      const payslip = await payroll.issued(teacher, '2026-10');
+      await payroll.cancel(payslip, 'Prime oubliée').expect(201);
+
+      const notices = await harness.accounts.eventually(
+        async () =>
+          (await harness.as(teacher).get('/api/notifications').expect(200)).body.items as {
+            title: string;
+            body: string;
+            destination: unknown;
+          }[],
+        (items) => items.length === 2,
+      );
+
+      expect(notices.map(({ body }) => body).sort()).toEqual([
+        "La direction a annulé votre fiche de paie d'octobre 2026 : ne l'utilisez plus.",
+        "Votre fiche de paie d'octobre 2026 est disponible.",
+      ]);
+      expect(notices.map(({ destination }) => destination)).toEqual(
+        notices.map(() => ({
+          web: '/mon-dossier?tab=payslips',
+          mobile: '/(app)/manage/my-file?tab=payslips',
+        })),
+      );
+    });
+
     it("cannot reach a colleague's, even by asking for it", async () => {
       const [teacher, colleague] = [await employee(), await employee()];
       const payslip = await payroll.issued(colleague, '2026-10');

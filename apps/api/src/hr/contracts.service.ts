@@ -9,6 +9,8 @@ import type { AuthenticatedUser } from '../auth/decorators/current-user.decorato
 import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { pageOf } from '../student-health/shared/list-page';
+import { lastDayOf } from './contract-in-force';
+import { assertHasItsTerm, assertNoOther, employeeTurn } from './contract-rules';
 import type {
   CreateEmploymentContractDto,
   EmploymentContractResponseDto,
@@ -78,13 +80,17 @@ export class ContractsService {
   ): Promise<EmploymentContractResponseDto> {
     const tenantId = schoolOf(author.actor);
     assertHrAdmin(author.actor);
-    await assertEmployee(this.prisma, tenantId, userId, { deletedAt: null });
     const timeZone = await timeZoneOf(this.prisma, tenantId);
     const start = schoolDayOf(startDate, timeZone);
     const end = endDate ? schoolDayOf(endDate, timeZone) : null;
     assertInOrder(start, end);
 
     const row = await this.prisma.$transaction(async (tx) => {
+      await waitForTurn(tx, employeeTurn(tenantId, userId));
+      // Read once it is our turn: the account may just have been closed.
+      await assertEmployee(tx, tenantId, userId, { deletedAt: null });
+      assertHasItsTerm({ type: rest.type, endDate: end });
+      await assertNoOther(tx, { tenantId, userId }, { startDate: start, endDate: end }, timeZone);
       const created = await tx.employmentContract.create({
         data: {
           id: createId(),
@@ -112,6 +118,8 @@ export class ContractsService {
   ): Promise<EmploymentContractResponseDto> {
     return this.change(id, author, 'contract.updated', (contract, timeZone) => ({
       ...rest,
+      // A field left out is there all the same, without a value.
+      type: rest.type ?? contract.type,
       ...(startDate !== undefined && { startDate: schoolDayOf(startDate, timeZone) }),
       ...(endDate !== undefined && movedEnd(contract, endDate, timeZone)),
       ...(baseSalary !== undefined && { baseSalary: new Prisma.Decimal(baseSalary) }),
@@ -149,14 +157,15 @@ export class ContractsService {
     assertHrAdmin(actor);
     const timeZone = await timeZoneOf(this.prisma, schoolOf(actor));
     const row = await this.prisma.$transaction(async (tx) => {
+      const { tenantId, userId } = await this.findOrThrow(tx, id, actor);
+      await waitForTurn(tx, employeeTurn(tenantId, userId));
       await waitForTurn(tx, contractTurn(id));
       const before = await this.findOrThrow(tx, id, actor);
       const data = changeOf(before, timeZone);
       const changes = describeChanges(before, data, { show: TRACED, hide: ['notes'] });
       if (changes.fields.length === 0) return before;
 
-      const { startDate, endDate } = { ...before, ...data };
-      assertInOrder(startDate, endDate);
+      await assertMayBecome(tx, before, { ...before, ...data }, timeZone);
       const after = await tx.employmentContract.update({
         where: { id, tenantId: before.tenantId },
         data,
@@ -197,6 +206,23 @@ export class ContractsService {
     const metadata = { contractId, employeeId, ...details };
     return this.audit.record({ action, resource: 'contract', metadata }, actor, meta, tx);
   }
+}
+
+/**
+ * Only what changes is held to the rules: a contract written before them keeps the rest of its
+ * terms open to correction, and one that stops earlier takes no day from another.
+ */
+async function assertMayBecome(tx: Tx, before: Row, after: Row, timeZone: string): Promise<void> {
+  const hasMoved = (day: 'startDate' | 'endDate'): boolean =>
+    before[day]?.getTime() !== after[day]?.getTime();
+  assertInOrder(after.startDate, after.endDate);
+  if (hasMoved('endDate') || before.type !== after.type) assertHasItsTerm(after);
+  if (!hasMoved('startDate') && !hasMoved('endDate')) return;
+
+  const [endedOn, endsOn] = [lastDayOf(before, timeZone), lastDayOf(after, timeZone)];
+  const stopsEarlier = endsOn !== undefined && (!endedOn || endsOn <= endedOn);
+  if (stopsEarlier && !hasMoved('startDate')) return;
+  await assertNoOther(tx, before, after, timeZone);
 }
 
 /** What ending a contract changes in it; nothing when it is ended already. */

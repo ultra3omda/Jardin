@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useIsMutating, useMutation } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -12,6 +12,9 @@ import { monthText } from './texts';
 
 /** The name of the requests that change a payslip: its sheet waits for their answers. */
 export const PAYSLIP_CHANGE = [...HR_KEY, 'payslips', 'change'] as const;
+
+/** Whether one of them is on its way: nothing else is asked of the payslip until it is answered. */
+export const usePayslipChanging = (): boolean => useIsMutating({ mutationKey: PAYSLIP_CHANGE }) > 0;
 
 /** The API prints a payslip in this language, whoever reads it. */
 const PDF_LANGUAGE = 'fr';

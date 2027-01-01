@@ -12,6 +12,7 @@ import { fakeSchoolApi, refuse, signIn } from './support/fake-school-api';
 import {
   buttonNames,
   close,
+  disabledAmong,
   open,
   press,
   pressTwice,
@@ -83,7 +84,7 @@ describe('the contracts', () => {
         `Salaire de base : ${formatAmount(1450.5)}`,
         '35 heures par semaine',
         'En cours',
-        'Hédi Mansour (parti)',
+        'Hédi Mansour (compte désactivé)',
         'CDD, du 01/09/2026 au 15/10/2026',
         'Terminé',
       ]),
@@ -229,6 +230,66 @@ describe('the contracts', () => {
     expect(sent(calls)).toEqual([]);
   });
 
+  it('for a fixed term have an end, which others may do without', async () => {
+    const calls = await openContracts([], { 'POST /api/hr/contracts': () => contractOf() });
+    await press('Nouveau contrat');
+    await press('Employé.');
+    await press('Karim Jebali');
+    await type('Salaire de base (TND)', '980');
+    await type('Début', '٢٠٢٧-٠١-٠٤');
+    expect(texts()).toContain("Laissez vide si le contrat n'a pas de fin.");
+
+    await press('Type de contrat.');
+    await press('CDD');
+    expect(texts()).not.toContain("Laissez vide si le contrat n'a pas de fin.");
+    await press('Créer le contrat');
+    expect(texts()).toContain('Un contrat à durée déterminée a une date de fin. Indiquez-la.');
+    expect(sent(calls)).toEqual([]);
+
+    await type('Fin', '٢٠٢٧-٠٦-٣٠');
+    await press('Créer le contrat');
+    expect(sent(calls)[0]?.body).toMatchObject({
+      type: 'CDD',
+      startDate: '2027-01-04',
+      endDate: '2027-06-30',
+    });
+  });
+
+  it('for a fixed term written without an end can have the rest corrected', async () => {
+    const calls = await openContracts([contractOf({ type: 'CDD' })], {
+      'PATCH /api/hr/contracts/contract-1': () => contractOf({ type: 'CDD' }),
+    });
+
+    await press('Modifier : Sonia Ayari');
+    await type('Heures par semaine', '20');
+    await press('Enregistrer');
+
+    expect(sent(calls).map(({ body }) => body)).toEqual([{ weeklyHours: 20 }]);
+  });
+
+  it('say what correcting a salary does, and how to date a raise', async () => {
+    await openContracts([contractOf()]);
+    await press('Nouveau contrat');
+    expect(said()).not.toContain('Pour une augmentation');
+    await press('Annuler');
+
+    await press('Modifier : Sonia Ayari');
+
+    expect(said()).toMatch(/même pour un mois passé.*Pour une augmentation.*la veille/);
+  });
+
+  it('say which refusal it is when somebody has another one on these days', async () => {
+    await openContracts([contractOf()], {
+      'PATCH /api/hr/contracts/contract-1': () => refuse(409, { code: 'CONTRACT_OVERLAP' }),
+    });
+
+    await press('Modifier : Sonia Ayari');
+    await type('Début', '2026-08-01');
+    await press('Enregistrer');
+
+    expect(said()).toContain('Cette personne a déjà un contrat sur ces dates.');
+  });
+
   it('keep what was typed when the school refuses, with the reason', async () => {
     await openContracts([contractOf()], {
       'PATCH /api/hr/contracts/contract-1': () => refuse(404, { code: 'CONTRACT_NOT_FOUND' }),
@@ -244,7 +305,7 @@ describe('the contracts', () => {
 
   it('are corrected on what changed only: an end that is emptied goes away', async () => {
     const calls = await openContracts(
-      [contractOf({ type: 'CDD', endDate: '2027-06-30T00:00:00.000Z' })],
+      [contractOf({ type: 'VACATAIRE', endDate: '2027-06-30T00:00:00.000Z' })],
       { 'PATCH /api/hr/contracts/contract-1': () => contractOf() },
     );
 
@@ -396,6 +457,14 @@ describe('the leave of the staff', () => {
     ]);
   });
 
+  it('is approved knowing that what is left could not be read', async () => {
+    await openLeaves([leaveOf()], { 'GET /api/hr/leaves/balance': () => refuse(500) });
+
+    await press('Approuver : Sonia Ayari');
+
+    expect(said()).toContain("Le solde de ses congés n'a pas pu être lu.");
+  });
+
   it('is approved without a word of the paid leave when it is of another kind', async () => {
     const sick = leaveOf({ id: 'leave-2', type: 'SICK', employeeName: 'Sonia A.' });
     await openLeaves([leaveOf(), sick], { 'GET /api/hr/leaves/balance': () => BALANCE });
@@ -444,6 +513,24 @@ describe('the leave of the staff', () => {
     expect(sent(calls).map(({ route }) => route)).toEqual(['DELETE /api/hr/leaves/leave-1']);
   });
 
+  it('tells nobody when they cancel their own, or when the account is closed', async () => {
+    const mine = { userId: 'user-SCHOOL_ADMIN', employeeName: 'Test Direction' };
+    await openLeaves([
+      leaveOf({ ...mine, status: 'APPROVED' }),
+      leaveOf({ id: 'leave-2', employeeName: 'Hédi Mansour', employeeActive: false }),
+    ]);
+
+    await press('Annuler : Test Direction');
+    expect(said()).not.toContain('reçoit une notification');
+    await press('Retour');
+    await press('Annuler : Hédi Mansour');
+    expect(said()).not.toContain('reçoit une notification');
+    await press('Retour');
+
+    await press('Refuser : Hédi Mansour');
+    expect(said()).not.toContain('lira le motif');
+  });
+
   it('of oneself is answered by somebody else', async () => {
     await openLeaves([leaveOf({ userId: 'user-SCHOOL_ADMIN', employeeName: 'Test Direction' })]);
 
@@ -459,8 +546,10 @@ describe('the leave of the staff', () => {
     });
 
     await press('Demander un congé');
+    expect(said()).not.toContain('Congés payés en');
     await press('Pour.');
     await press('Karim Jebali');
+    expect(said()).toContain('Congés payés en');
     await type('Début', '2027-01-04');
     await type('Fin', '2027-01-06');
     await type('Motif', 'Rendez-vous médical');
@@ -478,5 +567,47 @@ describe('the leave of the staff', () => {
         },
       },
     ]);
+  });
+
+  it('opens for nobody, and does not leave before somebody is chosen', async () => {
+    const calls = await openLeaves([], {
+      'GET /api/hr/leaves/balance': () => BALANCE,
+      'POST /api/hr/leaves': () => leaveOf(),
+    });
+    await press('Demander un congé');
+    expect(buttonNames()).toContain('Pour. Choisir…');
+    await type('Début', '٢٠٢٧-٠١-٠٤');
+    await type('Fin', '٢٠٢٧-٠١-٠٦');
+
+    await press('Envoyer la demande');
+    expect(texts()).toContain('Choisissez un employé.');
+    expect(sent(calls)).toEqual([]);
+
+    await press('Pour.');
+    await press('Moi-même');
+    await press('Envoyer la demande');
+    expect(sent(calls).map(({ body }) => body)).toEqual([
+      {
+        userId: 'user-SCHOOL_ADMIN',
+        type: 'PAID',
+        startDate: '2027-01-04',
+        endDate: '2027-01-06',
+      },
+    ]);
+  });
+
+  it('does not leave while the employees could not be read', async () => {
+    let isDown = true;
+    await openLeaves([], {
+      'GET /api/hr/leaves/balance': () => BALANCE,
+      'GET /api/users/staff': () => (isDown ? refuse(500) : STAFF_ROUTES['GET /api/users/staff']()),
+    });
+    await press('Demander un congé');
+    expect(texts()).toContain('Impossible de charger les employés.');
+    expect(disabledAmong('Envoyer la demande')).toEqual(['Envoyer la demande']);
+
+    isDown = false;
+    await press('Réessayer');
+    expect(disabledAmong('Envoyer la demande')).toEqual([]);
   });
 });

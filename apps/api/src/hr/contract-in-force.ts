@@ -1,7 +1,10 @@
 import { isoDateIn } from '@ecole-saas/shared';
 import type { EmploymentContract } from '@prisma/client';
 
-type Term = Pick<EmploymentContract, 'status' | 'startDate' | 'endDate' | 'updatedAt'>;
+type Term = Pick<
+  EmploymentContract,
+  'id' | 'status' | 'startDate' | 'endDate' | 'createdAt' | 'updatedAt'
+>;
 
 const DAY_LENGTH = 'YYYY-MM-DD'.length;
 
@@ -14,7 +17,10 @@ export function daysOfMonth(period: string): { first: string; last: string } {
 }
 
 /** The last day a contract runs; none for one without an end. */
-function lastDayOf(contract: Term, timeZone: string): string | undefined {
+export function lastDayOf(
+  contract: Pick<Term, 'status' | 'endDate' | 'updatedAt'>,
+  timeZone: string,
+): string | undefined {
   const ends = contract.endDate ? [contract.endDate] : [];
   // Ending a contract used to keep the later end it was signed for: it stopped, at the latest,
   // the last time it was written.
@@ -24,7 +30,8 @@ function lastDayOf(contract: Term, timeZone: string): string | undefined {
 
 /**
  * The contract a month is paid from: one that runs at least one day of it, ended since or not.
- * When two do, the one that started last, which replaced the other. There is no pro rata.
+ * When two do, the one that started last, which replaced the other: written last, if they
+ * started the same day. There is no pro rata: `partialMonthOf` says when one is missing.
  */
 export function contractForMonth<T extends Term>(
   contracts: readonly T[],
@@ -37,5 +44,23 @@ export function contractForMonth<T extends Term>(
       const end = lastDayOf(contract, timeZone);
       return isoDateIn(timeZone, contract.startDate) <= last && (!end || end >= first);
     })
-    .sort((a, b) => b.startDate.getTime() - a.startDate.getTime())[0];
+    .sort(
+      (a, b) =>
+        b.startDate.getTime() - a.startDate.getTime() ||
+        b.createdAt.getTime() - a.createdAt.getTime() ||
+        b.id.localeCompare(a.id),
+    )[0];
+}
+
+/** The days of a month that a contract covers, when it does not cover them all. */
+export function partialMonthOf(
+  contract: Term,
+  period: string,
+  timeZone: string,
+): { firstDay: string; lastDay: string } | null {
+  const { first, last } = daysOfMonth(period);
+  const start = isoDateIn(timeZone, contract.startDate);
+  const end = lastDayOf(contract, timeZone) ?? last;
+  if (start <= first && end >= last) return null;
+  return { firstDay: start > first ? start : first, lastDay: end < last ? end : last };
 }

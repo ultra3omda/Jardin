@@ -4,7 +4,7 @@ import { closedPage } from '@/lib/nav/closed-page';
 
 import { CASES, PAGES, SCHOOLS } from './pages';
 
-/** They say themselves whose they are, with the way to one's own. */
+/** They say themselves whose they are, with the way to one's own, to those who have one. */
 const SELF_EXPLAINED = ['/hr', '/mon-dossier'];
 
 describe.each(CASES)('for a $role in a $school', ({ role, school }) => {
@@ -15,7 +15,8 @@ describe.each(CASES)('for a $role in a $school', ({ role, school }) => {
   }));
   const theirs = pages.filter(({ readers }) => readers.includes(role));
   const others = pages.filter(
-    ({ href, readers }) => !readers.includes(role) && !SELF_EXPLAINED.includes(href),
+    ({ href, readers }) =>
+      !readers.includes(role) && (role === 'PARENT' || !SELF_EXPLAINED.includes(href)),
   );
 
   it('opens every page made for them, the ones that their menu leaves out included', () => {

@@ -19,16 +19,28 @@ interface PayslipQuestionsProps {
   onClose: () => void;
 }
 
+const TO_A_READER = {
+  issue: 'hr.payslips.issueText',
+  cancel: 'hr.payslips.cancelText',
+} as const;
+
+/** They read nothing here any more: the school tells them, and hands them the payslip. */
+const TO_A_CLOSED_ACCOUNT = {
+  issue: 'hr.payslips.issueTextLeft',
+  cancel: 'hr.payslips.cancelTextLeft',
+} as const;
+
 export function PayslipQuestions({ question, payslip, onDeleted, onClose }: PayslipQuestionsProps) {
   const { t } = useTranslation();
-  const { id, employeeName, period, netSalary, currency } = payslip;
+  const { id, employeeName, employeeActive, period, netSalary, currency } = payslip;
+  const says = employeeActive ? TO_A_READER : TO_A_CLOSED_ACCOUNT;
   const whose = { name: employeeName, month: monthText(period) };
   if (question === 'issue') {
     const net = formatAmount(Number(netSalary), currency);
     return (
       <ConfirmedAction
         title={t('hr.payslips.issueQuestion')}
-        message={t('hr.payslips.issueText', { ...whose, net })}
+        message={t(says.issue, { ...whose, net })}
         confirmLabel={t('hr.payslips.issue')}
         act={() => recorded(issuePayslip(id))}
         outdates={HR_KEY}
@@ -51,9 +63,11 @@ export function PayslipQuestions({ question, payslip, onDeleted, onClose }: Pays
   return (
     <ReasonSheet
       title={t('hr.payslips.cancelQuestion')}
-      description={t('hr.payslips.cancelText', whose)}
+      description={t(says.cancel, whose)}
       label={t('hr.payslips.cancelReason')}
       confirmLabel={t('hr.payslips.cancel')}
+      cancelLabel={t('common.back')}
+      destructive
       act={(reason) => cancelPayslip(id, reason)}
       onClose={onClose}
     />

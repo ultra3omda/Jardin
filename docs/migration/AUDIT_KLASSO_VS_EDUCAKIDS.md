@@ -72,7 +72,7 @@ Légende : ✅ couvert (souvent mieux) · 🟡 partiel · ❌ manquant
 | Assiduité / retards | ✅ `nbrstudentretard` | 🟡 `attendance` (statut, pas de frais retard) | 🟡 | facturation retard (mineur, lié G2) |
 | **Facturation** | ✅ | ✅ `billing` (Invoice, InvoiceItem, Payment) | 🟡 | **G2** (référentiel frais) |
 | **Caisse / dépenses / fournisseurs** | ✅ très profond | ❌ | ❌ | **G1** |
-| Paie / RH | ✅ `suiviPaie` | ✅ `hr` (Contract, Leave, Payslip) | ✅ **Klasso >** | — |
+| Paie / RH | ✅ `suiviPaie` | 🟡 `hr` (contrats, congés, fiches saisies à la main) | 🟡 cotisations et impôt à venir | paie conforme, en cours |
 | **SMS** | ✅ `SMSstandard` | 🟡 Orange SMS câblé côté notifs, pas de module historique/envoi en masse UI | 🟡 | historique + envoi groupé (mineur) |
 | Annonces / circulaires | ✅ `circulaire` (PDF) | 🟡 `announcements` (pas de PDF) | 🟡 | **G8** |
 | Messagerie 1:1 | ❌ | ✅ `messaging` (Socket.IO) | ✅ **Klasso >** | — |

@@ -50,7 +50,7 @@ export function recordOf(notice: Notice): NoticeRecord {
       return record(NotificationType.ACTIVITY_REPORT, { activityId: notice.activityId });
     case 'appointment':
       return record(NotificationType.APPOINTMENT, { appointmentId: notice.appointmentId });
-    // No type of their own: `severity`, `outcome`, `kind` and `leaveId` tell them apart.
+    // No type of their own: `severity`, `outcome`, `kind`, `leaveId` and `payslipId` tell them apart.
     case 'discipline':
       return record(NotificationType.SYSTEM, {
         studentName: notice.student,
@@ -69,6 +69,13 @@ export function recordOf(notice: Notice): NoticeRecord {
       });
     case 'leave':
       return record(NotificationType.SYSTEM, { leaveId: notice.leaveId });
+    case 'payslip':
+      return record(NotificationType.SYSTEM, { payslipId: notice.payslipId });
+    case 'staff-account-closed':
+      return record(NotificationType.SYSTEM, {
+        kind: 'staff-account-closed',
+        employeeId: notice.employeeId,
+      });
   }
 }
 

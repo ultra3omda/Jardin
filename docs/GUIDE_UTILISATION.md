@@ -83,7 +83,7 @@ adresses, à donner aux familles, dans **Paramètres → Établissement**.
 ### Suivre l'activité plateforme
 - **Tableau de bord** (`/admin`) : établissements, utilisateurs, demandes de démo en attente, **revenu** mensuel et annuel des abonnements.
 - **Analytique** : croissance, répartition par type et par langue. **Invitations** : liens envoyés, à révoquer au besoin.
-- **Journal d'audit** : ce que l'équipe Klasso a fait. **Demandes de démo** : prospects venus du site public.
+- **Journal d'audit** : ce que l'équipe Klasso et les écoles ont fait, sans les montants de la paie. **Demandes de démo** : prospects venus du site public.
 - **Commerciaux** : ils inscrivent des écoles et enregistrent leurs contrats (**Organisations**), sans voir les données des écoles.
 
 ---

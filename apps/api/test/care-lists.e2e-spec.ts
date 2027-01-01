@@ -16,6 +16,7 @@ import {
   openCareSchool,
   type CareSchool,
 } from './support/care-school';
+import { dayFromToday, isoDay } from './support/gradebook';
 
 interface Entry {
   id: string;
@@ -30,7 +31,11 @@ const LISTS = [
   '/meal-plans',
   '/transport-assignments',
 ] as const;
-const DAY = '2027-01-11';
+/**
+ * A day to come, counted from today: those who left are taken off the meals still to be served,
+ * not off the ones that were.
+ */
+const DAY = isoDay(dayFromToday(10));
 
 describe('Lists of the care modules (e2e)', () => {
   let harness: AccountsHarness;
@@ -46,7 +51,7 @@ describe('Lists of the care modules (e2e)', () => {
   /** One entry of every kind for a pupil, written as the application would. */
   async function giveOneOfEach(staff: Caller, routeId: string, pupil: Student): Promise<void> {
     const studentId = pupil.id;
-    const visitedAt = '2027-01-11T08:30:00.000Z';
+    const visitedAt = `${DAY}T08:30:00.000Z`;
     await staff.post('/health-records', { studentId, allergies: 'Arachides' }).expect(201);
     await staff.post('/infirmary-visits', { studentId, visitedAt, reason: 'Chute' }).expect(201);
     await staff

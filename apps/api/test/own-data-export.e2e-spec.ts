@@ -9,6 +9,7 @@ import {
 } from '@prisma/client';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { itIs } from './support/clock';
 import { Payroll } from './support/payroll';
 import { type Account, SchoolHarness } from './support/school-harness';
 
@@ -16,6 +17,8 @@ const EXPORT = '/api/users/me/export';
 const TRIES_AN_HOUR = 3;
 
 describe('The export of one’s own data (e2e)', () => {
+  itIs('2026-12-15T09:00:00Z');
+
   let harness: SchoolHarness;
   let school: Tenant;
   let payroll: Payroll;

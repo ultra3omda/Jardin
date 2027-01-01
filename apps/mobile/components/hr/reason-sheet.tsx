@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FormField, FormSheet, Text, haptic } from '@klasso/ui-mobile';
@@ -9,7 +9,9 @@ import { useSendOnce } from '@/lib/api/use-send-once';
 
 const MAX_LENGTH = 500;
 
-interface ReasonSheetProps {
+type FooterProps = ComponentProps<typeof SheetFooter>;
+
+interface ReasonSheetProps extends Pick<FooterProps, 'cancelLabel' | 'destructive'> {
   /** The question: « Refuser ce congé ? » */
   title: string;
   /** What is about to change, and who reads the reason. */
@@ -29,6 +31,7 @@ export function ReasonSheet({
   confirmLabel,
   act,
   onClose,
+  ...footer
 }: ReasonSheetProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -62,6 +65,7 @@ export function ReasonSheet({
           onSubmit={submit}
           onCancel={onClose}
           saving={acting}
+          {...footer}
         />
       }
     >

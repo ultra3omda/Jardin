@@ -184,6 +184,7 @@ export * from './crash-words';
 
 export * from './design-tokens';
 export * from './status-roles';
+export * from './staff-file-limits';
 
 // ============================================================================
 // RH / Paie (T2c)
@@ -194,6 +195,8 @@ export * from './status-roles';
  * Constante configurable — sert au calcul du solde dérivé (jours pris vs alloués).
  */
 export const ANNUAL_LEAVE_ALLOWANCE_DAYS = 24;
+
+export * from './payroll';
 
 // ============================================================================
 // GTM — Contrats signés

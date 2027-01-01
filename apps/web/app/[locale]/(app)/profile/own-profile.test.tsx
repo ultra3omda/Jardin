@@ -336,6 +336,18 @@ describe('the page of one’s own account', () => {
     expect(closing).not.toHaveTextContent(/définitive/);
   });
 
+  it.each([
+    ['TEACHER', true],
+    ['PARENT', false],
+  ] as const)('tells a %s what becomes of their staff file: %s', async (role, isTold) => {
+    openProfile({}, { role });
+
+    await press('Supprimer mon compte');
+
+    const words = screen.queryByText(/contrat et vos congés restent au dossier/);
+    expect(Boolean(words)).toBe(isTold);
+  });
+
   it('turns a way of being told on and off with a switch, and sends that choice alone', async () => {
     const PREFERENCES = '/api/users/me/notification-preferences';
     const known = { pushEnabled: true, emailNotificationsEnabled: true, pushRegistered: false };

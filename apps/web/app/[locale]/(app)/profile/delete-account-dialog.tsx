@@ -10,6 +10,7 @@ import { Modal, ModalActions } from '@/components/ui/modal';
 import { deleteAccount } from '@/lib/api/client';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { endSession } from '@/lib/auth/session';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
 
 interface FormProps {
   accessToken: string;
@@ -19,12 +20,14 @@ interface FormProps {
 /** Asks for the password again: the open session may be somebody else's. */
 export function DeleteAccountDialog({ open, ...form }: FormProps & { open: boolean }) {
   const t = useTranslations('profile.closing');
+  const role = useAuthStore((s) => s.user?.role);
+  const hasStaffFile = role === 'TEACHER' || role === 'STAFF';
   return (
     <Modal
       open={open}
       size="sm"
       title={t('question')}
-      description={t('text')}
+      description={hasStaffFile ? `${t('text')} ${t('staffFile')}` : t('text')}
       onClose={form.onClose}
       dismissible={false}
       closeButton={false}

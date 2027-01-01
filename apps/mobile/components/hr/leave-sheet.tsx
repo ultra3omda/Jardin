@@ -5,31 +5,36 @@ import { FormField, FormSheet, Picker, Text } from '@klasso/ui-mobile';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import { useLeaveBalance, type LeaveType } from '@/lib/api/hr';
 import { isCalendarDay } from '@/lib/api/school-day';
+import { useAuthStore } from '@/lib/auth/store';
+import { DayField } from './day-field';
 import { EmployeePicker } from './employee-picker';
 import { LEAVE_TYPES, namesOf, optionsOf } from './labels';
 import { balanceText } from './texts';
 import { employeeOption, useEmployees } from './use-employees';
 import { useLeaveForm } from './use-leave-form';
 
-const DAY = {
-  autoCapitalize: 'none',
-  keyboardType: 'numbers-and-punctuation',
-} as const;
-
 const MAX_REASON = 2000;
+
+interface WhoseLeave {
+  value: string;
+  onChange: (userId: string) => void;
+  error?: string;
+}
 
 interface LeaveSheetProps {
   onClose: () => void;
   /** Lets the direction write the request of somebody else. */
-  whoseLeave?: (choice: { value: string; onChange: (userId: string) => void }) => ReactNode;
+  whoseLeave?: (choice: WhoseLeave) => ReactNode;
+  /** Nobody can be chosen yet: a leave sent now could be for the wrong person. */
+  isWaiting?: boolean;
 }
 
-/** Asks for days off, for oneself unless somebody else can be chosen. */
-export function LeaveSheet({ onClose, whoseLeave }: LeaveSheetProps) {
+/** Asks for days off: for oneself, unless it has to be said for whom. */
+export function LeaveSheet({ onClose, whoseLeave, isWaiting }: LeaveSheetProps) {
   const { t } = useTranslation();
-  const { texts, problems, sending, change, send } = useLeaveForm(onClose);
+  const asksWhom = whoseLeave !== undefined;
+  const { texts, problems, sending, change, send } = useLeaveForm(onClose, { asksWhom });
   const { userId, type, startDate, endDate, reason } = texts;
-  const day = { ...DAY, placeholder: t('fields.dateFormat') };
   return (
     <FormSheet
       visible
@@ -42,10 +47,15 @@ export function LeaveSheet({ onClose, whoseLeave }: LeaveSheetProps) {
           onSubmit={send}
           onCancel={onClose}
           saving={sending}
+          disabled={isWaiting}
         />
       }
     >
-      {whoseLeave?.({ value: userId, onChange: (chosen) => change({ userId: chosen }) })}
+      {whoseLeave?.({
+        value: userId,
+        onChange: (chosen) => change({ userId: chosen }),
+        error: problems.userId,
+      })}
       <Picker
         label={t('hr.leave.type')}
         required
@@ -53,23 +63,23 @@ export function LeaveSheet({ onClose, whoseLeave }: LeaveSheetProps) {
         onChange={(chosen) => change({ type: chosen as LeaveType })}
         options={optionsOf(namesOf(LEAVE_TYPES))}
       />
-      {type === 'PAID' ? <DaysLeft userId={userId} startDate={startDate} /> : null}
-      <FormField
+      {type === 'PAID' && (userId || !asksWhom) ? (
+        <DaysLeft userId={userId} startDate={startDate} />
+      ) : null}
+      <DayField
         label={t('hr.start')}
         required
         value={startDate}
         onChangeText={(text) => change({ startDate: text })}
         error={problems.startDate}
-        {...day}
       />
-      <FormField
+      <DayField
         label={t('hr.end')}
         required
         value={endDate}
         onChangeText={(text) => change({ endDate: text })}
         error={problems.endDate}
         hint={t('hr.leave.lastDay')}
-        {...day}
       />
       <FormField
         label={t('hr.reason')}
@@ -97,21 +107,21 @@ function DaysLeft({ userId, startDate }: { userId: string; startDate: string }) 
   );
 }
 
-const MYSELF = '';
-
 /** The direction asks for itself, or writes the request of somebody who told them. */
 export function LeaveSheetForStaff({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const employees = useEmployees();
+  const me = useAuthStore((s) => s.user?.id) ?? '';
   return (
     <LeaveSheet
       onClose={onClose}
+      isWaiting={employees.isLoading || employees.isError}
       whoseLeave={(choice) => (
         <EmployeePicker
           label={t('hr.leave.for')}
           employees={employees}
           options={[
-            { value: MYSELF, label: t('hr.leave.myself') },
+            { value: me, label: t('hr.leave.myself') },
             ...employees.active.map(employeeOption),
           ]}
           {...choice}

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { ConfirmAction } from '@/components/crud/confirm-action';
 import { ConfirmedAction } from '@/components/crud/confirmed-action';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { answerLeave, cancelLeave, HR_KEY, type LeaveRequest } from '@/lib/api/hr';
 
 import { LEAVE_STATUSES, LEAVE_TYPES, nameOf } from './labels';
@@ -47,7 +48,7 @@ function Approval({ leave, onClose }: Props) {
   const t = useTranslations('hr');
   const { id, userId, employeeName: name, type, startDate } = leave;
   const balanceText = useBalanceText();
-  const balance = useLeaveBalance({
+  const { balance, isUnknown } = useLeaveBalance({
     userId,
     year: startDate.slice(0, 4),
     isNeeded: type === 'PAID',
@@ -55,7 +56,8 @@ function Approval({ leave, onClose }: Props) {
   const sentences = [
     useWhatWasAsked({ leave }),
     balance && balanceText(balance),
-    t('leave.told', { name }),
+    isUnknown && t('leave.balanceUnknown'),
+    leave.employeeActive && t('leave.told', { name }),
   ];
   return (
     <ConfirmedAction
@@ -78,7 +80,7 @@ function Refusal({ leave, onClose }: Props) {
   return (
     <ReasonDialog
       title={t('leave.refuseQuestion')}
-      description={`${useWhatWasAsked({ leave })} ${t('leave.readsRefusal', { name })}`}
+      description={`${useWhatWasAsked({ leave })} ${leave.employeeActive ? t('leave.readsRefusal', { name }) : ''}`.trim()}
       label={t('leave.refusalReason')}
       confirmLabel={t('leave.refuse')}
       act={(token, reviewNote) => answerLeave(token, id, { status: 'REJECTED', reviewNote })}
@@ -95,17 +97,18 @@ function CancelLeave({ leave, onClose }: Props) {
   const tCommon = useTranslations('common');
   const { id, employeeName: name, status } = leave;
   const isAccepted = status === 'APPROVED';
+  const isMine = useAuthStore((s) => s.user?.id) === leave.userId;
   const sentences = [
     useWhatWasAsked({ leave }),
     isAccepted
       ? t('leave.cancelLeaveText', { status: t(LEAVE_STATUSES.CANCELLED) })
       : t('leave.cancelRequestText'),
-    t('leave.told', { name }),
+    !isMine && leave.employeeActive && t('leave.told', { name }),
   ];
   return (
     <ConfirmAction
       title={t(isAccepted ? 'leave.cancelLeaveQuestion' : 'leave.cancelRequestQuestion')}
-      description={sentences.join(' ')}
+      description={sentences.filter(Boolean).join(' ')}
       confirmLabel={t(isAccepted ? 'leave.cancelLeave' : 'leave.cancelRequest')}
       cancelLabel={tCommon('back')}
       destructive

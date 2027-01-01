@@ -111,25 +111,28 @@ describe('the leave of the staff in Arabic', () => {
   it('is asked for from a form that names what is wrong', async () => {
     const screen = await openLeaves('ar', { 'POST /api/hr/leaves': refusedInArabic });
     await screen.press('طلب إجازة');
-    expectArabic(
-      screen,
-      'لفائدة',
-      'نفسي',
-      'نوع الإجازة',
-      'الإجازة خالصة الأجر في 2026: أُخذ 24 يومًا من أصل 21، أي بزيادة 3.',
-      'آخر يوم في الإجازة.',
-    );
+    expectArabic(screen, 'لفائدة', 'نوع الإجازة', 'آخر يوم في الإجازة.');
+
+    await screen.press('إرسال الطلب');
+    expectArabic(screen, 'اختر موظفًا.');
+    await screen.press('لفائدة. اختر…');
+    await screen.press('نفسي', 'radio');
+    expectArabic(screen, 'الإجازة خالصة الأجر في 2026: أُخذ 24 يومًا من أصل 21، أي بزيادة 3.');
 
     await screen.type('البداية', '2027-01-06');
     await screen.type('النهاية', '2027-01-04');
     await screen.press('إرسال الطلب');
     expectArabic(screen, 'لا يمكن أن يسبق تاريخ النهاية تاريخ البداية.');
 
+    await screen.type('النهاية', '2062-01-06');
+    await screen.press('إرسال الطلب');
+    expectArabic(screen, 'هذه التواريخ بعيدة جدًا عن اليوم');
+
     await screen.type('النهاية', '06/01/2027');
     await screen.press('إرسال الطلب');
     expectArabic(screen, 'اكتب التاريخ هكذا');
 
-    await screen.type('النهاية', '2027-01-06');
+    await screen.type('النهاية', '٢٠٢٧-٠١-٠٦');
     await screen.press('إرسال الطلب');
     expectArabic(screen, 'سبب الرفض.');
   });
@@ -153,6 +156,17 @@ describe('the leave of the staff in Arabic', () => {
 
     await screen.pressInDialog('موافقة');
     expectArabic(screen, 'لم تتم الموافقة على الإجازة. سبب الرفض.');
+  });
+
+  it('asks before it is approved though what is left could not be read', async () => {
+    const screen = await openLeaves('ar', {
+      ...only(ASKED),
+      'GET /api/hr/leaves/balance': () => json(400, {}),
+    });
+
+    await screen.press(`موافقة: ليلى منصور، ${theDays()}`);
+
+    expectArabic(screen, 'تعذّرت قراءة رصيد الإجازات.');
   });
 
   it('is refused with a reason, which the employee reads', async () => {

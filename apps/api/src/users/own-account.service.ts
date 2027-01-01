@@ -7,7 +7,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { UserRole, type Prisma, type User } from '@prisma/client';
+import { ContractStatus, UserRole, type Prisma, type User } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
 import { LeaverAppointments } from '../appointments/leaver-appointments.service';
@@ -18,10 +18,12 @@ import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { SUPPORT_EMAIL } from '../common/contact';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { closeStaffFile } from '../hr/departure';
+import { employeeFields } from '../hr/employee';
+import { HrNotices } from '../hr/hr-notices.service';
 import type { ChangePasswordDto } from './dto/change-password.dto';
 
 const RESOURCE = 'user';
+const STAFF_ROLES: readonly UserRole[] = [UserRole.TEACHER, UserRole.STAFF];
 
 /** Those without whom nobody is left to run a school, or the platform. */
 const REFUSAL_FOR_THE_LAST: Partial<Record<UserRole, { code: string; message: string }>> = {
@@ -52,6 +54,7 @@ export class OwnAccountService {
     private readonly auditTrail: AuditTrailService,
     private readonly authTrail: AuthTrailService,
     private readonly appointments: LeaverAppointments,
+    private readonly staffNotices: HrNotices,
   ) {}
 
   /**
@@ -88,7 +91,8 @@ export class OwnAccountService {
 
   /**
    * Closes the account and every session, and cancels the appointments to come.
-   * The row is kept, for the audit log and for what the person signed.
+   * The row is kept, for the audit log and for what the person signed. The staff file of an
+   * employee stays as it is: no longer using Klasso is not leaving the school.
    */
   async close(userId: string, currentPassword: string, meta: RequestMeta): Promise<void> {
     const user = await this.confirm(userId, currentPassword, meta);
@@ -103,24 +107,26 @@ export class OwnAccountService {
         meta,
         tx,
       );
-      await this.leaveWork(tx, user, meta);
       return this.appointments.cancelAll(tx, user, user);
     });
     await this.appointments.tell(cancelled, user);
+    await this.tellDirection(user);
     this.logger.log(`User soft-deleted: userId=${userId}`);
   }
 
-  /** The contracts of an employee end with their account, as when the school closes it. */
-  private async leaveWork(
-    tx: Prisma.TransactionClient,
-    user: User,
-    meta: RequestMeta,
-  ): Promise<void> {
+  /** The direction keeps the contract: it learns that an employee can no longer be reached here. */
+  private async tellDirection(user: User): Promise<void> {
     const { id, tenantId, role } = user;
-    if (!tenantId || role === UserRole.PARENT) return;
-    await closeStaffFile(tx, { id, tenantId }, (event) =>
-      this.auditTrail.record(event, user, meta, tx),
-    );
+    if (!tenantId || !STAFF_ROLES.includes(role)) return;
+    const running = await this.prisma.employmentContract.count({
+      where: { tenantId, userId: id, status: ContractStatus.ACTIVE, deletedAt: null },
+    });
+    this.staffNotices.tellDirection(tenantId, user, {
+      subject: 'staff-account-closed',
+      employee: employeeFields(user).employeeName,
+      employeeId: id,
+      hasRunningContract: running > 0,
+    });
   }
 
   /** The account, once the person has proved to know its password. */
