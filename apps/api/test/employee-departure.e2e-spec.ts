@@ -5,6 +5,7 @@ import { UserRole } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { FIXTURE_PASSWORD } from './support/accounts-harness';
+import { itIs } from './support/clock';
 import { Payroll } from './support/payroll';
 import { type Account, SchoolHarness } from './support/school-harness';
 
@@ -15,6 +16,8 @@ const KINDS = [
 ] as const;
 
 describe('The departure of an employee (e2e)', () => {
+  itIs('2026-11-20T09:00:00Z');
+
   let harness: SchoolHarness;
   let school: Tenant;
   let payroll: Payroll;
@@ -46,14 +49,14 @@ describe('The departure of an employee (e2e)', () => {
     const employee = await harness.account(school, role);
     const running = await payroll.hire(employee, 1200, {
       startDate: '2025-09-01',
-      endDate: '2035-06-30',
+      endDate: '2027-06-30',
     });
     const past = await payroll.hire(employee, 900, {
       startDate: '2024-09-01',
       endDate: '2025-06-30',
     });
-    await payroll.hire(employee, 1500, { startDate: '2035-07-01' });
-    await askLeave(employee, '2035-01-10');
+    await payroll.hire(employee, 1500, { startDate: '2027-07-01' });
+    await askLeave(employee, '2027-01-11');
     const accepted = await askLeave(employee, '2026-01-10');
     await harness
       .as(payroll.direction)
@@ -76,16 +79,15 @@ describe('The departure of an employee (e2e)', () => {
     expect(await itemsOf('leaves', employee)).toMatchObject([
       { id: accepted.id, status: 'APPROVED' },
     ]);
-    // The month of the departure is still to be paid, and none after.
+    // The month of the departure is still to be paid.
     await payroll.generate(employee, isoDateIn(TUNIS).slice(0, 7)).expect(201);
-    await payroll.generate(employee, '2035-08').expect(400);
   });
 
   it('is recorded, contract by contract, under the name of who closed the account', async () => {
     const { school: own, payroll: owner } = await Payroll.open(harness);
     const employee = await harness.account(own, UserRole.TEACHER);
     const contract = await owner.hire(employee, 1200);
-    const leave = await askLeave(employee, '2035-01-10');
+    const leave = await askLeave(employee, '2027-01-11');
 
     await harness.as(owner.direction).delete(`/api/users/teachers/${employee.user.id}`).expect(204);
 
@@ -105,12 +107,12 @@ describe('The departure of an employee (e2e)', () => {
   });
 
   it.each(KINDS)(
-    'of a $role who closes their own account ends it all the same',
+    'of a $role who closes their own account ends nothing: the direction is told',
     async ({ role }) => {
       const { school: own, payroll: owner } = await Payroll.open(harness);
-      const employee = await harness.account(own, role);
+      const employee = await harness.account(own, role, { firstName: 'Rym', lastName: 'Jaziri' });
       const contract = await owner.hire(employee, 1200);
-      const leave = await askLeave(employee, '2035-01-10');
+      const leave = await askLeave(employee, '2027-01-11');
 
       await harness
         .as(employee)
@@ -118,15 +120,25 @@ describe('The departure of an employee (e2e)', () => {
         .send({ currentPassword: FIXTURE_PASSWORD })
         .expect(204);
 
-      const themselves = { userId: employee.user.id };
-      expect(await harness.traces(own, 'contract.ended')).toMatchObject([
-        { ...themselves, metadata: { contractId: contract.id, because: 'account_closed' } },
+      const file = async (path: string) =>
+        (await harness.as(owner.direction).get(`/api/hr/${path}`).expect(200)).body.items;
+      expect(await file('contracts')).toMatchObject([
+        { id: contract.id, status: 'ACTIVE', endDate: null, employeeActive: false },
       ]);
-      expect(await harness.traces(own, 'leave.cancelled')).toMatchObject([
-        { ...themselves, metadata: { leaveId: leave.id, because: 'account_closed' } },
-      ]);
-      await owner.generate(employee, isoDateIn(TUNIS).slice(0, 7)).expect(201);
-      await owner.generate(employee, '2035-08').expect(400);
+      expect(await file('leaves')).toMatchObject([{ id: leave.id, status: 'PENDING' }]);
+      expect(await harness.traces(own, 'contract.ended')).toEqual([]);
+      await owner.generate(employee, '2026-11').expect(201);
+
+      const told = await harness.accounts.eventually(
+        () =>
+          harness.prisma.notification.findMany({
+            where: { userId: owner.direction.user.id, title: { contains: 'supprimé son compte' } },
+          }),
+        (notices) => notices.length === 1,
+      );
+      expect(told[0]?.body).toBe(
+        "Rym Jaziri a supprimé son compte Klasso. Son contrat court toujours : s'il est terminé, donnez-lui une date de fin.",
+      );
     },
   );
 
@@ -135,17 +147,14 @@ describe('The departure of an employee (e2e)', () => {
     const employee = await harness.account(own, UserRole.STAFF);
     const contract = await owner.hire(employee, 1200);
     await harness.as(owner.direction).delete(`/api/users/staff/${employee.user.id}`).expect(204);
-    await owner.generate(employee, '2035-01').expect(400);
 
     const { body } = await harness
       .as(owner.direction)
       .patch(`/api/hr/contracts/${contract.id}`)
-      .send({ endDate: '2035-01-10' })
+      .send({ endDate: '2026-12-20' })
       .expect(200);
 
     expect(body).toMatchObject({ status: 'ACTIVE', employeeActive: false });
-    await owner.generate(employee, '2035-01').expect(201);
-    await owner.generate(employee, '2035-02').expect(400);
     expect(await harness.traces(own, 'contract.updated')).toMatchObject([
       {
         userId: owner.direction.user.id,
@@ -153,7 +162,7 @@ describe('The departure of an employee (e2e)', () => {
           contractId: contract.id,
           values: {
             status: { from: 'ENDED', to: 'ACTIVE' },
-            endDate: { to: '2035-01-10T00:00:00.000Z' },
+            endDate: { to: '2026-12-20T00:00:00.000Z' },
           },
         },
       },

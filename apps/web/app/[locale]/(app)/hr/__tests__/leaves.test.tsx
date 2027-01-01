@@ -71,7 +71,9 @@ describe('a leave written by the direction', () => {
     const user = await openLeaves();
 
     await user.click(screen.getByRole('button', { name: 'Demander un congé' }));
-    expect(inWindow().getByLabelText('Pour')).toHaveDisplayValue('Moi-même');
+    // Nobody is chosen yet: a request meant for somebody else would be one's own.
+    expect(inWindow().getByLabelText('Pour')).toHaveDisplayValue('Choisir un employé…');
+    await user.selectOptions(inWindow().getByLabelText('Pour'), 'Moi-même');
     expect(await inWindow().findByText(/0 jour pris sur 30, il en reste 30/)).toBeInTheDocument();
     await waitFor(() =>
       expect(inWindow().getByRole('option', { name: /Amine/ })).toBeInTheDocument(),
@@ -101,6 +103,7 @@ describe('a leave written by the direction', () => {
     const user = await openLeaves();
 
     await user.click(screen.getByRole('button', { name: 'Demander un congé' }));
+    await user.selectOptions(inWindow().getByLabelText('Pour'), 'Moi-même');
     // What a browser gives while the four figures are typed one after the other.
     for (const value of ['0002-01-04', '0020-01-04', '0202-01-04', '2027-01-04']) {
       fireEvent.change(inWindow().getByLabelText('Début'), { target: { value } });
@@ -108,6 +111,34 @@ describe('a leave written by the direction', () => {
 
     expect(await inWindow().findByText(/Congés payés en 2027/)).toBeInTheDocument();
     expect(yearsAsked(sent)).toEqual([null, '2027']);
+  });
+
+  it('is not sent before somebody was chosen, nor for days typed wrong', async () => {
+    const sent = school();
+    const user = await openLeaves();
+
+    await user.click(screen.getByRole('button', { name: 'Demander un congé' }));
+    await user.type(inWindow().getByLabelText('Début'), '2027-01-04');
+    await user.type(inWindow().getByLabelText('Fin'), '2062-01-06');
+    await user.click(inWindow().getByRole('button', { name: 'Envoyer la demande' }));
+
+    expect(await inWindow().findByText('Ce champ est obligatoire.')).toBeInTheDocument();
+    await user.selectOptions(inWindow().getByLabelText('Pour'), 'Moi-même');
+    await user.click(inWindow().getByRole('button', { name: 'Envoyer la demande' }));
+    expect(await inWindow().findByText(/trop loin d'aujourd'hui/)).toBeInTheDocument();
+    expect(written(sent)).toEqual([]);
+  });
+
+  it('waits for the employees when they could not be read', async () => {
+    school([aLeave()], { 'GET /api/users/staff': () => refuseWith(500, 'X') });
+    const user = await openLeaves();
+
+    await user.click(screen.getByRole('button', { name: 'Demander un congé' }));
+
+    expect(
+      await inWindow().findByText('Impossible de charger la liste des employés.'),
+    ).toBeInTheDocument();
+    expect(inWindow().getByRole('button', { name: 'Envoyer la demande' })).toBeDisabled();
   });
 
   it('is not sent when it ends before it starts', async () => {
@@ -147,7 +178,7 @@ describe('the leave of the staff', () => {
 
     expect(rowOf('Salma Gharbi')).toHaveTextContent('du 04/01/2027 au 06/01/2027');
     expect(rowOf('Salma Gharbi')).toHaveTextContent('Mariage de ma sœur');
-    expect(rowOf('Rim Gharbi')).toHaveTextContent('Rim Gharbi (parti)');
+    expect(rowOf('Rim Gharbi')).toHaveTextContent('Rim Gharbi (compte désactivé)');
     expect(rowOf('Rim Gharbi')).toHaveTextContent('Annulé');
     expect(within(rowOf('Rim Gharbi')).getByText('04/01/2027')).toBeInTheDocument();
     expect(rowOf('Amine Gharbi')).toHaveTextContent('Refusé');

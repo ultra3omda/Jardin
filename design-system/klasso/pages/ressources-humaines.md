@@ -18,9 +18,13 @@ qui consulte son propre dossier (`/mon-dossier`, `manage/my-file`).
 
 **Direction.** Trois onglets : Contrats, Congés, Paie.
 
-- Contrats : tableau (personne, type en toutes lettres, début, fin, état). La ligne ouvre la fiche.
+- Contrats : tableau (personne, type en toutes lettres, début, fin, état). La ligne ouvre la fiche. Les notes de
+  la direction se lisent sous le contrat et se corrigent ; un CDD demande sa fin ; corriger un salaire dit
+  quelles fiches le prendront.
 - Congés : les demandes à traiter en haut, chacune avec « Accepter » et « Refuser » ; puis l'historique.
+  « Pour » s'ouvre vide : la direction choisit toujours la personne, elle-même comprise.
 - Paie : par mois ; une ligne par personne, net à payer à chasse fixe, état de la fiche ; « Télécharger ».
+  Une fiche dont le contrat ne couvre pas tout le mois le dit au-dessus de ses lignes, avec les dates.
 
 **Dossier personnel.** Une page calme, en sections sur le papier : mon contrat, mes congés (solde en une
 phrase, puis « Demander un congé »), mes fiches de paie en liste, du mois le plus récent au plus ancien.
@@ -33,6 +37,9 @@ phrase, puis « Demander un congé »), mes fiches de paie en liste, du mois le 
 | Congé | `PENDING` / `APPROVED` / `REJECTED` | Demandé / Accepté / Refusé | prévu / fait / demande une action |
 
 Types de contrat (`CDI`, `CDD`, `VACATAIRE`, `TEMPS_PARTIEL`) : en toutes lettres, sans couleur.
+
+Une personne dont le compte est fermé se lit « Nom (compte désactivé) ». Une phrase ne dit « reçoit une
+notification » ou « lira » que si quelqu'un peut la lire.
 
 ## États
 

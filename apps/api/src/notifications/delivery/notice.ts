@@ -52,11 +52,15 @@ interface NoticeFacts {
   infirmary: { student: string; outcome: 'SENT_HOME' | 'EMERGENCY' };
   journal: { student: string; day: Date; studentId: string };
   leave: { firstDay: Date; lastDay: Date; leaveId: string } & LeaveEvent;
+  /** The month, written `2026-11`, and nothing of what is on it. */
+  payslip: { payslipId: string; month: string; event: 'issued' | 'cancelled' };
+  /** An employee closed their own account: that says nothing of their contract. */
+  'staff-account-closed': { employee: string; employeeId: string; hasRunningContract: boolean };
 }
 
 /** What becomes of the leave of an employee. `request-cancelled`: nobody had answered it yet. */
 type LeaveEvent =
-  | { event: 'requested'; employee: string }
+  | { event: 'requested' | 'withdrawn'; employee: string }
   | { event: 'refused'; reason: string }
   | { event: 'approved' | 'request-cancelled' | 'cancelled' };
 

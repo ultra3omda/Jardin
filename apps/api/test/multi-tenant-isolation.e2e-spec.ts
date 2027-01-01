@@ -731,6 +731,12 @@ describe('Multi-tenant isolation (CRITICAL)', () => {
           },
         ],
       });
+      await prisma.payslipComponent.createMany({
+        data: [
+          { id: createId(), tenantId: tenantAId, payslipId: payslipAId },
+          { id: createId(), tenantId: tenantBId, payslipId: payslipBId },
+        ].map((line) => ({ ...line, label: 'Prime', kind: 'EARNING' as const, amount: 50 })),
+      });
     });
 
     it('DailyLogEntry.findMany returns only tenant A entries from tenant A context', async () => {
@@ -1099,6 +1105,18 @@ describe('Multi-tenant isolation (CRITICAL)', () => {
         async () => {
           const stolen = await tenantPrisma.client.payslip.findFirst({ where: { id: payslipBId } });
           expect(stolen).toBeNull();
+        },
+      );
+    });
+
+    it('PayslipComponent.findMany returns only the lines of tenant A, even asked for those of B', async () => {
+      await tenantContext.run(
+        { tenantId: tenantAId, userId: userAId, role: UserRole.SCHOOL_ADMIN, skipTenantFilter: false },
+        async () => {
+          const { payslipComponent } = tenantPrisma.client;
+          const rows = await payslipComponent.findMany();
+          expect(rows.map(({ payslipId }) => payslipId)).toEqual([payslipAId]);
+          expect(await payslipComponent.findMany({ where: { payslipId: payslipBId } })).toEqual([]);
         },
       );
     });

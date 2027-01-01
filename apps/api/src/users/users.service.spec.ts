@@ -206,6 +206,22 @@ describe('UsersService', () => {
       expect(updateCall.data).not.toHaveProperty('locale');
     });
 
+    it('leaves a trace of what really changed, with both values', async () => {
+      prisma.user.findFirst.mockResolvedValueOnce(baseUser);
+      prisma.user.update.mockResolvedValueOnce({ ...baseUser, lastName: 'Martin' });
+
+      await service.updateProfile(
+        'user-1',
+        { firstName: baseUser.firstName, lastName: 'Martin', locale: baseUser.locale },
+        META,
+      );
+
+      expect(prisma.auditLog.create.mock.calls.at(-1)?.[0].data.metadata).toEqual({
+        fields: ['lastName'],
+        values: { lastName: { from: baseUser.lastName, to: 'Martin' } },
+      });
+    });
+
     it('throws NotFoundException for a non-existent or soft-deleted user', async () => {
       prisma.user.findFirst.mockResolvedValueOnce(null);
 

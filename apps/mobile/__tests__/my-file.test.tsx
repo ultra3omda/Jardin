@@ -148,6 +148,18 @@ describe('my leave', () => {
     ]);
   });
 
+  it('is not asked for on days that are too far, which is said under them', async () => {
+    const calls = await openMyFile({});
+    await press('Demander un congé');
+
+    await type('Début', '2027-01-04');
+    await type('Fin', '2062-01-06');
+    await press('Envoyer la demande');
+
+    expect(said()).toContain("Ces dates sont trop loin d'aujourd'hui");
+    expect(sent(calls)).toEqual([]);
+  });
+
   it('keeps the request on screen when it was not sent', async () => {
     await openMyFile({ 'POST /api/hr/leaves': () => refuse(500) });
 

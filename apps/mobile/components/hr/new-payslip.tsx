@@ -3,15 +3,16 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { FormField, Text } from '@klasso/ui-mobile';
+import { Text } from '@klasso/ui-mobile';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
 import i18n from '@/lib/i18n';
+import { DayField } from './day-field';
 import { EmployeePicker } from './employee-picker';
+import { isMonth, monthProblem } from './form-checks';
 import { employeeOption, useEmployees, type Employees } from './use-employees';
 import { useGeneratePayslip } from './use-generate-payslip';
 
-const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const MONTH_LENGTH = 'YYYY-MM'.length;
 
 /** A notice period may be paid for some months after somebody has left. */
@@ -19,7 +20,7 @@ const NOTICE_MONTHS = 3;
 
 /** Those who may be paid for a month, some who left included: their contract has the last word. */
 function employeesOf(month: string, { active, former }: Employees) {
-  const mayBePaid = MONTH.test(month) ? former.filter(leftSince(month, NOTICE_MONTHS)) : [];
+  const mayBePaid = isMonth(month) ? former.filter(leftSince(month, NOTICE_MONTHS)) : [];
   return [
     ...active.map(employeeOption),
     ...mayBePaid.map(employeeOption).map(({ label, ...option }) => ({
@@ -44,33 +45,32 @@ interface NewPayslipProps {
 /** The month and the person: the rest comes from the contract. */
 export function NewPayslip({ onMade, onCancel }: NewPayslipProps) {
   const { t } = useTranslation();
-  const timeZone = useSchoolTimeZone();
+  const today = isoDateIn(useSchoolTimeZone());
   const employees = useEmployees();
   const { making, generate } = useGeneratePayslip(onMade);
-  const [month, setMonth] = useState(() => isoDateIn(timeZone).slice(0, MONTH_LENGTH));
+  const [month, setMonth] = useState(today.slice(0, MONTH_LENGTH));
   const [chosen, setChosen] = useState('');
   const [isChecked, setChecked] = useState(false);
 
   const options = employeesOf(month, employees);
   // Chosen for another month, and not to be paid for this one.
   const userId = options.some(({ value }) => value === chosen) ? chosen : '';
+  const problem = monthProblem(month, today);
 
   function submit() {
     setChecked(true);
-    if (MONTH.test(month) && userId) generate({ userId, period: month });
+    if (!problem && userId) generate({ userId, period: month });
   }
 
   return (
     <View>
-      <FormField
+      <DayField
         label={t('hr.payslips.month')}
         required
         value={month}
         onChangeText={setMonth}
-        error={isChecked && !MONTH.test(month) ? t('hr.problems.month') : undefined}
+        error={isChecked ? problem : undefined}
         placeholder={t('hr.monthFormat')}
-        autoCapitalize="none"
-        keyboardType="numbers-and-punctuation"
       />
       <EmployeePicker
         employees={employees}

@@ -13,11 +13,12 @@ import { SessionGate } from '@/components/auth/session-gate';
 import { getRefreshToken, getSavedTenantSlug, saveTenantSlug } from '@/lib/auth/secure-storage';
 import { endSession, openSession } from '@/lib/auth/session';
 import { useAuthStore } from '@/lib/auth/store';
+import type { AuthUser } from '@/lib/auth/types';
 import { router, visit } from '@/lib/test-utils/expo-router-mock';
 import { empty, installFakeApi, json } from '@/lib/test-utils/fake-api';
 import { WithQueries } from '@/lib/test-utils/queries';
 import { render, type Screen } from '@/lib/test-utils/render';
-import { PARENT, sessionOf } from '@/lib/test-utils/sessions';
+import { PARENT, TEACHER, sessionOf } from '@/lib/test-utils/sessions';
 
 const CHANGE = 'POST /api/users/me/password';
 const CLOSE = 'POST /api/users/me/delete';
@@ -27,8 +28,8 @@ const wrongPassword = () => json(401, { code: 'CURRENT_PASSWORD_INVALID' });
 
 let screen: Screen;
 
-beforeEach(async () => {
-  await openSession(sessionOf(PARENT, 'current'));
+async function openProfileOf(user: AuthUser) {
+  await openSession(sessionOf(user, 'current'));
   await saveTenantSlug('les-jasmins');
   visit('/profile');
   screen = await render(
@@ -38,7 +39,9 @@ beforeEach(async () => {
       </SessionGate>
     </WithQueries>,
   );
-});
+}
+
+beforeEach(() => openProfileOf(PARENT));
 
 afterEach(() => endSession(null));
 
@@ -124,6 +127,19 @@ describe('the end of an account', () => {
     expect(await getRefreshToken()).toBeNull();
     expect(await getSavedTenantSlug()).toBeNull();
     expect(router.replace).toHaveBeenLastCalledWith('/(auth)/login');
+  });
+
+  const STAFF_FILE = 'Votre contrat et vos congés restent au dossier';
+
+  it('says to an employee, and to nobody else, what the school keeps of their work', async () => {
+    await screen.press('Supprimer mon compte');
+    expect(screen.shows(STAFF_FILE)).toBe(false);
+
+    screen.unmount();
+    await openProfileOf(TEACHER);
+    await screen.press('Supprimer mon compte');
+    expect(screen.shows(STAFF_FILE)).toBe(true);
+    expect(screen.shows('la direction est prévenue')).toBe(true);
   });
 
   it('is not sent without the password', async () => {

@@ -15,7 +15,7 @@ import { useSendOnce } from '@/lib/api/use-send-once';
 import { readAmount } from '@/lib/billing/millimes';
 import i18n from '@/lib/i18n';
 import { typedAmount } from '@/lib/school/money';
-import { amountProblem, dayProblem, hasProblem, lastDayProblem } from './form-checks';
+import { amountProblem, dayProblem, endProblem, hasProblem } from './form-checks';
 
 const WEEKLY_HOURS = { min: 1, max: 80 };
 
@@ -42,14 +42,26 @@ function textsOf(contract: EmploymentContract | null): ContractTexts {
   };
 }
 
-function problemsOf({ userId, baseSalary, startDate, endDate, weeklyHours }: ContractTexts) {
+/**
+ * A contract for a fixed term says when it ends. One that was written without it, before this was
+ * asked, can still have the rest of its terms corrected.
+ */
+function needsItsEnd(type: ContractType, before: EmploymentContract | null): boolean {
+  const neverHadIt = before?.type === 'CDD' && before.endDate === null;
+  return type === 'CDD' && !neverHadIt;
+}
+
+function problemsOf(
+  { userId, baseSalary, startDate, endDate, weeklyHours }: ContractTexts,
+  { isEndNeeded }: { isEndNeeded: boolean },
+) {
   const hours = Number(weeklyHours);
   const isOutOfRange = weeklyHours !== '' && (hours < WEEKLY_HOURS.min || hours > WEEKLY_HOURS.max);
   return {
     userId: userId ? undefined : i18n.t('hr.problems.employee'),
     baseSalary: amountProblem(baseSalary, i18n.t('hr.problems.baseSalary')),
     startDate: dayProblem(startDate),
-    endDate: endDate ? lastDayProblem(startDate, endDate) : undefined,
+    endDate: endProblem(startDate, endDate, { isNeeded: isEndNeeded }),
     weeklyHours: isOutOfRange ? i18n.t('hr.problems.hours', WEEKLY_HOURS) : undefined,
   };
 }
@@ -89,14 +101,16 @@ export function useContractForm(contract: EmploymentContract | null, onSaved: ()
     },
   });
   const send = useSendOnce(saving.mutateAsync);
+  const isEndNeeded = needsItsEnd(texts.type, contract);
 
   return {
     texts,
     problems,
+    isEndNeeded,
     saving,
     change: (part: Partial<ContractTexts>) => setTexts((before) => ({ ...before, ...part })),
     save: () => {
-      const found = problemsOf(texts);
+      const found = problemsOf(texts, { isEndNeeded });
       setProblems(found);
       if (!hasProblem(found)) send(inputOf(texts));
     },

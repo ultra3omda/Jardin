@@ -154,6 +154,25 @@ describe('Correcting the account of a teacher', () => {
     ]);
   });
 
+  it('corrects a phone number, and takes one out', async () => {
+    const sent = school([anAccount('rim', 'Rim', { phone: '+216 22 345 678' })]);
+    const user = await openPage();
+    const phone = () => inWindow().getByLabelText('Téléphone (facultatif)');
+    const save = () => user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
+
+    await user.click(await buttonOf('Rim', 'Modifier'));
+    await user.clear(phone());
+    await user.type(phone(), '22');
+    await save();
+    expect(await inWindow().findByText('Un numéro a au moins 8 chiffres.')).toBeInTheDocument();
+    await user.clear(phone());
+    await save();
+
+    await waitFor(() =>
+      expect(changesOf(sent)).toEqual([['PATCH', '/api/teachers/rim', { phone: null }]]),
+    );
+  });
+
   it('does not ask for the address of an account that has none yet', async () => {
     const sent = school([anAccount('sami', 'Sami', { email: 'sami@ecole.invalid' })]);
     const user = await openPage();

@@ -24,6 +24,8 @@ export const NOTIFICATION_SUBJECTS = [
   'infirmary',
   'journal',
   'leave',
+  'payslip',
+  'staff-account-closed',
 ] as const;
 export type NotificationSubject = (typeof NOTIFICATION_SUBJECTS)[number];
 
@@ -82,6 +84,20 @@ export const NOTIFICATION_DESTINATIONS: Record<NotificationSubject, readonly Des
       mobile: '/(app)/manage/my-file?tab=leaves',
     },
   ],
+  payslip: [
+    {
+      readers: ['TEACHER', 'STAFF'],
+      web: '/mon-dossier?tab=payslips',
+      mobile: '/(app)/manage/my-file?tab=payslips',
+    },
+  ],
+  'staff-account-closed': [
+    {
+      readers: ['SCHOOL_ADMIN'],
+      web: '/hr?tab=contracts',
+      mobile: '/(app)/manage/hr?tab=contracts',
+    },
+  ],
 };
 
 const SUBJECT_OF_TYPE: Record<string, NotificationSubject> = {
@@ -104,7 +120,9 @@ function subjectOf(type: string, data: NotificationData): NotificationSubject | 
   if (data?.severity) return 'discipline';
   if (data?.outcome) return 'infirmary';
   if (data?.kind === 'journal') return 'journal';
+  if (data?.kind === 'staff-account-closed') return 'staff-account-closed';
   if (data?.leaveId) return 'leave';
+  if (data?.payslipId) return 'payslip';
   return null;
 }
 

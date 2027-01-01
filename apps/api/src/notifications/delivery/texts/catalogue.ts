@@ -17,6 +17,8 @@ export interface Formats {
   money(amount: number, currency: string): string;
   /** A day of the calendar: the same one everywhere. */
   day(day: Date): string;
+  /** A month written `2026-11`, in words. */
+  month(period: string): string;
   /** An instant, by the clock of the school. */
   moment(at: Date): string;
 }

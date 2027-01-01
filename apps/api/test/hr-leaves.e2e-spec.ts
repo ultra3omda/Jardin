@@ -22,6 +22,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/common/prisma/prisma.service';
 import { R2Service } from '../src/common/r2/r2.service';
+import { itIs } from './support/clock';
 
 const TENANT_A_SLUG = 't2c-leaves-a';
 const EMAIL_DOMAIN = 't2c-leaves-test.fr';
@@ -34,6 +35,8 @@ interface SeedActor {
 }
 
 describe('HR leaves (e2e)', () => {
+  itIs('2026-12-15T09:00:00Z');
+
   let app: INestApplication;
   let prisma: PrismaService;
   let tenantAId: string;

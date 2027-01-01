@@ -160,6 +160,24 @@ describe('The audit log of the platform (e2e)', () => {
     ]);
   });
 
+  it('tells that a salary was changed, and never what it is', async () => {
+    await write({
+      tenantId: school.id,
+      action: 'contract.updated',
+      resource: 'contract',
+      metadata: {
+        contractId: 'c1',
+        fields: ['baseSalary'],
+        values: { baseSalary: { from: '900', to: '1400.5' } },
+      },
+    });
+
+    const items = await entries({ resource: 'contract', tenantId: school.id });
+
+    expect(items).toHaveLength(1);
+    expect(items[0]?.metadata).toEqual({ contractId: 'c1', fields: ['baseSalary'], values: {} });
+  });
+
   it('shortens the lists of a big import', async () => {
     const tenantId = (await api.createSchool()).id;
     const studentIds = Array.from({ length: 45 }, () => createId());

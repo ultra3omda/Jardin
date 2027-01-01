@@ -11,8 +11,11 @@ const DAY_LENGTH = 'YYYY-MM-DD'.length;
  * where they are, which is still the day before in UTC.
  */
 export function schoolDayOf(sent: string, timeZone: string): Date {
-  const day = sent.length === DAY_LENGTH ? sent : isoDateIn(timeZone, new Date(sent));
-  return toDateColumn(day);
+  if (sent.length === DAY_LENGTH) return toDateColumn(sent);
+  // `2026-09-01T10` is written by the book (ISO 8601), and JavaScript cannot read it.
+  const instant = new Date(sent);
+  if (Number.isNaN(instant.getTime())) throw new BadRequestException(REFUSAL.DAY_NOT_READABLE);
+  return toDateColumn(isoDateIn(timeZone, instant));
 }
 
 /** The same for a day already kept, some of them written before days were kept that way. */

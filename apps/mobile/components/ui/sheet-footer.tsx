@@ -8,6 +8,8 @@ interface SheetFooterProps {
   submitLabel: string;
   onSubmit: () => void;
   onCancel: () => void;
+  /** When "Annuler" would be read as the answer: "Retour". */
+  cancelLabel?: string;
   saving: { isPending: boolean; error: Error | null };
   /** It cannot be undone: the button is red. */
   destructive?: boolean;
@@ -23,6 +25,7 @@ export function SheetFooter({
   submitLabel,
   onSubmit,
   onCancel,
+  cancelLabel,
   saving,
   destructive = false,
   disabled = false,
@@ -38,7 +41,7 @@ export function SheetFooter({
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <Button
-            label={t('common.cancel')}
+            label={cancelLabel ?? t('common.cancel')}
             variant="secondary"
             onPress={onCancel}
             disabled={saving.isPending}

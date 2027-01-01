@@ -1,4 +1,4 @@
-import { ANNUAL_LEAVE_ALLOWANCE_DAYS } from '@ecole-saas/shared';
+import { ANNUAL_LEAVE_ALLOWANCE_DAYS, isoDateIn } from '@ecole-saas/shared';
 import {
   BadRequestException,
   ConflictException,
@@ -12,6 +12,7 @@ import { LeaveStatus, LeaveType, Prisma } from '@prisma/client';
 import { fromDateColumn } from '../attendance/classroom/calendar-day';
 import { schoolOf } from '../attendance/classroom/school-checks';
 import { timeZoneOf, todayAt } from '../attendance/classroom/school-clock';
+import { waitForTurn } from '../attendance/classroom/turn';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
@@ -26,43 +27,24 @@ import type {
   ListLeavesResponseDto,
   ReviewLeaveRequestDto,
 } from './dto/leave-request.dto';
-import { assertEmployee, EMPLOYEE, employeeFields, employeeFilter } from './employee';
+import {
+  assertEmployee,
+  assertMayTakeLeave,
+  EMPLOYEE,
+  employeeFields,
+  employeeFilter,
+} from './employee';
 import { assertHrAdmin, type HrAuthor, isHrAdmin } from './hr-access';
 import { HrNotices } from './hr-notices.service';
 import { REFUSAL } from './hr-refusals';
-import { assertInOrder, schoolDayOf } from './school-days';
+import { computeBalance, computeLeaveDays } from './leave-days';
+import { assertDaysAreFree, assertWithinReach, leaveTurn } from './leave-rules';
+import { assertInOrder, schoolDay, schoolDayOf } from './school-days';
 
 type Tx = Prisma.TransactionClient;
 type Row = Prisma.LeaveRequestGetPayload<{ include: { employee: typeof EMPLOYEE } }>;
-type Days = Pick<Row, 'startDate' | 'endDate'>;
 
 const WITH_EMPLOYEE = { employee: EMPLOYEE } satisfies Prisma.LeaveRequestInclude;
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
-/** Inclusive calendar-day count between two dates (MVP — no weekend/holiday logic). */
-export function computeLeaveDays(start: Date, end: Date): number {
-  const startUtc = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate());
-  const endUtc = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate());
-  return Math.floor((endUtc - startUtc) / MS_PER_DAY) + 1;
-}
-
-/** The days of a leave that fall in a year: over New Year, it counts for a part in each. */
-function daysIn(year: number, { startDate, endDate }: Days): number {
-  const [first, last] = [new Date(Date.UTC(year, 0, 1)), new Date(Date.UTC(year, 11, 31))];
-  const [from, to] = [startDate > first ? startDate : first, endDate < last ? endDate : last];
-  return Math.max(0, computeLeaveDays(from, to));
-}
-
-/** Remaining paid-leave balance of a year = allowance − approved PAID days that fall in it. */
-export function computeBalance(
-  approvedPaid: ReadonlyArray<Days>,
-  year: number,
-  allowanceDays: number = ANNUAL_LEAVE_ALLOWANCE_DAYS,
-): { takenDays: number; remainingDays: number } {
-  const takenDays = approvedPaid.reduce((sum, leave) => sum + daysIn(year, leave), 0);
-  return { takenDays, remainingDays: allowanceDays - takenDays };
-}
-
 /**
  * Leave: asked for by the employee, answered once by the direction. Accepted, it is never
  * changed, only cancelled: the days are given back and it stays on the list.
@@ -83,17 +65,21 @@ export class LeavesService {
       ...(await employeeFilter(this.prisma, tenantId, user, query)),
       tenantId,
     };
-    const [rows, total] = await Promise.all([
+    // The direction reads first what waits for its answer.
+    const waitingFirst = isHrAdmin(user) ? [{ status: 'asc' } as const] : [];
+    const [rows, total, timeZone] = await Promise.all([
       this.prisma.leaveRequest.findMany({
         where,
         include: WITH_EMPLOYEE,
-        orderBy: [{ startDate: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
+        orderBy: [...waitingFirst, { startDate: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
         skip,
         take: pageSize,
       }),
       this.prisma.leaveRequest.count({ where }),
+      timeZoneOf(this.prisma, tenantId),
     ]);
-    return { items: rows.map(toResponse), total, page, pageSize };
+    const items = rows.map((row) => toResponse(atSchool(row, timeZone)));
+    return { items, total, page, pageSize };
   }
 
   async getById(id: string, user: AuthenticatedUser): Promise<LeaveRequestResponseDto> {
@@ -114,8 +100,11 @@ export class LeavesService {
     const timeZone = await timeZoneOf(this.prisma, tenantId);
     const [start, end] = [schoolDayOf(startDate, timeZone), schoolDayOf(endDate, timeZone)];
     assertInOrder(start, end);
+    assertWithinReach(start, end, isoDateIn(timeZone));
 
     const leave = await this.prisma.$transaction(async (tx) => {
+      await waitForTurn(tx, leaveTurn(tenantId, userId));
+      await assertDaysAreFree(tx, { tenantId, userId, startDate: start, endDate: end });
       const row = await tx.leaveRequest.create({
         data: {
           id: createId(),
@@ -152,9 +141,13 @@ export class LeavesService {
     if (isRefusal && !note) throw new BadRequestException(REFUSAL.LEAVE_REFUSAL_REASON_REQUIRED);
 
     const leave = await this.prisma.$transaction(async (tx) => {
-      const { userId, tenantId } = await this.findOrThrow(tx, id, actor);
+      const asked = await this.findOrThrow(tx, id, actor);
+      const { userId, tenantId } = asked;
       // An admin can never approve/reject their own leave.
       if (userId === actor.id) throw new ForbiddenException(REFUSAL.CANNOT_REVIEW_OWN_LEAVE);
+      await waitForTurn(tx, leaveTurn(tenantId, userId));
+      const isWaiting = asked.status === LeaveStatus.PENDING && !asked.deletedAt;
+      if (isWaiting && !isRefusal) await assertDaysAreFree(tx, asked, [LeaveStatus.APPROVED]);
       const { count } = await tx.leaveRequest.updateMany({
         where: { id, tenantId, status: LeaveStatus.PENDING, deletedAt: null },
         data: { status, reviewNote: note, reviewedById: actor.id, reviewedAt: new Date() },
@@ -197,6 +190,15 @@ export class LeavesService {
         event: wasPending ? 'request-cancelled' : 'cancelled',
       });
     }
+    // The direction had been told of the request.
+    if (leave.userId === actor.id && leave.status === LeaveStatus.PENDING) {
+      const { employeeName: employee } = employeeFields(leave.employee);
+      this.notices.tellDirection(leave.tenantId, actor, {
+        ...factsOf(leave),
+        event: 'withdrawn',
+        employee,
+      });
+    }
   }
 
   async balance(
@@ -205,7 +207,7 @@ export class LeavesService {
   ): Promise<LeaveBalanceResponseDto> {
     const tenantId = schoolOf(user);
     const userId = isHrAdmin(user) ? (query.userId ?? user.id) : user.id;
-    if (userId !== user.id) await assertEmployee(this.prisma, tenantId, userId);
+    if (userId !== user.id) await assertMayTakeLeave(this.prisma, tenantId, userId);
     const year = query.year ?? Number((await todayAt(this.prisma, tenantId)).slice(0, 4));
     const approvedPaid = await this.prisma.leaveRequest.findMany({
       where: {
@@ -225,7 +227,7 @@ export class LeavesService {
 
   /** Employees only reach their own leave. */
   private async findOrThrow(
-    db: Pick<Tx, 'leaveRequest'>,
+    db: Pick<Tx, 'leaveRequest' | 'tenant'>,
     id: string,
     user: AuthenticatedUser,
   ): Promise<Row> {
@@ -239,7 +241,7 @@ export class LeavesService {
       include: WITH_EMPLOYEE,
     });
     if (!row) throw new NotFoundException(REFUSAL.LEAVE_REQUEST_NOT_FOUND);
-    return row;
+    return atSchool(row, await timeZoneOf(db, row.tenantId));
   }
 
   private trace(
@@ -263,6 +265,13 @@ export const tracedLeave = (leave: Pick<Row, 'id' | 'userId' | 'startDate' | 'en
   employeeId: leave.userId,
   startDate: fromDateColumn(leave.startDate),
   endDate: fromDateColumn(leave.endDate),
+});
+
+/** With its days as the school counts them: some were written at the midnight of a phone. */
+const atSchool = (row: Row, timeZone: string): Row => ({
+  ...row,
+  startDate: schoolDay(row.startDate, timeZone),
+  endDate: schoolDay(row.endDate, timeZone),
 });
 
 /** What people are told of a leave, whatever became of it. */

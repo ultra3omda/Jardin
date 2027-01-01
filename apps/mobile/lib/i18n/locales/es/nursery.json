@@ -88,7 +88,7 @@
       "teachers": "Nuevo educador"
     },
     "closeText": {
-      "teachers": "Esta persona ya no podrá iniciar sesión. Sus contratos en curso terminan hoy y sus solicitudes de permiso pendientes se retiran. Sus actividades siguen en el horario: recuerda asignarlas a otra persona. Sus próximas citas se cancelarán y se avisará a las familias. Podrás reactivar la cuenta."
+      "teachers": "Esta persona ya no podrá iniciar sesión. Sus contratos en curso terminan hoy, un contrato futuro se elimina y sus solicitudes de permiso pendientes se retiran. Sus actividades siguen en el horario: recuerda asignarlas a otra persona. Sus próximas citas se cancelarán y se avisará a las familias. Podrás reactivar la cuenta, lo que no restablece sus contratos."
     }
   },
   "activities": {

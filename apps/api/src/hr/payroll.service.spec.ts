@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { AuditTrailService } from '../common/audit/audit-trail.service';
 import type { PrismaService } from '../common/prisma/prisma.service';
-import { contractForMonth, daysOfMonth } from './contract-in-force';
+import { contractForMonth, daysOfMonth, partialMonthOf } from './contract-in-force';
+import type { HrNotices } from './hr-notices.service';
 import { PayrollService } from './payroll.service';
 import { computePayslipTotals } from './payslip-totals';
 
@@ -43,6 +44,8 @@ describe('computePayslipTotals', () => {
 
 describe('contractForMonth', () => {
   const contract = (startDate: string, endDate: string | null = null) => ({
+    id: 'c1',
+    createdAt: new Date('2025-08-01'),
     status: ContractStatus.ACTIVE as ContractStatus,
     startDate: new Date(startDate),
     endDate: endDate === null ? null : new Date(endDate),
@@ -81,6 +84,28 @@ describe('contractForMonth', () => {
     expect(contractForMonth([ended], '2026-12', TUNIS)).toBeUndefined();
   });
 
+  it('always takes the same of two that started the same day: the one written last', () => {
+    const first = contract('2026-09-01');
+    const second = { ...contract('2026-09-01'), id: 'c2', createdAt: new Date('2026-09-02') };
+
+    expect(contractForMonth([first, second], '2026-12', TUNIS)).toBe(second);
+    expect(contractForMonth([second, first], '2026-12', TUNIS)).toBe(second);
+  });
+
+  it('says which days of a month it covers, when it is not all of them', () => {
+    const replacement = contract('2026-11-24', '2027-01-03');
+
+    expect(partialMonthOf(replacement, '2026-11', TUNIS)).toEqual({
+      firstDay: '2026-11-24',
+      lastDay: '2026-11-30',
+    });
+    expect(partialMonthOf(replacement, '2026-12', TUNIS)).toBeNull();
+    expect(partialMonthOf(replacement, '2027-01', TUNIS)).toEqual({
+      firstDay: '2027-01-01',
+      lastDay: '2027-01-03',
+    });
+  });
+
   it('finds none for a month without a contract', () => {
     expect(contractForMonth([], '2026-12', TUNIS)).toBeUndefined();
     expect(contractForMonth([contract('2027-01-01')], '2026-12', TUNIS)).toBeUndefined();
@@ -90,7 +115,11 @@ describe('contractForMonth', () => {
 describe('PayrollService', () => {
   // How payslips are made, issued and cancelled is in test/payslips.e2e-spec.ts.
   it('is for the direction only', async () => {
-    const service = new PayrollService({} as PrismaService, {} as AuditTrailService);
+    const service = new PayrollService(
+      {} as PrismaService,
+      {} as AuditTrailService,
+      {} as HrNotices,
+    );
     const author = {
       actor: { id: 't', email: 't@school.test', tenantId: 's', role: UserRole.TEACHER },
       meta: {},

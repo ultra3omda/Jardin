@@ -13,8 +13,10 @@ const TOOL = /^\/\(app\)\/manage\/([^?]+)/;
 const SCREENS: readonly Href[] = [
   '/(app)/life',
   '/(app)/manage/appointments',
+  '/(app)/manage/hr?tab=contracts',
   '/(app)/manage/hr?tab=leaves',
   '/(app)/manage/my-file?tab=leaves',
+  '/(app)/manage/my-file?tab=payslips',
   '/(app)/parent/activities',
   '/(app)/parent/appointments',
   '/(app)/parent/attendance',

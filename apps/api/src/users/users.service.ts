@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
 import { Tenant, User } from '@prisma/client';
 
+import { describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { PushTokensService } from '../common/push/push-tokens.service';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
@@ -53,7 +54,9 @@ export class UsersService {
     await this.writeAudit('users.profile_updated', {
       userId,
       tenantId: existing.tenantId,
-      metadata: { updatedFields: Object.keys(dto) },
+      metadata: {
+        ...describeChanges(existing, updated, { show: ['firstName', 'lastName', 'locale'] }),
+      },
       ...meta,
     });
 
@@ -93,9 +96,7 @@ export class UsersService {
   }
 
   /** Read the caller's current notification delivery preferences. */
-  async getNotificationPreferences(
-    userId: string,
-  ): Promise<NotificationPreferencesResponseDto> {
+  async getNotificationPreferences(userId: string): Promise<NotificationPreferencesResponseDto> {
     const user = await this.prisma.user.findFirst({
       where: { id: userId, deletedAt: null },
       select: {

@@ -4,6 +4,7 @@ import { View, type ViewStyle } from 'react-native';
 
 import { RADIUS_PX, isoDateIn } from '@ecole-saas/shared';
 import { Card, StatusChip, Tap, Text, semantic } from '@klasso/ui-mobile';
+import { Notice } from '@/components/ui/notice';
 import { Written } from '@/components/ui/written';
 import type { CancelledPayslip, Payslip, PayslipLine, PayslipLineKind } from '@/lib/api/hr';
 import { formatDay, useSchoolTimeZone } from '@/lib/api/school-day';
@@ -29,6 +30,7 @@ export function PayslipDetails({ payslip, onRemove, isChanging }: PayslipDetails
     <View style={{ gap: 12 }}>
       <PayslipHeading payslip={payslip} />
       <PayslipHistory payslip={payslip} />
+      <DaysCovered {...payslip} />
       <Card style={{ paddingVertical: 0 }}>
         <Row label={t('hr.contracts.baseSalary')} amount={amount(baseSalary)} />
         {components.map((line) => (
@@ -55,6 +57,14 @@ export function PayslipDetails({ payslip, onRemove, isChanging }: PayslipDetails
       </Text>
     </View>
   );
+}
+
+/** The pay of a month starts from the salary of a full one: said when the contract is shorter. */
+function DaysCovered({ partialMonth }: Pick<Payslip, 'partialMonth'>) {
+  const { t } = useTranslation();
+  if (!partialMonth) return null;
+  const [first, last] = [formatDay(partialMonth.firstDay), formatDay(partialMonth.lastDay)];
+  return <Notice tone="info" text={t('hr.payslips.partialMonth', { first, last })} />;
 }
 
 const LINES = {

@@ -49,6 +49,7 @@
   "closing": {
     "question": "Supprimer votre compte ?",
     "text": "Vos appareils seront déconnectés et vous ne pourrez plus entrer dans Klasso. Vos rendez-vous à venir seront annulés. Votre établissement garde les dossiers scolaires et les factures où votre nom figure.",
+    "staffFile": "Votre contrat et vos congés restent au dossier de l'établissement, et la direction est prévenue.",
     "password": "Votre mot de passe actuel",
     "confirm": "Supprimer mon compte"
   }

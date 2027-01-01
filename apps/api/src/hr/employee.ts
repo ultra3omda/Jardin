@@ -25,22 +25,26 @@ export function employeeFields(employee: Employee): {
   return { employeeName: fullName(employee), employeeActive: employee.deletedAt === null };
 }
 
+const ON_THE_PAYROLL = [UserRole.TEACHER, UserRole.STAFF];
+
 /** Refuses who has no contract with the school: a parent, or somebody of another school. */
-export async function assertEmployee(
+export function assertEmployee(
   db: Db,
   tenantId: string,
   userId: string,
   among: Prisma.UserWhereInput = {},
 ): Promise<void> {
-  const employee = await db.user.findFirst({
-    where: {
-      role: { in: [UserRole.TEACHER, UserRole.STAFF] },
-      ...among,
-      id: userId,
-      tenantId,
-    },
-    select: { id: true },
-  });
+  return assertOneOf(db, { role: { in: ON_THE_PAYROLL }, ...among, id: userId, tenantId });
+}
+
+/** The same, with those who run the school: they take leave too. */
+export function assertMayTakeLeave(db: Db, tenantId: string, userId: string): Promise<void> {
+  const role = { in: [...ON_THE_PAYROLL, UserRole.SCHOOL_ADMIN] };
+  return assertOneOf(db, { role, id: userId, tenantId });
+}
+
+async function assertOneOf(db: Db, where: Prisma.UserWhereInput): Promise<void> {
+  const employee = await db.user.findFirst({ where, select: { id: true } });
   if (!employee) throw new NotFoundException(REFUSAL.EMPLOYEE_NOT_FOUND);
 }
 

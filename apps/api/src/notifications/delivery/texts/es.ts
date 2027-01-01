@@ -168,6 +168,12 @@ export const es: NoticeCatalogue = {
           discreet: { title, body: `${body} Abre Klasso para leer el motivo.` },
         };
       }
+      case 'withdrawn':
+        return {
+          title: 'Solicitud de permiso retirada',
+          body: `${leave.employee} retira su solicitud de permiso ${days}.`,
+          action: 'Ver las solicitudes',
+        };
       case 'request-cancelled':
         return {
           title: 'Solicitud de permiso anulada',
@@ -182,4 +188,27 @@ export const es: NoticeCatalogue = {
         };
     }
   },
+  payslip: ({ month: period, event }, format) => {
+    const action = 'Ver mis nóminas';
+    const month = format.month(period);
+    if (event === 'cancelled') {
+      return {
+        title: 'Nómina anulada',
+        body: `La dirección ha anulado tu nómina de ${month}: no la utilices más.`,
+        action,
+      };
+    }
+    return {
+      title: 'Nueva nómina',
+      body: `Tu nómina de ${month} está disponible.`,
+      action,
+    };
+  },
+  'staff-account-closed': ({ employee, hasRunningContract }) => ({
+    title: 'Un miembro del personal ha eliminado su cuenta',
+    body: hasRunningContract
+      ? `${employee} ha eliminado su cuenta de Klasso. Su contrato sigue en vigor: si ha terminado, ponle una fecha de fin.`
+      : `${employee} ha eliminado su cuenta de Klasso.`,
+    action: 'Ver los contratos',
+  }),
 };

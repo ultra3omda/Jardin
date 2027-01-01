@@ -8,11 +8,9 @@ import { createId } from '@paralleldrive/cuid2';
 import { PayslipStatus, Prisma, type EmploymentContract } from '@prisma/client';
 
 import { schoolOf } from '../attendance/classroom/school-checks';
-import { timeZoneOf } from '../attendance/classroom/school-clock';
 import { waitForTurn } from '../attendance/classroom/turn';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { contractForMonth } from './contract-in-force';
 import type {
   AddPayslipComponentDto,
   CancelPayslipDto,
@@ -21,7 +19,9 @@ import type {
 } from './dto/payslip.dto';
 import { assertEmployee } from './employee';
 import { assertHrAdmin, type HrAuthor } from './hr-access';
+import { HrNotices } from './hr-notices.service';
 import { REFUSAL } from './hr-refusals';
+import { answerOf, contractOf, refuseMonthToCome, type PayslipKey } from './payslip-month';
 import { findPayslip } from './payslip-reader.service';
 import { computePayslipTotals, type PayslipLine } from './payslip-totals';
 import {
@@ -30,7 +30,6 @@ import {
   PAYSLIP_CANCELLED,
   PAYSLIP_PARTS,
   snapshotOf,
-  toPayslipResponse,
   type PayslipRow,
 } from './payslip.mapper';
 
@@ -38,9 +37,6 @@ import {
 export { computePayslipTotals };
 
 type Tx = Prisma.TransactionClient;
-
-/** There is one payslip for each employee and each month of a school. */
-type PayslipKey = Pick<PayslipRow, 'tenantId' | 'userId' | 'period'>;
 
 /**
  * Payslips: made from the contract of their month, completed line by line, then issued once
@@ -55,6 +51,7 @@ export class PayrollService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditTrailService,
+    private readonly notices: HrNotices,
   ) {}
 
   async generate(
@@ -67,6 +64,7 @@ export class PayrollService {
     await assertEmployee(this.prisma, tenantId, userId);
 
     const key = { tenantId, userId, period };
+    await refuseMonthToCome(this.prisma, key);
     const draft = await this.prisma.$transaction(async (tx) => {
       await waitForTurn(tx, `payslip-of:${tenantId}:${userId}:${period}`);
       const { id: contractId, baseSalary, currency } = await this.contractFor(tx, key);
@@ -76,7 +74,7 @@ export class PayrollService {
       await this.trace(tx, 'payslip.generated', row, { contractId, ...amountsOf(row) }, author);
       return row;
     });
-    return toPayslipResponse(draft, { showsNotes: true });
+    return answerOf(this.prisma, draft);
   }
 
   addComponent(
@@ -117,9 +115,10 @@ export class PayrollService {
     });
   }
 
-  issue(id: string, author: HrAuthor): Promise<PayslipResponseDto> {
-    return this.change(id, author, async (tx, draft) => {
+  async issue(id: string, author: HrAuthor): Promise<PayslipResponseDto> {
+    const payslip = await this.change(id, author, async (tx, draft) => {
       if (!isDraft(draft)) throw new BadRequestException(REFUSAL.ALREADY_ISSUED);
+      await refuseMonthToCome(tx, draft);
       const { netSalary } = computePayslipTotals(draft.baseSalary, draft.components);
       if (netSalary.lt(0)) throw new BadRequestException(REFUSAL.PAYSLIP_NEGATIVE_NET);
       const issued = await this.save(tx, draft, draft.components, {
@@ -129,10 +128,16 @@ export class PayrollService {
       await this.trace(tx, 'payslip.issued', issued, amountsOf(issued), author);
       return issued;
     });
+    this.tell(payslip, 'issued', author);
+    return payslip;
   }
 
-  cancel(id: string, { reason }: CancelPayslipDto, author: HrAuthor): Promise<PayslipResponseDto> {
-    return this.change(id, author, async (tx, issued) => {
+  async cancel(
+    id: string,
+    { reason }: CancelPayslipDto,
+    author: HrAuthor,
+  ): Promise<PayslipResponseDto> {
+    const payslip = await this.change(id, author, async (tx, issued) => {
       if (isDraft(issued) || issued.deletedAt) {
         throw new BadRequestException(REFUSAL.PAYSLIP_NOT_ISSUED);
       }
@@ -141,6 +146,8 @@ export class PayrollService {
       await this.trace(tx, PAYSLIP_CANCELLED, cancelled, details, author);
       return cancelled;
     });
+    this.tell(payslip, 'cancelled', author);
+    return payslip;
   }
 
   async remove(id: string, author: HrAuthor): Promise<void> {
@@ -163,17 +170,19 @@ export class PayrollService {
       await waitForTurn(tx, `payslip:${id}`);
       return work(tx, await findPayslip(tx, id, actor));
     });
-    return toPayslipResponse(row, { showsNotes: true });
+    return answerOf(this.prisma, row);
   }
 
-  private async contractFor(
-    tx: Tx,
-    { tenantId, userId, period }: PayslipKey,
-  ): Promise<EmploymentContract> {
-    const contracts = await tx.employmentContract.findMany({
-      where: { tenantId, userId, deletedAt: null },
-    });
-    const contract = contractForMonth(contracts, period, await timeZoneOf(tx, tenantId));
+  private tell(
+    { id: payslipId, userId, period }: PayslipResponseDto,
+    event: 'issued' | 'cancelled',
+    { actor }: HrAuthor,
+  ): void {
+    this.notices.tell(schoolOf(actor), userId, { subject: 'payslip', payslipId, month: period, event });
+  }
+
+  private async contractFor(tx: Tx, key: PayslipKey): Promise<EmploymentContract> {
+    const { contract } = await contractOf(tx, key);
     if (!contract) throw new BadRequestException(REFUSAL.NO_ACTIVE_CONTRACT);
     return contract;
   }

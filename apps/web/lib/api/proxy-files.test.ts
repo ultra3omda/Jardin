@@ -19,6 +19,20 @@ const NAME = 'inline; filename="fiche.pdf"';
 
 afterEach(() => vi.unstubAllGlobals());
 
+it.each([
+  ['the rule the API gives', { 'cache-control': 'private, max-age=0' }, 'private, max-age=0'],
+  ['no copy at all, when it gives none', {}, 'private, no-store'],
+])('keeps %s for what the staff file holds', async (_, given, expected) => {
+  vi.stubGlobal('fetch', async () => new Response(FILE, { headers: given as HeadersInit }));
+  const asked = new NextRequest('http://localhost/api/hr/payslips/1/pdf', {
+    headers: { authorization: 'Bearer token' },
+  });
+
+  const answer = await hr.GET(asked, { params: { action: ['payslips', '1', 'pdf'] } });
+
+  expect(answer.headers.get('cache-control')).toBe(expected);
+});
+
 it.each(Object.entries({ activities, billing, bulletins, hr, imports }))(
   'keeps every byte and the name of a file of /api/%s',
   async (resource, { GET }) => {

@@ -60,7 +60,9 @@
     "deleteText": "{name}, {type}. Solo para un contrato introducido por error. Si alguien se va, usa mejor «Finalizar»: el contrato sigue en la lista.",
     "deleted": "Contrato eliminado.",
     "notDeleted": "El contrato no se ha eliminado.",
-    "hoursUnknown": "Sin especificar"
+    "hoursUnknown": "Sin especificar",
+    "notes": "Notas de la dirección",
+    "salaryChange": "Un salario corregido aquí se aplica a toda nómina preparada después, incluso de un mes pasado; un borrador ya preparado conserva el anterior. Para un aumento, pon fin a este contrato el día anterior y crea uno nuevo."
   },
   "leave": {
     "title": "Permisos",
@@ -103,7 +105,8 @@
     "type": "Tipo de permiso",
     "send": "Enviar la solicitud",
     "sent": "Solicitud enviada.",
-    "notSent": "La solicitud no se ha enviado."
+    "notSent": "La solicitud no se ha enviado.",
+    "balanceUnknown": "No se ha podido leer el saldo de sus permisos."
   },
   "payslips": {
     "title": "Nóminas",
@@ -161,14 +164,17 @@
     "cancelled": "Nómina anulada.",
     "notCancelled": "La nómina no se ha anulado.",
     "pdfInFrench": "El PDF está en francés.",
-    "fileName": "Nómina {month} {name}"
+    "fileName": "Nómina {month} {name}",
+    "partialMonth": "El contrato solo cubre del {first} al {last}: la nómina parte del salario de un mes completo. Añade una retención por los demás días.",
+    "issueTextLeft": "{name}, {month}. Neto a pagar: {net}. Su cuenta está cerrada: descarga la nómina y entrégasela. Una nómina emitida ya no se modifica.",
+    "cancelTextLeft": "{name}, {month}. Su cuenta está cerrada: avisa a esta persona de que la nómina ya no es válida. Después podrás generar una nueva nómina para este mes."
   },
   "employee": "Empleado",
   "searchEmployee": "Buscar un empleado",
   "chooseEmployee": "Elegir un empleado…",
   "employeesNotLoaded": "No se ha podido cargar la lista de empleados.",
   "haveLeft": "Han dejado el centro",
-  "whoLeft": "{name} <light>(ya no trabaja aquí)</light>",
+  "whoLeft": "{name} <light>(cuenta desactivada)</light>",
   "inDinars": "{label} (TND)",
   "standings": {
     "COMING": "Próximo",
@@ -177,7 +183,10 @@
   },
   "problems": {
     "threeDecimals": "Un importe tiene tres decimales como máximo.",
-    "month": "Indica el mes, por ejemplo 2026-12."
+    "month": "Indica el mes, por ejemplo 2026-12.",
+    "monthToCome": "Este mes todavía no ha empezado.",
+    "daysTooFar": "Estas fechas están demasiado lejos de hoy, o el permiso es demasiado largo. Comprueba el año.",
+    "fixedTermEnd": "Un contrato de duración determinada tiene una fecha de fin."
   },
   "own": {
     "contract": {

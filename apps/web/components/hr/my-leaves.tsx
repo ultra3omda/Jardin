@@ -25,7 +25,7 @@ export function MyLeaves() {
   const tFields = useTranslations('fields');
   const tCommon = useTranslations('common');
   const list = usePagedList([...HR_KEY, 'leaves', 'mine'], listLeaves);
-  const balance = useLeaveBalance();
+  const { balance } = useLeaveBalance();
   const balanceText = useBalanceText();
   const daysLeft = balance ? balanceText(balance) : '';
   const [isRequesting, setRequesting] = useState(false);

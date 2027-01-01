@@ -184,6 +184,7 @@ export * from './crash-words';
 
 export * from './design-tokens';
 export * from './status-roles';
+export * from './staff-file-limits';
 
 // ============================================================================
 // RH / Paie (T2c)

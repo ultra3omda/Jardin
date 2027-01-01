@@ -60,7 +60,9 @@
     "deleteText": "{name}, {type}. Only for a contract entered by mistake. When somebody leaves, use “End” instead: the contract stays in the list.",
     "deleted": "Contract deleted.",
     "notDeleted": "The contract has not been deleted.",
-    "hoursUnknown": "Not specified"
+    "hoursUnknown": "Not specified",
+    "notes": "Management notes",
+    "salaryChange": "A salary corrected here applies to every payslip prepared from now on, even for a past month; a draft already prepared keeps the old one. For a raise, give this contract an end date the day before instead, then create a new one."
   },
   "leave": {
     "title": "Leave",
@@ -103,7 +105,8 @@
     "type": "Type of leave",
     "send": "Send the request",
     "sent": "Request sent.",
-    "notSent": "The request has not been sent."
+    "notSent": "The request has not been sent.",
+    "balanceUnknown": "Their leave balance could not be read."
   },
   "payslips": {
     "title": "Payslips",
@@ -161,14 +164,17 @@
     "cancelled": "Payslip cancelled.",
     "notCancelled": "The payslip has not been cancelled.",
     "pdfInFrench": "The PDF is in French.",
-    "fileName": "Payslip {month} {name}"
+    "fileName": "Payslip {month} {name}",
+    "partialMonth": "The contract only covers {first} to {last}: the payslip starts from the salary of a full month. Add a deduction for the other days.",
+    "issueTextLeft": "{name}, {month}. Net pay: {net}. Their account is closed: download the payslip and hand it to them. An issued payslip can no longer be changed.",
+    "cancelTextLeft": "{name}, {month}. Their account is closed: tell them that the payslip is no longer valid. You can then generate a new payslip for this month."
   },
   "employee": "Employee",
   "searchEmployee": "Search for an employee",
   "chooseEmployee": "Choose an employee…",
   "employeesNotLoaded": "The list of employees could not be loaded.",
   "haveLeft": "Have left the school",
-  "whoLeft": "{name} <light>(left)</light>",
+  "whoLeft": "{name} <light>(account deactivated)</light>",
   "inDinars": "{label} (TND)",
   "standings": {
     "COMING": "Upcoming",
@@ -177,7 +183,10 @@
   },
   "problems": {
     "threeDecimals": "An amount has three decimals at most.",
-    "month": "Enter the month, for example 2026-12."
+    "month": "Enter the month, for example 2026-12.",
+    "monthToCome": "This month has not started yet.",
+    "daysTooFar": "These dates are too far from today, or the leave is too long. Check the year.",
+    "fixedTermEnd": "A fixed-term contract has an end date."
   },
   "own": {
     "contract": {

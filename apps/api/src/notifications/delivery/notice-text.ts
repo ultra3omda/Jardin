@@ -10,6 +10,7 @@ import { fr } from './texts/fr';
 const CATALOGUES: Record<Locale, NoticeCatalogue> = { fr, en, ar, es };
 
 const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' };
+const MONTH: Intl.DateTimeFormatOptions = { month: 'long', year: 'numeric' };
 const MOMENT: Intl.DateTimeFormatOptions = {
   weekday: 'long',
   day: 'numeric',
@@ -32,6 +33,8 @@ export function noticeText(notice: Notice, { locale, timeZone }: ReaderSettings)
     money: (amount, currency) => formatMoney(amount, currency, locale),
     // Days are stored at midnight UTC.
     day: (day) => formatDateTimeIn('UTC', day, locale, DAY),
+    month: (period) =>
+      formatDateTimeIn('UTC', new Date(`${period}-01T00:00:00.000Z`), locale, MONTH),
     moment: (at) => formatDateTimeIn(timeZone, at, locale, MOMENT),
   };
   const words = write(CATALOGUES[locale], isolated(notice, locale), formats);

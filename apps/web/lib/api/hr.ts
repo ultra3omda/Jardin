@@ -46,6 +46,7 @@ export interface ContractInput {
   endDate: string | null;
   baseSalary: number;
   weeklyHours: number | null;
+  notes: string | null;
 }
 
 /** `null` empties a field; one that is left out stays as it is. */
@@ -167,6 +168,8 @@ export interface Payslip extends Written, OfEmployee, PayslipAmounts {
   /** For the direction only. */
   notes: string | null;
   components: PayslipLine[];
+  /** Only with a single draft, when its contract does not cover the whole month. */
+  partialMonth?: { firstDay: string; lastDay: string } | null;
   /** Only with a single payslip, not in a list. */
   cancelledVersions?: CancelledPayslip[];
 }

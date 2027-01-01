@@ -77,7 +77,7 @@ describe('the contracts of the staff in Arabic', () => {
       'ساري المفعول',
       '35 ساعة في الأسبوع',
       'ملاحظات: فترة تجريبية',
-      'سامي الغربي (غادر المؤسسة)',
+      'سامي الغربي (حساب معطّل)',
       'عقد محدد المدة، من ',
       'منتهٍ',
       'عقد بالساعة',
@@ -137,7 +137,14 @@ describe('the contracts of the staff in Arabic', () => {
     const [first, last] = [formatDay('2026-09-01'), formatDay('2026-10-15')];
     await screen.press(`تعديل: سامي الغربي، عقد محدد المدة، من ${first} إلى ${last}`);
 
-    expectArabic(screen, 'تعديل العقد', 'انتهى هذا العقد.');
+    expectArabic(
+      screen,
+      'تعديل العقد',
+      'انتهى هذا العقد. يُستأنف إذا أدخلت تاريخ نهاية قادمًا.',
+      'عند الزيادة، ',
+    );
+    // A fixed-term contract does not do without an end.
+    expect(screen.shows('أو مسحته')).toBe(false);
   });
 
   it.each([
@@ -166,14 +173,14 @@ it.each([
     'Permanent contract, from 01/09/2026',
     'In force',
     '35 hours per week',
-    'سامي الغربي (left)',
+    'سامي الغربي (account deactivated)',
   ],
   [
     'es',
     'Contrato indefinido, desde el 01/09/2026',
     'En vigor',
     '35 horas por semana',
-    'سامي الغربي (ya no trabaja aquí)',
+    'سامي الغربي (cuenta desactivada)',
   ],
 ])('the contracts are written in %s too', async (language, ...words) => {
   const screen = await openStaffFile(language);

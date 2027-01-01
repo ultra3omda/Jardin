@@ -8,8 +8,8 @@ function refusals<Code extends string>(sentences: Record<Code, string>): Refusal
 }
 
 /**
- * What somebody reads when the staff file refuses something. The phone shows these sentences
- * as they are; the web has its own, in each language, under the same codes.
+ * What the staff file refuses. The web and the phone say it in the language of their reader,
+ * under the same codes (`packages/shared/src/refusals`).
  */
 export const REFUSAL = refusals({
   HR_ADMIN_REQUIRED: 'Seule la direction gère les contrats, les congés et la paie.',
@@ -40,4 +40,14 @@ export const REFUSAL = refusals({
   PAYSLIP_NEGATIVE_NET:
     "Le net à payer est négatif : les retenues dépassent le brut. Corrigez les lignes avant d'émettre la fiche.",
   ALREADY_ISSUED: 'Cette fiche de paie est déjà émise.',
+  DAY_NOT_READABLE: "Cette date n'est pas lisible. Écrivez-la ainsi : 2026-10-15.",
+  PAYSLIP_MONTH_TO_COME:
+    "Ce mois n'a pas encore commencé. Une fiche de paie se prépare pour le mois en cours ou pour un mois passé.",
+  LEAVE_DAYS_TOO_FAR:
+    "Ces dates sont trop loin d'aujourd'hui, ou le congé est trop long. Vérifiez l'année.",
+  LEAVE_OVERLAP:
+    "Cette personne a déjà un congé, demandé ou accepté, sur une partie de ces jours. Choisissez d'autres jours.",
+  CONTRACT_OVERLAP:
+    "Cette personne a déjà un contrat sur ces dates. Donnez d'abord une date de fin à l'autre contrat.",
+  FIXED_TERM_NEEDS_END: 'Un contrat à durée déterminée a une date de fin. Indiquez-la.',
 });

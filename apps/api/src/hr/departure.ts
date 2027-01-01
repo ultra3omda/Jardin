@@ -3,6 +3,7 @@ import { ContractStatus, LeaveStatus, type Prisma } from '@prisma/client';
 import { timeZoneOf } from '../attendance/classroom/school-clock';
 import { waitForTurn } from '../attendance/classroom/turn';
 import { type AuditEvent, describeChanges } from '../common/audit/audit-trail.service';
+import { employeeTurn } from './contract-rules';
 import { contractTurn, endedTerms, termsOf } from './contracts.service';
 import { tracedLeave } from './leaves.service';
 import { schoolDay } from './school-days';
@@ -28,6 +29,8 @@ export async function closeStaffFile(tx: Tx, employee: Employee, record: Record)
 }
 
 async function endContracts(tx: Tx, { id: userId, tenantId }: Employee, record: Record) {
+  // Whoever is writing a contract for them finishes first, or will find the account closed.
+  await waitForTurn(tx, employeeTurn(tenantId, userId));
   const today = schoolDay(new Date(), await timeZoneOf(tx, tenantId));
   const running = { tenantId, userId, status: ContractStatus.ACTIVE, deletedAt: null };
   const contracts = await tx.employmentContract.findMany({ where: running, select: { id: true } });

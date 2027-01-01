@@ -175,6 +175,12 @@ export const ar: NoticeCatalogue = {
           discreet: { title, body: `${body} افتح كلاسو لقراءة السبب.` },
         };
       }
+      case 'withdrawn':
+        return {
+          title: 'سُحب طلب الإجازة',
+          body: `سُحب طلب إجازة ${leave.employee} ${days}.`,
+          action: 'الاطلاع على الطلبات',
+        };
       case 'request-cancelled':
         return {
           title: 'أُلغي طلب الإجازة',
@@ -189,4 +195,27 @@ export const ar: NoticeCatalogue = {
         };
     }
   },
+  payslip: ({ month: period, event }, format) => {
+    const action = 'الاطلاع على بطاقات خلاصي';
+    const month = format.month(period);
+    if (event === 'cancelled') {
+      return {
+        title: 'أُلغيت بطاقة الخلاص',
+        body: `ألغت الإدارة بطاقة خلاصك لشهر ${month}: لا تستعملها بعد الآن.`,
+        action,
+      };
+    }
+    return {
+      title: 'بطاقة خلاص جديدة',
+      body: `بطاقة خلاصك لشهر ${month} متوفرة.`,
+      action,
+    };
+  },
+  'staff-account-closed': ({ employee, hasRunningContract }) => ({
+    title: 'حذف أحد الموظفين حسابه',
+    body: hasRunningContract
+      ? `حُذف حساب ${employee} على كلاسو بطلب من صاحبه. العقد ما زال ساريًا: إن انتهى، حدّد تاريخ نهايته.`
+      : `حُذف حساب ${employee} على كلاسو بطلب من صاحبه.`,
+    action: 'الاطلاع على العقود',
+  }),
 };

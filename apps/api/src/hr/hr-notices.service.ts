@@ -6,10 +6,10 @@ import { TenantContextService } from '../common/tenant/tenant-context.service';
 import type { NoticeOf } from '../notifications/delivery/notice';
 import { NoticeDeliveryService } from '../notifications/delivery/notice-delivery.service';
 
-type HrNotice = NoticeOf<'leave'>;
+type HrNotice = NoticeOf<'leave' | 'payslip' | 'staff-account-closed'>;
 
 /**
- * Tells people what happened to their leave. Both return at once: nobody is told before the
+ * Tells people what happened in the staff file. Both return at once: nobody is told before the
  * change is kept, and a notice that fails does not undo it.
  */
 @Injectable()

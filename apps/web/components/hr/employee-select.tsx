@@ -14,8 +14,6 @@ interface Props extends SelectHTMLAttributes<HTMLSelectElement> {
   employees: readonly EmployeeOption[];
   /** Shown apart: they no longer work here. */
   former?: readonly EmployeeOption[];
-  /** The choice of the person who is signed in, worth an empty text. Left out, one must choose. */
-  oneself?: string;
 }
 
 const options = (people: readonly EmployeeOption[]) =>
@@ -26,14 +24,14 @@ const options = (people: readonly EmployeeOption[]) =>
   ));
 
 export const EmployeeSelect = forwardRef<HTMLSelectElement, Props>(function EmployeeSelect(
-  { employees, former = [], oneself, ...select },
+  { employees, former = [], ...select },
   ref,
 ) {
   const t = useTranslations('hr');
   return (
     <Select ref={ref} {...select}>
-      <option value="" disabled={!oneself}>
-        {oneself ?? t('chooseEmployee')}
+      <option value="" disabled>
+        {t('chooseEmployee')}
       </option>
       {options(employees)}
       {former.length > 0 && <optgroup label={t('haveLeft')}>{options(former)}</optgroup>}

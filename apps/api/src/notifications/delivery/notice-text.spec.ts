@@ -25,6 +25,17 @@ const REFUSED_LEAVE = { ...LEAVE, event: 'refused', reason: 'Semaine des examens
 
 /** One notice of each kind, with facts that are easy to find again in a text. */
 const NOTICES: Notice[] = [
+  ...(['issued', 'cancelled'] as const).map(
+    (event): Notice => ({ subject: 'payslip', payslipId: 'p1', month: '2026-11', event }),
+  ),
+  ...[true, false].map(
+    (hasRunningContract): Notice => ({
+      subject: 'staff-account-closed',
+      employee: 'Rym Jaziri',
+      employeeId: 'e1',
+      hasRunningContract,
+    }),
+  ),
   { subject: 'message', sender: 'Sonia Trabelsi', conversationId: 'c1' },
   { subject: 'announcement', title: 'Sortie au zoo', announcementId: 'n1' },
   { ...GRADE, isCorrection: false },

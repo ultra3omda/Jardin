@@ -6,10 +6,13 @@ import { FormField, FormSheet, Text } from '@klasso/ui-mobile';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import { closeAccount } from '@/lib/api/auth';
 import { useSendOnce } from '@/lib/api/use-send-once';
+import { useAuthStore } from '@/lib/auth/store';
 
 /** Puts an end to the account of whoever holds the phone, once they have given its password. */
 export function CloseAccountSheet({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
+  const role = useAuthStore((s) => s.user?.role);
+  const hasStaffFile = role === 'TEACHER' || role === 'STAFF';
   const [password, setPassword] = useState('');
   const [isMissing, setMissing] = useState(false);
   const closing = useMutation({ mutationFn: closeAccount });
@@ -39,6 +42,11 @@ export function CloseAccountSheet({ onClose }: { onClose: () => void }) {
       <Text variant="hint" style={{ marginBottom: 16 }}>
         {t('profile.closing.text')}
       </Text>
+      {hasStaffFile ? (
+        <Text variant="hint" style={{ marginBottom: 16 }}>
+          {t('profile.closing.staffFile')}
+        </Text>
+      ) : null}
       <FormField
         label={t('profile.closing.password')}
         required
