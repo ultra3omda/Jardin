@@ -23,12 +23,15 @@ qui consulte son propre dossier (`/mon-dossier`, `manage/my-file`).
   (`/hr/employees/[userId]`) : quatre sections (Identité, Emploi, Situation de famille et impôt, Paiement du
   salaire), rien d'obligatoire pour enregistrer, et ce qui manque rappelé en haut. Aucun numéro dans la liste.
 - Contrats : tableau (personne, type en toutes lettres, début, fin, état). La ligne ouvre la fiche. Les notes de
-  la direction se lisent sous le contrat et se corrigent ; un CDD demande sa fin ; corriger un salaire dit
-  quelles fiches le prendront.
+  la direction se lisent sous le contrat et se corrigent ; un CDD demande sa fin ; « Modifier »
+  corrige le salaire du début du contrat. Une augmentation passe par « Changer le salaire » : les salaires du
+  contrat, chacun avec son jour, puis le nouveau montant et sa date. La liste montre le salaire du jour et,
+  dessous, le changement prévu ou, à défaut, depuis quand il est payé ; l'employé ne lit pas ce qui est encore à venir.
 - Congés : les demandes à traiter en haut, chacune avec « Accepter » et « Refuser » ; puis l'historique.
   « Pour » s'ouvre vide : la direction choisit toujours la personne, elle-même comprise.
 - Paie : par mois ; une ligne par personne, net à payer à chasse fixe, état de la fiche ; « Télécharger ».
-  Une fiche dont le contrat ne couvre pas tout le mois le dit au-dessus de ses lignes, avec les dates.
+  Une fiche dont le contrat ne couvre pas tout le mois le dit au-dessus de ses lignes, avec les dates ; un salaire
+  qui a changé pendant le mois aussi, avec l'ancien et le nouveau.
 
 **Employeur.** Dans Paramètres, Établissement, sous les coordonnées : ce que les fiches de paie et les
 déclarations diront de l'école. Une question sans réponse se lit « Non précisé » ; Klasso ne répond pas à la
