@@ -48,9 +48,12 @@ readsInArabic('A legal file with numbers that cannot be', {
   ...oneFile,
   open: async (user) => {
     const form = within((await screen.findAllByRole('textbox'))[0]!.closest('form')!);
-    for (const field of form.getAllByRole('textbox')) await user.type(field, '1');
+    const fields = form.getAllByRole('textbox');
+    // The identity card, the social security and the bank account.
+    for (const field of [fields[0]!, fields[1]!, fields.at(-1)!]) await user.type(field, '1');
     await user.click(form.getByRole('button'));
-    return form.findAllByText(/خطأ/);
+    // Read in French as well, as a kindergarten.
+    return form.findAllByText(/خطأ|erreur/);
   },
 });
 

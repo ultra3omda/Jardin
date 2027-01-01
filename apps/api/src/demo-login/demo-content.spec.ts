@@ -13,7 +13,7 @@ const EVERY_MODULE = [
   'HealthRecord InfirmaryVisit Vaccination',
   'Dish CanteenMenu MealPlan CanteenReservation BusRoute BusStop TransportAssignment',
   'SecurityIncident VisitorLog SafetyDrill',
-  'EmploymentContract LeaveRequest Payslip PayslipComponent',
+  'EmployerProfile EmployeeFile EmploymentContract LeaveRequest Payslip PayslipComponent',
   'FeeType FeeAssignment FeeInstallment Invoice InvoiceCounter InvoiceItem Payment',
   'CashRegisterSession CashMovement Supplier Expense TenantSubscription PaymentTransaction',
   'Conversation ConversationParticipant Message Notification Announcement',
