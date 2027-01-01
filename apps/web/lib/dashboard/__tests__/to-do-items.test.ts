@@ -123,3 +123,18 @@ describe('in every language', () => {
     },
   );
 });
+
+describe('contracts', () => {
+  it('tells the direction, after what is late, how many it has to decide about in time', () => {
+    const waiting = waitingFor('SCHOOL_ADMIN', { ...SIX_INVOICES_ONE_LATE, contractsDue: 2 });
+
+    expect(waiting).toHaveLength(2);
+    expect(waiting[1]).toMatchObject({ href: '/hr?tab=contracts', tone: 'info' });
+    expect(waiting[1]?.label).toMatch(/^2 /);
+  });
+
+  it('says nothing when none is due, nor to somebody else', () => {
+    expect(waitingFor('SCHOOL_ADMIN', { contractsDue: 0 })).toEqual([]);
+    expect(waitingFor('TEACHER', { contractsDue: 2 })).toEqual([]);
+  });
+});

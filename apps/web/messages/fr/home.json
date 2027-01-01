@@ -89,7 +89,10 @@
     "absences": "{count, plural, one {{count} absence ou retard aujourd'hui} other {{count} absences ou retards aujourd'hui}}",
     "viewAbsences": "Voir les absences et les retards du jour",
     "markAbsences": "Pointer les absences et les retards du jour",
-    "familyTitle": "À faire"
+    "familyTitle": "À faire",
+    "contractsDue": "{count, plural, one {{count} échéance de contrat dans les 30 jours} other {{count} échéances de contrat dans les 30 jours}}",
+    "contractsDueText": "Fin d'une période d'essai ou d'un contrat à durée déterminée",
+    "viewContractsDue": "Voir les échéances des contrats"
   },
   "absences": {
     "title": "Absences du jour",

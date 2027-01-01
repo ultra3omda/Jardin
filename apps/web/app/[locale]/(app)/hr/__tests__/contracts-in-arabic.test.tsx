@@ -137,6 +137,34 @@ readsInArabic('A contract about to be ended', {
   open: async (user) => ask(user, /ليلى/, END),
 });
 
+readsInArabic('A contract ended without a reason', {
+  ...contracts,
+  open: async (user) => sendAsItIs(user, await ask(user, /ليلى/, END)),
+});
+
+/** Every line a contract can say of itself, each on one of them. */
+const TOLD = [
+  aContract({ ...ofLeila, type: 'CDD', weeklyHours: null, fixedTermReason: 'SEASONAL' }),
+  aContract({ ...ofSami, id: 'c2', status: 'ENDED', endedOn: '2026-11-30', endReason: 'DEATH' }),
+  aContract({ ...ofSami, id: 'c3', endedOn: '2099-01-31', endReason: 'RETIREMENT' }),
+  aContract({ ...ofLeila, id: 'c4', payBasis: 'HOURLY', trialEndDate: '2098-12-31' }),
+];
+
+readsInArabic('What contracts say of their terms', {
+  ...contracts,
+  routes: { ...contracts.routes, '/api/hr/contracts': () => allOf(...TOLD) },
+});
+
+readsInArabic('A contract for a fixed term, without its reason', {
+  ...contracts,
+  routes: { ...contracts.routes, '/api/hr/contracts': () => allOf(aContract(ofLeila)) },
+  open: async (user) => {
+    const dialog = await ask(user, /ليلى/, CORRECT);
+    await user.selectOptions(dialog.getAllByRole('combobox')[1] as HTMLElement, 'CDD');
+    return sendAsItIs(user, dialog);
+  },
+});
+
 readsInArabic('A contract about to be deleted', {
   ...contracts,
   open: async (user) => ask(user, /ليلى/, DELETE),

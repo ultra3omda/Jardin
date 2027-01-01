@@ -1,4 +1,11 @@
 import type {
+  ContractEndReason,
+  ContractStanding,
+  FixedTermReason,
+  PayBasis,
+} from '@ecole-saas/shared';
+
+import type {
   ContractType,
   LeaveStatus,
   LeaveType,
@@ -6,8 +13,6 @@ import type {
   PayslipStatus,
 } from '@/lib/api/hr';
 import type { TextsOf } from '@/lib/i18n/texts-of';
-
-import type { ContractStanding } from './contract-text';
 
 // How the staff file names its codes, for the direction and for the employees.
 
@@ -45,6 +50,28 @@ export const CONTRACT_STANDINGS = {
   RUNNING: 'standings.RUNNING',
   OVER: 'standings.OVER',
 } as const satisfies Record<ContractStanding, string>;
+
+export const PAY_BASES = {
+  MONTHLY: 'payBases.MONTHLY',
+  HOURLY: 'payBases.HOURLY',
+} as const satisfies Record<PayBasis, string>;
+
+export const FIXED_TERM_REASONS = {
+  INCREASE: 'fixedTermReasons.INCREASE',
+  REPLACEMENT: 'fixedTermReasons.REPLACEMENT',
+  SEASONAL: 'fixedTermReasons.SEASONAL',
+} as const satisfies Record<FixedTermReason, string>;
+
+export const END_REASONS = {
+  TERM: 'endReasons.TERM',
+  RESIGNATION: 'endReasons.RESIGNATION',
+  DISMISSAL: 'endReasons.DISMISSAL',
+  AGREEMENT: 'endReasons.AGREEMENT',
+  TRIAL: 'endReasons.TRIAL',
+  RETIREMENT: 'endReasons.RETIREMENT',
+  DEATH: 'endReasons.DEATH',
+  OTHER: 'endReasons.OTHER',
+} as const satisfies Record<ContractEndReason, string>;
 
 export const LEAVE_TYPES = {
   PAID: 'leaveTypes.PAID',

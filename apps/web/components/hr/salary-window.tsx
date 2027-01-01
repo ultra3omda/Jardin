@@ -23,8 +23,10 @@ import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useToast } from '@/lib/ui/use-toast';
-import { salaryChangeSchema, type SalaryChangeValues } from '@/lib/validation/hr.schemas';
+import { salaryChangeSchema, type SalaryChangeValues } from '@/lib/validation/contract.schemas';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
+
+import { useContractPay } from './contract-text';
 
 interface Props {
   contract: EmploymentContract;
@@ -104,22 +106,22 @@ interface SalariesProps {
 function Salaries({ contract, steps, disabled, onRemove }: SalariesProps) {
   const t = useTranslations('hr');
   const tCommon = useTranslations('common');
-  const { day, money } = useFormats();
-  const { baseSalary, currency } = contract;
+  const { day } = useFormats();
+  const pay = useContractPay();
   return (
     <section aria-label={t('contracts.salaries')}>
       <h3 className="text-base font-semibold text-foreground">{t('contracts.salaries')}</h3>
       <ul className="mt-1 divide-y divide-hairline">
         <li className="flex min-h-11 items-center justify-between gap-3 text-sm">
           <span className="text-muted-foreground">{t('contracts.atStart')}</span>
-          <span className="tabular-nums">{money(baseSalary, currency)}</span>
+          <span className="tabular-nums">{pay(contract, contract.baseSalary)}</span>
         </li>
         {steps.map((step) => {
           const since = t('days.since', { day: day(step.effectiveOn) });
           return (
             <li key={step.id} className="flex min-h-11 items-center gap-3 text-sm">
               <span className="flex-1 text-muted-foreground first-letter:capitalize">{since}</span>
-              <span className="tabular-nums">{money(step.baseSalary, currency)}</span>
+              <span className="tabular-nums">{pay(contract, step.baseSalary)}</span>
               <Button
                 type="button"
                 variant="ghost"
@@ -160,7 +162,9 @@ function NewSalary({ contract, error, pending, disabled, onSubmit, onCancel }: N
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <AmountField
           name="baseSalary"
-          label={t('inDinars', { label: t('contracts.newSalary') })}
+          label={t('inDinars', {
+            label: t(contract.payBasis === 'HOURLY' ? 'contracts.newRate' : 'contracts.newSalary'),
+          })}
           required
         />
         <TextField name="effectiveOn" type="date" label={t('contracts.effectiveOn')} required />

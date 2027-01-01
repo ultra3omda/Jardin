@@ -53,7 +53,7 @@
     "notSaved": "El contrato no se ha guardado.",
     "end": "Finalizar",
     "endQuestion": "¿Finalizar este contrato?",
-    "endText": "{name}: el contrato termina hoy. El mes en curso se sigue pagando según este contrato; los meses siguientes, ya no.",
+    "endText": "{name}: el contrato termina al final de este día. El mes de ese día se sigue pagando según este contrato; los siguientes, ya no. Con un día futuro, el contrato sigue hasta entonces.",
     "ended": "Contrato finalizado.",
     "notEnded": "El contrato no se ha finalizado.",
     "deleteQuestion": "¿Eliminar este contrato?",
@@ -75,7 +75,37 @@
     "salaryChanged": "Salario guardado.",
     "salaryNotChanged": "El salario no se ha guardado.",
     "salaryRemoved": "Cambio de salario quitado.",
-    "salaryNotRemoved": "El cambio de salario no se ha quitado."
+    "salaryNotRemoved": "El cambio de salario no se ha quitado.",
+    "endPlanned": "Salida guardada.",
+    "payBasis": "Pago",
+    "perHour": "{amount} por hora",
+    "hourlyRate": "Tarifa por hora",
+    "startingRate": "Tarifa por hora al inicio del contrato",
+    "newRate": "Nueva tarifa por hora",
+    "chooseReason": "Elige un motivo",
+    "fixedTermReason": "Motivo de la duración determinada",
+    "fixedTermHint": "La ley solo admite estos tres casos. El contrato firmado debe indicarlo.",
+    "trialEnd": "Fin del período de prueba",
+    "trialHint": "Seis meses como máximo.",
+    "trialRenewed": "Prueba renovada hasta el",
+    "trialRenewedHint": "Una sola vez, por la misma duración como máximo.",
+    "endedOn": "Último día trabajado",
+    "endedOnHint": "Bórralo si el contrato se reanuda.",
+    "endReason": "Motivo del fin",
+    "endedFor": "Motivo del fin: {reason}",
+    "leaves": "Salida prevista el {day}",
+    "leavesFor": "Salida prevista el {day}: {reason}",
+    "trialUntil": "Período de prueba hasta el {day}",
+    "termSoon": "Llega a su término el {day}",
+    "missing": "Por completar: {what}",
+    "needs": {
+      "fixedTermReason": "motivo de la duración determinada",
+      "endDate": "fecha de fin",
+      "weeklyHours": "horas por semana",
+      "endReason": "motivo del fin"
+    },
+    "dueTitle": "Vencimientos de los próximos 30 días",
+    "dueOthers": "{count, plural, one {y {count} contrato más, señalado en la lista} other {y {count} contratos más, señalados en la lista}}"
   },
   "leave": {
     "title": "Permisos",
@@ -181,7 +211,8 @@
     "partialMonth": "El contrato solo cubre del {first} al {last}: la nómina parte del salario de un mes completo. Añade una retención por los demás días.",
     "salaryChange": "El salario base pasa de {before} a {after} el {day}: la nómina parte del nuevo para el mes entero. Ajústala con una línea si hace falta.",
     "issueTextLeft": "{name}, {month}. Neto a pagar: {net}. Su cuenta está cerrada: descarga la nómina y entrégasela. Una nómina emitida ya no se modifica.",
-    "cancelTextLeft": "{name}, {month}. Su cuenta está cerrada: avisa a esta persona de que la nómina ya no es válida. Después podrás generar una nueva nómina para este mes."
+    "cancelTextLeft": "{name}, {month}. Su cuenta está cerrada: avisa a esta persona de que la nómina ya no es válida. Después podrás generar una nueva nómina para este mes.",
+    "hourlyPay": "Pago por hora, {rate}: la nómina cuenta {hours} horas, un mes medio a {weekly} horas por semana. Ajústala con una línea si las horas trabajadas son otras."
   },
   "employee": "Empleado",
   "searchEmployee": "Buscar un empleado",
@@ -201,7 +232,9 @@
     "monthToCome": "Este mes todavía no ha empezado.",
     "daysTooFar": "Estas fechas están demasiado lejos de hoy, o el permiso es demasiado largo. Comprueba el año.",
     "fixedTermEnd": "Un contrato de duración determinada tiene una fecha de fin.",
-    "salaryDay": "Elige un día posterior al inicio del contrato y, como máximo, el de su fin."
+    "salaryDay": "Elige un día posterior al inicio del contrato y, como máximo, el de su fin.",
+    "lastDay": "Elige un día entre el inicio del contrato y su fin previsto.",
+    "endReason": "Elige el motivo del fin."
   },
   "own": {
     "contract": {
@@ -246,5 +279,24 @@
     "EARNING": "Devengo",
     "DEDUCTION": "Retención"
   },
-  "onlyEmployees": "{schoolType, select, kindergarten {Esta página es la de los educadores y el personal. La dirección encuentra sus expedientes en <link>Contratos, permisos y nóminas</link>.} other {Esta página es la de los profesores y el personal. La dirección encuentra sus expedientes en <link>Contratos, permisos y nóminas</link>.}}"
+  "onlyEmployees": "{schoolType, select, kindergarten {Esta página es la de los educadores y el personal. La dirección encuentra sus expedientes en <link>Contratos, permisos y nóminas</link>.} other {Esta página es la de los profesores y el personal. La dirección encuentra sus expedientes en <link>Contratos, permisos y nóminas</link>.}}",
+  "payBases": {
+    "MONTHLY": "Por mes",
+    "HOURLY": "Por hora"
+  },
+  "fixedTermReasons": {
+    "INCREASE": "Aumento inusual de la actividad",
+    "REPLACEMENT": "Sustitución de un empleado ausente",
+    "SEASONAL": "Trabajo de temporada, o que por su naturaleza excluye un contrato indefinido"
+  },
+  "endReasons": {
+    "TERM": "Llegada del término",
+    "RESIGNATION": "Dimisión",
+    "DISMISSAL": "Despido",
+    "AGREEMENT": "Acuerdo entre la escuela y el empleado",
+    "TRIAL": "Fin del período de prueba",
+    "RETIREMENT": "Jubilación",
+    "DEATH": "Fallecimiento",
+    "OTHER": "Otro"
+  }
 }

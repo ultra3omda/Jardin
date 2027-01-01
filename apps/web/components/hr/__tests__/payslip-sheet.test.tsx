@@ -24,3 +24,12 @@ it('says above the lines of a draft that the salary changed during its month', (
   const said = screen.getByText(/Le salaire de base passe de/).textContent?.replace(/\s/g, ' ');
   expect(said).toContain('de 1 100,000 TND à 1 250,500 TND le 16/11/2026');
 });
+
+it('says above the lines of a draft how many hours it counts when they are paid one by one', () => {
+  const hourlyPay = { rate: '12.5', weeklyHours: 18, monthlyHours: '78' };
+
+  render(inLocale(<PayslipSheet payslip={aPayslip({ hourlyPay })} />, 'fr'));
+
+  const said = screen.getByText(/Payé à l'heure/).textContent?.replace(/\s/g, ' ');
+  expect(said).toContain('12,500 TND : la fiche compte 78 heures, un mois moyen à 18 heures');
+});

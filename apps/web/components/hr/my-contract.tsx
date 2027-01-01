@@ -1,5 +1,6 @@
 'use client';
 
+import { standingOfContract } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 
 import { SearchableList } from '@/components/crud/searchable-list';
@@ -9,7 +10,8 @@ import { useSchoolClock } from '@/lib/api/school-clock';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useFormats } from '@/lib/i18n/use-formats';
 
-import { standingOf, useContractDays, useSalaryTexts } from './contract-text';
+import { ContractNotes } from './contract-notes';
+import { useContractDays, useContractNotes, useSalaryTexts } from './contract-text';
 import { CONTRACT_TYPES, nameOf } from './labels';
 import { StaffTable, type StaffColumn } from './staff-table';
 import { SalaryNote } from './salary-note';
@@ -55,12 +57,15 @@ function MyContractRow({ contract }: { contract: EmploymentContract }) {
   const { number } = useFormats();
   const contractDays = useContractDays();
   const { type, weeklyHours } = contract;
+  const { facts } = useContractNotes()(contract);
   const { salary, note } = useSalaryTexts()(contract);
-  const standing = standingOf(contract, useSchoolClock().today());
+  const standing = standingOfContract(contract, useSchoolClock().today());
   return (
     <Tr>
-      <Td className="whitespace-nowrap font-medium text-foreground">
-        {nameOf(CONTRACT_TYPES, type, t)}
+      <Td className="font-medium text-foreground">
+        <span className="whitespace-nowrap">{nameOf(CONTRACT_TYPES, type, t)}</span>
+        {/* What is left to decide or to write is the direction's. */}
+        <ContractNotes facts={facts} toHandle={[]} />
       </Td>
       <Td isNumber>
         {salary}

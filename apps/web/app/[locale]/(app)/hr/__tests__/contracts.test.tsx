@@ -130,9 +130,13 @@ describe('the contracts of the staff', () => {
         {
           userId: 'amine',
           type: 'CDI',
+          payBasis: 'MONTHLY',
           baseSalary: 980.75,
           startDate: '2027-01-04',
           endDate: null,
+          fixedTermReason: null,
+          trialEndDate: null,
+          trialRenewedUntil: null,
           weeklyHours: null,
           notes: null,
         },
@@ -296,20 +300,18 @@ describe('the contracts of the staff', () => {
     expect(toasts()).toEqual([]);
   });
 
-  it.each([
-    ['Clôturer', 'POST', '/api/hr/contracts/contract-1/end', 'Contrat clôturé.'],
-    ['Supprimer', 'DELETE', '/api/hr/contracts/contract-1', 'Contrat supprimé.'],
-  ])('%s: asks first, by name', async (button, method, path, done) => {
-    const sent = school([aContract()], { [`${method} ${path}`]: () => null });
+  it('are deleted once it is asked, by name', async () => {
+    const path = '/api/hr/contracts/contract-1';
+    const sent = school([aContract()], { [`DELETE ${path}`]: () => null });
     const user = await openContracts();
 
-    await user.click(await inRow('Salma', button));
+    await user.click(await inRow('Salma', 'Supprimer'));
     expect(screen.getByRole('dialog')).toHaveAccessibleDescription(/^Salma Gharbi/);
     expect(written(sent)).toEqual([]);
-    await user.click(inWindow().getByRole('button', { name: button }));
+    await user.click(inWindow().getByRole('button', { name: 'Supprimer' }));
 
-    await waitFor(() => expect(toasts()).toEqual([done]));
-    expect(written(sent).map(([m, p]) => [m, p])).toEqual([[method, path]]);
+    await waitFor(() => expect(toasts()).toEqual(['Contrat supprimé.']));
+    expect(written(sent).map(([m, p]) => [m, p])).toEqual([['DELETE', path]]);
   });
 });
 

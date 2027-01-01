@@ -1,5 +1,6 @@
 'use client';
 
+import { standingOfContract } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 
 import { HR_KEY, listContracts, listLeaves, type EmploymentContract } from '@/lib/api/hr';
@@ -7,7 +8,6 @@ import { useSchoolClock } from '@/lib/api/school-clock';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useFormats } from '@/lib/i18n/use-formats';
 
-import { standingOf } from './contract-text';
 import { CONTRACT_TYPES, nameOf } from './labels';
 import { useDaysOff } from './leave-text';
 
@@ -28,7 +28,7 @@ export function useWhatStops(userId: string): string[] {
   if (!contracts.data || !requests.data) return [t('staff.closing.ending')];
 
   const contractText = (contract: EmploymentContract): string[] => {
-    const standing = standingOf(contract, today);
+    const standing = standingOfContract(contract, today);
     // Its term has come already: it keeps its end.
     if (standing === 'OVER') return [];
     const about = {

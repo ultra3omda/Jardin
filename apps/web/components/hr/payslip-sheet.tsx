@@ -20,10 +20,11 @@ interface Props {
 /** What a payslip says, for the direction and for its employee. */
 export function PayslipSheet({ payslip, lineAction }: Props) {
   const t = useTranslations('hr');
-  const { day, money } = useFormats();
+  const { day, money, number } = useFormats();
   const {
     partialMonth,
     salaryChange,
+    hourlyPay,
     currency,
     components,
     baseSalary,
@@ -53,6 +54,15 @@ export function PayslipSheet({ payslip, lineAction }: Props) {
             before: amount(salaryChange.before),
             after: amount(baseSalary),
             day: day(salaryChange.effectiveOn),
+          })}
+        </p>
+      )}
+      {hourlyPay && (
+        <p className="text-sm">
+          {t('payslips.hourlyPay', {
+            rate: amount(hourlyPay.rate),
+            hours: number(Number(hourlyPay.monthlyHours)),
+            weekly: number(hourlyPay.weeklyHours),
           })}
         </p>
       )}

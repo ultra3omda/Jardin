@@ -89,7 +89,10 @@
     "absences": "{count, plural, one {{count} ausencia o retraso hoy} other {{count} ausencias o retrasos hoy}}",
     "viewAbsences": "Ver las ausencias y los retrasos de hoy",
     "markAbsences": "Marcar las ausencias y los retrasos de hoy",
-    "familyTitle": "Por hacer"
+    "familyTitle": "Por hacer",
+    "contractsDue": "{count, plural, one {{count} vencimiento de contrato en 30 días} other {{count} vencimientos de contrato en 30 días}}",
+    "contractsDueText": "Fin de un período de prueba o de un contrato temporal",
+    "viewContractsDue": "Ver los vencimientos de los contratos"
   },
   "absences": {
     "title": "Ausencias del día",

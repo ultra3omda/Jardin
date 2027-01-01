@@ -8,6 +8,8 @@ import { BusRouteForm } from '../bus-route-form';
 import { CanteenMenuForm } from '../canteen-menu-form';
 import { DailyLogForm } from '../daily-log-form';
 import { DisciplineIncidentForm } from '../discipline-incident-form';
+import { aContract } from '@/app/[locale]/(app)/hr/__tests__/staff-file';
+import { contractValues } from '@/lib/validation/contract.schemas';
 import { EmploymentContractForm } from '../employment-contract-form';
 import { HealthRecordForm } from '../health-record-form';
 import { InfirmaryVisitForm } from '../infirmary-visit-form';
@@ -72,7 +74,13 @@ describe('required fields', () => {
   });
 
   it('do not include the employee of an existing contract, who cannot be changed', () => {
-    render(<EmploymentContractForm {...props} employees={employees} employeeLocked />);
+    render(
+      <EmploymentContractForm
+        {...props}
+        employees={employees}
+        written={contractValues(aContract())}
+      />,
+    );
 
     expect(screen.getByLabelText('Employé')).toBeDisabled();
     expect(screen.getByLabelText('Employé')).not.toBeRequired();

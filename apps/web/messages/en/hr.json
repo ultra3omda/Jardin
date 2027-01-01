@@ -53,7 +53,7 @@
     "notSaved": "The contract has not been saved.",
     "end": "End",
     "endQuestion": "End this contract?",
-    "endText": "{name}: the contract ends today. The current month is still paid from this contract, the following months no longer are.",
+    "endText": "{name}: the contract stops at the end of this day. The month of that day is still paid from this contract, the following ones no longer are. With a day to come, the contract runs until then.",
     "ended": "Contract ended.",
     "notEnded": "The contract has not been ended.",
     "deleteQuestion": "Delete this contract?",
@@ -75,7 +75,37 @@
     "salaryChanged": "Salary saved.",
     "salaryNotChanged": "The salary was not saved.",
     "salaryRemoved": "Salary change removed.",
-    "salaryNotRemoved": "The salary change was not removed."
+    "salaryNotRemoved": "The salary change was not removed.",
+    "endPlanned": "Departure saved.",
+    "payBasis": "Pay",
+    "perHour": "{amount} per hour",
+    "hourlyRate": "Hourly rate",
+    "startingRate": "Hourly rate at the start of the contract",
+    "newRate": "New hourly rate",
+    "chooseReason": "Choose a reason",
+    "fixedTermReason": "Reason for the fixed term",
+    "fixedTermHint": "The law allows only these three cases. The signed contract must state it.",
+    "trialEnd": "End of the trial period",
+    "trialHint": "Six months at most.",
+    "trialRenewed": "Trial renewed until",
+    "trialRenewedHint": "Only once, for the same length at most.",
+    "endedOn": "Last day worked",
+    "endedOnHint": "Clear it if the contract resumes.",
+    "endReason": "Reason for the end",
+    "endedFor": "Reason for the end: {reason}",
+    "leaves": "Leaving on {day}",
+    "leavesFor": "Leaving on {day}: {reason}",
+    "trialUntil": "Trial period until {day}",
+    "termSoon": "Reaches its term on {day}",
+    "missing": "To complete: {what}",
+    "needs": {
+      "fixedTermReason": "reason for the fixed term",
+      "endDate": "end date",
+      "weeklyHours": "hours per week",
+      "endReason": "reason for the end"
+    },
+    "dueTitle": "Deadlines in the next 30 days",
+    "dueOthers": "{count, plural, one {and {count} other contract, marked in the list} other {and {count} other contracts, marked in the list}}"
   },
   "leave": {
     "title": "Leave",
@@ -181,7 +211,8 @@
     "partialMonth": "The contract only covers {first} to {last}: the payslip starts from the salary of a full month. Add a deduction for the other days.",
     "salaryChange": "The basic salary goes from {before} to {after} on {day}: the payslip starts from the new one for the whole month. Adjust it with a line if needed.",
     "issueTextLeft": "{name}, {month}. Net pay: {net}. Their account is closed: download the payslip and hand it to them. An issued payslip can no longer be changed.",
-    "cancelTextLeft": "{name}, {month}. Their account is closed: tell them that the payslip is no longer valid. You can then generate a new payslip for this month."
+    "cancelTextLeft": "{name}, {month}. Their account is closed: tell them that the payslip is no longer valid. You can then generate a new payslip for this month.",
+    "hourlyPay": "Paid by the hour, {rate}: the payslip counts {hours} hours, an average month at {weekly} hours per week. Adjust it with a line if the hours worked are different."
   },
   "employee": "Employee",
   "searchEmployee": "Search for an employee",
@@ -201,7 +232,9 @@
     "monthToCome": "This month has not started yet.",
     "daysTooFar": "These dates are too far from today, or the leave is too long. Check the year.",
     "fixedTermEnd": "A fixed-term contract has an end date.",
-    "salaryDay": "Choose a day after the start of the contract, and no later than its end."
+    "salaryDay": "Choose a day after the start of the contract, and no later than its end.",
+    "lastDay": "Choose a day between the start of the contract and its planned end.",
+    "endReason": "Choose the reason for the end."
   },
   "own": {
     "contract": {
@@ -246,5 +279,24 @@
     "EARNING": "Earning",
     "DEDUCTION": "Deduction"
   },
-  "onlyEmployees": "{schoolType, select, kindergarten {This page is for the educators and the staff. The school management finds their files in <link>Contracts, leave and pay</link>.} other {This page is for the teachers and the staff. The school management finds their files in <link>Contracts, leave and pay</link>.}}"
+  "onlyEmployees": "{schoolType, select, kindergarten {This page is for the educators and the staff. The school management finds their files in <link>Contracts, leave and pay</link>.} other {This page is for the teachers and the staff. The school management finds their files in <link>Contracts, leave and pay</link>.}}",
+  "payBases": {
+    "MONTHLY": "Monthly",
+    "HOURLY": "Hourly"
+  },
+  "fixedTermReasons": {
+    "INCREASE": "Unusual increase in activity",
+    "REPLACEMENT": "Replacement of an absent employee",
+    "SEASONAL": "Seasonal work, or work that by nature rules out a permanent contract"
+  },
+  "endReasons": {
+    "TERM": "End of the term",
+    "RESIGNATION": "Resignation",
+    "DISMISSAL": "Dismissal",
+    "AGREEMENT": "Agreement between the school and the employee",
+    "TRIAL": "End of the trial period",
+    "RETIREMENT": "Retirement",
+    "DEATH": "Death",
+    "OTHER": "Other"
+  }
 }

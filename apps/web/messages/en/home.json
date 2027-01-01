@@ -89,7 +89,10 @@
     "absences": "{count, plural, one {{count} absence or late arrival today} other {{count} absences or late arrivals today}}",
     "viewAbsences": "View today's absences and late arrivals",
     "markAbsences": "Mark today's absences and late arrivals",
-    "familyTitle": "To do"
+    "familyTitle": "To do",
+    "contractsDue": "{count, plural, one {{count} contract deadline within 30 days} other {{count} contract deadlines within 30 days}}",
+    "contractsDueText": "End of a trial period or of a fixed-term contract",
+    "viewContractsDue": "View the contract deadlines"
   },
   "absences": {
     "title": "Today's absences",
