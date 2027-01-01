@@ -131,7 +131,7 @@ describe('HR (e2e)', () => {
     const created = await request(app.getHttpServer())
       .post('/api/hr/contracts')
       .set('Authorization', `Bearer ${schoolAdminA.accessToken}`)
-      .send({ userId: teacherB.id, type: 'CDD', startDate: '2025-09-01T00:00:00.000Z', baseSalary: 1800 })
+      .send({ userId: teacherB.id, type: 'CDD', startDate: '2025-09-01T00:00:00.000Z', endDate: '2025-12-31', baseSalary: 1800 })
       .expect(201);
     const teacherBContractId = created.body.id as string;
 
@@ -154,7 +154,7 @@ describe('HR (e2e)', () => {
     const created = await request(app.getHttpServer())
       .post('/api/hr/contracts')
       .set('Authorization', `Bearer ${schoolAdminA.accessToken}`)
-      .send({ userId: teacherA.id, type: 'VACATAIRE', startDate: '2025-09-01T00:00:00.000Z', baseSalary: 900 })
+      .send({ userId: teacherB.id, type: 'VACATAIRE', startDate: '2026-01-01T00:00:00.000Z', baseSalary: 900 })
       .expect(201);
     const id = created.body.id as string;
 

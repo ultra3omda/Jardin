@@ -3,12 +3,15 @@ import type { Tenant } from '@prisma/client';
 import { UserRole } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { itIs } from './support/clock';
 import { type Account, SchoolHarness } from './support/school-harness';
 
 const LEAVES = '/api/hr/leaves';
 const TEN_DAYS = { type: 'PAID', startDate: '2026-07-01', endDate: '2026-07-10' };
 
 describe('Leave requests (e2e)', () => {
+  itIs('2026-12-15T09:00:00Z');
+
   let harness: SchoolHarness;
   let school: Tenant;
   let direction: Account;
@@ -82,6 +85,43 @@ describe('Leave requests (e2e)', () => {
       await ask(teacher, { endDate: '2026-07-01' }).expect(201);
     });
 
+    it.each([
+      ['in 2062 instead of 2026', { endDate: '2062-07-10' }],
+      ['years ago', { startDate: '2019-07-01', endDate: '2019-07-10' }],
+      ['longer than a year', { startDate: '2026-12-15', endDate: '2027-12-16' }],
+    ])('refuses days that were typed wrong: %s', async (_, days) => {
+      const { body } = await ask(await teacherOf(), days).expect(400);
+      expect(body.code).toBe('LEAVE_DAYS_TOO_FAR');
+    });
+
+    it('answers 400 to a time that cannot be read', async () => {
+      const { body } = await ask(await teacherOf(), { startDate: '2026-07-01T10' }).expect(400);
+      expect(body.code).toBe('DAY_NOT_READABLE');
+    });
+
+    it('is for days that are not asked for already, by the same person', async () => {
+      const [teacher, colleague] = [await teacherOf(), await teacherOf()];
+      const first = await asked(teacher);
+
+      const again = { startDate: '2026-07-10', endDate: '2026-07-12' };
+      const { body } = await ask(teacher, again).expect(409);
+      expect(body.code).toBe('LEAVE_OVERLAP');
+      await ask(colleague, again).expect(201);
+      await ask(teacher, { startDate: '2026-07-11', endDate: '2026-07-12' }).expect(201);
+
+      await answer(first, { status: 'REJECTED', reviewNote: 'Examens' }).expect(201);
+      await ask(teacher, { startDate: '2026-07-10', endDate: '2026-07-10' }).expect(201);
+    });
+
+    it('is written once when it is sent twice at the same moment', async () => {
+      const teacher = await teacherOf();
+
+      const answers = await Promise.all([ask(teacher), ask(teacher)]);
+
+      expect(answers.map(({ status }) => status).sort()).toEqual([201, 409]);
+      expect((await listOf(teacher)).total).toBe(1);
+    });
+
     it('is announced to the direction', async () => {
       const own = await harness.openSchool();
       const [director, teacher] = [
@@ -127,14 +167,14 @@ describe('Leave requests (e2e)', () => {
       const teacher = await teacherOf();
       await answer(await asked(teacher), { status: 'APPROVED' }).expect(201);
       await noticesOf(teacher, 1);
-      const refused = await asked(teacher, { startDate: '2026-07-10' });
+      const refused = await asked(teacher, { startDate: '2026-07-11', endDate: '2026-07-11' });
       await answer(refused, { status: 'REJECTED', reviewNote: 'Examens' }).expect(201);
 
       const notices = await noticesOf(teacher, 2);
       expect(notices.map(({ title }) => title)).toEqual(['Congé approuvé', 'Congé refusé']);
       expect(notices.map(({ body }) => body)).toEqual([
         'Votre congé du 1 juillet 2026 au 10 juillet 2026 est approuvé.',
-        'Votre congé du 10 juillet 2026 est refusé. Motif : Examens',
+        'Votre congé du 11 juillet 2026 est refusé. Motif : Examens',
       ]);
     });
 
@@ -152,7 +192,67 @@ describe('Leave requests (e2e)', () => {
     });
   });
 
+  it('accepts only one of two requests for the same day, written before that was refused', async () => {
+    const teacher = await teacherOf();
+    const [first, second] = [
+      await asked(teacher),
+      await asked(teacher, { startDate: '2026-07-11', endDate: '2026-07-15' }),
+    ];
+    await harness.prisma.leaveRequest.update({
+      where: { id: second.id },
+      data: { startDate: new Date('2026-07-05T00:00:00Z') },
+    });
+    await answer(first, { status: 'APPROVED' }).expect(201);
+
+    const { body } = await answer(second, { status: 'APPROVED' }).expect(409);
+
+    expect(body.code).toBe('LEAVE_OVERLAP');
+    await answer(second, { status: 'REJECTED', reviewNote: 'Déjà accordé' }).expect(201);
+  });
+
+  it('shows the direction first what waits for an answer', async () => {
+    const own = await harness.openSchool();
+    const director = await harness.account(own, UserRole.SCHOOL_ADMIN);
+    const teacher = await harness.account(own, UserRole.TEACHER);
+    const summer = await asked(teacher, { startDate: '2027-07-01', endDate: '2027-07-31' });
+    await answer(summer, { status: 'APPROVED' }, director).expect(201);
+    const soon = await asked(teacher, { startDate: '2027-01-04', endDate: '2027-01-04' });
+
+    const ids = (list: { items: { id: string }[] }) => list.items.map(({ id }) => id);
+    expect(ids(await listOf(director))).toEqual([soon.id, summer.id]);
+    expect(ids(await listOf(teacher))).toEqual([summer.id, soon.id]);
+  });
+
+  it('lets one director read the balance of another, and of no parent', async () => {
+    const colleague = await harness.account(school, UserRole.SCHOOL_ADMIN);
+    const parent = await harness.account(school, UserRole.PARENT);
+    const balanceOf = ({ user }: Account) =>
+      harness.as(direction).get(`${LEAVES}/balance?userId=${user.id}`);
+
+    await balanceOf(colleague).expect(200);
+    await balanceOf(parent).expect(404);
+  });
+
   describe('a cancellation', () => {
+    it('by the employee is told to the direction, which knew of the request', async () => {
+      const own = await harness.openSchool();
+      const director = await harness.account(own, UserRole.SCHOOL_ADMIN);
+      const teacher = await harness.account(own, UserRole.TEACHER, {
+        firstName: 'Rym',
+        lastName: 'Jaziri',
+      });
+      const leave = await asked(teacher);
+      await noticesOf(director, 1);
+
+      await cancel(leave, teacher).expect(204);
+
+      const notices = await noticesOf(director, 2);
+      expect(notices[1]).toMatchObject({
+        title: 'Demande de congé retirée',
+        body: 'Rym Jaziri retire sa demande de congé du 1 juillet 2026 au 10 juillet 2026.',
+      });
+    });
+
     it('is for the employee to make while nobody has answered', async () => {
       const teacher = await teacherOf();
       await cancel(await asked(teacher), teacher).expect(204);

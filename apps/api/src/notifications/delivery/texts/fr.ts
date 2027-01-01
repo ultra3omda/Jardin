@@ -3,6 +3,8 @@ import { ofName } from '@ecole-saas/shared';
 import type { NoticeCatalogue } from './catalogue';
 
 const SEVERITY = { MINOR: 'mineur', MAJOR: 'majeur', SUSPENSION: 'suspension' };
+/** Avril, août and octobre. */
+const STARTS_WITH_A_VOWEL = /^[ao]/;
 
 export const fr: NoticeCatalogue = {
   message: ({ sender }) => ({
@@ -170,6 +172,12 @@ export const fr: NoticeCatalogue = {
           discreet: { title, body: `${body} Ouvrez Klasso pour lire le motif.` },
         };
       }
+      case 'withdrawn':
+        return {
+          title: 'Demande de congé retirée',
+          body: `${leave.employee} retire sa demande de congé ${days}.`,
+          action: 'Voir les demandes',
+        };
       case 'request-cancelled':
         return {
           title: 'Demande de congé annulée',
@@ -184,4 +192,28 @@ export const fr: NoticeCatalogue = {
         };
     }
   },
+  payslip: ({ month: period, event }, format) => {
+    const action = 'Voir mes fiches de paie';
+    const month = format.month(period);
+    const ofMonth = STARTS_WITH_A_VOWEL.test(month) ? `d'${month}` : `de ${month}`;
+    if (event === 'cancelled') {
+      return {
+        title: 'Fiche de paie annulée',
+        body: `La direction a annulé votre fiche de paie ${ofMonth} : ne l'utilisez plus.`,
+        action,
+      };
+    }
+    return {
+      title: 'Nouvelle fiche de paie',
+      body: `Votre fiche de paie ${ofMonth} est disponible.`,
+      action,
+    };
+  },
+  'staff-account-closed': ({ employee, hasRunningContract }) => ({
+    title: 'Un membre du personnel a supprimé son compte',
+    body: hasRunningContract
+      ? `${employee} a supprimé son compte Klasso. Son contrat court toujours : s'il est terminé, donnez-lui une date de fin.`
+      : `${employee} a supprimé son compte Klasso.`,
+    action: 'Voir les contrats',
+  }),
 };

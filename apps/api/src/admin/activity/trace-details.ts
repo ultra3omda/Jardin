@@ -24,6 +24,36 @@ export function detailsForSchool({
   return shortenLists(Object.fromEntries(kept));
 }
 
+/** What the staff file writes about pay, in the traces of `contract` and `payslip`. */
+const ABOUT_PAY = ['contract', 'payslip'];
+const PAY_DETAILS = [
+  'baseSalary',
+  'grossSalary',
+  'totalDeductions',
+  'netSalary',
+  'netBefore',
+  'netAfter',
+  'component',
+  'components',
+  'reason',
+];
+
+/**
+ * What a trace says to the platform: who did what, and when. What people of a school earn is for
+ * that school alone: the amounts are left out as the trace is read, old ones included.
+ */
+export function detailsForPlatform({
+  resource,
+  metadata,
+}: Pick<AuditLog, 'resource' | 'metadata'>): TraceDetails {
+  if (!resource || !ABOUT_PAY.includes(resource)) return shortenLists(metadata);
+  const { values, ...details } = withoutPay(asObject(metadata));
+  return shortenLists({ ...details, ...(values && { values: withoutPay(asObject(values)) }) });
+}
+
+const withoutPay = (details: Prisma.JsonObject): Prisma.JsonObject =>
+  Object.fromEntries(Object.entries(details).filter(([key]) => !PAY_DETAILS.includes(key)));
+
 export function shortenLists(metadata: Prisma.JsonValue): TraceDetails {
   const listLengths: Record<string, number> = {};
   const shorten = (value: Prisma.JsonValue | undefined, path: string[]): Prisma.JsonValue => {

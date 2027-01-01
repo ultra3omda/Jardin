@@ -141,7 +141,7 @@ const LEAVES: LeavePlan[] = [
     type: 'SICK',
     from: -8,
     to: -8,
-    reason: 'Rendez-vous médical, certificat joint',
+    reason: 'Rendez-vous médical',
     answer: { isApproved: true },
   },
   {

@@ -14,6 +14,10 @@ import { UserRole } from '@prisma/client';
 import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
 import { MayBeLeftOut } from '../../student-health/shared/request-fields';
 
+/** 8 to 40 digits, spaces or phone punctuation. */
+const PHONE_PATTERN = /^[+0-9 ().-]{8,40}$/;
+const PHONE_MESSAGE = 'phone must contain 8 to 40 digits/phone characters';
+
 export class CreateTeacherDto {
   @ApiProperty({ example: 'ahmed.ben.ali@ecole.tn' })
   @IsEmail()
@@ -42,6 +46,12 @@ export class UpdateTeacherDto {
   @ApiPropertyOptional()
   @IsOptional() @IsString() @MinLength(1) @MaxLength(100)
   lastName?: string;
+
+  @ApiPropertyOptional({ example: '+216 22 345 678', nullable: true, type: String })
+  @IsOptional()
+  @IsString()
+  @Matches(PHONE_PATTERN, { message: PHONE_MESSAGE })
+  phone?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional() @IsJsonBoolean()
@@ -77,14 +87,16 @@ export class UpdateStaffDto {
   @IsOptional() @IsString() @MinLength(1) @MaxLength(100)
   lastName?: string;
 
+  @ApiPropertyOptional({ example: '+216 22 345 678', nullable: true, type: String })
+  @IsOptional()
+  @IsString()
+  @Matches(PHONE_PATTERN, { message: PHONE_MESSAGE })
+  phone?: string | null;
+
   @ApiPropertyOptional()
   @IsOptional() @IsJsonBoolean()
   isActive?: boolean;
 }
-
-/** 8 to 40 digits, spaces or phone punctuation. */
-const PHONE_PATTERN = /^[+0-9 ().-]{8,40}$/;
-const PHONE_MESSAGE = 'phone must contain 8 to 40 digits/phone characters';
 
 export class CreateParentDto {
   @ApiProperty()

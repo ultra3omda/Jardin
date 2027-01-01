@@ -2,7 +2,8 @@ import type { Prisma } from '@prisma/client';
 
 import { fromDateColumn } from '../attendance/classroom/calendar-day';
 import { timeZoneOf } from '../attendance/classroom/school-clock';
-import { computeLeaveDays, shownLeaves } from './leaves.service';
+import { computeLeaveDays } from './leave-days';
+import { shownLeaves } from './leaves.service';
 import { PAYSLIP_PARTS, toPayslipResponse } from './payslip.mapper';
 import { issuedTo } from './payslip-reader.service';
 import { schoolDay } from './school-days';
@@ -53,7 +54,10 @@ export async function readOwnEmployment(
       status: leave.deletedAt ? 'CANCELLED' : leave.status,
       startDate: day(leave.startDate),
       endDate: day(leave.endDate),
-      days: computeLeaveDays(leave.startDate, leave.endDate),
+      days: computeLeaveDays(
+        schoolDay(leave.startDate, timeZone),
+        schoolDay(leave.endDate, timeZone),
+      ),
       reason: leave.reason,
       answer: leave.reviewNote,
       answeredAt: leave.reviewedAt,

@@ -17,5 +17,6 @@ import { PayslipReader } from './payslip-reader.service';
   imports: [NotificationsModule],
   controllers: [ContractsController, LeavesController, PayrollController],
   providers: [ContractsService, HrNotices, LeavesService, PayrollService, PayslipReader],
+  exports: [HrNotices],
 })
 export class HrModule {}

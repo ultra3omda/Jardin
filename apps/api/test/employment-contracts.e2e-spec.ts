@@ -113,6 +113,82 @@ describe('Employment contracts (e2e)', () => {
     await change(contract, { startDate: '2026-02-31' }).expect(400);
   });
 
+  it('refuses a time that cannot be read, and a state written by hand', async () => {
+    const teacher = await teacherOf();
+    const { body } = await harness
+      .as(payroll.direction)
+      .post(CONTRACTS)
+      .send({ userId: teacher.user.id, type: 'CDI', startDate: '2026-09-01T10', baseSalary: 900 })
+      .expect(400);
+    expect(body.code).toBe('DAY_NOT_READABLE');
+
+    await change(await payroll.hire(teacher, 900), { status: 'ENDED' }).expect(400);
+  });
+
+  describe('two contracts of the same person', () => {
+    const sign = (teacher: Account, data: object) =>
+      harness
+        .as(payroll.direction)
+        .post(CONTRACTS)
+        .send({ userId: teacher.user.id, type: 'CDI', baseSalary: 1200, ...data });
+
+    it('never share a day: the first is given an end, then the second is written', async () => {
+      const teacher = await teacherOf();
+      const first = await payroll.hire(teacher, 1000, { startDate: '2025-09-01' });
+
+      const { body } = await sign(teacher, { startDate: '2026-10-01' }).expect(409);
+      expect(body.code).toBe('CONTRACT_OVERLAP');
+
+      await change(first, { endDate: '2026-09-30' }).expect(200);
+      const second = await sign(teacher, { startDate: '2026-10-01' }).expect(201);
+      const back = await change(second.body, { startDate: '2026-09-30' }).expect(409);
+      expect(back.body.code).toBe('CONTRACT_OVERLAP');
+      await change(first, { endDate: null }).expect(409);
+    });
+
+    it('are written once when they are sent twice at the same moment', async () => {
+      const teacher = await teacherOf();
+      const data = { startDate: '2026-10-01' };
+
+      const answers = await Promise.all([sign(teacher, data), sign(teacher, data)]);
+
+      expect(answers.map(({ status }) => status).sort()).toEqual([201, 409]);
+    });
+
+    it('that already shared days can still be corrected, and brought to an end', async () => {
+      const teacher = await teacherOf();
+      const first = await payroll.hire(teacher, 1000, {
+        startDate: '2025-09-01',
+        endDate: '2025-12-31',
+      });
+      await sign(teacher, { startDate: '2026-01-01' }).expect(201);
+      await harness.prisma.employmentContract.update({
+        where: { id: first.id },
+        data: { endDate: null },
+      });
+
+      await change(first, { weeklyHours: 20 }).expect(200);
+      await change(first, { endDate: '2025-12-31' }).expect(200);
+    });
+  });
+
+  it('asks for the end of a fixed term, when it is signed and when it becomes one', async () => {
+    const teacher = await teacherOf();
+    const fixed = {
+      userId: teacher.user.id,
+      type: 'CDD',
+      startDate: '2026-09-01',
+      baseSalary: 900,
+    };
+    const post = (data: object) => harness.as(payroll.direction).post(CONTRACTS).send(data);
+
+    expect((await post(fixed).expect(400)).body.code).toBe('FIXED_TERM_NEEDS_END');
+    const { body } = await post({ ...fixed, endDate: '2027-06-30' }).expect(201);
+    await change(body, { endDate: null }).expect(400);
+    await change(body, { type: 'CDI', endDate: null }).expect(200);
+    await change(body, { type: 'CDD' }).expect(400);
+  });
+
   it('answers the day of the school, even for one written on a phone', async () => {
     const teacher = await teacherOf();
     // Midnight in Tunis on 1 September.

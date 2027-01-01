@@ -43,17 +43,15 @@ export class CreateEmploymentContractDto {
   notes?: string | null;
 }
 
-/** A field that is left out stays as it is; null empties the end, the hours and the notes. */
+/**
+ * A field that is left out stays as it is; null empties the end, the hours and the notes. A
+ * contract is ended through its own route, or by its end.
+ */
 export class UpdateEmploymentContractDto {
   @ApiPropertyOptional({ enum: ContractType })
   @MayBeLeftOut()
   @IsEnum(ContractType)
   type?: ContractType;
-
-  @ApiPropertyOptional({ enum: ContractStatus })
-  @MayBeLeftOut()
-  @IsEnum(ContractStatus)
-  status?: ContractStatus;
 
   @ApiPropertyOptional({ example: '2026-09-01' })
   @MayBeLeftOut()

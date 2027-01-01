@@ -76,6 +76,12 @@ export class CancelledPayslipDto {
   @ApiProperty({ description: 'Decimal string (TND)' }) netSalary!: string;
 }
 
+/** The days a contract covers of a month it does not cover whole. */
+export class PartialMonthDto {
+  @ApiProperty({ example: '2026-11-24' }) firstDay!: string;
+  @ApiProperty({ example: '2026-11-30' }) lastDay!: string;
+}
+
 export const PAYSLIP_STATES = ['DRAFT', 'ISSUED', 'CANCELLED'] as const;
 export type PayslipState = (typeof PAYSLIP_STATES)[number];
 
@@ -95,6 +101,13 @@ export class PayslipResponseDto {
   @ApiPropertyOptional() issuedAt?: string | null;
   @ApiPropertyOptional({ description: 'For the direction only' }) notes?: string | null;
   @ApiProperty({ type: [PayslipComponentResponseDto] }) components!: PayslipComponentResponseDto[];
+  @ApiPropertyOptional({
+    type: PartialMonthDto,
+    nullable: true,
+    description:
+      'Given with a single draft whose contract does not cover the whole month: the base salary is that of a full month',
+  })
+  partialMonth?: PartialMonthDto | null;
   @ApiPropertyOptional({
     type: [CancelledPayslipDto],
     description: 'Given with a single payslip: what was issued before it for the same month',

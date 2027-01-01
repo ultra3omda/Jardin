@@ -12,6 +12,7 @@ import { LiveConnectionsService } from '../auth/core/live-connections.service';
 import { PasswordLinksService } from '../auth/core/password-links.service';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { HrNotices } from '../hr/hr-notices.service';
 import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { OwnAccountService } from './own-account.service';
@@ -57,6 +58,8 @@ describe('OwnAccountService', () => {
         PasswordLinksService,
         TenantContextService,
         // How they are cancelled is in test/appointment-departures.e2e-spec.ts.
+        // Who is told is in test/employee-departure.e2e-spec.ts.
+        { provide: HrNotices, useValue: { tellDirection: vi.fn() } },
         { provide: LeaverAppointments, useValue: { cancelAll: vi.fn(), tell: vi.fn() } },
         { provide: PrismaService, useValue: prisma },
         {

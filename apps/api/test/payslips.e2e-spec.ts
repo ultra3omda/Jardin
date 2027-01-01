@@ -7,10 +7,13 @@
 import { type Tenant, UserRole } from '@prisma/client';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { itIs } from './support/clock';
 import { Payroll } from './support/payroll';
 import { type Account, SchoolHarness } from './support/school-harness';
 
 describe('Payslips (e2e)', () => {
+  itIs('2027-06-15T09:00:00Z');
+
   let harness: SchoolHarness;
   let school: Tenant;
   let payroll: Payroll;
@@ -32,7 +35,7 @@ describe('Payslips (e2e)', () => {
 
   describe('the contract it is made from', () => {
     it('is the one of the month, not the one prepared for later', async () => {
-      await payroll.hire(teacher, 2000, { startDate: '2025-09-01' });
+      await payroll.hire(teacher, 2000, { startDate: '2025-09-01', endDate: '2026-12-31' });
       await payroll.hire(teacher, 2400, { startDate: '2027-01-01' });
 
       const december = await payroll.generate(teacher, '2026-12').expect(201);
@@ -63,27 +66,63 @@ describe('Payslips (e2e)', () => {
       await harness.as(payroll.direction).post(`/api/hr/contracts/${contract.id}/end`).expect(201);
 
       await payroll.generate(teacher, '2025-10').expect(201);
-      const { body } = await payroll.generate(teacher, '2035-06').expect(400);
-      expect(body.code).toBe('NO_ACTIVE_CONTRACT');
+      const { body } = await harness
+        .as(payroll.direction)
+        .get(`/api/hr/contracts/${contract.id}`)
+        .expect(200);
+      expect(body).toMatchObject({ status: 'ENDED', endDate: '2027-06-15T00:00:00.000Z' });
     });
 
     it('pays again once the end of a contract that is over is moved, or taken off', async () => {
-      const contract = await payroll.hire(teacher, 1500);
+      const contract = await payroll.hire(teacher, 1500, {
+        startDate: '2025-09-01',
+        endDate: '2027-02-10',
+      });
       const path = `/api/hr/contracts/${contract.id}`;
       const moveEnd = async (endDate: string | null) =>
         (await harness.as(payroll.direction).patch(path).send({ endDate }).expect(200)).body;
       await harness.as(payroll.direction).post(`${path}/end`).expect(201);
-      await payroll.generate(teacher, '2035-01').expect(400);
+      await payroll.generate(teacher, '2027-03').expect(400);
 
       // A notice period that is paid.
-      expect(await moveEnd('2035-01-10')).toMatchObject({ status: 'ACTIVE' });
-      await payroll.generate(teacher, '2035-01').expect(201);
-      await payroll.generate(teacher, '2035-02').expect(400);
+      expect(await moveEnd('2027-07-10')).toMatchObject({ status: 'ACTIVE' });
+      await payroll.generate(teacher, '2027-03').expect(201);
 
       // Ended by mistake.
       await harness.as(payroll.direction).post(`${path}/end`).expect(201);
       expect(await moveEnd(null)).toMatchObject({ status: 'ACTIVE', endDate: null });
-      await payroll.generate(teacher, '2035-02').expect(201);
+      await payroll.generate(teacher, '2027-04').expect(201);
+    });
+
+    it('is for a month that has begun', async () => {
+      await payroll.hire(teacher, 900);
+
+      await payroll.generate(teacher, '2027-06').expect(201);
+      const { body } = await payroll.generate(teacher, '2027-07').expect(400);
+
+      expect(body.code).toBe('PAYSLIP_MONTH_TO_COME');
+    });
+
+    it('cannot issue a draft written for a month to come before that was refused', async () => {
+      await payroll.hire(teacher, 900);
+      const draft = await payroll.draft(teacher, '2027-06');
+      await harness.prisma.payslip.update({ where: { id: draft.id }, data: { period: '2028-06' } });
+
+      const { body } = await payroll.issue(draft).expect(400);
+
+      expect(body.code).toBe('PAYSLIP_MONTH_TO_COME');
+    });
+
+    it('says which days it covers when it is not the whole month', async () => {
+      await payroll.hire(teacher, 1200, { startDate: '2026-11-24' });
+
+      const november = await payroll.generate(teacher, '2026-11').expect(201);
+      const december = await payroll.generate(teacher, '2026-12').expect(201);
+
+      const days = { firstDay: '2026-11-24', lastDay: '2026-11-30' };
+      expect(november.body).toMatchObject({ baseSalary: '1200', partialMonth: days });
+      expect((await payroll.read(november.body)).body.partialMonth).toEqual(days);
+      expect(december.body.partialMonth).toBeNull();
     });
   });
 

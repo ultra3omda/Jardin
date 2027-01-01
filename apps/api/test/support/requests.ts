@@ -100,6 +100,8 @@ const NAMED_IDS: Record<string, Target> = {
 /** The parts of a path that are not an id. */
 const CHOICES: Record<string, string> = { entity: 'classes', slug: 'une-ecole' };
 
+const TODAY = new Date().toISOString().slice(0, 10);
+
 type Value = string | ((pick: Pick, place: string) => unknown);
 
 /** Fields that need more than what their rules ask for, by name or by class and name. */
@@ -107,6 +109,9 @@ const VALUES: Record<string, Value> = {
   'AttachmentUrlDto.contentType': 'application/pdf',
   // What is counted is not what the movements say: somebody has to say why.
   'CloseSessionDto.notes': () => 'Un billet manque',
+  // A leave of long ago is refused: this one is for today.
+  'CreateLeaveRequestDto.endDate': () => TODAY,
+  'CreateLeaveRequestDto.startDate': () => TODAY,
   // A day with nothing on it is refused.
   'CreateDailyLogDto.generalNote': () => 'Une belle journée',
   'DocumentLinkRequestDto.path': (pick, place) =>

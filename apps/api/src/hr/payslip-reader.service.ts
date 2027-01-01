@@ -22,6 +22,7 @@ import {
   toPayslipResponse,
   type PayslipRow,
 } from './payslip.mapper';
+import { answerOf } from './payslip-month';
 import { toPayslipPage } from './payslip-page';
 import { buildPayslipDocument } from './templates/payslip-document';
 
@@ -122,7 +123,9 @@ export class PayslipReader {
       orderBy: { createdAt: 'asc' },
     });
     return {
-      ...toPayslipResponse(row, { showsNotes: isHrAdmin(user) }),
+      ...(isHrAdmin(user)
+        ? await answerOf(this.prisma, row)
+        : toPayslipResponse(row, { showsNotes: false })),
       cancelledVersions: cancellations.map(toCancelledVersion),
     };
   }

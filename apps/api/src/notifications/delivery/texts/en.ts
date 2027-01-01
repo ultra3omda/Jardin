@@ -170,6 +170,12 @@ export const en: NoticeCatalogue = {
           discreet: { title, body: `${body} Open Klasso to read the reason.` },
         };
       }
+      case 'withdrawn':
+        return {
+          title: 'Leave request withdrawn',
+          body: `${leave.employee} has withdrawn their leave request ${days}.`,
+          action: 'See the requests',
+        };
       case 'request-cancelled':
         return {
           title: 'Leave request cancelled',
@@ -184,4 +190,27 @@ export const en: NoticeCatalogue = {
         };
     }
   },
+  payslip: ({ month: period, event }, format) => {
+    const action = 'See my payslips';
+    const month = format.month(period);
+    if (event === 'cancelled') {
+      return {
+        title: 'Payslip cancelled',
+        body: `The school management has cancelled your payslip for ${month}: please stop using it.`,
+        action,
+      };
+    }
+    return {
+      title: 'New payslip',
+      body: `Your payslip for ${month} is available.`,
+      action,
+    };
+  },
+  'staff-account-closed': ({ employee, hasRunningContract }) => ({
+    title: 'A staff member has deleted their account',
+    body: hasRunningContract
+      ? `${employee} has deleted their Klasso account. Their contract is still running: if it is over, give it an end date.`
+      : `${employee} has deleted their Klasso account.`,
+    action: 'See the contracts',
+  }),
 };

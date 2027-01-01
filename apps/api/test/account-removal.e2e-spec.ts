@@ -241,4 +241,21 @@ describe('Removing an account (e2e)', () => {
     expect(res.body).not.toHaveProperty('passwordHash');
     await harness.refresh(session.refreshToken).expect(200);
   });
+
+  it.each([UserRole.TEACHER, UserRole.STAFF])(
+    'corrects the phone of a %s, refuses one that is not a number, and takes it out',
+    async (role) => {
+      const { id } = await harness.createAccount(school.id, role);
+      const people = role === UserRole.TEACHER ? 'teachers' : 'staff';
+      const correct = (phone: string | null) =>
+        harness.http
+          .patch(`/api/users/${people}/${id}`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ phone });
+
+      expect((await correct('+216 22 345 678').expect(200)).body.phone).toBe('+216 22 345 678');
+      await correct('call me').expect(400);
+      expect((await correct(null).expect(200)).body.phone).toBeNull();
+    },
+  );
 });

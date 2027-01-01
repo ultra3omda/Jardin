@@ -241,5 +241,11 @@
   "FEE_ASSIGNMENT_PAID": "La famille a déjà payé une partie de ce frais : il ne peut plus être retiré.",
   "FEE_ASSIGNMENT_INVOICED": "La famille vient de recevoir une facture pour ce frais. Relisez ce qui sera annulé avant de confirmer.",
   "FEE_AMOUNT_BELOW_INVOICED": "Ce montant est inférieur à ce qui est déjà facturé.",
-  "STUDENT_HAS_OPEN_BALANCE": "Il reste des frais à payer. Archivage annulé."
+  "STUDENT_HAS_OPEN_BALANCE": "Il reste des frais à payer. Archivage annulé.",
+  "DAY_NOT_READABLE": "Cette date n'est pas lisible. Écrivez-la ainsi : 2026-10-15.",
+  "PAYSLIP_MONTH_TO_COME": "Ce mois n'a pas encore commencé. Une fiche de paie se prépare pour le mois en cours ou pour un mois passé.",
+  "LEAVE_DAYS_TOO_FAR": "Ces dates sont trop loin d'aujourd'hui, ou le congé est trop long. Vérifiez l'année.",
+  "LEAVE_OVERLAP": "Cette personne a déjà un congé, demandé ou accepté, sur une partie de ces jours. Choisissez d'autres jours.",
+  "CONTRACT_OVERLAP": "Cette personne a déjà un contrat sur ces dates. Donnez d'abord une date de fin à l'autre contrat.",
+  "FIXED_TERM_NEEDS_END": "Un contrat à durée déterminée a une date de fin. Indiquez-la."
 }

@@ -6,7 +6,7 @@ import type { Prisma, Tenant } from '@prisma/client';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { withText } from '../common/prisma/same-text';
-import { shortenLists } from './activity/trace-details';
+import { detailsForPlatform } from './activity/trace-details';
 import { DEMO_TENANT_SLUG_PREFIX } from './constants/demo-tenants';
 import type { AuditEntryDto, AuditListDto, AuditQueryDto } from './dto/audit.dto';
 
@@ -140,7 +140,7 @@ function toEntry(trace: Trace, schools: Map<string, School>): AuditEntryDto {
   const { id, action, resource, userId, user, ip, metadata, createdAt } = trace;
   const tenantId = trace.tenantId ?? schoolNamedIn(trace);
   const school = trace.tenant ?? schools.get(tenantId ?? '');
-  const { details, listLengths } = shortenLists(metadata);
+  const { details, listLengths } = detailsForPlatform({ resource, metadata });
   return {
     id,
     action,

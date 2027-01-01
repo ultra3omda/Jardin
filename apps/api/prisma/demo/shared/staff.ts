@@ -34,10 +34,6 @@ const ISSUED_ON = '28';
 const ISSUED_AT = '10:00';
 
 const TRAVEL_ALLOWANCE = new Prisma.Decimal('60.000');
-/** What the employee gives to social security, then to income tax, on the gross salary. */
-const SOCIAL_SECURITY_RATE = 0.0918;
-const INCOME_TAX_RATE = 0.06;
-const MILLIMES = 3;
 
 export function staffRows(
   school: DemoSchool,
@@ -81,12 +77,9 @@ function payslipOf(
 ): { slip: RowOf<'Payslip'>; lines: RowOf<'PayslipComponent'>[] } {
   const id = school.rowId('payslip', key, period);
   const baseSalary = new Prisma.Decimal(salary);
-  const gross = baseSalary.add(TRAVEL_ALLOWANCE);
-  const share = (rate: number) => gross.mul(rate).toDecimalPlaces(MILLIMES);
+  // Neither contributions nor tax: Klasso does not work them out yet, and a demo invents nothing.
   const lines = [
     { label: 'Prime de transport', kind: 'EARNING' as const, amount: TRAVEL_ALLOWANCE },
-    { label: 'CNSS', kind: 'DEDUCTION' as const, amount: share(SOCIAL_SECURITY_RATE) },
-    { label: 'Impôt sur le revenu', kind: 'DEDUCTION' as const, amount: share(INCOME_TAX_RATE) },
   ];
   const issuedAt = instantAt(`${period}-${ISSUED_ON}`, ISSUED_AT);
   return {
