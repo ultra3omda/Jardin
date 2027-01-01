@@ -22,8 +22,7 @@
     "create": "Crear el contrato",
     "end": "Finalizar",
     "endQuestion": "¿Finalizar este contrato?",
-    "endText": "{{name}}: el contrato termina hoy. El mes en curso se sigue pagando según este contrato; los meses siguientes, ya no.",
-    "notEnded": "El contrato no se ha finalizado.",
+    "endText": "{{name}}: el contrato termina al final de este día. El mes de ese día se sigue pagando según este contrato; los siguientes, ya no. Con un día futuro, el contrato sigue hasta entonces.",
     "deleteQuestion": "¿Eliminar este contrato?",
     "deleteText": "{{name}}, {{type}}. Solo para un contrato introducido por error. Si alguien se va, usa mejor «Finalizar»: el contrato sigue en la lista.",
     "noEnd": "Déjalo vacío si el contrato no tiene fin.",
@@ -42,7 +41,34 @@
     "notesHint": "Solo las ve la dirección.",
     "hoursNotGiven": "Horas por semana: sin especificar",
     "hours": "{{count}} hora por semana",
-    "hours_plural": "{{count}} horas por semana"
+    "hours_plural": "{{count}} horas por semana",
+    "payBasis": "Pago",
+    "perHour": "{{amount}} por hora",
+    "hourlyRate": "Tarifa por hora",
+    "startingRate": "Tarifa por hora al inicio del contrato",
+    "newRate": "Nueva tarifa por hora",
+    "chooseReason": "Elige un motivo",
+    "fixedTermReason": "Motivo de la duración determinada",
+    "fixedTermHint": "La ley solo admite estos tres casos. El contrato firmado debe indicarlo.",
+    "trialEnd": "Fin del período de prueba",
+    "trialHint": "Seis meses como máximo.",
+    "trialRenewed": "Prueba renovada hasta el",
+    "trialRenewedHint": "Una sola vez, por la misma duración como máximo.",
+    "endedOn": "Último día trabajado",
+    "endedOnHint": "Bórralo si el contrato se reanuda.",
+    "endReason": "Motivo del fin",
+    "endedFor": "Motivo del fin: {{reason}}",
+    "leaves": "Salida prevista el {{day}}",
+    "leavesFor": "Salida prevista el {{day}}: {{reason}}",
+    "trialUntil": "Período de prueba hasta el {{day}}",
+    "termSoon": "Llega a su término el {{day}}",
+    "missing": "Por completar: {{what}}",
+    "needs": {
+      "fixedTermReason": "motivo de la duración determinada",
+      "endDate": "fecha de fin",
+      "weeklyHours": "horas por semana",
+      "endReason": "motivo del fin"
+    }
   },
   "leave": {
     "title": "Permisos",
@@ -142,7 +168,8 @@
     "openPdf": "Abrir el PDF",
     "notOpened": "La nómina no se ha abierto.",
     "downloadPdf": "Descargar el PDF",
-    "notDownloaded": "El PDF no se ha descargado."
+    "notDownloaded": "El PDF no se ha descargado.",
+    "hourlyPay": "Pago por hora, {{rate}}: la nómina cuenta {{hours}} horas, un mes medio a {{weekly}} horas por semana. Ajústala con una línea si las horas trabajadas son otras."
   },
   "days": {
     "between": "del {{first}} al {{last}}",
@@ -187,7 +214,10 @@
     "reason": "Indica el motivo.",
     "month": "Indica el mes, por ejemplo 2026-12.",
     "label": "Pon un concepto a esta línea.",
-    "amount": "Indica el importe."
+    "amount": "Indica el importe.",
+    "lastDay": "Elige un día entre el inicio del contrato y su fin previsto.",
+    "endReason": "Elige el motivo del fin.",
+    "hourlyRate": "Indica la tarifa por hora."
   },
   "employeesNotLoaded": "No se ha podido cargar la lista de empleados.",
   "start": "Inicio",
@@ -216,5 +246,24 @@
     "EARNING": "Devengo",
     "DEDUCTION": "Retención"
   },
-  "monthFormat": "AAAA-MM"
+  "monthFormat": "AAAA-MM",
+  "payBases": {
+    "MONTHLY": "Por mes",
+    "HOURLY": "Por hora"
+  },
+  "fixedTermReasons": {
+    "INCREASE": "Aumento inusual de la actividad",
+    "REPLACEMENT": "Sustitución de un empleado ausente",
+    "SEASONAL": "Trabajo de temporada, o que por su naturaleza excluye un contrato indefinido"
+  },
+  "endReasons": {
+    "TERM": "Llegada del término",
+    "RESIGNATION": "Dimisión",
+    "DISMISSAL": "Despido",
+    "AGREEMENT": "Acuerdo entre la escuela y el empleado",
+    "TRIAL": "Fin del período de prueba",
+    "RETIREMENT": "Jubilación",
+    "DEATH": "Fallecimiento",
+    "OTHER": "Otro"
+  }
 }

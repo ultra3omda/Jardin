@@ -1,4 +1,4 @@
-import { isLeaveTooFar, isMonthToCome } from '@ecole-saas/shared';
+import { isLeaveTooFar, isMonthToCome, lastDayOfContract } from '@ecole-saas/shared';
 
 import { sanitizeDecimal } from '@klasso/ui-mobile';
 import type { EmploymentContract } from '@/lib/api/hr';
@@ -13,10 +13,10 @@ const LARGEST_AMOUNT = 9_999_999;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 /** `undefined` when nothing is wrong, like the `error` of a field. */
-type Problem = string | undefined;
+export type Problem = string | undefined;
 
 /** The sentence of the school, said before anything is sent. */
-const refusal = (code: string): string => refusalText(400, code, {});
+export const refusal = (code: string): string => refusalText(400, code, {});
 
 /** `missing` is said when nothing that reads as an amount was typed. */
 export function amountProblem(text: string, missing: string): Problem {
@@ -61,12 +61,22 @@ export function endProblem(
   return isNeeded ? refusal('FIXED_TERM_NEEDS_END') : undefined;
 }
 
+/** The last day of a contract: one of its days. */
+export function endedOnProblem(
+  day: string,
+  { startDate, endDate }: { startDate: string; endDate?: string | null },
+): Problem {
+  const isInside = day >= startDate.slice(0, 10) && (!endDate || day <= endDate.slice(0, 10));
+  return dayProblem(day) ?? (isInside ? undefined : i18n.t('hr.problems.lastDay'));
+}
+
 /** The first day of a new salary: of the contract, and not its first one. */
 export function salaryDayProblem(
   day: string,
-  { startDate, endDate }: Pick<EmploymentContract, 'startDate' | 'endDate'>,
+  contract: Pick<EmploymentContract, 'startDate' | 'endDate' | 'endedOn'>,
 ): Problem {
-  const isInside = day > startDate.slice(0, 10) && (!endDate || day <= endDate.slice(0, 10));
+  const lastDay = lastDayOfContract(contract);
+  const isInside = day > contract.startDate.slice(0, 10) && (!lastDay || day <= lastDay);
   return dayProblem(day) ?? (isInside ? undefined : refusal('SALARY_DAY_OUTSIDE_CONTRACT'));
 }
 

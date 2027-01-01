@@ -22,8 +22,7 @@
     "create": "Create the contract",
     "end": "End",
     "endQuestion": "End this contract?",
-    "endText": "{{name}}: the contract ends today. The current month is still paid from this contract, the following months no longer are.",
-    "notEnded": "The contract has not been ended.",
+    "endText": "{{name}}: the contract stops at the end of this day. The month of that day is still paid from this contract, the following ones no longer are. With a day to come, the contract runs until then.",
     "deleteQuestion": "Delete this contract?",
     "deleteText": "{{name}}, {{type}}. Only for a contract entered by mistake. When somebody leaves, use “End” instead: the contract stays in the list.",
     "noEnd": "Leave empty if the contract has no end.",
@@ -42,7 +41,34 @@
     "notesHint": "Seen by the school management only.",
     "hoursNotGiven": "Hours per week: not specified",
     "hours": "{{count}} hour per week",
-    "hours_plural": "{{count}} hours per week"
+    "hours_plural": "{{count}} hours per week",
+    "payBasis": "Pay",
+    "perHour": "{{amount}} per hour",
+    "hourlyRate": "Hourly rate",
+    "startingRate": "Hourly rate at the start of the contract",
+    "newRate": "New hourly rate",
+    "chooseReason": "Choose a reason",
+    "fixedTermReason": "Reason for the fixed term",
+    "fixedTermHint": "The law allows only these three cases. The signed contract must state it.",
+    "trialEnd": "End of the trial period",
+    "trialHint": "Six months at most.",
+    "trialRenewed": "Trial renewed until",
+    "trialRenewedHint": "Only once, for the same length at most.",
+    "endedOn": "Last day worked",
+    "endedOnHint": "Clear it if the contract resumes.",
+    "endReason": "Reason for the end",
+    "endedFor": "Reason for the end: {{reason}}",
+    "leaves": "Leaving on {{day}}",
+    "leavesFor": "Leaving on {{day}}: {{reason}}",
+    "trialUntil": "Trial period until {{day}}",
+    "termSoon": "Reaches its term on {{day}}",
+    "missing": "To complete: {{what}}",
+    "needs": {
+      "fixedTermReason": "reason for the fixed term",
+      "endDate": "end date",
+      "weeklyHours": "hours per week",
+      "endReason": "reason for the end"
+    }
   },
   "leave": {
     "title": "Leave",
@@ -142,7 +168,8 @@
     "openPdf": "Open the PDF",
     "notOpened": "The payslip has not been opened.",
     "downloadPdf": "Download the PDF",
-    "notDownloaded": "The PDF has not been downloaded."
+    "notDownloaded": "The PDF has not been downloaded.",
+    "hourlyPay": "Paid by the hour, {{rate}}: the payslip counts {{hours}} hours, an average month at {{weekly}} hours per week. Adjust it with a line if the hours worked are different."
   },
   "days": {
     "between": "from {{first}} to {{last}}",
@@ -187,7 +214,10 @@
     "reason": "Give the reason.",
     "month": "Enter the month, for example 2026-12.",
     "label": "Enter the item.",
-    "amount": "Enter the amount."
+    "amount": "Enter the amount.",
+    "lastDay": "Choose a day between the start of the contract and its planned end.",
+    "endReason": "Choose the reason for the end.",
+    "hourlyRate": "Enter the hourly rate."
   },
   "employeesNotLoaded": "The employees could not be loaded.",
   "start": "Start",
@@ -216,5 +246,24 @@
     "EARNING": "Earning",
     "DEDUCTION": "Deduction"
   },
-  "monthFormat": "YYYY-MM"
+  "monthFormat": "YYYY-MM",
+  "payBases": {
+    "MONTHLY": "Monthly",
+    "HOURLY": "Hourly"
+  },
+  "fixedTermReasons": {
+    "INCREASE": "Unusual increase in activity",
+    "REPLACEMENT": "Replacement of an absent employee",
+    "SEASONAL": "Seasonal work, or work that by nature rules out a permanent contract"
+  },
+  "endReasons": {
+    "TERM": "End of the term",
+    "RESIGNATION": "Resignation",
+    "DISMISSAL": "Dismissal",
+    "AGREEMENT": "Agreement between the school and the employee",
+    "TRIAL": "End of the trial period",
+    "RETIREMENT": "Retirement",
+    "DEATH": "Death",
+    "OTHER": "Other"
+  }
 }

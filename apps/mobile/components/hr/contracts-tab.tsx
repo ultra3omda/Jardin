@@ -1,28 +1,22 @@
-import { isoDateIn } from '@ecole-saas/shared';
+import { isoDateIn, standingOfContract } from '@ecole-saas/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { Fab } from '@klasso/ui-mobile';
-import { ConfirmedAction } from '@/components/school-life/confirmed-action';
+import { Fab, Text } from '@klasso/ui-mobile';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { SearchableList } from '@/components/ui/searchable-list';
-import {
-  HR_KEY,
-  deleteContract,
-  endContract,
-  useContracts,
-  type EmploymentContract,
-} from '@/lib/api/hr';
+import { HR_KEY, deleteContract, useContracts, type EmploymentContract } from '@/lib/api/hr';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
 import { listOf } from '@/lib/i18n/punctuation';
 import { ContractSheet } from './contract-sheet';
+import { contractDays, contractNotes, salaryLines } from './contract-texts';
+import { EndContractSheet } from './end-contract-sheet';
 import { EntryCard } from './entry-card';
 import { CONTRACT_TYPES, nameOf, standingLook } from './labels';
-import { recorded } from './recorded';
 import { Remark } from './remark';
 import { SalarySheet } from './salary-sheet';
-import { contractDays, salaryLines, standingOf, whoseEntry } from './texts';
+import { whoseEntry } from './texts';
 
 /** What the direction is about to do. */
 type Question =
@@ -65,7 +59,8 @@ function ContractCard({ contract, onAsk }: ContractCardProps) {
   const { type, weeklyHours, notes } = contract;
   const which = [nameOf(CONTRACT_TYPES, type), contractDays(contract)];
   const today = isoDateIn(useSchoolTimeZone());
-  const standing = standingOf(contract, today);
+  const standing = standingOfContract(contract, today);
+  const { facts, toHandle } = contractNotes(contract, today);
   return (
     <EntryCard
       title={whoseEntry(contract)}
@@ -74,6 +69,7 @@ function ContractCard({ contract, onAsk }: ContractCardProps) {
         listOf(which),
         ...salaryLines(contract, today),
         weeklyHours === null ? null : t('hr.contracts.hours', { count: weeklyHours }),
+        ...facts,
       ]}
       name={listOf([contract.employeeName, ...which])}
       actions={[
@@ -92,6 +88,11 @@ function ContractCard({ contract, onAsk }: ContractCardProps) {
         },
       ]}
     >
+      {toHandle.map((text) => (
+        <Text key={text} variant="hint" tone="caution">
+          {text}
+        </Text>
+      ))}
       <Remark label={t('fields.notes')} text={notes} />
     </EntryCard>
   );
@@ -105,19 +106,7 @@ function Dialogs({ question, onClose }: { question: Question; onClose: () => voi
   const { id, employeeName: name, type } = contract;
   if (kind === 'edit') return <ContractSheet contract={contract} onClose={onClose} />;
   if (kind === 'salary') return <SalarySheet contract={contract} onClose={onClose} />;
-  if (kind === 'end') {
-    return (
-      <ConfirmedAction
-        title={t('hr.contracts.endQuestion')}
-        message={t('hr.contracts.endText', { name })}
-        confirmLabel={t('hr.contracts.end')}
-        act={() => recorded(endContract(id))}
-        outdates={HR_KEY}
-        notDone={t('hr.contracts.notEnded')}
-        onClose={onClose}
-      />
-    );
-  }
+  if (kind === 'end') return <EndContractSheet contract={contract} onClose={onClose} />;
   return (
     <DeleteDialog
       title={t('hr.contracts.deleteQuestion')}

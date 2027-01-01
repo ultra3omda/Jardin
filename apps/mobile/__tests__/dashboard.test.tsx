@@ -413,6 +413,12 @@ describe('what waits for the direction', () => {
     ]);
   });
 
+  it('ends with the contracts that somebody has to decide about in time', async () => {
+    await openFor('SCHOOL_ADMIN', { ...REGISTER_CALLED, contractsDue: 2 });
+
+    expect(waiting().at(-1)).toMatch(/^2 échéances de contrat dans les 30 jours, .*, Voir$/);
+  });
+
   it.each([
     ['3 factures en retard', '/(app)/manage/unpaid'],
     ['Absents', '/(app)/classes'],

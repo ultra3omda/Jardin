@@ -174,23 +174,59 @@ describe('the contracts of the staff in Arabic', () => {
     expectArabic(screen, 'سبب الرفض.');
   });
 
-  it.each([
-    ['is ended', 'إنهاء', 'إنهاء هذا العقد؟', 'ينتهي العقد اليوم.', 'لم يتم إنهاء العقد.'],
-    ['is deleted', 'حذف', 'حذف هذا العقد؟', 'عقد أُدخل خطأً', 'لم يُحذف أي شيء.'],
-  ])('ask before one %s, and say why it was refused', async (_what, action, ...said) => {
-    const [question, consequence, notDone] = said;
+  const ofLeila = (action: string) =>
+    `${action}: ليلى منصور، عقد غير محدد المدة، ابتداءً من ${formatDay('2026-09-01')}`;
+
+  it('ask before one is deleted, and say why it was refused', async () => {
     const screen = await openStaffFile('ar', {
       ...only(RUNNING),
-      'POST /api/hr/contracts/contract-1/end': refusedInArabic,
       'DELETE /api/hr/contracts/contract-1': refusedInArabic,
     });
 
-    const since = `ابتداءً من ${formatDay('2026-09-01')}`;
-    await screen.press(`${action}: ليلى منصور، عقد غير محدد المدة، ${since}`);
-    expectArabic(screen, question, consequence);
+    await screen.press(ofLeila('حذف'));
+    expectArabic(screen, 'حذف هذا العقد؟', 'عقد أُدخل خطأً');
 
-    await screen.pressInDialog(action);
-    expectArabic(screen, `${notDone} سبب الرفض.`);
+    await screen.pressInDialog('حذف');
+    expectArabic(screen, 'لم يُحذف أي شيء. سبب الرفض.');
+  });
+
+  it('ask for the last day of one and for the reason, and say why it was refused', async () => {
+    const screen = await openStaffFile('ar', {
+      ...only(RUNNING),
+      'POST /api/hr/contracts/contract-1/end': refusedInArabic,
+    });
+
+    await screen.press(ofLeila('إنهاء'));
+    expectArabic(screen, 'إنهاء هذا العقد؟', 'يتوقف العقد في نهاية هذا اليوم', 'آخر يوم عمل');
+    await screen.type('آخر يوم عمل', '2026-08-31');
+    await screen.press('إنهاء');
+    expectArabic(screen, 'اختر يومًا بين بداية العقد', 'اختر سبب الانتهاء.');
+
+    await screen.type('آخر يوم عمل', '2027-01-31');
+    await screen.press('سبب الانتهاء. اختر السبب');
+    await screen.press('استقالة', 'radio');
+    await screen.press('إنهاء');
+    expectArabic(screen, 'سبب الرفض.');
+  });
+
+  it('say what they still need, what is due, and how they ended', async () => {
+    const screen = await openStaffFile('ar', {
+      'GET /api/hr/contracts': () =>
+        listOf(
+          contractOf({ ...LEILA, type: 'CDD', endDate: '2027-01-10T00:00:00.000Z' }),
+          contractOf({ ...OVER, endedOn: '2026-10-15', endReason: 'DISMISSAL' }),
+          contractOf({ ...TO_COME, payBasis: 'HOURLY', trialEndDate: '2027-01-15' }),
+        ),
+    });
+
+    expectArabic(
+      screen,
+      'للاستكمال: سبب تحديد المدة',
+      'يحلّ أجله يوم',
+      'سبب الانتهاء: طرد',
+      'في الساعة',
+      'فترة التجربة إلى غاية',
+    );
   });
 });
 

@@ -282,7 +282,10 @@
   "handle": {
     "title": "Pendiente hoy",
     "nothing": "Nada pendiente por ahora.",
-    "see": "Ver"
+    "see": "Ver",
+    "contractsDue": "{{count}} vencimiento de contrato en 30 días",
+    "contractsDue_plural": "{{count}} vencimientos de contrato en 30 días",
+    "contractsDueText": "Fin de un período de prueba o de un contrato temporal"
   },
   "groups": {
     "title": "Mis clases de hoy",

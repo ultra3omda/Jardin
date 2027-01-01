@@ -10,13 +10,16 @@ import { SheetFooter } from '@/components/ui/sheet-footer';
 import type { ContractSalaryStep, EmploymentContract } from '@/lib/api/hr';
 import { formatDay } from '@/lib/api/school-day';
 import { asTitle } from '@/lib/i18n/punctuation';
-import { formatAmount, typedAmount } from '@/lib/school/money';
+import { typedAmount } from '@/lib/school/money';
+import { isHourly } from './contract-fields';
+import { contractPay } from './contract-texts';
 import { DayField } from './day-field';
 import { whoseEntry } from './texts';
 import { useSalaryForm } from './use-salary-form';
 
 /** Shows how a salary is typed. */
 const A_SALARY = 1450.5;
+const A_RATE = 12.5;
 
 interface SalarySheetProps {
   contract: EmploymentContract;
@@ -50,12 +53,14 @@ export function SalarySheet({ contract, onClose }: SalarySheetProps) {
         <NotDone what={t('hr.contracts.salaryNotRemoved')} error={removing.error} />
       </View>
       <AmountField
-        label={t('hr.inDinars', { label: t('hr.contracts.newSalary') })}
+        label={t('hr.inDinars', {
+          label: t(isHourly(contract) ? 'hr.contracts.newRate' : 'hr.contracts.newSalary'),
+        })}
         required
         value={texts.baseSalary}
         onChangeText={(baseSalary) => change({ baseSalary })}
         error={problems.baseSalary}
-        placeholder={typedAmount(A_SALARY)}
+        placeholder={typedAmount(isHourly(contract) ? A_RATE : A_SALARY)}
       />
       <DayField
         label={t('hr.contracts.effectiveOn')}
@@ -80,12 +85,15 @@ interface SalariesProps {
 
 function Salaries({ contract, steps, isBusy, onRemove }: SalariesProps) {
   const { t } = useTranslation();
-  const { baseSalary, currency } = contract;
   const remove = t('common.remove');
-  const amount = (text: string) => formatAmount(Number(text), currency);
+  const amount = (text: string) => contractPay(contract, text);
   return (
     <Card style={{ paddingVertical: 0 }}>
-      <Row when={t('hr.contracts.atStart')} amount={amount(baseSalary)} isLast={!steps.length} />
+      <Row
+        when={t('hr.contracts.atStart')}
+        amount={amount(contract.baseSalary)}
+        isLast={!steps.length}
+      />
       {steps.map((step, position) => {
         const since = t('hr.days.since', { day: formatDay(step.effectiveOn) });
         return (

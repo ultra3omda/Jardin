@@ -5,13 +5,13 @@ import { haptic } from '@klasso/ui-mobile';
 import { HR_KEY, changeSalary, removeSalaryChange, type EmploymentContract } from '@/lib/api/hr';
 import { useSendOnce } from '@/lib/api/use-send-once';
 import { readAmount } from '@/lib/billing/millimes';
-import i18n from '@/lib/i18n';
+import { missingPay } from './contract-fields';
 import { amountProblem, hasProblem, salaryDayProblem } from './form-checks';
 
 const EMPTY = { baseSalary: '', effectiveOn: '' };
 
 const problemsOf = ({ baseSalary, effectiveOn }: typeof EMPTY, contract: EmploymentContract) => ({
-  baseSalary: amountProblem(baseSalary, i18n.t('hr.problems.baseSalary')),
+  baseSalary: amountProblem(baseSalary, missingPay(contract)),
   effectiveOn: salaryDayProblem(effectiveOn, contract),
 });
 

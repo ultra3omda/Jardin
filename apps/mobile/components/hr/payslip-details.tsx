@@ -8,7 +8,7 @@ import { Notice } from '@/components/ui/notice';
 import { Written } from '@/components/ui/written';
 import type { CancelledPayslip, Payslip, PayslipLine, PayslipLineKind } from '@/lib/api/hr';
 import { formatDay, useSchoolTimeZone } from '@/lib/api/school-day';
-import i18n from '@/lib/i18n';
+import i18n, { currentIntlLocale } from '@/lib/i18n';
 import { asTitle } from '@/lib/i18n/punctuation';
 import { formatAmount, signedAmount } from '@/lib/school/money';
 import { PAYSLIP_STATUSES, lookOf } from './labels';
@@ -32,6 +32,7 @@ export function PayslipDetails({ payslip, onRemove, isChanging }: PayslipDetails
       <PayslipHistory payslip={payslip} />
       <DaysCovered {...payslip} />
       <SalaryChanged {...payslip} />
+      <PaidByTheHour {...payslip} />
       <Card style={{ paddingVertical: 0 }}>
         <Row label={t('hr.contracts.baseSalary')} amount={amount(baseSalary)} />
         {components.map((line) => (
@@ -81,6 +82,19 @@ function SalaryChanged({
   );
   const day = formatDay(salaryChange.effectiveOn);
   return <Notice tone="info" text={t('hr.payslips.salaryChange', { before, after, day })} />;
+}
+
+/** The hours really done are not known: what the month was worked out from is said. */
+function PaidByTheHour({ hourlyPay, currency }: Pick<Payslip, 'hourlyPay' | 'currency'>) {
+  const { t } = useTranslation();
+  if (!hourlyPay) return null;
+  const { rate, monthlyHours, weeklyHours } = hourlyPay;
+  const text = t('hr.payslips.hourlyPay', {
+    rate: formatAmount(Number(rate), currency),
+    hours: Number(monthlyHours).toLocaleString(currentIntlLocale()),
+    weekly: weeklyHours.toLocaleString(currentIntlLocale()),
+  });
+  return <Notice tone="info" text={text} />;
 }
 
 const LINES = {

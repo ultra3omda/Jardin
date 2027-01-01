@@ -1,4 +1,4 @@
-import type { SalaryStep } from '@ecole-saas/shared';
+import type { ContractEndReason, FixedTermReason, PayBasis, SalaryStep } from '@ecole-saas/shared';
 import { useQuery } from '@tanstack/react-query';
 
 import { fetchApi } from './client';
@@ -47,7 +47,17 @@ export interface EmploymentContract extends Written, OfEmployee {
   status: ContractStatus;
   /** A day, at midnight in UTC. */
   startDate: string;
+  /** The term that was signed. `lastDayOfContract` says when it really stops. */
   endDate: string | null;
+  /** Why it has a term, `2027-01-31` for the days of a trial period: what the law asks. */
+  fixedTermReason: FixedTermReason | null;
+  trialEndDate: string | null;
+  trialRenewedUntil: string | null;
+  /** The last day worked, and why. An employee is not told of one to come. */
+  endedOn: string | null;
+  endReason: ContractEndReason | null;
+  /** What the salaries are: for a month, or for an hour. */
+  payBasis: PayBasis;
   /** The salary of the first day, as decimal text. `salaryOn` gives the one of another day. */
   baseSalary: string;
   /** The oldest first. An employee is not told of those to come. */
@@ -64,13 +74,24 @@ export interface ContractInput {
   /** `2026-09-01` */
   startDate: string;
   endDate: string | null;
+  payBasis: PayBasis;
   baseSalary: number;
   weeklyHours: number | null;
+  fixedTermReason: FixedTermReason | null;
+  trialEndDate: string | null;
+  trialRenewedUntil: string | null;
   notes: string | null;
 }
 
+export interface ContractEnd {
+  endedOn: string;
+  endReason: ContractEndReason;
+}
+
 /** `null` empties a field; one that is left out stays as it is. */
-export type ContractChanges = Partial<Omit<ContractInput, 'userId'>>;
+export type ContractChanges = Partial<
+  Omit<ContractInput, 'userId'> & { [Field in keyof ContractEnd]: ContractEnd[Field] | null }
+>;
 
 /** The latest first; searched by name for the direction. */
 export function useContracts() {
@@ -86,7 +107,9 @@ export const updateContract = (id: string, changes: ContractChanges) =>
     body: JSON.stringify(changes),
   });
 
-export const endContract = (id: string) => post<EmploymentContract>(`/api/hr/contracts/${id}/end`);
+/** A last day to come is a departure that is planned: the contract runs until then. */
+export const endContract = (id: string, end: ContractEnd) =>
+  post<EmploymentContract>(`/api/hr/contracts/${id}/end`, end);
 
 /** The same day sent again corrects its amount. */
 export const changeSalary = (id: string, change: { effectiveOn: string; baseSalary: number }) =>
@@ -201,6 +224,8 @@ export interface Payslip extends Written, OfEmployee, PayslipAmounts {
   partialMonth?: { firstDay: string; lastDay: string } | null;
   /** Only with a single draft, when the salary changed during its month. */
   salaryChange?: { effectiveOn: string; before: string } | null;
+  /** Only with a single draft paid by the hour: what its month was worked out from. */
+  hourlyPay?: { rate: string; weeklyHours: number; monthlyHours: string } | null;
   /** Only with a single payslip, not in a list. */
   cancelledVersions?: CancelledPayslip[];
 }

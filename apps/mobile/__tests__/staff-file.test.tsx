@@ -155,8 +155,12 @@ describe('the contracts', () => {
           type: 'CDI',
           startDate: '2027-01-04',
           endDate: null,
+          payBasis: 'MONTHLY',
           baseSalary: 980.25,
           weeklyHours: 40,
+          fixedTermReason: null,
+          trialEndDate: null,
+          trialRenewedUntil: null,
           notes: null,
         },
       },
@@ -247,11 +251,14 @@ describe('the contracts', () => {
     expect(sent(calls)).toEqual([]);
 
     await type('Fin', '٢٠٢٧-٠٦-٣٠');
+    await press('Motif de la durée déterminée.');
+    await press('Travail saisonnier, ou qui par nature exclut un CDI');
     await press('Créer le contrat');
     expect(sent(calls)[0]?.body).toMatchObject({
       type: 'CDD',
       startDate: '2027-01-04',
       endDate: '2027-06-30',
+      fixedTermReason: 'SEASONAL',
     });
   });
 
@@ -349,13 +356,15 @@ describe('the contracts', () => {
     });
 
     await press('Clôturer : Sonia Ayari');
-    expect(said()).toContain('Le mois en cours reste payé à partir de ce contrat');
+    expect(said()).toContain('Le mois de ce jour reste payé à partir de ce contrat');
     await press('Annuler');
     await press('Supprimer : Sonia Ayari');
     await press('Annuler');
     expect(sent(calls)).toEqual([]);
 
     await press('Clôturer : Sonia Ayari');
+    await press('Motif de la fin.');
+    await press('Démission');
     await press('Clôturer');
     await press('Supprimer : Sonia Ayari');
     await press('Supprimer');

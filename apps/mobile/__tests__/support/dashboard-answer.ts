@@ -27,6 +27,7 @@ const NOTHING_YET: DashboardOverview = {
   canteenToday: null,
   busesActive: null,
   infirmaryToday: null,
+  contractsDue: null,
   announcements: [],
 };
 
