@@ -18,6 +18,15 @@ import {
 } from './support/care-school';
 import { dayFromToday, isoDay } from './support/gradebook';
 
+const FIRST_DAY_TO_COME = 10;
+
+/**
+ * A day to come, one for each test that needs its own: a pupil has one meal a day, and the
+ * tests of what is over use the days around today. Written from today, so that no day is ever
+ * reached by the calendar.
+ */
+const dayToCome = (rank: number): string => isoDay(dayFromToday(FIRST_DAY_TO_COME + rank));
+
 describe('Canteen reservations (e2e)', () => {
   let harness: AccountsHarness;
   let school: CareSchool;
@@ -55,49 +64,53 @@ describe('Canteen reservations (e2e)', () => {
 
   describe('ids of another school', () => {
     it('refuses a meal for a pupil of another school and leaves that school untouched', async () => {
+      const day = dayToCome(0);
       const cancelled = await givenReservation(
         school,
         school.child.id,
-        '2027-01-04',
+        day,
         ReservationStatus.CANCELLED,
       );
 
       for (const caller of [otherSchool.staff, otherSchool.direction]) {
         const res = await caller.post('/canteen/reservations', {
           studentId: school.child.id,
-          date: '2027-01-04',
+          date: day,
         });
         expect(res.status).toBe(404);
         expect(res.body.code).toBe('STUDENT_NOT_FOUND');
       }
 
-      expect(await reservationsOn('2027-01-04')).toEqual([cancelled]);
+      expect(await reservationsOn(day)).toEqual([cancelled]);
     });
 
     it('creates nothing for a pupil of another school who has no meal that day', async () => {
+      const day = dayToCome(1);
       await otherSchool.staff
-        .post('/canteen/reservations', { studentId: school.child.id, date: '2027-01-05' })
+        .post('/canteen/reservations', { studentId: school.child.id, date: day })
         .expect(404);
 
-      expect(await reservationsOn('2027-01-05')).toEqual([]);
+      expect(await reservationsOn(day)).toEqual([]);
     });
 
     it('refuses to book the class of another school', async () => {
+      const day = dayToCome(1);
       const res = await otherSchool.staff.post('/canteen/reservations/class', {
         classId: school.classId,
-        date: '2027-01-05',
+        date: day,
       });
 
       expect(res.status).toBe(404);
       expect(res.body.code).toBe('CLASS_NOT_FOUND');
-      expect(await reservationsOn('2027-01-05')).toEqual([]);
+      expect(await reservationsOn(day)).toEqual([]);
     });
 
     it('refuses to change the meal of another school', async () => {
+      const day = dayToCome(2);
       const reserved = await givenReservation(
         school,
         school.child.id,
-        '2027-01-06',
+        day,
         ReservationStatus.RESERVED,
       );
 
@@ -107,7 +120,7 @@ describe('Canteen reservations (e2e)', () => {
 
       expect(res.status).toBe(404);
       expect(res.body.code).toBe('RESERVATION_NOT_FOUND');
-      expect(await reservationsOn('2027-01-06')).toEqual([reserved]);
+      expect(await reservationsOn(day)).toEqual([reserved]);
     });
 
     it('refuses to change or remove the dish of another school', async () => {
@@ -132,22 +145,24 @@ describe('Canteen reservations (e2e)', () => {
 
   describe('ids of another family', () => {
     it('refuses a parent a meal for a child who is not theirs, and books nothing', async () => {
+      const day = dayToCome(6);
       for (const { parent } of [school, otherSchool]) {
         const res = await parent.post('/canteen/reservations', {
           studentId: school.classmate.id,
-          date: '2027-01-13',
+          date: day,
         });
         expect([res.status, res.body.code]).toEqual([404, 'STUDENT_NOT_FOUND']);
       }
 
-      expect(await reservationsOn('2027-01-13')).toEqual([]);
+      expect(await reservationsOn(day)).toEqual([]);
     });
 
     it('refuses a parent the meal of another family, whatever they ask for', async () => {
+      const day = dayToCome(7);
       const reserved = await givenReservation(
         school,
         school.classmate.id,
-        '2027-01-14',
+        day,
         ReservationStatus.RESERVED,
       );
 
@@ -158,7 +173,7 @@ describe('Canteen reservations (e2e)', () => {
         }
       }
 
-      expect(await reservationsOn('2027-01-14')).toEqual([reserved]);
+      expect(await reservationsOn(day)).toEqual([reserved]);
     });
   });
 
@@ -172,7 +187,7 @@ describe('Canteen reservations (e2e)', () => {
 
       const res = await school.staff.post('/canteen/reservations', {
         studentId: id,
-        date: '2027-01-07',
+        date: dayToCome(3),
       });
 
       expect(res.status).toBe(404);
@@ -186,12 +201,13 @@ describe('Canteen reservations (e2e)', () => {
       const sibling = await createPupil(harness, tenantId);
       await linkParent(harness, tenantId, parent, sibling);
       const reserved = ReservationStatus.RESERVED;
-      const own = await givenReservation(school, child.id, '2027-01-12', reserved);
-      const other = await givenReservation(school, sibling.id, '2027-01-12', reserved);
-      await givenReservation(school, classmate.id, '2027-01-12', reserved);
+      const day = dayToCome(5);
+      const own = await givenReservation(school, child.id, day, reserved);
+      const other = await givenReservation(school, sibling.id, day, reserved);
+      await givenReservation(school, classmate.id, day, reserved);
 
       const readIds = async (query: string): Promise<string[]> => {
-        const res = await parent.get(`/canteen/reservations?date=2027-01-12${query}`).expect(200);
+        const res = await parent.get(`/canteen/reservations?date=${day}${query}`).expect(200);
         return res.body.map((row: { id: string }) => row.id).sort();
       };
 
@@ -269,7 +285,7 @@ describe('Canteen reservations (e2e)', () => {
   });
 
   describe('a whole class', () => {
-    const DAY = '2027-01-11';
+    const DAY = dayToCome(4);
 
     it('books the pupils without a meal, leaves the cancelled ones and says so', async () => {
       const { staff, child, classId, tenantId } = school;
