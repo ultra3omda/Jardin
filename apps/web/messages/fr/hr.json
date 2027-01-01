@@ -12,6 +12,7 @@
     "edit": "Modifier l'employé",
     "saved": "Employé enregistré.",
     "notSaved": "L'employé n'est pas enregistré.",
+    "back": "{name} fait de nouveau partie du personnel.",
     "closing": {
       "noSignIn": "Cette personne ne pourra plus se connecter.",
       "ending": "Ses contrats en cours s'arrêtent aujourd'hui et ses demandes de congé en attente sont retirées.",
@@ -19,7 +20,8 @@
       "coming": "Son contrat {type} prévu le {day} est supprimé.",
       "request": "Sa demande de congé {days} est retirée.",
       "requests": "{count, plural, one {Sa demande de congé en attente est retirée.} other {Ses {count} demandes de congé en attente sont retirées.}}",
-      "rest": "Ses rendez-vous à venir seront annulés, et les familles prévenues. Ses fiches de paie restent dans la liste. Vous pourrez réactiver le compte, mais pas ses contrats."
+      "rest": "Ses rendez-vous à venir seront annulés, et les familles prévenues. Ses fiches de paie restent dans la liste. Vous pourrez réactiver le compte, mais pas ses contrats.",
+      "restNoAccess": "Ses fiches de paie restent dans la liste. Vous pourrez revenir en arrière, mais pas rétablir ses contrats."
     }
   },
   "days": {
@@ -211,7 +213,9 @@
     "partialMonth": "Le contrat couvre seulement du {first} au {last} : la fiche part du salaire d'un mois entier. Ajoutez une retenue pour les autres jours.",
     "salaryChange": "Le salaire de base passe de {before} à {after} le {day} : la fiche part du nouveau pour le mois entier. Ajustez-la avec une ligne si besoin.",
     "issueTextLeft": "{name}, {month}. Net à payer : {net}. Son compte est fermé : téléchargez la fiche et remettez-la-lui. Une fiche émise ne se modifie plus.",
+    "issueTextNoAccess": "{name}, {month}. Net à payer : {net}. Cette personne n'a pas accès à Klasso : téléchargez la fiche et remettez-la-lui. Une fiche émise ne se modifie plus.",
     "cancelTextLeft": "{name}, {month}. Son compte est fermé : prévenez cette personne que la fiche ne vaut plus. Vous pourrez ensuite générer une nouvelle fiche pour ce mois.",
+    "cancelTextNoAccess": "{name}, {month}. Cette personne n'a pas accès à Klasso : prévenez-la que la fiche ne vaut plus. Vous pourrez ensuite générer une nouvelle fiche pour ce mois.",
     "hourlyPay": "Payé à l'heure, {rate} : la fiche compte {hours} heures, un mois moyen à {weekly} heures par semaine. Ajustez-la avec une ligne si les heures faites sont différentes."
   },
   "employee": "Employé",

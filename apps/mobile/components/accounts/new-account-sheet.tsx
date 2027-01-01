@@ -14,6 +14,7 @@ import {
 } from '@/lib/api/staff';
 import { useSendOnce } from '@/lib/api/use-send-once';
 import i18n from '@/lib/i18n';
+import { AccessChoice } from './access-choice';
 import { FirstPassword } from './first-password';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -32,11 +33,15 @@ function phoneProblem(phone: string): string | undefined {
   return PHONE.test(phone) ? undefined : i18n.t('fields.phoneWrong');
 }
 
-function findErrors(kind: DirectoryKind, texts: AccountTexts): Partial<AccountTexts> {
+function findErrors(
+  kind: DirectoryKind,
+  texts: AccountTexts,
+  hasAccess: boolean,
+): Partial<AccountTexts> {
   return {
     firstName: texts.firstName ? undefined : i18n.t('fields.needed.firstName'),
     lastName: texts.lastName ? undefined : i18n.t('fields.needed.lastName'),
-    email: EMAIL.test(texts.email) ? undefined : i18n.t('fields.emailWrong'),
+    email: !hasAccess || EMAIL.test(texts.email) ? undefined : i18n.t('fields.emailWrong'),
     phone: hasPhone(kind) ? phoneProblem(texts.phone) : undefined,
   };
 }
@@ -59,12 +64,15 @@ export function NewAccountSheet({ kind, onClose, onCreated }: NewAccountSheetPro
   return (
     <FormSheet
       visible
-      title={t(created ? 'accounts.created' : `accounts.new.${kind}`)}
+      title={titleOf(kind, created)}
       onClose={onClose}
       isBusy={isSending}
       footer={
         created ? (
-          <Button label={t('accounts.passwordNoted')} onPress={onClose} />
+          <Button
+            label={t(created.hasAccess ? 'accounts.passwordNoted' : 'accounts.addedSeen')}
+            onPress={onClose}
+          />
         ) : (
           <SheetButtons
             label={t('common.create')}
@@ -80,9 +88,15 @@ export function NewAccountSheet({ kind, onClose, onCreated }: NewAccountSheetPro
   );
 }
 
+function titleOf(kind: DirectoryKind, created: StaffMutationResult | undefined): string {
+  if (!created) return i18n.t(`accounts.new.${kind}`);
+  return i18n.t(created.hasAccess ? 'accounts.created' : 'accounts.added');
+}
+
 function useNewAccount(kind: DirectoryKind, onCreated: NewAccountSheetProps['onCreated']) {
   const queryClient = useQueryClient();
   const [texts, setTexts] = useState(NOTHING_TYPED);
+  const [hasAccess, setHasAccess] = useState(true);
   const [errors, setErrors] = useState<Partial<AccountTexts>>({});
   const change = (field: keyof AccountTexts) => (text: string) =>
     setTexts((before) => ({ ...before, [field]: text }));
@@ -97,22 +111,25 @@ function useNewAccount(kind: DirectoryKind, onCreated: NewAccountSheetProps['onC
   const send = useSendOnce(creation.mutateAsync);
 
   function submit() {
-    const { phone, ...person } = {
+    const { phone, email, ...who } = {
       firstName: texts.firstName.trim(),
       lastName: texts.lastName.trim(),
       email: texts.email.trim(),
       phone: texts.phone.trim(),
     };
-    const found = findErrors(kind, { ...person, phone });
+    const found = findErrors(kind, { ...who, email, phone }, hasAccess);
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
-    send(hasPhone(kind) ? { ...person, phone } : person);
+    if (!hasAccess) return send({ ...who, hasAccess });
+    send({ ...who, email, ...(hasPhone(kind) && { phone }) });
   }
 
   return {
     texts,
     errors,
     change,
+    hasAccess,
+    setHasAccess,
     submit,
     created: creation.data,
     refusal: creation.error,
@@ -125,8 +142,9 @@ interface AccountFieldsProps {
   form: ReturnType<typeof useNewAccount>;
 }
 
-function AccountFields({ kind, form: { texts, errors, change, refusal } }: AccountFieldsProps) {
+function AccountFields({ kind, form }: AccountFieldsProps) {
   const { t } = useTranslation();
+  const { texts, errors, change, refusal, hasAccess, setHasAccess } = form;
   return (
     <>
       <FormField
@@ -143,16 +161,19 @@ function AccountFields({ kind, form: { texts, errors, change, refusal } }: Accou
         onChangeText={change('lastName')}
         error={errors.lastName}
       />
-      <FormField
-        label={t('fields.email')}
-        required
-        value={texts.email}
-        onChangeText={change('email')}
-        error={errors.email}
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="email-address"
-      />
+      {kind === 'staff' ? <AccessChoice hasAccess={hasAccess} onChange={setHasAccess} /> : null}
+      {hasAccess ? (
+        <FormField
+          label={t('fields.email')}
+          required
+          value={texts.email}
+          onChangeText={change('email')}
+          error={errors.email}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+        />
+      ) : null}
       {hasPhone(kind) ? (
         <FormField
           label={t('fields.phone')}

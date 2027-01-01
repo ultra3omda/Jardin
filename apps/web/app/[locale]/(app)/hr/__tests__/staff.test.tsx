@@ -227,3 +227,76 @@ describe('closing the account of an employee', () => {
     );
   });
 });
+
+describe('an employee without access to Klasso', () => {
+  const ZOHRA = anAccount('zohra', 'Zohra', {
+    role: 'STAFF',
+    email: 'zohra@sans-acces.invalid',
+    hasAccess: false,
+  });
+  const withZohra = (routes: Routes = {}) =>
+    school({
+      [`GET ${ACCOUNTS}`]: () => allOf(AMINE, ZOHRA),
+      [`PATCH ${ACCOUNTS}/zohra`]: () => ZOHRA,
+      ...routes,
+    });
+
+  it('is added without an address, and has no password to write down', async () => {
+    const sent = school({ [`POST ${ACCOUNTS}`]: () => ZOHRA });
+    const user = await openStaff();
+
+    await user.click(screen.getByRole('button', { name: 'Ajouter un employé' }));
+    await user.type(inWindow().getByLabelText('Prénom'), 'Zohra');
+    await user.type(inWindow().getByLabelText('Nom'), 'Gharbi');
+    await user.type(inWindow().getByLabelText('E-mail'), 'not an address');
+    await user.click(inWindow().getByRole('checkbox', { name: 'Donner accès à Klasso' }));
+    expect(inWindow().queryByLabelText('E-mail')).toBeNull();
+    expect(inWindow().getByRole('checkbox')).toHaveAccessibleDescription(
+      /ne pourra pas se connecter et ne recevra aucun message/,
+    );
+    await user.click(inWindow().getByRole('button', { name: 'Créer' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(toasts()).toEqual(['Employé enregistré.']);
+    expect(written(sent)).toEqual([
+      ['POST', ACCOUNTS, { firstName: 'Zohra', lastName: 'Gharbi', hasAccess: false }],
+    ]);
+  });
+
+  it('is told apart in the list, and let in by an address', async () => {
+    const sent = withZohra();
+    const user = await openStaff();
+
+    const row = screen.getByRole('row', { name: /Zohra/ });
+    expect(row).toHaveTextContent('Sans accès');
+    expect(row).not.toHaveTextContent('invalid');
+    expect(screen.getByRole('row', { name: /Amine/ })).toHaveTextContent('Actif');
+    await user.click(await inRow('Zohra', 'Modifier'));
+    expect(inWindow().getByLabelText('E-mail')).toHaveAccessibleDescription(
+      /n'a pas accès à Klasso/,
+    );
+    await user.type(inWindow().getByLabelText('E-mail'), 'zohra@ecole.test');
+    await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => expect(toasts()).toEqual(['Employé enregistré.']));
+    expect(written(sent)).toEqual([['PATCH', `${ACCOUNTS}/zohra`, { email: 'zohra@ecole.test' }]]);
+  });
+
+  it('leaves and comes back without a word about signing in', async () => {
+    withZohra({ [`GET ${ACCOUNTS}`]: () => allOf({ ...ZOHRA, ...closed }, AMINE) });
+    const user = await openStaff();
+    await user.click(screen.getByRole('button', { name: /^Réactiver : Zohra/ }));
+    await waitFor(() =>
+      expect(toasts()).toEqual(['Zohra Gharbi fait de nouveau partie du personnel.']),
+    );
+    closeSchool();
+    signIn('SCHOOL_ADMIN');
+
+    withZohra();
+    await openStaff();
+    await user.click(await inRow('Zohra', 'Désactiver'));
+    const question = screen.getByRole('dialog');
+    expect(question).toHaveAccessibleDescription(/Ses fiches de paie restent dans la liste/);
+    expect(question).not.toHaveAccessibleDescription(/se connecter|familles/);
+  });
+});

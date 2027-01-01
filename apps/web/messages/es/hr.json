@@ -12,6 +12,7 @@
     "edit": "Editar al empleado",
     "saved": "Empleado guardado.",
     "notSaved": "El empleado no se ha guardado.",
+    "back": "{name} vuelve a formar parte del personal.",
     "closing": {
       "noSignIn": "Esta persona ya no podrá iniciar sesión.",
       "ending": "Sus contratos en curso terminan hoy y sus solicitudes de permiso pendientes se retiran.",
@@ -19,7 +20,8 @@
       "coming": "Su «{type}», previsto para el {day}, se elimina.",
       "request": "Su solicitud de permiso {days} se retira.",
       "requests": "{count, plural, one {Su solicitud de permiso pendiente se retira.} other {Sus {count} solicitudes de permiso pendientes se retiran.}}",
-      "rest": "Sus próximas citas se cancelarán y se avisará a las familias. Sus nóminas siguen en la lista. Podrás reactivar la cuenta, pero no sus contratos."
+      "rest": "Sus próximas citas se cancelarán y se avisará a las familias. Sus nóminas siguen en la lista. Podrás reactivar la cuenta, pero no sus contratos.",
+      "restNoAccess": "Sus nóminas se quedan en la lista. Podrás deshacerlo, pero no recuperar sus contratos."
     }
   },
   "days": {
@@ -211,7 +213,9 @@
     "partialMonth": "El contrato solo cubre del {first} al {last}: la nómina parte del salario de un mes completo. Añade una retención por los demás días.",
     "salaryChange": "El salario base pasa de {before} a {after} el {day}: la nómina parte del nuevo para el mes entero. Ajústala con una línea si hace falta.",
     "issueTextLeft": "{name}, {month}. Neto a pagar: {net}. Su cuenta está cerrada: descarga la nómina y entrégasela. Una nómina emitida ya no se modifica.",
+    "issueTextNoAccess": "{name}, {month}. Neto a pagar: {net}. Esta persona no tiene acceso a Klasso: descarga la nómina y entrégasela. Una nómina emitida ya no se modifica.",
     "cancelTextLeft": "{name}, {month}. Su cuenta está cerrada: avisa a esta persona de que la nómina ya no es válida. Después podrás generar una nueva nómina para este mes.",
+    "cancelTextNoAccess": "{name}, {month}. Esta persona no tiene acceso a Klasso: avísale de que la nómina ya no es válida. Después podrás generar una nueva nómina para este mes.",
     "hourlyPay": "Pago por hora, {rate}: la nómina cuenta {hours} horas, un mes medio a {weekly} horas por semana. Ajústala con una línea si las horas trabajadas son otras."
   },
   "employee": "Empleado",

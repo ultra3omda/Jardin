@@ -257,6 +257,8 @@ model User {
   expoPushToken             String?
   pushEnabled               Boolean   @default(true)
   emailNotificationsEnabled Boolean   @default(true)
+  // false: somebody the school employs who never opens Klasso. No sign-in, no mail, no notice.
+  hasAccess                 Boolean   @default(true)
 
   tenant                     Tenant?                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   refreshTokens              RefreshToken[]

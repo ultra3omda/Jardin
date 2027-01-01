@@ -271,6 +271,18 @@ describe('the leave of the staff', () => {
     ]);
   });
 
+  it('is answered without a word of a notice to somebody who never opens Klasso', async () => {
+    school([aLeave({ type: 'SICK', employeeHasAccess: false })]);
+    const user = await openLeaves();
+
+    for (const answer of ['Refuser', 'Approuver']) {
+      await user.click(inRow('Salma', answer));
+      expect(screen.getByRole('dialog')).toHaveAccessibleDescription(/pour Salma Gharbi/);
+      expect(screen.getByRole('dialog')).not.toHaveAccessibleDescription(/notification|lira/);
+      await user.click(inWindow().getByRole('button', { name: /^(Annuler|Retour)$/ }));
+    }
+  });
+
   it('keeps the reason that was typed when the refusal does not go through', async () => {
     school([aLeave()], {
       'POST /api/hr/leaves/leave-1/review': () => refuseWith(409, 'LEAVE_ALREADY_REVIEWED'),

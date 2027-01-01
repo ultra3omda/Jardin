@@ -20,6 +20,7 @@ import {
 import { NewAddressService } from './new-address.service';
 import type { SchoolAccountRole } from './school-account.roles';
 import { WelcomeMailService } from './welcome-mail.service';
+import { givesAccess } from './without-access';
 
 const DEFAULT_BCRYPT_ROUNDS = 12;
 
@@ -32,6 +33,7 @@ const ACCOUNT_SELECT = {
   role: true,
   createdAt: true,
   deletedAt: true,
+  hasAccess: true,
 } satisfies Prisma.UserSelect;
 
 /** What a school administrator sees of an account: never the password hash. */
@@ -70,6 +72,8 @@ interface Outcome {
   isReopening: boolean;
   /** Signs in with another address. */
   isMoving: boolean;
+  /** Had no access until this address was written. */
+  isLetIn: boolean;
 }
 
 interface Replacement {
@@ -77,8 +81,8 @@ interface Replacement {
   unknownPassword: string | null;
 }
 
-/** `tempPassword` leaves the server here and nowhere else. */
-export type CreatedSchoolAccount = SchoolAccount & { tempPassword: string };
+/** `tempPassword` leaves the server here and nowhere else. None without access. */
+export type CreatedSchoolAccount = SchoolAccount & { tempPassword?: string };
 
 /**
  * The one place where a school opens, edits and closes the accounts of its
@@ -111,7 +115,8 @@ export class SchoolAccountsService {
   }
 
   /**
-   * Opens an account the person can use at once, and tells them by e-mail. A parent finds the
+   * Opens an account the person can use at once, and tells them by e-mail. Somebody without an
+   * address is only written down: they have no access until one is given to them. A parent finds the
    * children whose file names their address: it is often written before the account is opened.
    */
   async create(
@@ -119,7 +124,9 @@ export class SchoolAccountsService {
     input: NewSchoolAccount,
     author: LinkAuthor,
   ): Promise<CreatedSchoolAccount> {
-    await assertEmailAvailable(this.prisma, tenantId, normalizeEmail(input.email));
+    if (input.email !== undefined) {
+      await assertEmailAvailable(this.prisma, tenantId, normalizeEmail(input.email));
+    }
 
     const { data, tempPassword } = await prepareAccount(
       await findSchoolOfAccount(this.prisma, tenantId),
@@ -134,6 +141,7 @@ export class SchoolAccountsService {
     });
     const account = await refusingATakenAddress(opening);
 
+    if (!account.hasAccess) return account;
     this.welcomeMail.schedule(tenantId, [account]);
     return { ...account, tempPassword };
   }
@@ -169,7 +177,7 @@ export class SchoolAccountsService {
         : this.prisma.$transaction((tx) => save(tx, new Date())),
     );
     await this.appointments.tell(cancelled, author.actor);
-    if (outcome.isMoving && !saved.deletedAt) {
+    if (outcome.isMoving && !saved.deletedAt && saved.hasAccess) {
       this.newAddress.sendWayIn(tenantId, saved, hasPassword, author.meta);
     }
     return saved;
@@ -188,7 +196,7 @@ export class SchoolAccountsService {
     tx: Tx,
     tenantId: string,
     before: StoredAccount,
-    { details, isClosing, isReopening, isMoving, unknownPassword }: Outcome & Replacement,
+    { details, isClosing, isReopening, isMoving, isLetIn, unknownPassword }: Outcome & Replacement,
     author: AccountAuthor,
     at: Date,
   ): Promise<Saved> {
@@ -201,6 +209,7 @@ export class SchoolAccountsService {
       data: {
         ...details,
         ...(isMoving && { emailVerifiedAt: null }),
+        ...(isLetIn && { hasAccess: true }),
         ...(isClosing && { deletedAt: at }),
         ...(isReopening && { deletedAt: null }),
       },
@@ -213,7 +222,7 @@ export class SchoolAccountsService {
     if (isMoving || isReopening) await this.linkChildren(tx, tenantId, saved, author);
 
     const changes = describeChanges<SchoolAccount>(before, saved, {
-      show: ['email', 'firstName', 'lastName'],
+      show: ['email', 'firstName', 'lastName', 'hasAccess'],
       hide: ['phone'],
     });
     if (changes.fields.length > 0) {
@@ -291,5 +300,6 @@ function outcomeOf(account: StoredAccount, changes: SchoolAccountChanges): Outco
     isClosing: changes.isActive === false && account.deletedAt === null,
     isReopening: changes.isActive === true && account.deletedAt !== null,
     isMoving: email !== undefined && email !== account.email,
+    isLetIn: email !== undefined && givesAccess(account, email),
   };
 }

@@ -52,7 +52,7 @@ describe('PlatformAnalyticsService', () => {
     // The nested tenant filter also drops internal super-admins.
     expect(prisma.tenant.count).toHaveBeenCalledWith({ where: { deletedAt: null, slug: notDemo } });
     expect(prisma.user.count).toHaveBeenCalledWith({
-      where: { deletedAt: null, tenant: { slug: notDemo } },
+      where: { deletedAt: null, hasAccess: true, tenant: { slug: notDemo } },
     });
     expect(prisma.student.count).toHaveBeenCalledWith({
       where: { deletedAt: null, status: 'ACTIVE', tenant: { slug: notDemo } },

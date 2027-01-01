@@ -169,6 +169,7 @@ describe('The legal files of the employees (e2e)', () => {
         userId: teacher.user.id,
         employeeName: 'Éloïse Trabelsi',
         employeeActive: true,
+        employeeHasAccess: true,
         role: 'TEACHER',
         jobTitle: 'Enseignante',
         missing: [],

@@ -163,7 +163,7 @@ describe('AuthService', () => {
       expect(result.user.id).toBe('user-1');
       expect(result.tenant?.slug).toBe('demo');
       expect(prisma.user.updateMany).toHaveBeenCalledWith({
-        where: { id: 'user-1', deletedAt: null, passwordHash: 'checked' },
+        where: { id: 'user-1', deletedAt: null, hasAccess: true, passwordHash: 'checked' },
         data: { lastLoginAt: expect.any(Date) },
       });
       expect(prisma.refreshToken.create).toHaveBeenCalledOnce();

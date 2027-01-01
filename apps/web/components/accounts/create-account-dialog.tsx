@@ -7,32 +7,49 @@ import { CrudModal } from '@/components/crud/crud-modal';
 import { StaffCreateForm } from '@/components/crud/staff-form';
 import { Button } from '@/components/ui/button';
 import { Modal, ModalActions } from '@/components/ui/modal';
-import type { StaffMutationResult } from '@/lib/api/staff';
+import type { StaffCreateInput, StaffMutationResult } from '@/lib/api/staff';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import type { CreateStaffValues } from '@/lib/validation/staff.schemas';
+import { useToast } from '@/lib/ui/use-toast';
 
 interface Props {
   title: string;
-  create: (token: string, values: CreateStaffValues) => Promise<StaffMutationResult>;
+  create: (token: string, input: StaffCreateInput) => Promise<StaffMutationResult>;
   /** The kind of data read again once the account is open. */
   refresh: string;
+  /** Lets somebody be added without an access, and says this once they are. */
+  addedWithoutAccess?: string;
   onClose: () => void;
 }
 
-/** Asks who the account is for, opens it, then shows its temporary password. */
-export function CreateAccountDialog({ title, create, refresh, onClose }: Props) {
+/**
+ * Asks who the account is for, opens it, then shows its temporary password. Somebody without
+ * access has none: the window closes at once.
+ */
+export function CreateAccountDialog({
+  title,
+  create,
+  refresh,
+  addedWithoutAccess,
+  onClose,
+}: Props) {
   const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
+  const toast = useToast();
   const open = useMutation({
-    mutationFn: (values: CreateStaffValues) => create(requireToken(accessToken), values),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: [refresh] }),
+    mutationFn: (input: StaffCreateInput) => create(requireToken(accessToken), input),
+    onSuccess: ({ hasAccess }) => {
+      void queryClient.invalidateQueries({ queryKey: [refresh] });
+      if (hasAccess || !addedWithoutAccess) return;
+      toast.success(addedWithoutAccess);
+      onClose();
+    },
   });
 
-  if (open.data) return <TemporaryPassword account={open.data} onClose={onClose} />;
+  if (open.data?.tempPassword) return <TemporaryPassword account={open.data} onClose={onClose} />;
   return (
     <CrudModal open title={title} onClose={onClose} isBusy={open.isPending}>
       {open.error && (
@@ -43,7 +60,8 @@ export function CreateAccountDialog({ title, create, refresh, onClose }: Props) 
       <StaffCreateForm
         submitLabel={tCommon('create')}
         pending={open.isPending}
-        onSubmit={(values) => open.mutate(values)}
+        asksForAccess={addedWithoutAccess !== undefined}
+        onSubmit={(input) => open.mutate(input)}
         onCancel={onClose}
       />
     </CrudModal>

@@ -6,11 +6,17 @@ import type { Screen } from '@/lib/test-utils/render';
 
 import { listOf, type Routes } from './in-language';
 
-export const LEILA = { userId: 'leila', employeeName: 'ليلى منصور', employeeActive: true };
+export const LEILA = {
+  userId: 'leila',
+  employeeName: 'ليلى منصور',
+  employeeActive: true,
+  employeeHasAccess: true,
+};
 export const SAMI_WHO_LEFT = {
   userId: 'sami',
   employeeName: 'سامي الغربي',
   employeeActive: false,
+  employeeHasAccess: true,
 };
 
 const account = (id: string, firstName: string, lastName: string) => ({

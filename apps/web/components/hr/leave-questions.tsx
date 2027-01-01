@@ -23,6 +23,10 @@ interface Props {
   onClose: () => void;
 }
 
+/** Nothing is sent to somebody who has left, nor to somebody who never opens Klasso. */
+const isToldTo = ({ employeeActive, employeeHasAccess }: LeaveRequest): boolean =>
+  employeeActive && employeeHasAccess;
+
 export function LeaveQuestions({
   question,
   onClose,
@@ -57,7 +61,7 @@ function Approval({ leave, onClose }: Props) {
     useWhatWasAsked({ leave }),
     balance && balanceText(balance),
     isUnknown && t('leave.balanceUnknown'),
-    leave.employeeActive && t('leave.told', { name }),
+    isToldTo(leave) && t('leave.told', { name }),
   ];
   return (
     <ConfirmedAction
@@ -80,7 +84,7 @@ function Refusal({ leave, onClose }: Props) {
   return (
     <ReasonDialog
       title={t('leave.refuseQuestion')}
-      description={`${useWhatWasAsked({ leave })} ${leave.employeeActive ? t('leave.readsRefusal', { name }) : ''}`.trim()}
+      description={`${useWhatWasAsked({ leave })} ${isToldTo(leave) ? t('leave.readsRefusal', { name }) : ''}`.trim()}
       label={t('leave.refusalReason')}
       confirmLabel={t('leave.refuse')}
       act={(token, reviewNote) => answerLeave(token, id, { status: 'REJECTED', reviewNote })}
@@ -103,7 +107,7 @@ function CancelLeave({ leave, onClose }: Props) {
     isAccepted
       ? t('leave.cancelLeaveText', { status: t(LEAVE_STATUSES.CANCELLED) })
       : t('leave.cancelRequestText'),
-    !isMine && leave.employeeActive && t('leave.told', { name }),
+    !isMine && isToldTo(leave) && t('leave.told', { name }),
   ];
   return (
     <ConfirmAction

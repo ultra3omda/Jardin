@@ -12,6 +12,7 @@
     "edit": "Edit the employee",
     "saved": "Employee saved.",
     "notSaved": "The employee has not been saved.",
+    "back": "{name} is part of the staff again.",
     "closing": {
       "noSignIn": "This person will no longer be able to sign in.",
       "ending": "Their current contracts end today and their pending leave requests are withdrawn.",
@@ -19,7 +20,8 @@
       "coming": "Their “{type}”, due to start on {day}, is deleted.",
       "request": "Their request for leave {days} is withdrawn.",
       "requests": "{count, plural, one {Their pending leave request is withdrawn.} other {Their {count} pending leave requests are withdrawn.}}",
-      "rest": "Their upcoming appointments will be cancelled and the families told. Their payslips stay in the list. You can reactivate the account, but not its contracts."
+      "rest": "Their upcoming appointments will be cancelled and the families told. Their payslips stay in the list. You can reactivate the account, but not its contracts.",
+      "restNoAccess": "Their payslips stay in the list. You can undo this, but it does not bring their contracts back."
     }
   },
   "days": {
@@ -211,7 +213,9 @@
     "partialMonth": "The contract only covers {first} to {last}: the payslip starts from the salary of a full month. Add a deduction for the other days.",
     "salaryChange": "The basic salary goes from {before} to {after} on {day}: the payslip starts from the new one for the whole month. Adjust it with a line if needed.",
     "issueTextLeft": "{name}, {month}. Net pay: {net}. Their account is closed: download the payslip and hand it to them. An issued payslip can no longer be changed.",
+    "issueTextNoAccess": "{name}, {month}. Net pay: {net}. This person has no access to Klasso: download the payslip and hand it to them. An issued payslip can no longer be changed.",
     "cancelTextLeft": "{name}, {month}. Their account is closed: tell them that the payslip is no longer valid. You can then generate a new payslip for this month.",
+    "cancelTextNoAccess": "{name}, {month}. This person has no access to Klasso: tell them that the payslip is no longer valid. You can then generate a new payslip for this month.",
     "hourlyPay": "Paid by the hour, {rate}: the payslip counts {hours} hours, an average month at {weekly} hours per week. Adjust it with a line if the hours worked are different."
   },
   "employee": "Employee",

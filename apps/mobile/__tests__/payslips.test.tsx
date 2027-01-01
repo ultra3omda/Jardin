@@ -346,6 +346,16 @@ describe('a draft', () => {
     expect(said()).not.toContain('pourra la lire');
   });
 
+  it('is to be handed to somebody who never opens Klasso', async () => {
+    await openPayslips(payslipOf({ employeeHasAccess: false }));
+    await openTheOnly();
+
+    await press('Émettre');
+
+    expect(said()).toContain("n'a pas accès à Klasso : remettez-lui la fiche");
+    expect(said()).not.toContain('pourra la lire');
+  });
+
   it('keeps the line that is typed until the school has recorded it', async () => {
     let isDown = true;
     const calls = await openPayslips(payslipOf(), (store) => ({

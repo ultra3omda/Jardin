@@ -16,39 +16,49 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { ModalActions } from '@/components/ui/modal';
-import type { StaffEditInput, StaffUser } from '@/lib/api/staff';
+import type { StaffCreateInput, StaffEditInput, StaffUser } from '@/lib/api/staff';
 import { shownAddress } from '@/lib/validation/account-address';
 import {
   createStaffSchema,
   editStaffSchema,
+  employeeWithoutAccessSchema,
   type CreateStaffValues,
   type EditStaffValues,
 } from '@/lib/validation/staff.schemas';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
+import { AccessField } from './access-field';
+
 export interface StaffCreateFormProps {
   submitLabel: string;
   pending: boolean;
-  onSubmit: (values: CreateStaffValues) => void;
+  /** Asks whether they open Klasso: an employee may only be on the payroll. */
+  asksForAccess?: boolean;
+  onSubmit: (input: StaffCreateInput) => void;
   onCancel: () => void;
 }
 
 export function StaffCreateForm({
   submitLabel,
   pending,
+  asksForAccess = false,
   onSubmit,
   onCancel,
 }: StaffCreateFormProps) {
   const tFields = useTranslations('fields');
   const tCommon = useTranslations('common');
+  const [hasAccess, setHasAccess] = useState(true);
   const form = useForm<CreateStaffValues>({
-    resolver: useSchemaResolver(createStaffSchema),
+    resolver: useSchemaResolver(hasAccess ? createStaffSchema : employeeWithoutAccessSchema),
     defaultValues: { firstName: '', lastName: '', email: '' },
   });
+  const submit = form.handleSubmit(({ email, ...who }) =>
+    onSubmit(hasAccess ? { ...who, email } : { ...who, hasAccess }),
+  );
 
   return (
     <Form {...form}>
-      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={submit} className="space-y-4">
         <FormField
           control={form.control}
           name="firstName"
@@ -75,19 +85,22 @@ export function StaffCreateForm({
             </FormItem>
           )}
         />
-        <FormField
-          control={form.control}
-          name="email"
-          render={({ field }) => (
-            <FormItem required>
-              <FormLabel>{tFields('email')}</FormLabel>
-              <FormControl>
-                <Input type="email" dir="ltr" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        {asksForAccess && <AccessField hasAccess={hasAccess} onChange={setHasAccess} />}
+        {hasAccess && (
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem required>
+                <FormLabel>{tFields('email')}</FormLabel>
+                <FormControl>
+                  <Input type="email" dir="ltr" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             {tCommon('cancel')}
@@ -102,7 +115,7 @@ export function StaffCreateForm({
 }
 
 export interface StaffEditFormProps {
-  person: Pick<StaffUser, 'firstName' | 'lastName' | 'email' | 'phone'>;
+  person: Pick<StaffUser, 'firstName' | 'lastName' | 'email' | 'phone' | 'hasAccess'>;
   pending: boolean;
   /** Says above the buttons that the last attempt failed, and why. */
   notSaved?: ReactNode;
@@ -128,6 +141,8 @@ export function StaffEditForm({
     phone: person.phone ?? '',
   }));
   const hasEmail = opened.email !== '';
+  const noEmailHint = person.hasAccess ? 'noEmailHint' : 'noAccessHint';
+  const emailHint = hasEmail ? 'emailHint' : noEmailHint;
   const [schema] = useState(() => editStaffSchema({ hasEmail }));
   const form = useForm<EditStaffValues>({
     resolver: useSchemaResolver(schema),
@@ -177,7 +192,7 @@ export function StaffEditForm({
               <FormControl>
                 <Input type="email" dir="ltr" {...field} />
               </FormControl>
-              <FormDescription>{t(hasEmail ? 'emailHint' : 'noEmailHint')}</FormDescription>
+              <FormDescription>{t(emailHint)}</FormDescription>
               <FormMessage />
             </FormItem>
           )}

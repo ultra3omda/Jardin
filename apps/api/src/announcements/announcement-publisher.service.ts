@@ -2,6 +2,7 @@ import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@ne
 import { type Announcement, type Prisma, TenantStatus, UserRole } from '@prisma/client';
 
 import { errorKind } from '../common/logger/error-kind';
+import { OPEN_ACCOUNT } from '../common/people/open-account';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { NoticeDeliveryService } from '../notifications/delivery/notice-delivery.service';
@@ -135,7 +136,7 @@ export class AnnouncementPublisher implements OnModuleInit, OnModuleDestroy {
 
   private async readersOf({ tenantId, audience, authorId }: Announcement): Promise<string[]> {
     const readers = await this.prisma.user.findMany({
-      where: { tenantId, deletedAt: null, id: { not: authorId }, ...audienceWhere(audience) },
+      where: { tenantId, ...OPEN_ACCOUNT, id: { not: authorId }, ...audienceWhere(audience) },
       select: { id: true },
     });
     return readers.map(({ id }) => id);

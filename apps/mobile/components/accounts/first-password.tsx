@@ -5,15 +5,18 @@ import { View } from 'react-native';
 import { Text, semantic } from '@klasso/ui-mobile';
 import type { StaffMutationResult } from '@/lib/api/staff';
 
-/** The password of an account that was just opened: it is shown this once. */
+/**
+ * The password of an account that was just opened: it is shown this once. Somebody without access
+ * has none.
+ */
 export function FirstPassword({ account }: { account: StaffMutationResult }) {
   const { t } = useTranslation();
-  const { firstName, lastName, email, tempPassword } = account;
+  const { firstName, lastName, email, hasAccess, tempPassword } = account;
+  const name = `${firstName} ${lastName}`;
+  if (!hasAccess) return <Text>{t('accounts.addedText', { name })}</Text>;
   return (
     <>
-      <Text style={{ marginBottom: 16 }}>
-        {t('accounts.canSignIn', { name: `${firstName} ${lastName}`, email })}
-      </Text>
+      <Text style={{ marginBottom: 16 }}>{t('accounts.canSignIn', { name, email })}</Text>
       {tempPassword ? (
         <View
           style={{

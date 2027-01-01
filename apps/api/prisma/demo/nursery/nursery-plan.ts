@@ -38,7 +38,13 @@ export const NURSERY_PLAN: SchoolPlan = {
   ],
   team: [
     { key: 'educ', firstName: 'Rahma', lastName: 'Dhaoui', role: UserRole.TEACHER },
-    { key: 'cuisine', firstName: 'Zohra', lastName: 'Ben Amor', role: UserRole.STAFF },
+    {
+      key: 'cuisine',
+      firstName: 'Zohra',
+      lastName: 'Ben Amor',
+      role: UserRole.STAFF,
+      hasNoAccess: true,
+    },
   ],
   families: FAMILIES,
 };

@@ -204,6 +204,10 @@ export class EmploymentContractResponseDto {
   @ApiProperty() employeeName!: string;
   @ApiProperty({ description: 'False once the employee has left the school' })
   employeeActive!: boolean;
+  @ApiProperty({
+    description: 'False for somebody who never opens Klasso: nothing is told to them',
+  })
+  employeeHasAccess!: boolean;
   @ApiProperty({ enum: ContractType }) type!: ContractType;
   @ApiProperty({ enum: ContractStatus }) status!: ContractStatus;
   @ApiProperty({ description: 'Midnight in UTC of the day at the school' }) startDate!: string;

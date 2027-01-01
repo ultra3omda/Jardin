@@ -187,6 +187,16 @@ describe('a draft payslip', () => {
     expect(inWindow().getByText(/Son compte est fermé : téléchargez la fiche/)).toBeVisible();
   });
 
+  it('is handed over to somebody who never opens Klasso', async () => {
+    school(aPayslip({ employeeHasAccess: false }));
+    const user = await openOne();
+
+    await press(user, 'Émettre');
+
+    expect(inWindow().getByText(/n'a pas accès à Klasso : téléchargez la fiche/)).toBeVisible();
+    expect(inWindow().queryByText(/pourra la lire/)).toBeNull();
+  });
+
   it('says that contributions and tax are not worked out', async () => {
     school();
     await openOne();

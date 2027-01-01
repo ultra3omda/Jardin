@@ -2,7 +2,12 @@
 import type { EmploymentContract, LeaveRequest, Payslip } from '@/lib/api/hr';
 
 const WRITTEN = { createdAt: '2026-09-01T08:00:00.000Z', updatedAt: '2026-09-01T08:00:00.000Z' };
-const SONIA = { userId: 'sonia', employeeName: 'Sonia Ayari', employeeActive: true };
+const SONIA = {
+  userId: 'sonia',
+  employeeName: 'Sonia Ayari',
+  employeeActive: true,
+  employeeHasAccess: true,
+};
 
 export function contractOf(changes: Partial<EmploymentContract> = {}): EmploymentContract {
   return {

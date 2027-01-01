@@ -27,5 +27,12 @@
   "password": "Contraseña provisional",
   "passwordOnce": "Entrégala en persona: no volverá a mostrarse.",
   "passwordNoted": "He anotado la contraseña",
-  "noEmail": "Sin correo electrónico"
+  "noEmail": "Sin correo electrónico",
+  "giveAccess": "Dar acceso a Klasso",
+  "withoutAccess": "Esta persona no podrá iniciar sesión ni recibirá ningún mensaje. Su expediente, sus contratos y su nómina se gestionan como los de los demás. Para darle acceso más adelante, añade su correo electrónico.",
+  "noAccess": "Sin acceso",
+  "added": "Empleado añadido",
+  "addedText": "{{name}} no tiene acceso a Klasso ni recibe ningún mensaje. Para dárselo más adelante, añade su correo electrónico en el sitio web.",
+  "addedSeen": "Listo",
+  "closeNoAccess": "Sus contratos en curso terminan hoy, un contrato futuro se elimina y sus solicitudes de permiso pendientes se retiran. Podrás deshacerlo, pero eso no recupera sus contratos."
 }

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { OPEN_ACCOUNT } from '../common/people/open-account';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { deriveDemoRequests, isPendingDemo, MAX_DEMO_AUDIT_ROWS } from '../demo-requests/demo-status.util';
 import { CURRENT_STUDENT } from '../students/student-roster';
@@ -50,7 +51,7 @@ export class PlatformAnalyticsService {
   async overview(): Promise<OverviewDto> {
     const [tenants, users, students, requested, statuses, revenue] = await Promise.all([
       this.prisma.tenant.count({ where: { deletedAt: null, slug: NOT_DEMO_SLUG } }),
-      this.prisma.user.count({ where: { deletedAt: null, tenant: { slug: NOT_DEMO_SLUG } } }),
+      this.prisma.user.count({ where: { ...OPEN_ACCOUNT, tenant: { slug: NOT_DEMO_SLUG } } }),
       this.prisma.student.count({ where: { ...CURRENT_STUDENT, tenant: { slug: NOT_DEMO_SLUG } } }),
       this.prisma.auditLog.findMany({
         where: { action: 'demo.requested' },
@@ -74,7 +75,7 @@ export class PlatformAnalyticsService {
   async analytics(): Promise<AnalyticsDto> {
     const [tenants, users] = await Promise.all([
       this.prisma.tenant.findMany({ where: { deletedAt: null, slug: NOT_DEMO_SLUG }, select: { createdAt: true, type: true, locale: true } }),
-      this.prisma.user.findMany({ where: { deletedAt: null, tenant: { slug: NOT_DEMO_SLUG } }, select: { role: true } }),
+      this.prisma.user.findMany({ where: { ...OPEN_ACCOUNT, tenant: { slug: NOT_DEMO_SLUG } }, select: { role: true } }),
     ]);
     return {
       tenantGrowth: buildGrowth(tenants.map((t) => t.createdAt)),

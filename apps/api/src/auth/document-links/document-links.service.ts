@@ -4,6 +4,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 
+import { OPEN_ACCOUNT } from '../../common/people/open-account';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import type { AuthenticatedUser } from '../decorators/current-user.decorator';
 import { LINK_PARAMETER } from './opened-by-link.decorator';
@@ -71,7 +72,7 @@ export class DocumentLinksService {
       (await this.prisma.user.findFirst({
         where: {
           id,
-          deletedAt: null,
+          ...OPEN_ACCOUNT,
           OR: [{ tenantId: null }, { tenant: { deletedAt: null } }],
         },
         select: { id: true, email: true, tenantId: true, role: true },

@@ -2,6 +2,7 @@
 import { UserRole } from '@prisma/client';
 
 import { toDateColumn } from '../../../src/attendance/classroom/calendar-day';
+import { withoutAccess } from '../../../src/users/accounts/without-access';
 import { addMonths, instantAt } from '../demo-clock';
 import {
   addressOf,
@@ -70,9 +71,10 @@ function accountRows(school: DemoSchool, passwordHash: string): AccountRow[] {
     createdAt: instantAt(clock.terms[0].startDate, '09:00'),
   });
 
-  const team = plan.team.map(({ key, firstName, lastName, role }, i) =>
-    account(key, { firstName, lastName, role }, FIRST_TEAM_LINE + i),
-  );
+  const team = plan.team.map(({ key, firstName, lastName, role, hasNoAccess }, i) => {
+    const person = account(key, { firstName, lastName, role }, FIRST_TEAM_LINE + i);
+    return hasNoAccess ? { ...person, ...withoutAccess(person.id) } : person;
+  });
   const parents = plan.families.flatMap((family, i) => {
     const { lastName, mother, father } = family;
     const parent = (firstName: string) => ({ firstName, lastName, role: UserRole.PARENT });

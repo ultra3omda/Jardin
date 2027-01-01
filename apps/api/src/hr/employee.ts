@@ -10,7 +10,7 @@ type Db = Pick<Prisma.TransactionClient, 'user'>;
 
 /** What a contract, a leave or a payslip says of its employee, who may have left since. */
 export const EMPLOYEE = {
-  select: { firstName: true, lastName: true, role: true, deletedAt: true },
+  select: { firstName: true, lastName: true, role: true, deletedAt: true, hasAccess: true },
 } as const satisfies { select: Prisma.UserSelect };
 
 type Employee = Prisma.UserGetPayload<typeof EMPLOYEE>;
@@ -21,8 +21,13 @@ const fullName = ({ firstName, lastName }: Pick<Employee, 'firstName' | 'lastNam
 export function employeeFields(employee: Employee): {
   employeeName: string;
   employeeActive: boolean;
+  employeeHasAccess: boolean;
 } {
-  return { employeeName: fullName(employee), employeeActive: employee.deletedAt === null };
+  return {
+    employeeName: fullName(employee),
+    employeeActive: employee.deletedAt === null,
+    employeeHasAccess: employee.hasAccess,
+  };
 }
 
 export const ON_THE_PAYROLL = [UserRole.TEACHER, UserRole.STAFF];

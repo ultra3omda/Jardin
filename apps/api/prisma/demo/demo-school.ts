@@ -26,6 +26,8 @@ export interface TeamMember {
   firstName: string;
   lastName: string;
   role: UserRole;
+  /** Paid by the school, and never opens Klasso. */
+  hasNoAccess?: true;
 }
 
 export interface FamilyPlan {

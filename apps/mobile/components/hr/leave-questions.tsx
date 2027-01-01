@@ -43,9 +43,12 @@ function whatIsAsked(leave: LeaveRequest): string {
   });
 }
 
-/** Nothing is sent to somebody whose account is closed. */
-const isTold = ({ employeeName: name, employeeActive }: LeaveRequest) =>
-  employeeActive && i18n.t('hr.leave.told', { name });
+/** Nothing is sent to somebody whose account is closed, nor to somebody who has none. */
+const readsKlasso = ({ employeeActive, employeeHasAccess }: LeaveRequest): boolean =>
+  employeeActive && employeeHasAccess;
+
+const isTold = (leave: LeaveRequest) =>
+  readsKlasso(leave) && i18n.t('hr.leave.told', { name: leave.employeeName });
 
 /** Leaves out what there is nothing to say about. */
 const inOneText = (...sentences: (string | false | undefined)[]): string =>
@@ -80,8 +83,8 @@ function Approval({ leave, onClose }: Props) {
 
 function Refusal({ leave, onClose }: Props) {
   const { t } = useTranslation();
-  const { employeeName: name, employeeActive } = leave;
-  const whoReads = employeeActive && t('hr.leave.readsRefusal', { name });
+  const { employeeName: name } = leave;
+  const whoReads = readsKlasso(leave) && t('hr.leave.readsRefusal', { name });
   return (
     <ReasonSheet
       title={t('hr.leave.refuseQuestion')}

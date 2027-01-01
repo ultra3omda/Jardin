@@ -83,6 +83,10 @@ export class LeaveRequestResponseDto {
   @ApiProperty() employeeName!: string;
   @ApiProperty({ description: 'False once the employee has left the school' })
   employeeActive!: boolean;
+  @ApiProperty({
+    description: 'False for somebody who never opens Klasso: nothing is told to them',
+  })
+  employeeHasAccess!: boolean;
   @ApiProperty({ enum: LeaveType }) type!: LeaveType;
   @ApiProperty({ enum: LEAVE_STATES }) status!: LeaveState;
   @ApiProperty() startDate!: string;

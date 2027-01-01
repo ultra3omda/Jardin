@@ -2,6 +2,7 @@ import type { TenantBrand } from '@ecole-saas/shared';
 import { Injectable } from '@nestjs/common';
 import { UserRole, type Tenant } from '@prisma/client';
 
+import { OPEN_ACCOUNT } from '../common/people/open-account';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { DEMO_TENANT_SLUG_PREFIX } from './constants/demo-tenants';
 import { DomainProvisioningService } from './domain-provisioning.service';
@@ -36,7 +37,7 @@ export class TenantSummariesService {
   }
 
   private async summarize(schools: Tenant[]): Promise<TenantSummaryDto[]> {
-    const open = { tenantId: { in: schools.map(({ id }) => id) }, deletedAt: null };
+    const open = { tenantId: { in: schools.map(({ id }) => id) }, ...OPEN_ACCOUNT };
     const [counts, directors] = await Promise.all([
       this.prisma.user.groupBy({ by: ['tenantId'], where: open, _count: { _all: true } }),
       this.prisma.user.findMany({

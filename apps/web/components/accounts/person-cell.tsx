@@ -30,7 +30,7 @@ export function PersonCell({ person: { firstName, lastName }, isClosed, detail }
             {firstName} {lastName}
           </span>
           <UnderName>
-            <span className="break-all">{detail}</span>
+            <span className="[overflow-wrap:anywhere]">{detail}</span>
           </UnderName>
         </span>
       </span>

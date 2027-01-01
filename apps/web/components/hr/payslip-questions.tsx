@@ -20,17 +20,30 @@ interface Props {
   onClose: () => void;
 }
 
+/** Who reads the payslip here. The others are handed it: they have left, or never open Klasso. */
+const TEXTS = {
+  reader: { issue: 'issueText', cancel: 'cancelText' },
+  closed: { issue: 'issueTextLeft', cancel: 'cancelTextLeft' },
+  none: { issue: 'issueTextNoAccess', cancel: 'cancelTextNoAccess' },
+} as const;
+
+function readerOf({ employeeActive, employeeHasAccess }: Payslip): keyof typeof TEXTS {
+  if (!employeeHasAccess) return 'none';
+  return employeeActive ? 'reader' : 'closed';
+}
+
 export function PayslipQuestions({ question, payslip, onDeleted, onClose }: Props) {
   const t = useTranslations('hr.payslips');
   const tCommon = useTranslations('common');
   const { money } = useFormats();
   const whose = useWhose(payslip);
-  const { id, netSalary, currency, employeeActive } = payslip;
+  const { id, netSalary, currency } = payslip;
+  const says = TEXTS[readerOf(payslip)];
   if (question === 'issue') {
     return (
       <ConfirmedAction
         title={t('issueQuestion')}
-        description={t(employeeActive ? 'issueText' : 'issueTextLeft', {
+        description={t(says.issue, {
           ...whose,
           net: money(netSalary, currency),
         })}
@@ -63,7 +76,7 @@ export function PayslipQuestions({ question, payslip, onDeleted, onClose }: Prop
   return (
     <ReasonDialog
       title={t('cancelQuestion')}
-      description={t(employeeActive ? 'cancelText' : 'cancelTextLeft', whose)}
+      description={t(says.cancel, whose)}
       label={t('cancelReason')}
       confirmLabel={t('cancel')}
       act={(token, reason) => cancelPayslip(token, id, reason)}

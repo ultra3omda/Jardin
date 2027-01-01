@@ -103,6 +103,7 @@
     "toYear": "Next year",
     "firstName": "First name",
     "lastName": "Last name",
+    "hasAccess": "Access to Klasso",
     "dateOfBirth": "Date of birth",
     "sex": "Sex",
     "nationality": "Nationality",

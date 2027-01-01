@@ -28,6 +28,7 @@ export function StaffDialogs({ question, onClose }: Props) {
         title={t('staff.add')}
         create={createStaff}
         refresh="staff"
+        addedWithoutAccess={t('staff.saved')}
         onClose={onClose}
       />
     );
@@ -55,10 +56,14 @@ interface PersonProps {
 function CloseAccount({ person, onClose }: PersonProps) {
   const t = useTranslations('hr.staff.closing');
   const whatStops = useWhatStops(person.id);
+  // Without access there is no sign-in to lose, and no family to warn.
+  const sentences = person.hasAccess
+    ? [t('noSignIn'), ...whatStops, t('rest')]
+    : [...whatStops, t('restNoAccess')];
   return (
     <CloseAccountDialog
       name={`${person.firstName} ${person.lastName}`}
-      consequence={[t('noSignIn'), ...whatStops, t('rest')].join(' ')}
+      consequence={sentences.join(' ')}
       close={(token) => updateStaff(token, person.id, { isActive: false })}
       refresh={STAFF_KINDS}
       onClose={onClose}

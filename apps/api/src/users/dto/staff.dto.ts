@@ -8,6 +8,7 @@ import {
   Matches,
   MaxLength,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 import { UserRole } from '@prisma/client';
 
@@ -59,9 +60,21 @@ export class UpdateTeacherDto {
 }
 
 export class CreateStaffDto {
-  @ApiProperty({ example: 'amel.staff@ecole.tn' })
+  @ApiPropertyOptional({
+    example: 'amel.staff@ecole.tn',
+    description: 'Required, unless hasAccess is false: it is then left aside',
+  })
+  @ValidateIf(({ hasAccess }: CreateStaffDto) => hasAccess !== false)
   @IsEmail()
-  email!: string;
+  email?: string;
+
+  @ApiPropertyOptional({
+    default: true,
+    description:
+      'false for somebody who never opens Klasso: no sign-in, no mail. An address written later lets them in',
+  })
+  @MayBeLeftOut() @IsJsonBoolean()
+  hasAccess?: boolean;
 
   @ApiProperty({ example: 'Amel' })
   @IsString() @MinLength(1) @MaxLength(100)
@@ -157,6 +170,7 @@ export class StaffUserResponseDto {
   @ApiProperty({ enum: UserRole }) role!: UserRole;
   @ApiProperty() createdAt!: Date;
   @ApiPropertyOptional({ nullable: true }) deletedAt!: Date | null;
+  @ApiProperty({ description: 'False for somebody who never opens Klasso' }) hasAccess!: boolean;
   @ApiPropertyOptional({ description: 'Shown once on create', nullable: true })
   tempPassword?: string;
 }

@@ -17,5 +17,9 @@
   "passwordNoted": "I have noted the password",
   "noEmail": "No email address",
   "emailHint": "If you change the address, this person is signed out, and the new address receives an email. The password they had chosen no longer works: they will choose another one.",
-  "noEmailHint": "This account has no email address yet. As soon as you save one, a message is sent there to open the account."
+  "noEmailHint": "This account has no email address yet. As soon as you save one, a message is sent there to open the account.",
+  "giveAccess": "Give access to Klasso",
+  "withoutAccess": "This person will not be able to sign in and will receive no message. Their file, contracts and pay are managed like everyone else's. To give them access later, add their email address.",
+  "noAccess": "No access",
+  "noAccessHint": "This person has no access to Klasso. To give them access, save their email address: a message is sent there."
 }

@@ -3,6 +3,7 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Prisma, UserRole } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import { OPEN_ACCOUNT } from '../common/people/open-account';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { pageOf, type SearchPageQueryDto } from '../student-health/shared/list-page';
 import { compareByName } from '../students/student-name-search';
@@ -31,7 +32,7 @@ const classesOfChildren = (parentUserId: string): Prisma.ClassWhereInput => ({
  */
 export function reachableBy(reader: AuthenticatedUser): Prisma.UserWhereInput {
   if (!reader.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-  const others = { tenantId: reader.tenantId, deletedAt: null, id: { not: reader.id } };
+  const others = { tenantId: reader.tenantId, ...OPEN_ACCOUNT, id: { not: reader.id } };
   if (reader.role !== UserRole.PARENT) return { ...others, role: { in: ROLES } };
   return {
     ...others,

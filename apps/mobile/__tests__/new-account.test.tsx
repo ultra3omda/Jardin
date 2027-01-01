@@ -8,7 +8,13 @@ import { RENDER_TIMEOUT_MS } from './support/screen';
 
 jest.setTimeout(RENDER_TIMEOUT_MS);
 
-const AMEL = { id: 'amel', firstName: 'Amel', lastName: 'Ben Salah', email: 'amel@school.test' };
+const AMEL = {
+  id: 'amel',
+  firstName: 'Amel',
+  lastName: 'Ben Salah',
+  email: 'amel@school.test',
+  hasAccess: true,
+};
 const windowOf = (screen: Screen) => screen.root.findByType(Modal);
 
 async function openForm(answer: () => unknown) {
@@ -53,5 +59,44 @@ describe('The password of a new account', () => {
     await screen.run(() => create({ ...AMEL, tempPassword: 'Jasmin-4821' }));
     await screen.press("J'ai noté le mot de passe");
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('A new employee without access to Klasso', () => {
+  const open = async () => {
+    const calls = fakeSchoolApi({
+      'POST /api/users/staff': () => ({ ...AMEL, hasAccess: false }),
+    });
+    const screen = await render(
+      <WithQueries>
+        <NewAccountSheet kind="staff" onClose={jest.fn()} />
+      </WithQueries>,
+    );
+    await screen.type('Prénom', AMEL.firstName);
+    await screen.type('Nom', AMEL.lastName);
+    return { calls, screen };
+  };
+
+  it('is asked for no address, and gets no password', async () => {
+    const { calls, screen } = await open();
+
+    await screen.press('Donner accès à Klasso', 'checkbox');
+    expect(screen.shows('E-mail')).toBe(false);
+    await screen.press('Créer');
+
+    expect(calls.at(-1)).toMatchObject({
+      route: 'POST /api/users/staff',
+      body: { firstName: 'Amel', lastName: 'Ben Salah', hasAccess: false },
+    });
+    expect(screen.shows('Employé ajouté')).toBe(true);
+    expect(screen.shows('Mot de passe temporaire')).toBe(false);
+  });
+
+  it('is not what an address left out means', async () => {
+    const { calls, screen } = await open();
+
+    await screen.press('Créer');
+
+    expect(calls).toEqual([]);
   });
 });

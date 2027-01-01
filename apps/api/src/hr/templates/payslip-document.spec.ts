@@ -36,6 +36,7 @@ const PAYSLIP: PayslipResponseDto = {
   userId: 'u1',
   employeeName: 'Olfa Ben Ali',
   employeeActive: true,
+  employeeHasAccess: true,
   period: '2026-10',
   baseSalary: '1200',
   grossSalary: '1350.5',

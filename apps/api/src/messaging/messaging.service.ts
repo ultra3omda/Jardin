@@ -11,6 +11,7 @@ import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { errorKind } from '../common/logger/error-kind';
+import { OPEN_ACCOUNT } from '../common/people/open-account';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { NotificationFanoutService } from '../notifications/notification-fanout.service';
@@ -52,7 +53,7 @@ export class MessagingService {
     }
     // The token may outlive the account by some minutes, long enough for a last word.
     const sender = await this.prisma.user.findFirst({
-      where: { id: user.id, tenantId: user.tenantId, deletedAt: null },
+      where: { id: user.id, tenantId: user.tenantId, ...OPEN_ACCOUNT },
       select: { id: true, firstName: true, lastName: true },
     });
     if (!sender) throw new UnauthorizedException();

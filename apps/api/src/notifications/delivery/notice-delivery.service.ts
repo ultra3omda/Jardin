@@ -9,6 +9,7 @@ import { WorkQueue } from '../../common/async/work-queue';
 import { ResendService, type SendResult } from '../../common/email/resend.service';
 import { NotificationEmail } from '../../common/email/templates/notification-email';
 import { errorKind } from '../../common/logger/error-kind';
+import { OPEN_ACCOUNT } from '../../common/people/open-account';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { ExpoPushService } from '../../common/push/expo-push.service';
 import { TenantContextService } from '../../common/tenant/tenant-context.service';
@@ -157,7 +158,7 @@ export class NoticeDeliveryService {
 
   private async openAccounts(tenantId: string, userIds: readonly string[]): Promise<Reader[]> {
     const accounts = await this.prisma.user.findMany({
-      where: { id: { in: [...userIds] }, tenantId, deletedAt: null },
+      where: { id: { in: [...userIds] }, tenantId, ...OPEN_ACCOUNT },
       select: READER,
     });
     return accounts.flatMap(({ tenant, ...account }) =>
