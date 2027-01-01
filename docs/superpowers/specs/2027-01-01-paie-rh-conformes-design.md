@@ -1,7 +1,7 @@
 # Design — Paie et RH conformes au droit tunisien
 
 - **Date** : 2027-01-01
-- **Statut** : proposé le 2027-01-01. V0 et V1, sans migration, lancées le même jour sur reprise demandée par le propriétaire ; les vagues V2 à V6, qui demandent une migration, attendent son accord
+- **Statut** : proposé le 2027-01-01. V0 et V1, sans migration, lancées le même jour sur reprise demandée par le propriétaire, et en production depuis ; V2 acceptée le 2027-01-01 pour la préprod, dans la partie décrite par `docs/superpowers/plans/2027-01-01-paie-rh-b-dossier-legal.md` ; le reste de V2 et les vagues V3 à V6, qui demandent une migration, attendent son accord
 - **Auteur** : Claude Code + ultra3omda
 - **Approche proposée** : un moteur de paie qui ne fait que calculer, en millimes entiers, à partir de
   valeurs légales datées ; une fiche émise qui ne change plus ; des ajouts de base de données tous

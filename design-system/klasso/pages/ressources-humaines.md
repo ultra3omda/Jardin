@@ -16,8 +16,12 @@ qui consulte son propre dossier (`/mon-dossier`, `manage/my-file`).
 
 ## Disposition
 
-**Direction.** Trois onglets : Contrats, Congés, Paie.
+**Direction.** Cinq onglets : Personnel, Dossiers légaux, Contrats, Congés, Fiches de paie.
 
+- Dossiers légaux : tous ceux que l'école paie, enseignants compris, et ceux qui sont partis à la fin. L'état est
+  « Complet » ou « À compléter », suivi de ce qui manque, en mots. La ligne ouvre la page de la personne
+  (`/hr/employees/[userId]`) : quatre sections (Identité, Emploi, Situation de famille et impôt, Paiement du
+  salaire), rien d'obligatoire pour enregistrer, et ce qui manque rappelé en haut. Aucun numéro dans la liste.
 - Contrats : tableau (personne, type en toutes lettres, début, fin, état). La ligne ouvre la fiche. Les notes de
   la direction se lisent sous le contrat et se corrigent ; un CDD demande sa fin ; corriger un salaire dit
   quelles fiches le prendront.
@@ -25,6 +29,10 @@ qui consulte son propre dossier (`/mon-dossier`, `manage/my-file`).
   « Pour » s'ouvre vide : la direction choisit toujours la personne, elle-même comprise.
 - Paie : par mois ; une ligne par personne, net à payer à chasse fixe, état de la fiche ; « Télécharger ».
   Une fiche dont le contrat ne couvre pas tout le mois le dit au-dessus de ses lignes, avec les dates.
+
+**Employeur.** Dans Paramètres, Établissement, sous les coordonnées : ce que les fiches de paie et les
+déclarations diront de l'école. Une question sans réponse se lit « Non précisé » ; Klasso ne répond pas à la
+place de l'école.
 
 **Dossier personnel.** Une page calme, en sections sur le papier : mon contrat, mes congés (solde en une
 phrase, puis « Demander un congé »), mes fiches de paie en liste, du mois le plus récent au plus ancien.
@@ -34,6 +42,7 @@ phrase, puis « Demander un congé »), mes fiches de paie en liste, du mois le 
 | Sujet | Base | Mot | Sens |
 |---|---|---|---|
 | Contrat | `ACTIVE` / `ENDED` | En cours / Terminé | fait / sans suite |
+| Dossier légal | champs vides ou non | Complet / À compléter | fait / demande une action |
 | Congé | `PENDING` / `APPROVED` / `REJECTED` | Demandé / Accepté / Refusé | prévu / fait / demande une action |
 
 Types de contrat (`CDI`, `CDD`, `VACATAIRE`, `TEMPS_PARTIEL`) : en toutes lettres, sans couleur.
