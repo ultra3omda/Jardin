@@ -27,5 +27,12 @@
   "password": "Mot de passe temporaire",
   "passwordOnce": "Transmettez-le en personne : il ne sera plus affiché.",
   "passwordNoted": "J'ai noté le mot de passe",
-  "noEmail": "Pas d'adresse e-mail"
+  "noEmail": "Pas d'adresse e-mail",
+  "giveAccess": "Donner accès à Klasso",
+  "withoutAccess": "Cette personne ne pourra pas se connecter et ne recevra aucun message. Son dossier, ses contrats et sa paie se gèrent comme pour les autres. Pour lui ouvrir un accès plus tard, ajoutez son adresse e-mail.",
+  "noAccess": "Sans accès",
+  "added": "Employé ajouté",
+  "addedText": "{{name}} n'a pas accès à Klasso et ne reçoit aucun message. Pour lui en ouvrir un plus tard, ajoutez son adresse e-mail sur le site.",
+  "addedSeen": "Terminé",
+  "closeNoAccess": "Ses contrats en cours s'arrêtent aujourd'hui, un contrat à venir est supprimé et ses demandes de congé en attente sont retirées. Vous pourrez revenir en arrière, ce qui ne rétablit pas ses contrats."
 }

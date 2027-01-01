@@ -13,6 +13,7 @@ interface Account {
   role: string;
   createdAt: string;
   deletedAt: string | null;
+  hasAccess: boolean;
 }
 
 const account = (
@@ -28,6 +29,7 @@ const account = (
   role: 'TEACHER',
   createdAt: '2026-09-01T08:00:00.000Z',
   deletedAt,
+  hasAccess: true,
 });
 
 const KARIM = account('karim', 'Karim', 'Gharbi', '2027-01-04T08:00:00.000Z');
@@ -94,6 +96,19 @@ describe('Accounts of the school', () => {
 
     expect(texts()).toContain('Compte désactivé');
     expect(buttonNames()).toContain('Réactiver Salma Trabelsi');
+  });
+
+  it('may be of an employee who never opens Klasso, who loses no sign-in', async () => {
+    const zohra = { ...account('zohra', 'Zohra', 'Ben Amor'), hasAccess: false };
+    fakeSchoolApi({ ...accountRoutes('teachers', []), ...accountRoutes('staff', [zohra]) });
+    await open(<DirectoryScreen />);
+    await press('Personnel');
+    expect(texts()).toContain('Sans accès');
+
+    await press('Désactiver Zohra Ben Amor');
+
+    expect(texts().join('\n')).toMatch(/contrats en cours s'arrêtent aujourd'hui/);
+    expect(texts().join('\n')).not.toContain('se connecter');
   });
 
   it('are closed for parents too, whose links with their children are kept', async () => {

@@ -49,8 +49,12 @@ export function AccountRow({ kind, account }: { kind: DirectoryKind; account: St
           <Text variant="hint" tone="muted">
             {emailText(account.email, t)}
           </Text>
-          {isClosed ? (
-            <StatusChip role="neutral" label={t('accounts.closed')} style={{ marginTop: 4 }} />
+          {isClosed || !account.hasAccess ? (
+            <StatusChip
+              role="neutral"
+              label={t(isClosed ? 'accounts.closed' : 'accounts.noAccess')}
+              style={{ marginTop: 4 }}
+            />
           ) : null}
         </View>
         <RowButton
@@ -65,7 +69,7 @@ export function AccountRow({ kind, account }: { kind: DirectoryKind; account: St
       <ConfirmDialog
         visible={isAsking}
         title={t('accounts.closeQuestion', whose(name))}
-        message={t(`accounts.closeText.${kind}`)}
+        message={t(account.hasAccess ? `accounts.closeText.${kind}` : 'accounts.closeNoAccess')}
         confirmLabel={t('accounts.close')}
         destructive
         loading={change.isPending}

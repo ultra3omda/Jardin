@@ -596,11 +596,12 @@ describe('the leave of the staff', () => {
     expect(sent(calls).map(({ route }) => route)).toEqual(['DELETE /api/hr/leaves/leave-1']);
   });
 
-  it('tells nobody when they cancel their own, or when the account is closed', async () => {
+  it('tells nobody when they cancel their own, or to whoever reads nothing here', async () => {
     const mine = { userId: 'user-SCHOOL_ADMIN', employeeName: 'Test Direction' };
     await openLeaves([
       leaveOf({ ...mine, status: 'APPROVED' }),
       leaveOf({ id: 'leave-2', employeeName: 'Hédi Mansour', employeeActive: false }),
+      leaveOf({ id: 'leave-3', employeeName: 'Zohra Ben Amor', employeeHasAccess: false }),
     ]);
 
     await press('Annuler : Test Direction');
@@ -611,6 +612,13 @@ describe('the leave of the staff', () => {
     await press('Retour');
 
     await press('Refuser : Hédi Mansour');
+    expect(said()).not.toContain('lira le motif');
+    await press('Fermer');
+
+    await press('Annuler : Zohra Ben Amor');
+    expect(said()).not.toContain('reçoit une notification');
+    await press('Retour');
+    await press('Refuser : Zohra Ben Amor');
     expect(said()).not.toContain('lira le motif');
   });
 

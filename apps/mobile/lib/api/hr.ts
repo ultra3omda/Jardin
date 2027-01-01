@@ -20,6 +20,8 @@ export interface OfEmployee {
   employeeName: string;
   /** `false` once they have left the school. */
   employeeActive: boolean;
+  /** `false` for somebody who never opens Klasso: nothing is told to them here. */
+  employeeHasAccess: boolean;
 }
 
 interface Written {

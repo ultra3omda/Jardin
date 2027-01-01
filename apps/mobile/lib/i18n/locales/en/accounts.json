@@ -27,5 +27,12 @@
   "password": "Temporary password",
   "passwordOnce": "Pass it on in person: it will not be shown again.",
   "passwordNoted": "I have noted the password",
-  "noEmail": "No email address"
+  "noEmail": "No email address",
+  "giveAccess": "Give access to Klasso",
+  "withoutAccess": "This person will not be able to sign in and will receive no message. Their file, contracts and pay are managed like everyone else's. To give them access later, add their email address.",
+  "noAccess": "No access",
+  "added": "Employee added",
+  "addedText": "{{name}} has no access to Klasso and receives no message. To give them access later, add their email address on the website.",
+  "addedSeen": "Done",
+  "closeNoAccess": "Their current contracts end today, a contract to come is deleted and their pending leave requests are withdrawn. You can undo this, but it does not bring their contracts back."
 }

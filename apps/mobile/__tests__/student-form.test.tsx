@@ -100,7 +100,7 @@ describe('New pupil', () => {
       'GET /api/users/parents': () => parentList(parents),
       'POST /api/users/parents': () => {
         parents.push(NADIA);
-        return { ...NADIA, phone: '+216 22 345 678', tempPassword: 'nadia1234' };
+        return { ...NADIA, phone: '+216 22 345 678', hasAccess: true, tempPassword: 'nadia1234' };
       },
     });
     await open(<StudentForm mode="create" onSuccess={jest.fn()} onCancel={jest.fn()} />);

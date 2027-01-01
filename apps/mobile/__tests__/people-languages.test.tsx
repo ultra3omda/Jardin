@@ -79,6 +79,7 @@ const account = (id: string, firstName: string, deletedAt: string | null = null)
   role: 'TEACHER',
   createdAt: '2026-09-01T08:00:00.000Z',
   deletedAt,
+  hasAccess: true,
 });
 
 const subject = (id: string, name: string, isUsed: boolean) => ({
@@ -285,6 +286,22 @@ describe('the accounts', () => {
 
     await screen.pressInDialog('تعطيل');
     expectArabic(screen, 'سبب الرفض.');
+  });
+
+  it('of an employee without access say so, as the form that adds one does', async () => {
+    const screen = await openIn('ar', <DirectoryScreen />, {
+      'GET /api/users/staff': () => listOf({ ...account('zohra', 'زهرة'), hasAccess: false }),
+      'POST /api/users/staff': () => json(201, { ...account('zied', 'زياد'), hasAccess: false }),
+    });
+    await screen.press('الموظفون', 'tab');
+    expectArabic(screen, 'دون حق الدخول');
+    await screen.press('تعطيل زهرة الغربي');
+    expectArabic(screen, 'تنتهي العقود الجارية اليوم');
+    await screen.pressInDialog('إلغاء');
+
+    await screen.press('إضافة حساب');
+    await screen.press('منح حق الدخول إلى كلاسو', 'checkbox');
+    expectArabic(screen, 'لن تصل إليه أي رسالة');
   });
 
   it.each([

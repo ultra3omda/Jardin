@@ -30,10 +30,21 @@ const TO_A_CLOSED_ACCOUNT = {
   cancel: 'hr.payslips.cancelTextLeft',
 } as const;
 
+/** They never open Klasso: the school hands them the payslip as well. */
+const WITHOUT_ACCESS = {
+  issue: 'hr.payslips.issueTextNoAccess',
+  cancel: 'hr.payslips.cancelTextNoAccess',
+} as const;
+
+function textsFor({ employeeActive, employeeHasAccess }: Payslip) {
+  if (!employeeHasAccess) return WITHOUT_ACCESS;
+  return employeeActive ? TO_A_READER : TO_A_CLOSED_ACCOUNT;
+}
+
 export function PayslipQuestions({ question, payslip, onDeleted, onClose }: PayslipQuestionsProps) {
   const { t } = useTranslation();
-  const { id, employeeName, employeeActive, period, netSalary, currency } = payslip;
-  const says = employeeActive ? TO_A_READER : TO_A_CLOSED_ACCOUNT;
+  const { id, employeeName, period, netSalary, currency } = payslip;
+  const says = textsFor(payslip);
   const whose = { name: employeeName, month: monthText(period) };
   if (question === 'issue') {
     const net = formatAmount(Number(netSalary), currency);
