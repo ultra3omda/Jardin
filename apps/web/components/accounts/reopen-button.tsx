@@ -15,10 +15,12 @@ interface Props {
   reopen: (token: string) => Promise<unknown>;
   /** The kinds of data read again afterwards. */
   refresh: readonly string[];
+  /** What is said afterwards, when it is not that they can sign in again. */
+  done?: string;
 }
 
 /** Gives a closed account its access back. */
-export function ReopenButton({ name, reopen, refresh }: Props) {
+export function ReopenButton({ name, reopen, refresh, done }: Props) {
   const t = useTranslations('accounts');
   const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
@@ -29,7 +31,7 @@ export function ReopenButton({ name, reopen, refresh }: Props) {
     mutationFn: () => reopen(requireToken(accessToken)),
     onSuccess: () => {
       refresh.forEach((kind) => void queryClient.invalidateQueries({ queryKey: [kind] }));
-      toast.success(t('nowOpen', { name }));
+      toast.success(done ?? t('nowOpen', { name }));
     },
     onError: (error) => toast.error(errorText(error)),
   });

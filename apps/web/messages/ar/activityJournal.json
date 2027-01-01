@@ -103,6 +103,7 @@
     "toYear": "السنة الموالية",
     "firstName": "الاسم",
     "lastName": "اللقب",
+    "hasAccess": "حق الدخول إلى كلاسو",
     "dateOfBirth": "تاريخ الولادة",
     "sex": "الجنس",
     "nationality": "الجنسية",

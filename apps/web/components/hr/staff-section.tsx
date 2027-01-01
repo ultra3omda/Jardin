@@ -73,6 +73,7 @@ interface RowProps {
 }
 
 function PersonRow({ person, onAsk }: RowProps) {
+  const t = useTranslations('hr.staff');
   const tAccounts = useTranslations('accounts');
   const tCommon = useTranslations('common');
   const emailText = useEmailText();
@@ -89,10 +90,7 @@ function PersonRow({ person, onAsk }: RowProps) {
         <bdi dir="ltr">{emailText(person.email)}</bdi>
       </Td>
       <Td>
-        {/* An account is open or closed: said with a shape and a word, as every state is. */}
-        <StatusChip role={isClosed ? 'neutral' : 'positive'}>
-          {tAccounts(isClosed ? 'closed' : 'active')}
-        </StatusChip>
+        <AccountState person={person} />
       </Td>
       <Td className="py-1.5 text-end">
         {isClosed ? (
@@ -100,6 +98,7 @@ function PersonRow({ person, onAsk }: RowProps) {
             name={name}
             reopen={(token) => updateStaff(token, person.id, { isActive: true })}
             refresh={STAFF_KINDS}
+            done={person.hasAccess ? undefined : t('back', { name })}
           />
         ) : (
           <RowMenu
@@ -122,4 +121,12 @@ function PersonRow({ person, onAsk }: RowProps) {
       </Td>
     </Tr>
   );
+}
+
+/** Open, closed, or never given: said with a shape and a word, as every state is. */
+function AccountState({ person: { deletedAt, hasAccess } }: { person: StaffUser }) {
+  const t = useTranslations('accounts');
+  if (deletedAt !== null) return <StatusChip role="neutral">{t('closed')}</StatusChip>;
+  if (!hasAccess) return <StatusChip role="neutral">{t('noAccess')}</StatusChip>;
+  return <StatusChip role="positive">{t('active')}</StatusChip>;
 }

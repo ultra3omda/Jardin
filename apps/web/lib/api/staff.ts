@@ -9,6 +9,8 @@ export interface StaffUser {
   role: string;
   createdAt: string;
   deletedAt: string | null;
+  /** `false` for somebody who works here and never opens Klasso. */
+  hasAccess: boolean;
 }
 
 export interface StaffMutationResult extends StaffUser {
@@ -21,7 +23,10 @@ export interface ListStaffResponse {
 }
 
 export interface StaffCreateInput {
-  email: string;
+  /** Left out with `hasAccess: false`. */
+  email?: string;
+  /** For an employee who never opens Klasso. */
+  hasAccess?: false;
   firstName: string;
   lastName: string;
 }

@@ -28,7 +28,12 @@ const noop = () => {};
 const actions = { pending: false, onSubmit: noop, onCancel: noop };
 const props = { ...actions, submitLabel: 'Enregistrer' };
 const employees = [{ id: 'e1', label: 'Salma Ben Ali' }];
-const staff = { firstName: 'Salma', lastName: 'Ben Ali', email: 'salma@ecole.test' };
+const staff = {
+  firstName: 'Salma',
+  lastName: 'Ben Ali',
+  email: 'salma@ecole.test',
+  hasAccess: true,
+};
 
 const FORMS: [name: string, form: ReactElement][] = [
   ['activity', <ActivityForm key="1" {...props} />],

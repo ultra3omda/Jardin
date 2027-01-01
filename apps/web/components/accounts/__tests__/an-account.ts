@@ -17,6 +17,7 @@ export function anAccount(
     role: 'TEACHER',
     createdAt: '2025-09-01T08:00:00.000Z',
     deletedAt: null,
+    hasAccess: true,
     ...overrides,
   };
 }

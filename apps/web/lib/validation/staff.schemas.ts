@@ -12,6 +12,9 @@ export const createStaffSchema = z.object({
   email: accountAddress(true),
 });
 
+/** An employee who is given no access: whatever was typed as their address is left aside. */
+export const employeeWithoutAccessSchema = createStaffSchema.extend({ email: z.string() });
+
 export const editStaffSchema = ({ hasEmail }: { hasEmail: boolean }) =>
   z.object({
     firstName: name,

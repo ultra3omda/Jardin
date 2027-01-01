@@ -11,12 +11,32 @@ export const AMINE = anAccount('amine', 'Amine', { role: 'STAFF' });
 /** Left on 30 November 2026. */
 export const RIM = anAccount('rim', 'Rim', { role: 'TEACHER', ...closed });
 
-const ofSalma = { userId: 'salma', employeeName: 'Salma Gharbi', employeeActive: true };
-export const ofRim = { userId: 'rim', employeeName: 'Rim Gharbi', employeeActive: false };
+const ofSalma = {
+  userId: 'salma',
+  employeeName: 'Salma Gharbi',
+  employeeActive: true,
+  employeeHasAccess: true,
+};
+export const ofRim = {
+  userId: 'rim',
+  employeeName: 'Rim Gharbi',
+  employeeActive: false,
+  employeeHasAccess: true,
+};
 
 /** The same two, to read these screens in Arabic: she works at the school, he has left. */
-export const ofLeila = { userId: 'leila', employeeName: 'ليلى منصور', employeeActive: true };
-export const ofSami = { userId: 'sami', employeeName: 'سامي منصور', employeeActive: false };
+export const ofLeila = {
+  userId: 'leila',
+  employeeName: 'ليلى منصور',
+  employeeActive: true,
+  employeeHasAccess: true,
+};
+export const ofSami = {
+  userId: 'sami',
+  employeeName: 'سامي منصور',
+  employeeActive: false,
+  employeeHasAccess: true,
+};
 
 export function aContract(overrides: Partial<EmploymentContract> = {}): EmploymentContract {
   return {

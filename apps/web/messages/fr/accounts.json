@@ -17,5 +17,9 @@
   "passwordNoted": "J'ai noté le mot de passe",
   "noEmail": "Pas d'adresse e-mail",
   "emailHint": "Si vous changez l'adresse, cette personne est déconnectée, et la nouvelle reçoit un e-mail. Le mot de passe qu'elle avait choisi ne marche plus : elle en choisit un autre.",
-  "noEmailHint": "Ce compte n'a pas encore d'adresse e-mail. Dès que vous l'enregistrez, un message y est envoyé pour ouvrir le compte."
+  "noEmailHint": "Ce compte n'a pas encore d'adresse e-mail. Dès que vous l'enregistrez, un message y est envoyé pour ouvrir le compte.",
+  "giveAccess": "Donner accès à Klasso",
+  "withoutAccess": "Cette personne ne pourra pas se connecter et ne recevra aucun message. Son dossier, ses contrats et sa paie se gèrent comme pour les autres. Pour lui ouvrir un accès plus tard, ajoutez son adresse e-mail.",
+  "noAccess": "Sans accès",
+  "noAccessHint": "Cette personne n'a pas accès à Klasso. Pour lui en ouvrir un, enregistrez son adresse e-mail : un message y est envoyé."
 }
