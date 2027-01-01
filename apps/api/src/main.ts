@@ -12,6 +12,7 @@ import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { isAllowedOrigin } from './common/config/cors-origin';
+import { readRequestBodies } from './common/http/request-bodies';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
@@ -86,6 +87,8 @@ async function bootstrap(): Promise<void> {
   SwaggerModule.setup('api/docs', app, document, {
     swaggerOptions: { persistAuthorization: true },
   });
+
+  readRequestBodies(app);
 
   // Bind to 0.0.0.0 explicitly so the server reachable on both IPv4 and IPv6
   // — Node 18+ resolves "localhost" to ::1 first, which can cause CI healthcheck

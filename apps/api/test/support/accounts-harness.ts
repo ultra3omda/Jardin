@@ -7,6 +7,7 @@
  * exactly what it created and nothing else.
  */
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { createId } from '@paralleldrive/cuid2';
 import { TenantType, type Prisma, type Tenant, type User, type UserRole } from '@prisma/client';
@@ -16,6 +17,7 @@ import request from 'supertest';
 
 import { AppModule } from '../../src/app.module';
 import { ResendService, type SendEmailOptions } from '../../src/common/email/resend.service';
+import { readRequestBodies } from '../../src/common/http/request-bodies';
 import { PrismaService } from '../../src/common/prisma/prisma.service';
 import { deleteSchools } from './delete-schools';
 
@@ -66,7 +68,8 @@ export class AccountsHarness {
     }
     const moduleRef = await builder.compile();
 
-    const app = moduleRef.createNestApplication();
+    const app = moduleRef.createNestApplication<NestExpressApplication>();
+    readRequestBodies(app);
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
