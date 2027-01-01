@@ -1,6 +1,9 @@
+import { nextSalary, salaryOn } from '@ecole-saas/shared';
+
 import type { EmploymentContract, LeaveBalance, LeaveRequest, OfEmployee } from '@/lib/api/hr';
 import { formatDay } from '@/lib/api/school-day';
 import i18n from '@/lib/i18n';
+import { listOf } from '@/lib/i18n/punctuation';
 import { formatAmount } from '@/lib/school/money';
 
 /** Who an entry is about, and whether they still work here. */
@@ -38,6 +41,27 @@ export function contractDays({ startDate, endDate }: EmploymentContract): string
   return endDate
     ? i18n.t('hr.days.between', { first, last: formatDay(endDate) })
     : i18n.t('hr.days.since', { day: first });
+}
+
+/**
+ * What a contract pays today, and the next change: « Salaire de base : 1 450,500 TND, depuis le
+ * 01/01/2027 », then « 1 500,000 TND dès le 01/09/2027 ».
+ */
+export function salaryLines(contract: EmploymentContract, today: string): string[] {
+  const { baseSalary, since } = salaryOn(contract, today);
+  const next = nextSalary(contract, today);
+  const now = labelledAmount(i18n.t('hr.contracts.baseSalary'), baseSalary, contract.currency);
+  return [
+    since ? listOf([now, i18n.t('hr.contracts.salarySince', { day: formatDay(since) })]) : now,
+    ...(next
+      ? [
+          i18n.t('hr.contracts.salaryFrom', {
+            salary: formatAmount(Number(next.baseSalary), contract.currency),
+            day: formatDay(next.effectiveOn),
+          }),
+        ]
+      : []),
+  ];
 }
 
 export type ContractStanding = 'COMING' | 'RUNNING' | 'OVER';

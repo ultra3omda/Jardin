@@ -141,10 +141,37 @@ describe('the contracts of the staff in Arabic', () => {
       screen,
       'تعديل العقد',
       'انتهى هذا العقد. يُستأنف إذا أدخلت تاريخ نهاية قادمًا.',
-      'عند الزيادة، ',
+      'عند الزيادة، استعمل «تغيير الأجر»',
     );
     // A fixed-term contract does not do without an end.
     expect(screen.shows('أو مسحته')).toBe(false);
+  });
+
+  it('have a salary that changes from a day on, or says why it did not', async () => {
+    const step = { id: 's1', effectiveOn: '2026-11-01', baseSalary: '1500' };
+    const path = '/api/hr/contracts/contract-1/salary-steps';
+    const screen = await openStaffFile('ar', {
+      ...only({
+        ...RUNNING,
+        salarySteps: [step, { ...step, id: 's2', effectiveOn: '2099-01-01' }],
+      }),
+      [`POST ${path}`]: refusedInArabic,
+      [`DELETE ${path}/s1`]: refusedInArabic,
+    });
+    expectArabic(screen, `منذ ${formatDay('2026-11-01')}`, `ابتداءً من ${formatDay('2099-01-01')}`);
+
+    const since = `ابتداءً من ${formatDay('2026-09-01')}`;
+    await screen.press(`تغيير الأجر: ليلى منصور، عقد غير محدد المدة، ${since}`);
+    expectArabic(screen, 'عند بداية العقد', 'يُعتمد التغيير أثناء الشهر');
+    await screen.press('حفظ');
+    expectArabic(screen, 'أدخل الأجر الأساسي.', 'اكتب التاريخ هكذا');
+
+    await screen.press(`إزالة: ابتداءً من ${formatDay('2026-11-01')}`);
+    expectArabic(screen, 'لم تتم إزالة تغيير الأجر. سبب الرفض.');
+    await screen.type('الأجر الأساسي الجديد (د.ت)', '1550');
+    await screen.type('ابتداءً من', '2027-01-01');
+    await screen.press('حفظ');
+    expectArabic(screen, 'سبب الرفض.');
   });
 
   it.each([

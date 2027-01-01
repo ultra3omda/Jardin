@@ -31,6 +31,7 @@ export function PayslipDetails({ payslip, onRemove, isChanging }: PayslipDetails
       <PayslipHeading payslip={payslip} />
       <PayslipHistory payslip={payslip} />
       <DaysCovered {...payslip} />
+      <SalaryChanged {...payslip} />
       <Card style={{ paddingVertical: 0 }}>
         <Row label={t('hr.contracts.baseSalary')} amount={amount(baseSalary)} />
         {components.map((line) => (
@@ -65,6 +66,21 @@ function DaysCovered({ partialMonth }: Pick<Payslip, 'partialMonth'>) {
   if (!partialMonth) return null;
   const [first, last] = [formatDay(partialMonth.firstDay), formatDay(partialMonth.lastDay)];
   return <Notice tone="info" text={t('hr.payslips.partialMonth', { first, last })} />;
+}
+
+/** The whole month is paid from the new salary: said when it changed during it. */
+function SalaryChanged({
+  salaryChange,
+  baseSalary,
+  currency,
+}: Pick<Payslip, 'salaryChange' | 'baseSalary' | 'currency'>) {
+  const { t } = useTranslation();
+  if (!salaryChange) return null;
+  const [before, after] = [salaryChange.before, baseSalary].map((text) =>
+    formatAmount(Number(text), currency),
+  );
+  const day = formatDay(salaryChange.effectiveOn);
+  return <Notice tone="info" text={t('hr.payslips.salaryChange', { before, after, day })} />;
 }
 
 const LINES = {

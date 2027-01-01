@@ -219,6 +219,8 @@
     "contract_updated": "تعديل عقد",
     "contract_ended": "إنهاء عقد",
     "contract_deleted": "حذف عقد",
+    "contract_salary_changed": "تغيير أجر",
+    "contract_salary_change_removed": "إزالة تغيير أجر",
     "employee_file_updated": "تعديل ملف قانوني",
     "leave_requested": "طلب إجازة",
     "leave_approved": "الموافقة على إجازة",

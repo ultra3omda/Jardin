@@ -191,6 +191,8 @@
     "contract_updated": "Contrat modifié",
     "contract_ended": "Contrat terminé",
     "contract_deleted": "Contrat supprimé",
+    "contract_salary_changed": "Salaire changé",
+    "contract_salary_change_removed": "Changement de salaire retiré",
     "employee_file_updated": "Dossier légal modifié",
     "leave_requested": "Congé demandé",
     "leave_approved": "Congé approuvé",

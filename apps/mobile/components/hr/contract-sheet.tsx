@@ -73,7 +73,9 @@ export function ContractSheet({ contract, onClose }: ContractSheetProps) {
         options={optionsOf(namesOf(CONTRACT_TYPES))}
       />
       <AmountField
-        label={t('hr.inDinars', { label: t('hr.contracts.baseSalary') })}
+        label={t('hr.inDinars', {
+          label: t(contract ? 'hr.contracts.startingSalary' : 'hr.contracts.baseSalary'),
+        })}
         required
         value={texts.baseSalary}
         onChangeText={(baseSalary) => change({ baseSalary })}

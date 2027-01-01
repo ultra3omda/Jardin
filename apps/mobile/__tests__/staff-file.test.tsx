@@ -275,7 +275,9 @@ describe('the contracts', () => {
 
     await press('Modifier : Sonia Ayari');
 
-    expect(said()).toMatch(/même pour un mois passé.*Pour une augmentation.*la veille/);
+    expect(said()).toMatch(
+      /depuis le début du contrat.*« Changer le salaire ».*même en brouillon, garde son salaire/,
+    );
   });
 
   it('say which refusal it is when somebody has another one on these days', async () => {
@@ -296,7 +298,7 @@ describe('the contracts', () => {
     });
 
     await press('Modifier : Sonia Ayari');
-    await type('Salaire de base (TND)', '1500');
+    await type('Salaire au début du contrat (TND)', '1500');
     await press('Enregistrer');
 
     expect(said()).toContain('Ce contrat est introuvable.');
@@ -310,7 +312,7 @@ describe('the contracts', () => {
     );
 
     await press('Modifier : Sonia Ayari');
-    await type('Salaire de base (TND)', '1500.750');
+    await type('Salaire au début du contrat (TND)', '1500.750');
     await type('Fin', '');
     await press('Enregistrer');
 
@@ -362,6 +364,78 @@ describe('the contracts', () => {
       'POST /api/hr/contracts/contract-1/end',
       'DELETE /api/hr/contracts/contract-1',
     ]);
+  });
+});
+
+describe('the salary of a contract', () => {
+  const NOVEMBER = { id: 's1', effectiveOn: '2026-11-01', baseSalary: '1500' };
+  const MARCH = { id: 's2', effectiveOn: '2027-03-01', baseSalary: '1600.75' };
+  const raised = contractOf({ salarySteps: [NOVEMBER, MARCH] });
+  const STEPS = '/api/hr/contracts/contract-1/salary-steps';
+
+  it('is the one of today, with its day and the next one', async () => {
+    await openContracts([raised]);
+
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        `Salaire de base : ${formatAmount(1500)}, depuis le 01/11/2026`,
+        `${formatAmount(1600.75)} dès le 01/03/2027`,
+      ]),
+    );
+  });
+
+  it('changes from a day on, under what was paid before', async () => {
+    const calls = await openContracts([raised], { [`POST ${STEPS}`]: () => raised });
+
+    await press('Changer le salaire : Sonia Ayari');
+    const written = texts();
+    expect(written[written.indexOf('Au début du contrat') + 1]).toBe(formatAmount(1450.5));
+    expect(written[written.indexOf('À partir du 01/11/2026') + 1]).toBe(formatAmount(1500));
+    await type('Nouveau salaire de base (TND)', '1550,750');
+    await type('À compter du', '2027-01-01');
+    await press('Enregistrer');
+
+    expect(sent(calls)).toEqual([
+      { route: `POST ${STEPS}`, body: { baseSalary: 1550.75, effectiveOn: '2027-01-01' } },
+    ]);
+    expect(buttonNames()).not.toContain('Enregistrer');
+  });
+
+  it('is not changed without an amount, nor on a day out of the contract', async () => {
+    const calls = await openContracts([raised]);
+    await press('Changer le salaire : Sonia Ayari');
+
+    await press('Enregistrer');
+    expect(said()).toContain('Indiquez le salaire de base.');
+
+    await type('Nouveau salaire de base (TND)', '1550');
+    await type('À compter du', '2026-09-01');
+    await press('Enregistrer');
+    expect(said()).toContain("Ce jour n'est pas dans le contrat.");
+    expect(sent(calls)).toEqual([]);
+  });
+
+  it('goes back to the one before when a change is removed', async () => {
+    const calls = await openContracts([raised], { [`DELETE ${STEPS}/s2`]: () => ({}) });
+    await press('Changer le salaire : Sonia Ayari');
+
+    await press('Retirer : à partir du 01/03/2027');
+
+    expect(sent(calls).map(({ route }) => route)).toEqual([`DELETE ${STEPS}/s2`]);
+    expect(texts()).not.toContain('À partir du 01/03/2027');
+    expect(texts()).toContain('À partir du 01/11/2026');
+  });
+
+  it('says why a change was not removed', async () => {
+    await openContracts([raised], {
+      [`DELETE ${STEPS}/s1`]: () => refuse(404, { code: 'SALARY_CHANGE_NOT_FOUND' }),
+    });
+    await press('Changer le salaire : Sonia Ayari');
+
+    await press('Retirer : à partir du 01/11/2026');
+
+    expect(said()).toMatch(/n'est pas retiré\..*n'existe pas ou a été retiré/);
+    expect(texts()).toContain('À partir du 01/11/2026');
   });
 });
 
