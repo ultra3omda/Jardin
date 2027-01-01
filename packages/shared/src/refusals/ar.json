@@ -43,6 +43,7 @@
   "PHOTO_CONTENT_TYPE_FORBIDDEN": "اختر صورة بصيغة JPEG أو PNG أو WebP.",
   "ATTACHMENT_MUST_BE_PDF": "تُقبل ملفات PDF فقط.",
   "ALREADY_EXISTS": "هذا العنصر موجود بالفعل. عدّله بدل إنشاء عنصر آخر.",
+  "BIRTH_DATE_TO_COME": "تاريخ الميلاد هذا لم يمرّ بعد. تحقّق من السنة.",
   "END_BEFORE_START": "لا يمكن أن يسبق تاريخ النهاية تاريخ البداية.",
   "INVALID_DATE_RANGE": "يجب أن يكون تاريخ النهاية بعد تاريخ البداية.",
   "INVALID_TIME_RANGE": "يجب أن يكون وقت النهاية بعد وقت البداية.",

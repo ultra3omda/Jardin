@@ -14,6 +14,7 @@ function refusals<Code extends string>(sentences: Record<Code, string>): Refusal
 export const REFUSAL = refusals({
   HR_ADMIN_REQUIRED: 'Seule la direction gère les contrats, les congés et la paie.',
   EMPLOYEE_NOT_FOUND: "Cette personne ne fait pas partie du personnel de l'établissement.",
+  BIRTH_DATE_TO_COME: "Cette date de naissance n'est pas encore passée. Vérifiez l'année.",
   END_BEFORE_START: 'La date de fin ne peut pas être avant la date de début.',
   CONTRACT_NOT_FOUND: "Ce contrat n'existe pas ou a été supprimé.",
   CONTRACT_NOT_STARTED:

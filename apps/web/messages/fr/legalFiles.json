@@ -1,0 +1,121 @@
+{
+  "title": "Dossiers légaux",
+  "intro": "Ce que la loi demande de savoir de chaque employé, pour ses fiches de paie et ses déclarations. Klasso garde ces informations, mais ne les imprime pas encore.",
+  "count": "{count, plural, one {{count} dossier} other {{count} dossiers}}",
+  "notLoaded": "Impossible de charger les dossiers.",
+  "none": "Aucun employé",
+  "noneText": "Chaque employé apparaît ici dès que son compte est créé.",
+  "state": "Dossier",
+  "complete": "Complet",
+  "incomplete": "À compléter",
+  "missing": "Il manque : {what}.",
+  "toComplete": "À compléter :",
+  "back": "Dossiers légaux",
+  "fileIntro": "Dossier légal",
+  "hasLeft": "A quitté l'établissement",
+  "fileNotLoaded": "Impossible de charger ce dossier.",
+  "save": "Enregistrer le dossier",
+  "saved": "Dossier enregistré.",
+  "notSaved": "Le dossier n'est pas enregistré.",
+  "yes": "Oui",
+  "no": "Non",
+  "notSaid": "Non précisé",
+  "sections": {
+    "identity": "Identité",
+    "work": "Emploi",
+    "family": "Situation de famille et impôt",
+    "payment": "Paiement du salaire"
+  },
+  "fields": {
+    "idCardNumber": "Numéro de CIN",
+    "cnssNumber": "Numéro CNSS",
+    "insuredName": "Nom sur la carte CNSS",
+    "birthDate": "Date de naissance",
+    "address": "Adresse",
+    "hireDate": "Date d'embauche",
+    "jobTitle": "Fonction",
+    "category": "Catégorie professionnelle",
+    "isHeadOfFamily": "Chef de famille",
+    "dependentChildren": "Enfants à charge",
+    "studentChildren": "Enfants étudiants sans bourse",
+    "disabledChildren": "Enfants en situation de handicap",
+    "familyProofsOn": "Justificatifs remis le",
+    "taxRegime": "Calcul de l'impôt",
+    "paymentMode": "Mode de paiement",
+    "rib": "RIB"
+  },
+  "hints": {
+    "idCardNumber": "Pour une personne étrangère, sa carte de séjour ou son passeport.",
+    "cnssNumber": "Huit chiffres, et les deux de la clé si vous les avez.",
+    "insuredName": "Seulement s'il n'est pas écrit comme dans Klasso.",
+    "hireDate": "Le premier jour de travail dans l'établissement, même sous un ancien contrat.",
+    "category": "Comme sur le contrat ou dans la convention collective.",
+    "family": "Comptez chaque enfant une seule fois. Ces informations diminuent l'impôt de l'employé : gardez ses justificatifs.",
+    "dependentChildren": "Moins de 20 ans, sans revenu.",
+    "studentChildren": "Moins de 25 ans, dans le supérieur.",
+    "disabledChildren": "Quel que soit leur âge.",
+    "taxRegime": "15 % si son emploi principal est ailleurs. En cas de doute, demandez à votre comptable.",
+    "rib": "Vingt chiffres. Nécessaire pour un virement."
+  },
+  "needs": {
+    "idCardNumber": "numéro de CIN",
+    "cnssNumber": "numéro CNSS",
+    "hireDate": "date d'embauche",
+    "jobTitle": "fonction",
+    "category": "catégorie professionnelle",
+    "paymentMode": "mode de paiement",
+    "rib": "RIB"
+  },
+  "taxRegimes": {
+    "SCALE": "Barème progressif",
+    "FLAT_15": "Retenue fixe de 15 %"
+  },
+  "paymentModes": {
+    "TRANSFER": "Virement",
+    "CHECK": "Chèque",
+    "CASH": "Espèces"
+  },
+  "problems": {
+    "idCardNumber": "Ce numéro semble incomplet. Une CIN a huit chiffres.",
+    "cnssNumber": "Un numéro CNSS a huit chiffres, ou dix avec la clé.",
+    "rib": "Ce RIB contient une erreur : vérifiez ses vingt chiffres.",
+    "birthDate": "Cette date de naissance n'est pas encore passée. Vérifiez l'année.",
+    "cnssOperationCode": "Ce code a quatre chiffres au plus.",
+    "twoDecimals": "Ce taux a deux décimales au plus."
+  },
+  "own": {
+    "tab": "Dossier légal",
+    "intro": "Ce que la direction a enregistré pour votre paie. Signalez-lui toute erreur.",
+    "notLoaded": "Impossible de charger votre dossier."
+  },
+  "employer": {
+    "title": "L'établissement comme employeur",
+    "text": "Ce que la loi demande d'écrire sur les fiches de paie et dans les déclarations. Klasso garde ces informations, mais ne les imprime pas encore.",
+    "notLoaded": "Impossible de charger ces informations.",
+    "save": "Enregistrer ces informations",
+    "saved": "Informations de l'employeur enregistrées.",
+    "notSaved": "Les informations de l'employeur ne sont pas enregistrées.",
+    "legalName": "Raison sociale",
+    "legalNameHint": "Le nom de la société, ou celui de la personne qui tient l'établissement.",
+    "legalRepresentative": "Représentant légal",
+    "cnssNumber": "Numéro CNSS de l'employeur",
+    "cnssOperationCode": "Code d'exploitation CNSS",
+    "workAccidentRate": "Taux d'accident du travail (%)",
+    "workAccidentRateHint": "Il est écrit sur votre avis de la CNSS.",
+    "weeklyHours": "Durée légale du travail",
+    "hours": "{count} heures par semaine",
+    "sectorAgreement": "Convention collective",
+    "owesTrainingTax": "Doit la taxe de formation professionnelle (TFP)",
+    "owesHousingFund": "Doit la contribution au logement (FOPROLOS)",
+    "payDay": "Jour de paie dans le mois",
+    "needs": {
+      "legalName": "raison sociale",
+      "address": "adresse de l'établissement (dans les coordonnées)",
+      "cnssNumber": "numéro CNSS",
+      "workAccidentRate": "taux d'accident du travail",
+      "weeklyHours": "durée légale du travail",
+      "owesTrainingTax": "réponse sur la TFP",
+      "owesHousingFund": "réponse sur le FOPROLOS"
+    }
+  }
+}

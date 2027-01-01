@@ -26,7 +26,7 @@ describe('the page of the establishment', () => {
     expect(screen.queryByText(type)).not.toBeInTheDocument();
   });
 
-  it('opens with what the session knows, asks only for the details of the papers', () => {
+  it('opens with what the session knows, asks only for what the papers say of it', () => {
     const asked = fakeSchoolRoutes({});
     inSchoolOf('PRIMARY_SCHOOL');
     openPage();
@@ -36,6 +36,7 @@ describe('the page of the establishment', () => {
     expect(screen.getByText('Direction')).toBeVisible();
     expect(asked.map(({ method, path }) => `${method} ${path}`)).toEqual([
       'GET /api/admin/tenant/contact',
+      'GET /api/hr/employer',
     ]);
   });
 

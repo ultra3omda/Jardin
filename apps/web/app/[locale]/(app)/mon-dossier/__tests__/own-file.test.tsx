@@ -11,7 +11,7 @@ import {
   type SentRequest,
 } from '@/lib/api/__tests__/fake-school-routes';
 import { useToastStore } from '@/lib/ui/use-toast';
-import { aContract, aLeave, allOf, aPayslip } from '../../hr/__tests__/staff-file';
+import { aContract, aLeave, aLegalFile, allOf, aPayslip } from '../../hr/__tests__/staff-file';
 import OwnFilePage from '../page';
 
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
@@ -35,6 +35,7 @@ function school(routes: Routes = {}): SentRequest[] {
     'GET /api/hr/payslips': () => allOf(ISSUED),
     'GET /api/hr/payslips/payslip-1': () => ISSUED,
     'GET /api/hr/contracts': () => allOf(aContract()),
+    'GET /api/hr/employee-files/salma': () => aLegalFile({ category: null }),
     ...routes,
   });
 }
@@ -238,4 +239,22 @@ it('sends the direction to the file of the staff', () => {
     '/hr',
   );
   expect(sent).toEqual([]);
+});
+
+describe('my legal file', () => {
+  it('shows what the school recorded, without a way to change it', async () => {
+    const sent = school();
+    goTo('/fr/mon-dossier?tab=file');
+    render(<OwnFilePage />, { wrapper: frenchTab() });
+
+    const work = within(await screen.findByRole('region', { name: 'Emploi' }));
+    expect(work.getByText('01/09/2024')).toBeInTheDocument();
+    expect(work.getByText('Catégorie professionnelle').nextSibling).toHaveTextContent(
+      'Non précisé',
+    );
+    const identity = screen.getByRole('region', { name: 'Identité' });
+    expect(identity).toHaveTextContent('Nom sur la carte CNSSSalma Gharbi');
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(written(sent)).toEqual([]);
+  });
 });

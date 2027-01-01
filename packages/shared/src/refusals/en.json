@@ -43,6 +43,7 @@
   "PHOTO_CONTENT_TYPE_FORBIDDEN": "Choose a JPEG, PNG or WebP photo.",
   "ATTACHMENT_MUST_BE_PDF": "Only PDF files are accepted.",
   "ALREADY_EXISTS": "This item already exists. Edit it instead of creating another one.",
+  "BIRTH_DATE_TO_COME": "This date of birth has not passed yet. Check the year.",
   "END_BEFORE_START": "The end date cannot be before the start date.",
   "INVALID_DATE_RANGE": "The end date must be after the start date.",
   "INVALID_TIME_RANGE": "The end time must be after the start time.",

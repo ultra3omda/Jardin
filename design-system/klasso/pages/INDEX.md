@@ -106,7 +106,7 @@ Mobile : `/manage/caisse`, `/manage/finance`, `/manage/unpaid`, `/parent/payment
 
 ## Équipe et dossier personnel — `ressources-humaines.md`
 
-Site : `/hr`, `/mon-dossier`
+Site : `/hr`, `/hr/employees/[userId]`, `/mon-dossier`
 
 Mobile : `/manage/hr`, `/manage/my-file`
 

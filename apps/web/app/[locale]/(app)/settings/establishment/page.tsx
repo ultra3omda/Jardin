@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 
 import { SETTINGS_COLUMN, SettingsSection } from '../_components/settings-section';
 
+import { EmployerSection } from './employer-section';
 import { SchoolContact } from './school-contact';
 
 /** In English, whatever the language of the page. */
@@ -62,6 +63,8 @@ export default function EstablishmentPage() {
       </SettingsSection>
 
       <SchoolContact />
+
+      <EmployerSection />
 
       <SettingsSection title={t('school.you')}>
         <Facts

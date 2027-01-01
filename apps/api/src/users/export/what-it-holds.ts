@@ -7,6 +7,7 @@ export type Section =
   | 'children'
   | 'appointments'
   | 'invoices'
+  | 'employeeFile'
   | 'contracts'
   | 'leave'
   | 'payslips'
@@ -50,6 +51,7 @@ export const PEOPLE_IN_THE_SCHEMA: Record<string, Place> = {
   'Appointment.studentId': inFile('appointments'),
   'Invoice.studentId': inFile('invoices'),
 
+  'EmployeeFile.userId': inFile('employeeFile'),
   'EmploymentContract.userId': inFile('contracts'),
   'LeaveRequest.userId': inFile('leave'),
   'Payslip.userId': inFile('payslips'),
@@ -119,6 +121,7 @@ export const ABOUT: readonly string[] = [
   'children : les enfants rattachés à votre compte ;',
   'appointments : les rendez-vous que vous avez demandés ;',
   'invoices : les factures de vos enfants et leurs paiements ;',
+  'employeeFile : votre dossier légal de salarié (pièce d’identité, CNSS, situation de famille, RIB) ;',
   'contracts, leave, payslips : vos contrats, vos congés et les fiches de paie émises à votre nom ;',
   'messagesSent : les messages que vous avez envoyés ;',
   'notifications : les notifications que vous avez reçues ;',

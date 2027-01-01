@@ -7,6 +7,13 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
+import {
+  isCnssNumber,
+  isIdCardNumber,
+  isRib,
+  missingFromEmployeeFile,
+  missingFromEmployer,
+} from '@ecole-saas/shared';
 import { PrismaClient, UserRole } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -102,6 +109,28 @@ describe('The seed (e2e)', () => {
     expect(new Set(lines.map(({ label }) => label))).toEqual(new Set(['Prime de transport']));
     expect(leaves.length).toBeGreaterThan(0);
     expect(leaves.filter(({ reason }) => /certificat|joint/i.test(reason ?? ''))).toEqual([]);
+  });
+
+  it('writes the legal files as a school would, one of them still waiting for its papers', async () => {
+    for (const slug of DEMO_SCHOOL_SLUGS) {
+      const tenant = await db.tenant.findUniqueOrThrow({
+        where: { slug },
+        include: { employerProfile: true, employeeFiles: true },
+      });
+      const { address, employerProfile, employeeFiles } = tenant;
+      expect(missingFromEmployer({ ...employerProfile, address })).toEqual([]);
+      const lacking = employeeFiles.map(missingFromEmployeeFile).filter(({ length }) => length > 0);
+      expect(lacking).toEqual([['idCardNumber', 'cnssNumber', 'rib']]);
+      const complete = employeeFiles.filter(({ rib }) => rib);
+      expect(complete.length).toBe(employeeFiles.length - 1);
+      for (const { idCardNumber, cnssNumber, rib } of complete) {
+        expect([isIdCardNumber(idCardNumber!), isCnssNumber(cnssNumber!), isRib(rib!)]).toEqual([
+          true,
+          true,
+          true,
+        ]);
+      }
+    }
   });
 
   it('gives every environment the offers of Klasso and its own super-admin', async () => {

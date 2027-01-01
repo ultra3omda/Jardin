@@ -35,6 +35,19 @@ describe('what the platform reads of the pay of a school', () => {
     expect(details).toEqual({ payslipId: 'p1', period: '2026-11' });
   });
 
+  it('is that the legal file of somebody changed, nothing of what it says', () => {
+    const { details } = detailsForPlatform({
+      resource: 'employee_file',
+      metadata: {
+        employeeId: 'u1',
+        fields: ['jobTitle', 'rib'],
+        values: { jobTitle: { from: null, to: 'Cuisinière' } },
+      },
+    });
+
+    expect(details).toEqual({ employeeId: 'u1', fields: ['jobTitle', 'rib'] });
+  });
+
   it('changes nothing for what is not about pay, nor for the school itself', () => {
     const refused = { leaveId: 'l1', reason: 'x' };
 

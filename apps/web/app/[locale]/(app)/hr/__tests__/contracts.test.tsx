@@ -331,6 +331,11 @@ describe('the staff file', () => {
 
     screen.getByRole('tab', { name: 'Contrats' }).focus();
     await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('tab', { name: 'Dossiers légaux' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await user.keyboard('{ArrowLeft}');
 
     expect(screen.getByRole('tab', { name: 'Personnel' })).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByRole('heading', { level: 2 })).toHaveTextContent('Personnel');

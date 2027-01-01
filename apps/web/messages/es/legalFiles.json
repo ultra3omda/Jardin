@@ -1,0 +1,121 @@
+{
+  "title": "Fichas legales",
+  "intro": "Lo que la ley exige saber de cada empleado, para sus nóminas y declaraciones. Klasso guarda estos datos, pero todavía no los imprime.",
+  "count": "{count, plural, one {{count} ficha} other {{count} fichas}}",
+  "notLoaded": "No se han podido cargar las fichas.",
+  "none": "Ningún empleado",
+  "noneText": "Cada empleado aparece aquí en cuanto se crea su cuenta.",
+  "state": "Ficha",
+  "complete": "Completa",
+  "incomplete": "Por completar",
+  "missing": "Falta: {what}.",
+  "toComplete": "Por completar:",
+  "back": "Fichas legales",
+  "fileIntro": "Ficha legal",
+  "hasLeft": "Ya no trabaja en el centro",
+  "fileNotLoaded": "No se ha podido cargar esta ficha.",
+  "save": "Guardar la ficha",
+  "saved": "Ficha guardada.",
+  "notSaved": "La ficha no se ha guardado.",
+  "yes": "Sí",
+  "no": "No",
+  "notSaid": "Sin indicar",
+  "sections": {
+    "identity": "Identidad",
+    "work": "Empleo",
+    "family": "Situación familiar e impuesto",
+    "payment": "Pago del salario"
+  },
+  "fields": {
+    "idCardNumber": "Número del documento de identidad",
+    "cnssNumber": "Número de la CNSS",
+    "insuredName": "Nombre en la tarjeta de la CNSS",
+    "birthDate": "Fecha de nacimiento",
+    "address": "Dirección",
+    "hireDate": "Fecha de contratación",
+    "jobTitle": "Puesto",
+    "category": "Categoría profesional",
+    "isHeadOfFamily": "Cabeza de familia",
+    "dependentChildren": "Hijos a cargo",
+    "studentChildren": "Hijos estudiantes sin beca",
+    "disabledChildren": "Hijos con discapacidad",
+    "familyProofsOn": "Justificantes entregados el",
+    "taxRegime": "Cálculo del impuesto",
+    "paymentMode": "Forma de pago",
+    "rib": "Cuenta bancaria (RIB)"
+  },
+  "hints": {
+    "idCardNumber": "Para una persona extranjera, su tarjeta de residencia o su pasaporte.",
+    "cnssNumber": "Ocho cifras, y las dos de control si las tienes.",
+    "insuredName": "Solo si no está escrito como en Klasso.",
+    "hireDate": "El primer día de trabajo en el centro, aunque fuera con un contrato anterior.",
+    "category": "Como en el contrato o en el convenio colectivo.",
+    "family": "Cuenta a cada hijo una sola vez. Estos datos reducen el impuesto del empleado: guarda sus justificantes.",
+    "dependentChildren": "Menores de 20 años, sin ingresos.",
+    "studentChildren": "Menores de 25 años, en estudios superiores.",
+    "disabledChildren": "Sea cual sea su edad.",
+    "taxRegime": "15 % si su empleo principal está en otro lugar. En caso de duda, pregunta a tu contable.",
+    "rib": "Veinte cifras. Necesaria para una transferencia."
+  },
+  "needs": {
+    "idCardNumber": "número del documento de identidad",
+    "cnssNumber": "número de la CNSS",
+    "hireDate": "fecha de contratación",
+    "jobTitle": "puesto",
+    "category": "categoría profesional",
+    "paymentMode": "forma de pago",
+    "rib": "cuenta bancaria"
+  },
+  "taxRegimes": {
+    "SCALE": "Escala progresiva",
+    "FLAT_15": "Retención fija del 15 %"
+  },
+  "paymentModes": {
+    "TRANSFER": "Transferencia",
+    "CHECK": "Cheque",
+    "CASH": "Efectivo"
+  },
+  "problems": {
+    "idCardNumber": "Este número parece incompleto. Un documento de identidad tiene ocho cifras.",
+    "cnssNumber": "Un número de la CNSS tiene ocho cifras, o diez con las de control.",
+    "rib": "Esta cuenta contiene un error: comprueba sus veinte cifras.",
+    "birthDate": "Esta fecha de nacimiento todavía no ha pasado. Comprueba el año.",
+    "cnssOperationCode": "Este código tiene cuatro cifras como máximo.",
+    "twoDecimals": "Este porcentaje tiene dos decimales como máximo."
+  },
+  "own": {
+    "tab": "Ficha legal",
+    "intro": "Lo que la dirección registró para tu nómina. Avísala de cualquier error.",
+    "notLoaded": "No se ha podido cargar tu ficha."
+  },
+  "employer": {
+    "title": "El centro como empleador",
+    "text": "Lo que la ley exige en las nóminas y en las declaraciones. Klasso guarda estos datos, pero todavía no los imprime.",
+    "notLoaded": "No se han podido cargar estos datos.",
+    "save": "Guardar estos datos",
+    "saved": "Datos del empleador guardados.",
+    "notSaved": "Los datos del empleador no se han guardado.",
+    "legalName": "Razón social",
+    "legalNameHint": "El nombre de la sociedad, o el de la persona titular del centro.",
+    "legalRepresentative": "Representante legal",
+    "cnssNumber": "Número de la CNSS del empleador",
+    "cnssOperationCode": "Código de explotación de la CNSS",
+    "workAccidentRate": "Tasa de accidentes laborales (%)",
+    "workAccidentRateHint": "Figura en el aviso de la CNSS.",
+    "weeklyHours": "Jornada legal",
+    "hours": "{count} horas por semana",
+    "sectorAgreement": "Convenio colectivo",
+    "owesTrainingTax": "Debe la tasa de formación profesional (TFP)",
+    "owesHousingFund": "Debe la contribución a la vivienda (FOPROLOS)",
+    "payDay": "Día de pago del mes",
+    "needs": {
+      "legalName": "razón social",
+      "address": "dirección del centro (en los datos de contacto)",
+      "cnssNumber": "número de la CNSS",
+      "workAccidentRate": "tasa de accidentes laborales",
+      "weeklyHours": "jornada legal",
+      "owesTrainingTax": "respuesta sobre la TFP",
+      "owesHousingFund": "respuesta sobre el FOPROLOS"
+    }
+  }
+}

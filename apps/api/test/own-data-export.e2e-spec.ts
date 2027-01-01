@@ -180,16 +180,30 @@ describe('The export of one’s own data (e2e)', () => {
       .send({ type: 'PAID', startDate: '2027-01-04', endDate: '2027-01-06' })
       .expect(201);
 
+    for (const [who, idCardNumber] of [
+      [teacher, '01234567'] as const,
+      [colleague, '76543210'] as const,
+    ]) {
+      await harness
+        .as(payroll.direction)
+        .patch(`/api/hr/employee-files/${who.user.id}`)
+        .send({ idCardNumber, birthDate: '1990-04-12' })
+        .expect(200);
+    }
+
     const { body } = await download(teacher).expect(200);
 
     expect(body.contracts).toEqual([
       expect.objectContaining({ type: 'CDI', baseSalary: '1250.5', status: 'ACTIVE' }),
     ]);
+    expect(body.employeeFile).toEqual([
+      expect.objectContaining({ idCardNumber: '01234567', birthDate: '1990-04-12' }),
+    ]);
     expect(body.leave).toEqual([expect.objectContaining({ status: 'PENDING', days: 3 })]);
     expect(body.payslips).toEqual([
       expect.objectContaining({ period: '2026-10', netSalary: '1250.5', status: 'ISSUED' }),
     ]);
-    expect(JSON.stringify(body)).not.toMatch(/Remarque interne|3333|Collègue/);
+    expect(JSON.stringify(body)).not.toMatch(/Remarque interne|3333|Collègue|76543210/);
   });
 
   it('gives the direction their own actions, not what was done to others', async () => {
