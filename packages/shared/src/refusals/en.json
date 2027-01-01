@@ -245,6 +245,7 @@
   "STUDENT_HAS_OPEN_BALANCE": "There are still fees to pay. Archiving cancelled.",
   "DAY_NOT_READABLE": "This date cannot be read. Write it like this: 2026-10-15.",
   "PAYSLIP_MONTH_TO_COME": "This month has not started yet. A payslip is prepared for the current month or for a past one.",
+  "SIMULATION_MONTH_OUT_OF_REACH": "Klasso does not know the payroll rules of this month. Choose a month between January 2026 and the end of next year.",
   "LEAVE_DAYS_TOO_FAR": "These dates are too far from today, or the leave is too long. Check the year.",
   "LEAVE_OVERLAP": "This person already has leave, requested or approved, on some of these days. Choose other days.",
   "CONTRACT_OVERLAP": "This person already has a contract on these dates. Give the other contract an end date first.",

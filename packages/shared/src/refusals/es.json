@@ -245,6 +245,7 @@
   "STUDENT_HAS_OPEN_BALANCE": "Quedan cuotas por pagar. No se ha archivado.",
   "DAY_NOT_READABLE": "Esta fecha no se puede leer. Escríbela así: 2026-10-15.",
   "PAYSLIP_MONTH_TO_COME": "Este mes todavía no ha empezado. Una nómina se prepara para el mes en curso o para un mes pasado.",
+  "SIMULATION_MONTH_OUT_OF_REACH": "Klasso no conoce las reglas de nómina de este mes. Elige un mes entre enero de 2026 y el final del próximo año.",
   "LEAVE_DAYS_TOO_FAR": "Estas fechas están demasiado lejos de hoy, o el permiso es demasiado largo. Comprueba el año.",
   "LEAVE_OVERLAP": "Esta persona ya tiene un permiso, solicitado o aprobado, en algunos de estos días. Elige otros días.",
   "CONTRACT_OVERLAP": "Esta persona ya tiene un contrato en estas fechas. Pon primero una fecha de fin al otro contrato.",

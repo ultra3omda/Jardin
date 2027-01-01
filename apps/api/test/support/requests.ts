@@ -117,6 +117,8 @@ const VALUES: Record<string, Value> = {
   'ChangeSalaryDto.effectiveOn': () => TODAY,
   'CreateLeaveRequestDto.endDate': () => TODAY,
   'CreateLeaveRequestDto.startDate': () => TODAY,
+  // The rules of a month of long ago are not known.
+  'SimulatePayslipDto.period': () => TODAY.slice(0, 'YYYY-MM'.length),
   'UpdateEmployeeFileDto.jobTitle': () => 'Cuisinière',
   'UpdateEmployerProfileDto.legalName': () => 'Société El Amal',
   // A day with nothing on it is refused.
