@@ -21,12 +21,13 @@ import { EntryCard } from './entry-card';
 import { CONTRACT_TYPES, nameOf, standingLook } from './labels';
 import { recorded } from './recorded';
 import { Remark } from './remark';
-import { contractDays, labelledAmount, standingOf, whoseEntry } from './texts';
+import { SalarySheet } from './salary-sheet';
+import { contractDays, salaryLines, standingOf, whoseEntry } from './texts';
 
 /** What the direction is about to do. */
 type Question =
   | { kind: 'create' }
-  | { kind: 'edit' | 'end' | 'delete'; contract: EmploymentContract };
+  | { kind: 'edit' | 'salary' | 'end' | 'delete'; contract: EmploymentContract };
 
 /** The contracts of the teachers and of the rest of the staff. */
 export function ContractsTab() {
@@ -61,21 +62,26 @@ interface ContractCardProps {
 
 function ContractCard({ contract, onAsk }: ContractCardProps) {
   const { t } = useTranslation();
-  const { type, baseSalary, currency, weeklyHours, notes } = contract;
+  const { type, weeklyHours, notes } = contract;
   const which = [nameOf(CONTRACT_TYPES, type), contractDays(contract)];
-  const standing = standingOf(contract, isoDateIn(useSchoolTimeZone()));
+  const today = isoDateIn(useSchoolTimeZone());
+  const standing = standingOf(contract, today);
   return (
     <EntryCard
       title={whoseEntry(contract)}
       status={standingLook(standing)}
       lines={[
         listOf(which),
-        labelledAmount(t('hr.contracts.baseSalary'), baseSalary, currency),
+        ...salaryLines(contract, today),
         weeklyHours === null ? null : t('hr.contracts.hours', { count: weeklyHours }),
       ]}
       name={listOf([contract.employeeName, ...which])}
       actions={[
         { label: t('common.edit'), onPress: () => onAsk({ kind: 'edit', contract }) },
+        {
+          label: t('hr.contracts.changeSalary'),
+          onPress: () => onAsk({ kind: 'salary', contract }),
+        },
         ...(standing === 'RUNNING'
           ? [{ label: t('hr.contracts.end'), onPress: () => onAsk({ kind: 'end', contract }) }]
           : []),
@@ -98,6 +104,7 @@ function Dialogs({ question, onClose }: { question: Question; onClose: () => voi
   const { kind, contract } = question;
   const { id, employeeName: name, type } = contract;
   if (kind === 'edit') return <ContractSheet contract={contract} onClose={onClose} />;
+  if (kind === 'salary') return <SalarySheet contract={contract} onClose={onClose} />;
   if (kind === 'end') {
     return (
       <ConfirmedAction

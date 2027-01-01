@@ -9,9 +9,10 @@ import { useSchoolClock } from '@/lib/api/school-clock';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useFormats } from '@/lib/i18n/use-formats';
 
-import { standingOf, useContractDays } from './contract-text';
+import { standingOf, useContractDays, useSalaryTexts } from './contract-text';
 import { CONTRACT_TYPES, nameOf } from './labels';
 import { StaffTable, type StaffColumn } from './staff-table';
+import { SalaryNote } from './salary-note';
 import { ContractChip } from './status-chips';
 
 /** « 30 heures ». */
@@ -51,16 +52,20 @@ export function MyContract() {
 
 function MyContractRow({ contract }: { contract: EmploymentContract }) {
   const t = useTranslations('hr');
-  const { money, number } = useFormats();
+  const { number } = useFormats();
   const contractDays = useContractDays();
-  const { type, baseSalary, currency, weeklyHours } = contract;
+  const { type, weeklyHours } = contract;
+  const { salary, note } = useSalaryTexts()(contract);
   const standing = standingOf(contract, useSchoolClock().today());
   return (
     <Tr>
       <Td className="whitespace-nowrap font-medium text-foreground">
         {nameOf(CONTRACT_TYPES, type, t)}
       </Td>
-      <Td isNumber>{money(baseSalary, currency)}</Td>
+      <Td isNumber>
+        {salary}
+        {note && <SalaryNote>{note}</SalaryNote>}
+      </Td>
       <Td className="tabular-nums text-muted-foreground first-letter:capitalize">
         {contractDays(contract)}
       </Td>

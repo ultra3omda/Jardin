@@ -1,3 +1,4 @@
+import type { SalaryStep } from '@ecole-saas/shared';
 import { useQuery } from '@tanstack/react-query';
 
 import { fetchApi } from './client';
@@ -36,14 +37,21 @@ const remove = <T = void>(path: string): Promise<T> => fetchApi<T>(path, { metho
 export type ContractType = 'CDI' | 'CDD' | 'VACATAIRE' | 'TEMPS_PARTIEL';
 export type ContractStatus = 'ACTIVE' | 'ENDED';
 
+/** A salary that replaces the one before it from a day on. */
+export interface ContractSalaryStep extends SalaryStep {
+  id: string;
+}
+
 export interface EmploymentContract extends Written, OfEmployee {
   type: ContractType;
   status: ContractStatus;
   /** A day, at midnight in UTC. */
   startDate: string;
   endDate: string | null;
-  /** Decimal text. */
+  /** The salary of the first day, as decimal text. `salaryOn` gives the one of another day. */
   baseSalary: string;
+  /** The oldest first. An employee is not told of those to come. */
+  salarySteps: ContractSalaryStep[];
   currency: string;
   weeklyHours: number | null;
   /** For the direction only. */
@@ -79,6 +87,13 @@ export const updateContract = (id: string, changes: ContractChanges) =>
   });
 
 export const endContract = (id: string) => post<EmploymentContract>(`/api/hr/contracts/${id}/end`);
+
+/** The same day sent again corrects its amount. */
+export const changeSalary = (id: string, change: { effectiveOn: string; baseSalary: number }) =>
+  post<EmploymentContract>(`/api/hr/contracts/${id}/salary-steps`, change);
+
+export const removeSalaryChange = (id: string, stepId: string) =>
+  remove(`/api/hr/contracts/${id}/salary-steps/${stepId}`);
 
 export const deleteContract = (id: string) => remove(`/api/hr/contracts/${id}`);
 
@@ -184,6 +199,8 @@ export interface Payslip extends Written, OfEmployee, PayslipAmounts {
   components: PayslipLine[];
   /** The days that the contract covers, on a single draft when they are not the whole month. */
   partialMonth?: { firstDay: string; lastDay: string } | null;
+  /** Only with a single draft, when the salary changed during its month. */
+  salaryChange?: { effectiveOn: string; before: string } | null;
   /** Only with a single payslip, not in a list. */
   cancelledVersions?: CancelledPayslip[];
 }

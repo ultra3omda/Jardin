@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 
 import { fromDateColumn } from '../attendance/classroom/calendar-day';
 import { timeZoneOf } from '../attendance/classroom/school-clock';
+import { SALARY_STEPS, stepsInForce, toSalaryStep } from './contract.mapper';
 import { computeLeaveDays } from './leave-days';
 import { termsOfFile } from './legal-files/employee-files.service';
 import { shownLeaves } from './leaves.service';
@@ -33,6 +34,7 @@ export async function readOwnEmployment(
         currency: true,
         weeklyHours: true,
         createdAt: true,
+        salarySteps: SALARY_STEPS,
       },
     }),
     db.leaveRequest.findMany({
@@ -47,10 +49,14 @@ export async function readOwnEmployment(
   ]);
   return {
     employeeFile: file ? [termsOfFile(file)] : [],
-    contracts: contracts.map((contract) => ({
+    contracts: contracts.map(({ salarySteps, ...contract }) => ({
       ...contract,
       startDate: day(contract.startDate),
       endDate: contract.endDate && day(contract.endDate),
+      salaryChanges: stepsInForce(salarySteps, timeZone).map((step) => {
+        const { effectiveOn, baseSalary } = toSalaryStep(step);
+        return { effectiveOn, baseSalary };
+      }),
     })),
     leave: leaves.map((leave) => ({
       type: leave.type,

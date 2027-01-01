@@ -1,3 +1,5 @@
+import type { SalaryStep } from '@ecole-saas/shared';
+
 import { apiDelete, apiGet, apiPatch, apiPost } from '@/lib/api/http';
 
 import type { PageRequest } from './list-page';
@@ -25,14 +27,21 @@ interface Written {
 export type ContractType = 'CDI' | 'CDD' | 'VACATAIRE' | 'TEMPS_PARTIEL';
 export type ContractStatus = 'ACTIVE' | 'ENDED';
 
+/** A salary that replaces the one before it from a day on. */
+export interface ContractSalaryStep extends SalaryStep {
+  id: string;
+}
+
 export interface EmploymentContract extends Written, OfEmployee {
   type: ContractType;
   status: ContractStatus;
   /** A day, at midnight in UTC. */
   startDate: string;
   endDate: string | null;
-  /** Decimal text. */
+  /** The salary of the first day, as decimal text. `salaryOn` gives the one of another day. */
   baseSalary: string;
+  /** The oldest first. An employee is not told of those to come. */
+  salarySteps: ContractSalaryStep[];
   currency: string;
   weeklyHours: number | null;
   /** For the direction only. */
@@ -67,6 +76,16 @@ export const updateContract = (token: string, id: string, changes: ContractChang
 
 export const endContract = (token: string, id: string) =>
   apiPost<EmploymentContract>(`${CONTRACTS}/${id}/end`, token, {});
+
+/** The same day sent again corrects its amount. */
+export const changeSalary = (
+  token: string,
+  id: string,
+  change: { effectiveOn: string; baseSalary: number },
+) => apiPost<EmploymentContract>(`${CONTRACTS}/${id}/salary-steps`, token, change);
+
+export const removeSalaryChange = (token: string, id: string, stepId: string) =>
+  apiDelete(`${CONTRACTS}/${id}/salary-steps/${stepId}`, token);
 
 export const deleteContract = (token: string, id: string) => apiDelete(`${CONTRACTS}/${id}`, token);
 
@@ -170,6 +189,8 @@ export interface Payslip extends Written, OfEmployee, PayslipAmounts {
   components: PayslipLine[];
   /** Only with a single draft, when its contract does not cover the whole month. */
   partialMonth?: { firstDay: string; lastDay: string } | null;
+  /** Only with a single draft, when the salary changed during its month. */
+  salaryChange?: { effectiveOn: string; before: string } | null;
   /** Only with a single payslip, not in a list. */
   cancelledVersions?: CancelledPayslip[];
 }

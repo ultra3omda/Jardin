@@ -6,6 +6,7 @@ import { GeneratePayslip } from '@/components/hr/generate-payslip';
 import { LeaveQuestions } from '@/components/hr/leave-questions';
 import { PayslipWindow } from '@/components/hr/payslip-window';
 import { RequestLeave } from '@/components/hr/request-leave';
+import { SalaryWindow } from '@/components/hr/salary-window';
 import { updateTeacher } from '@/lib/api/staff';
 
 import { AnnouncementFormModal } from '../announcements/announcement-form-modal';
@@ -35,6 +36,7 @@ import type { SendingWindow } from './sending-window';
 const nothing = () => undefined;
 const NADIA = anAccount('nadia', 'Nadia', { role: 'PARENT' });
 const SALARY = 'Salaire de base (TND)';
+const RAISE = { id: 'raise', effectiveOn: '2026-11-01', baseSalary: '1500' };
 /** Two employees may have the same name: the list adds the address. */
 const SALMA_IN_LIST = 'Salma Gharbi (salma@ecole.test)';
 
@@ -185,7 +187,7 @@ export const OFFICE_WINDOWS: SendingWindow[] = [
     window: (onClose) => (
       <ContractDialogs question={{ kind: 'edit', contract: aContract() }} onClose={onClose} />
     ),
-    typed: { [SALARY]: '1300' },
+    typed: { 'Salaire au début du contrat (TND)': '1300' },
     send: 'Enregistrer',
     sent: 'PATCH /api/hr/contracts/contract-1',
   },
@@ -240,5 +242,20 @@ export const OFFICE_WINDOWS: SendingWindow[] = [
     send: 'Envoyer la demande',
     sent: 'POST /api/hr/leaves',
     role: 'STAFF',
+  },
+  {
+    file: 'components/hr/salary-window.tsx',
+    window: (onClose) => <SalaryWindow contract={aContract()} onClose={onClose} />,
+    typed: { 'Nouveau salaire de base (TND)': '1550', 'À compter du': '2027-01-01' },
+    send: 'Enregistrer',
+    sent: 'POST /api/hr/contracts/contract-1/salary-steps',
+  },
+  {
+    file: 'components/hr/salary-window.tsx',
+    window: (onClose) => (
+      <SalaryWindow contract={aContract({ salarySteps: [RAISE] })} onClose={onClose} />
+    ),
+    send: 'Retirer : à partir du 01/11/2026',
+    sent: 'DELETE /api/hr/contracts/contract-1/salary-steps/raise',
   },
 ];

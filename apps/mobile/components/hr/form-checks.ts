@@ -1,6 +1,7 @@
 import { isLeaveTooFar, isMonthToCome } from '@ecole-saas/shared';
 
 import { sanitizeDecimal } from '@klasso/ui-mobile';
+import type { EmploymentContract } from '@/lib/api/hr';
 import { refusalText } from '@/lib/api/refusal-text';
 import { isCalendarDay } from '@/lib/api/school-day';
 import { isTooPrecise, readAmount } from '@/lib/billing/millimes';
@@ -58,6 +59,15 @@ export function endProblem(
 ): Problem {
   if (last) return lastDayProblem(first, last);
   return isNeeded ? refusal('FIXED_TERM_NEEDS_END') : undefined;
+}
+
+/** The first day of a new salary: of the contract, and not its first one. */
+export function salaryDayProblem(
+  day: string,
+  { startDate, endDate }: Pick<EmploymentContract, 'startDate' | 'endDate'>,
+): Problem {
+  const isInside = day > startDate.slice(0, 10) && (!endDate || day <= endDate.slice(0, 10));
+  return dayProblem(day) ?? (isInside ? undefined : refusal('SALARY_DAY_OUTSIDE_CONTRACT'));
 }
 
 /** The whole number that is being typed, in the digits of any keyboard. */

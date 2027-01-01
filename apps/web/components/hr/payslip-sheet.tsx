@@ -23,6 +23,7 @@ export function PayslipSheet({ payslip, lineAction }: Props) {
   const { day, money } = useFormats();
   const {
     partialMonth,
+    salaryChange,
     currency,
     components,
     baseSalary,
@@ -43,6 +44,15 @@ export function PayslipSheet({ payslip, lineAction }: Props) {
           {t('payslips.partialMonth', {
             first: day(partialMonth.firstDay),
             last: day(partialMonth.lastDay),
+          })}
+        </p>
+      )}
+      {salaryChange && (
+        <p className="text-sm">
+          {t('payslips.salaryChange', {
+            before: amount(salaryChange.before),
+            after: amount(baseSalary),
+            day: day(salaryChange.effectiveOn),
           })}
         </p>
       )}

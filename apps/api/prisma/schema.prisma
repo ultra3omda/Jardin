@@ -177,6 +177,7 @@ model Tenant {
   employmentContracts EmploymentContract[]
   employeeFiles       EmployeeFile[]
   employerProfile     EmployerProfile?
+  salarySteps         ContractSalaryStep[]
   leaveRequests       LeaveRequest[] // T2c V2
   payslips            Payslip[] // T2c V3
   payslipComponents   PayslipComponent[] // T2c V3
@@ -1527,12 +1528,32 @@ model EmploymentContract {
   updatedAt   DateTime       @updatedAt
   deletedAt   DateTime?
 
-  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  employee User   @relation("EmploymentContracts", fields: [userId], references: [id], onDelete: Cascade)
+  tenant      Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  salarySteps ContractSalaryStep[]
+  employee    User                 @relation("EmploymentContracts", fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([tenantId])
   @@index([tenantId, userId])
   @@map("employment_contracts")
+}
+
+/// A change of salary within a contract, from the day it takes effect. `EmploymentContract.baseSalary`
+/// stays the salary of its first day.
+model ContractSalaryStep {
+  id          String   @id
+  tenantId    String
+  contractId  String
+  effectiveOn DateTime @db.Date
+  baseSalary  Decimal  @db.Decimal(10, 3)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant   Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  contract EmploymentContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@unique([contractId, effectiveOn])
+  @@index([tenantId])
+  @@map("contract_salary_steps")
 }
 
 enum TaxRegime {

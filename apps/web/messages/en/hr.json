@@ -62,7 +62,20 @@
     "notDeleted": "The contract has not been deleted.",
     "hoursUnknown": "Not specified",
     "notes": "Management notes",
-    "salaryChange": "A salary corrected here applies to every payslip prepared from now on, even for a past month; a draft already prepared keeps the old one. For a raise, give this contract an end date the day before instead, then create a new one."
+    "salaryChange": "Correct a typing mistake here: this salary counts from the start of the contract. For a raise, use “Change the salary”. A payslip already prepared, even as a draft, keeps its salary.",
+    "changeSalary": "Change the salary",
+    "startingSalary": "Salary at the start of the contract",
+    "newSalary": "New basic salary",
+    "effectiveOn": "Starting on",
+    "salaries": "Salaries of this contract",
+    "atStart": "At the start of the contract",
+    "salarySince": "since {day}",
+    "salaryFrom": "{salary} from {day}",
+    "salaryHint": "A change during a month counts for the whole month: the payslip says so, and you adjust it. Payslips already prepared, drafts included, keep their salary.",
+    "salaryChanged": "Salary saved.",
+    "salaryNotChanged": "The salary was not saved.",
+    "salaryRemoved": "Salary change removed.",
+    "salaryNotRemoved": "The salary change was not removed."
   },
   "leave": {
     "title": "Leave",
@@ -166,6 +179,7 @@
     "pdfInFrench": "The PDF is in French.",
     "fileName": "Payslip {month} {name}",
     "partialMonth": "The contract only covers {first} to {last}: the payslip starts from the salary of a full month. Add a deduction for the other days.",
+    "salaryChange": "The basic salary goes from {before} to {after} on {day}: the payslip starts from the new one for the whole month. Adjust it with a line if needed.",
     "issueTextLeft": "{name}, {month}. Net pay: {net}. Their account is closed: download the payslip and hand it to them. An issued payslip can no longer be changed.",
     "cancelTextLeft": "{name}, {month}. Their account is closed: tell them that the payslip is no longer valid. You can then generate a new payslip for this month."
   },
@@ -186,7 +200,8 @@
     "month": "Enter the month, for example 2026-12.",
     "monthToCome": "This month has not started yet.",
     "daysTooFar": "These dates are too far from today, or the leave is too long. Check the year.",
-    "fixedTermEnd": "A fixed-term contract has an end date."
+    "fixedTermEnd": "A fixed-term contract has an end date.",
+    "salaryDay": "Choose a day after the start of the contract, and no later than its end."
   },
   "own": {
     "contract": {

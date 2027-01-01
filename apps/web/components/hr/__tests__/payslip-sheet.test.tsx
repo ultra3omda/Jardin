@@ -15,3 +15,12 @@ it('shows the code of a kind of line that is newer than the page, rather than a 
 
   expect(screen.getByRole('rowheader', { name: 'Panier (IN_KIND)' })).toBeInTheDocument();
 });
+
+it('says above the lines of a draft that the salary changed during its month', () => {
+  const salaryChange = { effectiveOn: '2026-11-16', before: '1100' };
+
+  render(inLocale(<PayslipSheet payslip={aPayslip({ salaryChange })} />, 'fr'));
+
+  const said = screen.getByText(/Le salaire de base passe de/).textContent?.replace(/\s/g, ' ');
+  expect(said).toContain('de 1 100,000 TND à 1 250,500 TND le 16/11/2026');
+});

@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ContractStatus, ContractType } from '@prisma/client';
 import { IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
-import { IsCalendarDayOrTime } from '../../attendance/classroom/calendar-day';
+import { IsCalendarDay, IsCalendarDayOrTime } from '../../attendance/classroom/calendar-day';
 import { PageDto, SearchPageQueryDto } from '../../student-health/shared/list-page';
 import { MayBeLeftOut } from '../../student-health/shared/request-fields';
 import { IsPayAmount } from './is-pay-amount';
@@ -63,7 +63,7 @@ export class UpdateEmploymentContractDto {
   @IsCalendarDayOrTime()
   endDate?: string | null;
 
-  @ApiPropertyOptional({ example: 2400 })
+  @ApiPropertyOptional({ example: 2400, description: 'Corrects the salary of its first day' })
   @MayBeLeftOut()
   @IsPayAmount()
   baseSalary?: number;
@@ -82,6 +82,17 @@ export class UpdateEmploymentContractDto {
   notes?: string | null;
 }
 
+/** A salary from a day on. The same day sent again corrects its amount. */
+export class ChangeSalaryDto {
+  @ApiProperty({ example: '2027-01-01', description: 'After the first day of the contract' })
+  @IsCalendarDay()
+  effectiveOn!: string;
+
+  @ApiProperty({ example: 2400, description: 'Base salary (TND, up to 3 decimals)' })
+  @IsPayAmount()
+  baseSalary!: number;
+}
+
 export class ListContractsQueryDto extends SearchPageQueryDto {
   @ApiPropertyOptional({ description: 'Filter by employee user id' })
   @IsOptional()
@@ -94,6 +105,12 @@ export class ListContractsQueryDto extends SearchPageQueryDto {
   status?: ContractStatus;
 }
 
+export class SalaryStepDto {
+  @ApiProperty() id!: string;
+  @ApiProperty({ example: '2027-01-01' }) effectiveOn!: string;
+  @ApiProperty({ description: 'Decimal string (TND)' }) baseSalary!: string;
+}
+
 export class EmploymentContractResponseDto {
   @ApiProperty() id!: string;
   @ApiProperty() userId!: string;
@@ -104,7 +121,13 @@ export class EmploymentContractResponseDto {
   @ApiProperty({ enum: ContractStatus }) status!: ContractStatus;
   @ApiProperty({ description: 'Midnight in UTC of the day at the school' }) startDate!: string;
   @ApiPropertyOptional() endDate?: string | null;
-  @ApiProperty({ description: 'Decimal string (TND)' }) baseSalary!: string;
+  @ApiProperty({ description: 'The salary of its first day. Decimal string (TND)' })
+  baseSalary!: string;
+  @ApiProperty({
+    type: [SalaryStepDto],
+    description: 'Each change of salary, the oldest first. An employee is not told those to come',
+  })
+  salarySteps!: SalaryStepDto[];
   @ApiProperty() currency!: string;
   @ApiPropertyOptional() weeklyHours?: number | null;
   @ApiPropertyOptional({ description: 'For the direction only' }) notes?: string | null;

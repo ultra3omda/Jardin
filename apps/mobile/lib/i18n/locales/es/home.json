@@ -191,6 +191,8 @@
     "contract_updated": "Contrato modificado",
     "contract_ended": "Contrato terminado",
     "contract_deleted": "Contrato eliminado",
+    "contract_salary_changed": "Salario cambiado",
+    "contract_salary_change_removed": "Cambio de salario quitado",
     "employee_file_updated": "Ficha legal modificada",
     "leave_requested": "Permiso solicitado",
     "leave_approved": "Permiso aprobado",

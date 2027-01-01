@@ -50,5 +50,10 @@ export const REFUSAL = refusals({
     "Cette personne a déjà un congé, demandé ou accepté, sur une partie de ces jours. Choisissez d'autres jours.",
   CONTRACT_OVERLAP:
     "Cette personne a déjà un contrat sur ces dates. Donnez d'abord une date de fin à l'autre contrat.",
+  SALARY_DAY_OUTSIDE_CONTRACT:
+    "Ce jour n'est pas dans le contrat. Un nouveau salaire commence après le premier jour du contrat, et avant sa fin.",
+  SALARY_CHANGE_BEFORE_START:
+    "Le salaire de ce contrat change avant ce jour. Retirez d'abord ce changement de salaire.",
+  SALARY_CHANGE_NOT_FOUND: "Ce changement de salaire n'existe pas ou a été retiré.",
   FIXED_TERM_NEEDS_END: 'Un contrat à durée déterminée a une date de fin. Indiquez-la.',
 });

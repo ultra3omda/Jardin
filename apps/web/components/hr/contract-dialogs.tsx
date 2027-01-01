@@ -30,12 +30,13 @@ import {
 import { standingOf } from './contract-text';
 import { EmployeesNotLoaded } from './employees-not-loaded';
 import { CONTRACT_TYPES, nameOf } from './labels';
+import { SalaryWindow } from './salary-window';
 import { employeeOption, useEmployees } from './use-employees';
 
 /** What the direction is about to do. */
 export type ContractQuestion =
   | { kind: 'create' }
-  | { kind: 'edit' | 'end' | 'delete'; contract: EmploymentContract };
+  | { kind: 'edit' | 'salary' | 'end' | 'delete'; contract: EmploymentContract };
 
 interface Props {
   question: ContractQuestion;
@@ -50,6 +51,7 @@ export function ContractDialogs({ question, onClose }: Props) {
   const { kind, contract } = question;
   const { id, employeeName: name } = contract;
   if (kind === 'edit') return <CorrectContract contract={contract} onClose={onClose} />;
+  if (kind === 'salary') return <SalaryWindow contract={contract} onClose={onClose} />;
   if (kind === 'end') {
     return (
       <ConfirmedAction

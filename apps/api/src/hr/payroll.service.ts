@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
-import { PayslipStatus, Prisma, type EmploymentContract } from '@prisma/client';
+import { PayslipStatus, Prisma } from '@prisma/client';
 
 import { schoolOf } from '../attendance/classroom/school-checks';
 import { waitForTurn } from '../attendance/classroom/turn';
@@ -21,7 +21,7 @@ import { assertEmployee } from './employee';
 import { assertHrAdmin, type HrAuthor } from './hr-access';
 import { HrNotices } from './hr-notices.service';
 import { REFUSAL } from './hr-refusals';
-import { answerOf, contractOf, refuseMonthToCome, type PayslipKey } from './payslip-month';
+import { answerOf, contractOf, refuseMonthToCome, salaryOfMonth, type PayslipKey } from './payslip-month';
 import { findPayslip } from './payslip-reader.service';
 import { computePayslipTotals, type PayslipLine } from './payslip-totals';
 import {
@@ -67,7 +67,7 @@ export class PayrollService {
     await refuseMonthToCome(this.prisma, key);
     const draft = await this.prisma.$transaction(async (tx) => {
       await waitForTurn(tx, `payslip-of:${tenantId}:${userId}:${period}`);
-      const { id: contractId, baseSalary, currency } = await this.contractFor(tx, key);
+      const { contractId, baseSalary, currency } = await this.salaryFor(tx, key);
       const totals = computePayslipTotals(baseSalary, []);
       const content = { ...totals, baseSalary, currency, notes: notes ?? null };
       const row = await this.writeDraft(tx, key, content);
@@ -181,10 +181,14 @@ export class PayrollService {
     this.notices.tell(schoolOf(actor), userId, { subject: 'payslip', payslipId, month: period, event });
   }
 
-  private async contractFor(tx: Tx, key: PayslipKey): Promise<EmploymentContract> {
-    const { contract } = await contractOf(tx, key);
+  private async salaryFor(
+    tx: Tx,
+    key: PayslipKey,
+  ): Promise<{ contractId: string; baseSalary: Prisma.Decimal; currency: string }> {
+    const { contract, timeZone } = await contractOf(tx, key);
     if (!contract) throw new BadRequestException(REFUSAL.NO_ACTIVE_CONTRACT);
-    return contract;
+    const { baseSalary } = salaryOfMonth(contract, key.period, timeZone);
+    return { contractId: contract.id, baseSalary, currency: contract.currency };
   }
 
   /**

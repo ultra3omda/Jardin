@@ -62,7 +62,20 @@
     "notDeleted": "El contrato no se ha eliminado.",
     "hoursUnknown": "Sin especificar",
     "notes": "Notas de la dirección",
-    "salaryChange": "Un salario corregido aquí se aplica a toda nómina preparada después, incluso de un mes pasado; un borrador ya preparado conserva el anterior. Para un aumento, pon fin a este contrato el día anterior y crea uno nuevo."
+    "salaryChange": "Corrige aquí un error de escritura: este salario vale desde el inicio del contrato. Para un aumento, usa «Cambiar el salario». Una nómina ya preparada, aunque sea un borrador, conserva su salario.",
+    "changeSalary": "Cambiar el salario",
+    "startingSalary": "Salario al inicio del contrato",
+    "newSalary": "Nuevo salario base",
+    "effectiveOn": "A partir del",
+    "salaries": "Salarios de este contrato",
+    "atStart": "Al inicio del contrato",
+    "salarySince": "desde el {day}",
+    "salaryFrom": "{salary} desde el {day}",
+    "salaryHint": "Un cambio a mitad de mes vale para el mes entero: la nómina lo indica y tú la ajustas. Las nóminas ya preparadas, incluidos los borradores, conservan su salario.",
+    "salaryChanged": "Salario guardado.",
+    "salaryNotChanged": "El salario no se ha guardado.",
+    "salaryRemoved": "Cambio de salario quitado.",
+    "salaryNotRemoved": "El cambio de salario no se ha quitado."
   },
   "leave": {
     "title": "Permisos",
@@ -166,6 +179,7 @@
     "pdfInFrench": "El PDF está en francés.",
     "fileName": "Nómina {month} {name}",
     "partialMonth": "El contrato solo cubre del {first} al {last}: la nómina parte del salario de un mes completo. Añade una retención por los demás días.",
+    "salaryChange": "El salario base pasa de {before} a {after} el {day}: la nómina parte del nuevo para el mes entero. Ajústala con una línea si hace falta.",
     "issueTextLeft": "{name}, {month}. Neto a pagar: {net}. Su cuenta está cerrada: descarga la nómina y entrégasela. Una nómina emitida ya no se modifica.",
     "cancelTextLeft": "{name}, {month}. Su cuenta está cerrada: avisa a esta persona de que la nómina ya no es válida. Después podrás generar una nueva nómina para este mes."
   },
@@ -186,7 +200,8 @@
     "month": "Indica el mes, por ejemplo 2026-12.",
     "monthToCome": "Este mes todavía no ha empezado.",
     "daysTooFar": "Estas fechas están demasiado lejos de hoy, o el permiso es demasiado largo. Comprueba el año.",
-    "fixedTermEnd": "Un contrato de duración determinada tiene una fecha de fin."
+    "fixedTermEnd": "Un contrato de duración determinada tiene una fecha de fin.",
+    "salaryDay": "Elige un día posterior al inicio del contrato y, como máximo, el de su fin."
   },
   "own": {
     "contract": {

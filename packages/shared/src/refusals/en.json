@@ -248,5 +248,8 @@
   "LEAVE_DAYS_TOO_FAR": "These dates are too far from today, or the leave is too long. Check the year.",
   "LEAVE_OVERLAP": "This person already has leave, requested or approved, on some of these days. Choose other days.",
   "CONTRACT_OVERLAP": "This person already has a contract on these dates. Give the other contract an end date first.",
+  "SALARY_DAY_OUTSIDE_CONTRACT": "This day is not within the contract. A new salary starts after the first day of the contract, and before its end.",
+  "SALARY_CHANGE_BEFORE_START": "The salary of this contract changes before this day. Remove that salary change first.",
+  "SALARY_CHANGE_NOT_FOUND": "This salary change does not exist or has been removed.",
   "FIXED_TERM_NEEDS_END": "A fixed-term contract has an end date. Please enter it."
 }

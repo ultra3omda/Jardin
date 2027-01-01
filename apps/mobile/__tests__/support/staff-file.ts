@@ -14,6 +14,7 @@ export function contractOf(changes: Partial<EmploymentContract> = {}): Employmen
     startDate: '2026-09-01T00:00:00.000Z',
     endDate: null,
     baseSalary: '1450.5',
+    salarySteps: [],
     currency: 'TND',
     weeklyHours: 35,
     notes: null,

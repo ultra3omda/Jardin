@@ -92,6 +92,7 @@ const TEAM: EmployeePlan[] = [
     salary: '1280.000',
     weeklyHours: 36,
     yearsHere: 5,
+    startedAt: '1150.000',
     jobTitle: 'Responsable de groupe',
     category: 'Catégorie 5',
     children: 1,

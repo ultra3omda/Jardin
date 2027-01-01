@@ -108,7 +108,9 @@ export function EmploymentContractForm({
           />
           <AmountField
             name="baseSalary"
-            label={t('inDinars', { label: t('contracts.baseSalary') })}
+            label={t('inDinars', {
+              label: t(employeeLocked ? 'contracts.startingSalary' : 'contracts.baseSalary'),
+            })}
             required
             placeholder="2200"
           />

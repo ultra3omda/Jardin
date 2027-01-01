@@ -4,7 +4,8 @@ import { timeZoneOf } from '../attendance/classroom/school-clock';
 import { waitForTurn } from '../attendance/classroom/turn';
 import { type AuditEvent, describeChanges } from '../common/audit/audit-trail.service';
 import { employeeTurn } from './contract-rules';
-import { contractTurn, endedTerms, termsOf } from './contracts.service';
+import { contractTurn, termsOf } from './contract.mapper';
+import { endedTerms } from './contracts.service';
 import { tracedLeave } from './leaves.service';
 import { schoolDay } from './school-days';
 

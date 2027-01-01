@@ -15,6 +15,8 @@ export interface EmployeePlan extends LegalFilePlan {
   weeklyHours: number;
   /** School years before this one: at least one, for the payslips of the summer. */
   yearsHere: number;
+  /** What their contract started with, raised to `salary` a year later: for two years here or more. */
+  startedAt?: string;
 }
 
 export interface LeavePlan {
@@ -47,6 +49,9 @@ export function staffRows(
   return {
     ...legalFileRows(school, employees),
     EmploymentContract: employees.map((employee) => contractRow(school, employee)),
+    ContractSalaryStep: employees
+      .filter(({ startedAt }) => startedAt)
+      .map((employee) => raiseRow(school, employee)),
     LeaveRequest: leaves.map((leave) => leaveRow(school, leave)),
     Payslip: slips.map(({ slip }) => slip),
     PayslipComponent: slips.flatMap(({ lines }) => lines),
@@ -55,7 +60,7 @@ export function staffRows(
 
 function contractRow(
   school: DemoSchool,
-  { key, type, salary, weeklyHours, yearsHere }: EmployeePlan,
+  { key, type, salary, startedAt, weeklyHours, yearsHere }: EmployeePlan,
 ): RowOf<'EmploymentContract'> {
   const [firstYear, lastYear] = school.clock.schoolYear.split('-').map(Number);
   return {
@@ -64,9 +69,22 @@ function contractRow(
     type,
     startDate: toDateColumn(`${firstYear - yearsHere}-09-01`),
     endDate: type === 'CDD' ? toDateColumn(`${lastYear}-08-31`) : null,
-    baseSalary: new Prisma.Decimal(salary),
+    baseSalary: new Prisma.Decimal(startedAt ?? salary),
     currency: CURRENCY,
     weeklyHours,
+  };
+}
+
+function raiseRow(
+  school: DemoSchool,
+  { key, salary, yearsHere }: EmployeePlan,
+): RowOf<'ContractSalaryStep'> {
+  const firstYear = Number(school.clock.schoolYear.split('-')[0]);
+  return {
+    id: school.rowId('raise', key),
+    contractId: school.rowId('contract', key),
+    effectiveOn: toDateColumn(`${firstYear - yearsHere + 1}-09-01`),
+    baseSalary: new Prisma.Decimal(salary),
   };
 }
 

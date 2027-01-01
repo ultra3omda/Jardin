@@ -271,6 +271,16 @@ describe('a draft', () => {
     expect(warning).toBeLessThan(written.indexOf('Salaire de base'));
   });
 
+  it('says above its lines that the salary changed during the month', async () => {
+    const salaryChange = { effectiveOn: '2026-11-16', before: '1300' };
+    await openPayslips(payslipOf({ salaryChange }));
+    await openTheOnly();
+
+    expect(said()).toContain(
+      `passe de ${formatAmount(1300)} à ${formatAmount(1450.5)} le 16/11/2026`,
+    );
+  });
+
   it('says nothing of the days of a month that is covered whole', async () => {
     await openPayslips(payslipOf({ partialMonth: null }));
     await openTheOnly();

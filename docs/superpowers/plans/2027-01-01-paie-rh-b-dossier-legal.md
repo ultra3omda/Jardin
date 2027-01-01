@@ -13,10 +13,10 @@ les salaires datés. Ce sont seulement des ajouts à la base. »
 
 Deux livraisons, chacune avec sa migration, qui n'ajoute que des tables :
 
-|         | Migration                    | Contenu                                                                                      |
-| ------- | ---------------------------- | -------------------------------------------------------------------------------------------- |
-| **V2a** | `20270101120000_legal_files` | `EmployeeFile`, `EmployerProfile` et leurs écrans                                            |
-| **V2b** | à écrire                     | `ContractSalaryStep` : « Augmentation à compter du… » à la place de la correction du montant |
+|         | Migration                              | Contenu                                                                                      |
+| ------- | -------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **V2a** | `20270101120000_legal_files`           | `EmployeeFile`, `EmployerProfile` et leurs écrans                                            |
+| **V2b** | `20270101180000_contract_salary_steps` | `ContractSalaryStep` : « Augmentation à compter du… » à la place de la correction du montant |
 
 ## Ce qui reste à demander
 
@@ -37,7 +37,24 @@ Deux livraisons, chacune avec sa migration, qui n'ajoute que des tables :
       onglet de « Mon dossier », en quatre langues.
 - [x] Données de démonstration : numéros inventés, un dossier laissé incomplet dans chaque école.
 
+## V2b
+
+- [x] Règle commune dans `packages/shared/src/salary-steps.ts` : le salaire d'un jour, et le prochain changement.
+- [x] `POST /hr/contracts/:id/salary-steps` et `DELETE /hr/contracts/:id/salary-steps/:stepId`. Le jour est dans
+      le contrat, après le premier ; le même jour envoyé une seconde fois corrige le montant.
+- [x] Une fiche part du salaire du dernier jour couvert par le contrat dans son mois. Un changement en cours de
+      mois est dit au-dessus des lignes du brouillon, avec l'ancien montant. Les fiches existantes ne changent pas.
+- [x] L'employé lit son salaire du jour et depuis quand ; un changement à venir ne lui est pas annoncé.
+- [x] Traces du changement et de son retrait, export de ses données, isolation entre écoles, règle RLS.
+- [x] Site et téléphone : « Changer le salaire » dans le menu d'un contrat, en quatre langues.
+- [x] Données de démonstration : des employés augmentés un an après leur arrivée, dans les deux écoles.
+
 ## Écarts avec la spec
+
+- Le salaire de départ reste dans `EmploymentContract.baseSalary` ; la table ne garde que les changements. Aucune
+  donnée existante n'est donc déplacée, et les contrats déjà saisis se lisent comme avant.
+- Le mois d'un changement n'est pas partagé au prorata : c'est le calcul de V3, par segments. D'ici là, le
+  brouillon le signale et la direction ajuste avec une ligne.
 
 - Le mois du passage aux fiches calculées et les jours de repos ne sont pas dans `EmployerProfile` : rien ne
   s'en sert avant V3 et V4, qui les ajouteront.

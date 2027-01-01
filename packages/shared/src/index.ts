@@ -185,6 +185,7 @@ export * from './crash-words';
 export * from './design-tokens';
 export * from './status-roles';
 export * from './legal-files';
+export * from './salary-steps';
 export * from './staff-file-limits';
 
 // ============================================================================

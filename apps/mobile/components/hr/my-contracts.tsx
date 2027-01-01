@@ -8,7 +8,7 @@ import { useSchoolTimeZone } from '@/lib/api/school-day';
 import { asTitle } from '@/lib/i18n/punctuation';
 import { EntryCard } from './entry-card';
 import { CONTRACT_TYPES, nameOf, standingLook } from './labels';
-import { contractDays, labelledAmount, standingOf } from './texts';
+import { contractDays, salaryLines, standingOf } from './texts';
 
 /** An employee reads their contract, and those before it. */
 export function MyContracts() {
@@ -31,7 +31,7 @@ export function MyContracts() {
           status={standingLook(standingOf(contract, today))}
           lines={[
             asTitle(contractDays(contract)),
-            labelledAmount(t('hr.contracts.baseSalary'), contract.baseSalary, contract.currency),
+            ...salaryLines(contract, today),
             contract.weeklyHours === null
               ? t('hr.contracts.hoursNotGiven')
               : t('hr.contracts.hours', { count: contract.weeklyHours }),

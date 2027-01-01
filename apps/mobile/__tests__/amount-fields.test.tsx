@@ -170,7 +170,7 @@ describe('the salary of a contract', () => {
     });
 
     await screen.press(theFirst(screen, 'Editar'));
-    expect(screen.field('Salario base (TND)').props.value).toBe('950,125');
+    expect(screen.field('Salario al inicio del contrato (TND)').props.value).toBe('950,125');
     await screen.type('Horas por semana', '30');
     await screen.press('Guardar');
     expect(bodies()).toEqual([{ weeklyHours: 30 }]);

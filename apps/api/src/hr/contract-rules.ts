@@ -43,3 +43,13 @@ export async function assertNoOther(
   });
   if (isTaken) throw new ConflictException(REFUSAL.CONTRACT_OVERLAP);
 }
+
+/** A change of salary before the first day would hide the salary the contract starts with. */
+export function assertStartsBeforeChanges(
+  startDate: Date,
+  steps: readonly { effectiveOn: Date }[],
+): void {
+  if (steps.some(({ effectiveOn }) => effectiveOn <= startDate)) {
+    throw new BadRequestException(REFUSAL.SALARY_CHANGE_BEFORE_START);
+  }
+}

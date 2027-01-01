@@ -52,15 +52,25 @@ export function contractForMonth<T extends Term>(
     )[0];
 }
 
-/** The days of a month that a contract covers, when it does not cover them all. */
+/** The days of a month that a contract covers. */
+export function daysCovered(
+  contract: Pick<Term, 'status' | 'startDate' | 'endDate' | 'updatedAt'>,
+  period: string,
+  timeZone: string,
+): { firstDay: string; lastDay: string } {
+  const { first, last } = daysOfMonth(period);
+  const start = isoDateIn(timeZone, contract.startDate);
+  const end = lastDayOf(contract, timeZone) ?? last;
+  return { firstDay: start > first ? start : first, lastDay: end < last ? end : last };
+}
+
+/** The same, when it does not cover them all. */
 export function partialMonthOf(
   contract: Term,
   period: string,
   timeZone: string,
 ): { firstDay: string; lastDay: string } | null {
   const { first, last } = daysOfMonth(period);
-  const start = isoDateIn(timeZone, contract.startDate);
-  const end = lastDayOf(contract, timeZone) ?? last;
-  if (start <= first && end >= last) return null;
-  return { firstDay: start > first ? start : first, lastDay: end < last ? end : last };
+  const covered = daysCovered(contract, period, timeZone);
+  return covered.firstDay === first && covered.lastDay === last ? null : covered;
 }

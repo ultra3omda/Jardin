@@ -48,6 +48,8 @@ interface CardActionProps {
   name: string;
   /** `negative` for what removes; the colour that acts otherwise. */
   tone?: TextTone;
+  /** An answer is awaited. */
+  disabled?: boolean;
   onPress: () => void;
 }
 
@@ -57,11 +59,12 @@ const PLACE: ViewStyle = {
   borderRadius: RADIUS_PX.control,
 };
 
-export function CardAction({ label, name, tone = 'action', onPress }: CardActionProps) {
+export function CardAction({ label, name, tone = 'action', disabled, onPress }: CardActionProps) {
   return (
     <Tap
       onPress={onPress}
       accessibilityLabel={name}
+      disabled={disabled}
       tint={tone === 'action' ? 'action' : 'sunken'}
       style={PLACE}
     >

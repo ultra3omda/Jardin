@@ -206,6 +206,16 @@ describe('the contract of an employee', () => {
     expect(row).toHaveTextContent('En cours');
   });
 
+  it('gives the salary of today, and since when', async () => {
+    const salarySteps = [{ id: 's1', effectiveOn: '2026-10-01', baseSalary: '1300' }];
+    school({ 'GET /api/hr/contracts': () => allOf(aContract({ salarySteps })) });
+    await open('contract');
+
+    const row = screen.getByRole('row', { name: /CDI/ });
+    expect(row).toHaveTextContent(/1\s300,000 TND\s?depuis le 01\/10\/2026/);
+    expect(row).not.toHaveTextContent(/1\s250,500/);
+  });
+
   it('is over once its term has come, though nobody closed it', async () => {
     const term = { startDate: '2025-09-01T00:00:00.000Z', endDate: '2026-06-30T00:00:00.000Z' };
     school({ 'GET /api/hr/contracts': () => allOf(aContract({ type: 'CDD', ...term })) });
