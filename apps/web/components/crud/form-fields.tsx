@@ -46,7 +46,7 @@ function Labelled({
   );
 }
 
-type TextFieldProps = FieldProps & Pick<InputProps, 'type' | 'max' | 'maxLength' | 'placeholder'>;
+type TextFieldProps = FieldProps & Pick<InputProps, 'type' | 'min' | 'max' | 'maxLength' | 'placeholder'>;
 
 export function TextField({ name, label, hint, required, ...input }: TextFieldProps) {
   return (

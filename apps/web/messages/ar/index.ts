@@ -36,6 +36,7 @@ import notifications from './notifications.json';
 import observations from './observations.json';
 import onboarding from './onboarding.json';
 import parents from './parents.json';
+import paySimulation from './paySimulation.json';
 import platform from './platform.json';
 import profile from './profile.json';
 import promotion from './promotion.json';
@@ -93,6 +94,7 @@ const messages = {
   observations,
   onboarding,
   parents,
+  paySimulation,
   platform,
   profile,
   promotion,

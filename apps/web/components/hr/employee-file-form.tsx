@@ -9,7 +9,6 @@ import type { Control } from 'react-hook-form';
 import { DetailSection } from '@/components/crud/detail-page';
 import { SelectField, TextField } from '@/components/crud/form-fields';
 import { NotSaved } from '@/components/crud/not-saved';
-import { NumberField } from '@/components/crud/number-field';
 import { useKeptForm } from '@/components/crud/use-kept-form';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
@@ -26,6 +25,8 @@ import {
   employeeFileValues,
   type EmployeeFileValues,
 } from '@/lib/validation/legal-files.schemas';
+
+import { FamilyFields, TaxRegimeField } from './family-fields';
 
 const TWO_COLUMNS = 'grid gap-4 sm:grid-cols-2';
 
@@ -140,33 +141,9 @@ function Family({ control }: { control: Control<EmployeeFileValues> }) {
     <DetailSection title={t('sections.family')}>
       <p className="text-sm text-muted-foreground">{t('hints.family')}</p>
       <div className={TWO_COLUMNS}>
-        <SelectField name="isHeadOfFamily" label={t('fields.isHeadOfFamily')}>
-          <option value="no">{t('no')}</option>
-          <option value="yes">{t('yes')}</option>
-        </SelectField>
-        <NumberField
-          control={control}
-          name="dependentChildren"
-          label={t('fields.dependentChildren')}
-          hint={t('hints.dependentChildren')}
-        />
-        <NumberField
-          control={control}
-          name="studentChildren"
-          label={t('fields.studentChildren')}
-          hint={t('hints.studentChildren')}
-        />
-        <NumberField
-          control={control}
-          name="disabledChildren"
-          label={t('fields.disabledChildren')}
-          hint={t('hints.disabledChildren')}
-        />
+        <FamilyFields control={control} />
         <TextField name="familyProofsOn" type="date" label={t('fields.familyProofsOn')} />
-        <SelectField name="taxRegime" label={t('fields.taxRegime')} hint={t('hints.taxRegime')}>
-          <option value="SCALE">{t('taxRegimes.SCALE')}</option>
-          <option value="FLAT_15">{t('taxRegimes.FLAT_15')}</option>
-        </SelectField>
+        <TaxRegimeField />
       </div>
     </DetailSection>
   );

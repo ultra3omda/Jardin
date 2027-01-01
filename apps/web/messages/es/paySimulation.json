@@ -1,0 +1,70 @@
+{
+  "title": "Simulador de nómina",
+  "text": "Del bruto al neto, con las cotizaciones a la CNSS, el impuesto y el coste para el centro. No se guarda nada ni se crea ninguna nómina.",
+  "open": "Simular una nómina",
+  "groups": {
+    "pay": "La paga del mes",
+    "family": "La familia del empleado",
+    "status": "Cotizaciones e impuesto"
+  },
+  "fields": {
+    "isPaidNextMonth": "Pagada",
+    "monthlySalary": "Salario bruto",
+    "allowances": "Primas de cada mes",
+    "exceptionalPay": "Prima excepcional",
+    "exemptPay": "Indemnizaciones exentas",
+    "isCnssLiable": "Cotiza a la CNSS"
+  },
+  "hints": {
+    "isPaidNextMonth": "El impuesto sigue el día del pago.",
+    "allowances": "Con cotizaciones e impuesto.",
+    "exceptionalPay": "Una decimotercera paga, por ejemplo.",
+    "exemptPay": "Sin cotizaciones ni impuesto. En caso de duda, pregunta a tu contable."
+  },
+  "paid": {
+    "sameMonth": "En el mismo mes",
+    "nextMonth": "El mes siguiente"
+  },
+  "calculate": "Calcular",
+  "notCalculated": "La nómina no se ha calculado.",
+  "change": "Cambiar los datos",
+  "estimate": "Estimación.",
+  "notValidated": "Estas reglas de cálculo aún esperan la validación de un contable: no pagues a nadie a partir de este cálculo.",
+  "underMinimumWage": "Este salario es inferior al mínimo legal para una jornada completa.",
+  "missing": "Por completar en los ajustes del centro: {what}. Sin ello, el coste queda incompleto.",
+  "howItWasDone": "Calculado para un mes completo, pagado el {day}. Reglas de nómina {version}.",
+  "tables": {
+    "pay": "Del bruto al neto",
+    "employer": "Lo que paga el centro"
+  },
+  "totalCost": "Coste total del mes",
+  "lines": {
+    "BASE_SALARY": "Salario base",
+    "HOURLY_PAY": "Salario por hora",
+    "ALLOWANCES": "Primas de cada mes",
+    "EXCEPTIONAL_PAY": "Prima excepcional",
+    "EXEMPT_PAY": "Indemnizaciones exentas",
+    "CNSS_EMPLOYEE": "Cotización del empleado a la CNSS",
+    "JOB_LOSS_FUND_EMPLOYEE": "Fondo de pérdida de empleo",
+    "INCOME_TAX": "Impuesto sobre la renta",
+    "INCOME_TAX_ON_EXCEPTIONAL": "Impuesto sobre la prima excepcional",
+    "SOLIDARITY": "Contribución social de solidaridad",
+    "SOLIDARITY_ON_EXCEPTIONAL": "Contribución de solidaridad sobre la prima excepcional",
+    "OCCASIONAL_WORK_WITHHOLDING": "Retención por trabajo ocasional",
+    "CNSS_EMPLOYER": "Cotización del empleador a la CNSS",
+    "JOB_LOSS_FUND_EMPLOYER": "Fondo de pérdida de empleo",
+    "WORK_ACCIDENT": "Accidentes laborales",
+    "TRAINING_TAX": "Tasa de formación profesional (TFP)",
+    "HOUSING_FUND": "Contribución a la vivienda (FOPROLOS)"
+  },
+  "how": {
+    "month": "Sobre {amount}",
+    "year": "Sobre una renta imponible de {amount} al año",
+    "added": "Sobre {amount} de renta imponible adicional",
+    "rate": "{rate} de {amount}",
+    "rateOfYear": "{rate} de una renta imponible de {amount} al año"
+  },
+  "problems": {
+    "month": "Elige un mes entre enero de 2026 y el final del próximo año."
+  }
+}

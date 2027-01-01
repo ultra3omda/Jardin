@@ -14,6 +14,7 @@ import { EmployeeName } from './employee-name';
 import { GeneratePayslip } from './generate-payslip';
 import { useMonths } from './payslip-text';
 import { PayslipWindow } from './payslip-window';
+import { PaySimulator } from './simulation/pay-simulator';
 import { StaffTable, type StaffColumn } from './staff-table';
 import { PayslipChip } from './status-chips';
 
@@ -49,6 +50,7 @@ export function PayrollSection() {
           ))}
         </StaffTable>
       </SearchableList>
+      <PaySimulator />
       {isGenerating && (
         <GeneratePayslip
           onMade={(id) => {
