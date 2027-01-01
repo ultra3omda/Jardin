@@ -38,14 +38,22 @@ const PAY_DETAILS = [
   'reason',
 ];
 
+/** The legal file of an employee: that it changed is told, nothing of what it says. */
+const ABOUT_A_PERSON = ['employee_file'];
+
 /**
- * What a trace says to the platform: who did what, and when. What people of a school earn is for
- * that school alone: the amounts are left out as the trace is read, old ones included.
+ * What a trace says to the platform: who did what, and when. What people of a school earn, and
+ * what it knows of them, is for that school alone: it is left out as the trace is read, old ones
+ * included.
  */
 export function detailsForPlatform({
   resource,
   metadata,
 }: Pick<AuditLog, 'resource' | 'metadata'>): TraceDetails {
+  if (resource && ABOUT_A_PERSON.includes(resource)) {
+    const { values: _values, ...told } = asObject(metadata);
+    return shortenLists(told);
+  }
   if (!resource || !ABOUT_PAY.includes(resource)) return shortenLists(metadata);
   const { values, ...details } = withoutPay(asObject(metadata));
   return shortenLists({ ...details, ...(values && { values: withoutPay(asObject(values)) }) });

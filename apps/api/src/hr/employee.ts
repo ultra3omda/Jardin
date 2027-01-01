@@ -25,7 +25,7 @@ export function employeeFields(employee: Employee): {
   return { employeeName: fullName(employee), employeeActive: employee.deletedAt === null };
 }
 
-const ON_THE_PAYROLL = [UserRole.TEACHER, UserRole.STAFF];
+export const ON_THE_PAYROLL = [UserRole.TEACHER, UserRole.STAFF];
 
 /** Refuses who has no contract with the school: a parent, or somebody of another school. */
 export function assertEmployee(

@@ -4,6 +4,10 @@ import { NotificationsModule } from '../notifications/notifications.module';
 import { ContractsController } from './contracts.controller';
 import { ContractsService } from './contracts.service';
 import { HrNotices } from './hr-notices.service';
+import { EmployeeFilesController } from './legal-files/employee-files.controller';
+import { EmployeeFilesService } from './legal-files/employee-files.service';
+import { EmployerProfileController } from './legal-files/employer-profile.controller';
+import { EmployerProfileService } from './legal-files/employer-profile.service';
 import { LeavesController } from './leaves.controller';
 import { LeavesService } from './leaves.service';
 import { PayrollController } from './payroll.controller';
@@ -15,8 +19,22 @@ import { PayslipReader } from './payslip-reader.service';
  */
 @Module({
   imports: [NotificationsModule],
-  controllers: [ContractsController, LeavesController, PayrollController],
-  providers: [ContractsService, HrNotices, LeavesService, PayrollService, PayslipReader],
+  controllers: [
+    ContractsController,
+    EmployeeFilesController,
+    EmployerProfileController,
+    LeavesController,
+    PayrollController,
+  ],
+  providers: [
+    ContractsService,
+    EmployeeFilesService,
+    EmployerProfileService,
+    HrNotices,
+    LeavesService,
+    PayrollService,
+    PayslipReader,
+  ],
   exports: [HrNotices],
 })
 export class HrModule {}

@@ -680,6 +680,19 @@ describe('Multi-tenant isolation (CRITICAL)', () => {
         ],
       });
 
+      await prisma.employeeFile.createMany({
+        data: [
+          { id: createId(), tenantId: tenantAId, userId: userAId, jobTitle: 'A' },
+          { id: createId(), tenantId: tenantBId, userId: userBId, jobTitle: 'B' },
+        ],
+      });
+      await prisma.employerProfile.createMany({
+        data: [
+          { id: createId(), tenantId: tenantAId, legalName: 'A' },
+          { id: createId(), tenantId: tenantBId, legalName: 'B' },
+        ],
+      });
+
       // T2c V2 — one LeaveRequest per tenant (userId → per-tenant admin).
       leaveAId = createId();
       leaveBId = createId();
@@ -1057,6 +1070,19 @@ describe('Multi-tenant isolation (CRITICAL)', () => {
             where: { id: contractBId },
           });
           expect(stolen).toBeNull();
+        },
+      );
+    });
+
+    it('EmployeeFile and EmployerProfile are those of tenant A, even asked for those of B', async () => {
+      await tenantContext.run(
+        { tenantId: tenantAId, userId: userAId, role: UserRole.SCHOOL_ADMIN, skipTenantFilter: false },
+        async () => {
+          const { employeeFile, employerProfile } = tenantPrisma.client;
+          expect((await employeeFile.findMany()).map(({ jobTitle }) => jobTitle)).toEqual(['A']);
+          expect(await employeeFile.findFirst({ where: { userId: userBId } })).toBeNull();
+          expect((await employerProfile.findMany()).map(({ legalName }) => legalName)).toEqual(['A']);
+          expect(await employerProfile.findFirst({ where: { legalName: 'B' } })).toBeNull();
         },
       );
     });

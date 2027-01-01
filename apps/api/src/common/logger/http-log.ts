@@ -36,6 +36,12 @@ const HIDDEN = [
   '*.salary',
   '*.netSalary',
   '*.grossSalary',
+  // What the law asks of each employee.
+  '*.idCardNumber',
+  '*.cnssNumber',
+  '*.insuredName',
+  '*.birthDate',
+  '*.rib',
   // Notification payloads can carry any of the above.
   '*.data',
 ];

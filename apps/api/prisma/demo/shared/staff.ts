@@ -6,10 +6,9 @@ import { computePayslipTotals } from '../../../src/hr/payroll.service';
 import { instantAt, monthBefore } from '../demo-clock';
 import type { DemoSchool } from '../demo-school';
 import type { RowOf, SchoolRows } from '../school-rows';
+import { legalFileRows, type LegalFilePlan } from './legal-files';
 
-export interface EmployeePlan {
-  /** Account of the employee. */
-  key: string;
+export interface EmployeePlan extends LegalFilePlan {
   type: ContractType;
   /** In dinars, for a month. */
   salary: string;
@@ -46,6 +45,7 @@ export function staffRows(
     ),
   );
   return {
+    ...legalFileRows(school, employees),
     EmploymentContract: employees.map((employee) => contractRow(school, employee)),
     LeaveRequest: leaves.map((leave) => leaveRow(school, leave)),
     Payslip: slips.map(({ slip }) => slip),

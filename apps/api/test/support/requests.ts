@@ -112,6 +112,8 @@ const VALUES: Record<string, Value> = {
   // A leave of long ago is refused: this one is for today.
   'CreateLeaveRequestDto.endDate': () => TODAY,
   'CreateLeaveRequestDto.startDate': () => TODAY,
+  'UpdateEmployeeFileDto.jobTitle': () => 'Cuisinière',
+  'UpdateEmployerProfileDto.legalName': () => 'Société El Amal',
   // A day with nothing on it is refused.
   'CreateDailyLogDto.generalNote': () => 'Une belle journée',
   'DocumentLinkRequestDto.path': (pick, place) =>

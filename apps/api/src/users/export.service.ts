@@ -36,6 +36,7 @@ const NO_SCHOOL = {
   children: [],
   appointments: [],
   invoices: [],
+  employeeFile: [],
   contracts: [],
   leave: [],
   payslips: [],

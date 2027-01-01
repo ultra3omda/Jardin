@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { fromDateColumn } from '../attendance/classroom/calendar-day';
 import { timeZoneOf } from '../attendance/classroom/school-clock';
 import { computeLeaveDays } from './leave-days';
+import { termsOfFile } from './legal-files/employee-files.service';
 import { shownLeaves } from './leaves.service';
 import { PAYSLIP_PARTS, toPayslipResponse } from './payslip.mapper';
 import { issuedTo } from './payslip-reader.service';
@@ -18,7 +19,8 @@ export async function readOwnEmployment(
 ) {
   const timeZone = await timeZoneOf(db, tenantId);
   const day = (date: Date) => fromDateColumn(schoolDay(date, timeZone));
-  const [contracts, leaves, payslips] = await Promise.all([
+  const [file, contracts, leaves, payslips] = await Promise.all([
+    db.employeeFile.findFirst({ where: { userId, tenantId } }),
     db.employmentContract.findMany({
       where: { userId, tenantId, deletedAt: null },
       orderBy: { startDate: 'asc' },
@@ -44,6 +46,7 @@ export async function readOwnEmployment(
     }),
   ]);
   return {
+    employeeFile: file ? [termsOfFile(file)] : [],
     contracts: contracts.map((contract) => ({
       ...contract,
       startDate: day(contract.startDate),

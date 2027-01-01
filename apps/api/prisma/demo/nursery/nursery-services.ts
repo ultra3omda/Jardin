@@ -86,10 +86,44 @@ const ROUTES: RoutePlan[] = [
 ];
 
 const TEAM: EmployeePlan[] = [
-  { key: 'anim', type: 'CDI', salary: '1280.000', weeklyHours: 36, yearsHere: 5 },
-  { key: 'educ', type: 'CDD', salary: '1190.500', weeklyHours: 36, yearsHere: 1 },
-  { key: 'staff', type: 'CDI', salary: '980.000', weeklyHours: 40, yearsHere: 3 },
-  { key: 'cuisine', type: 'TEMPS_PARTIEL', salary: '640.000', weeklyHours: 24, yearsHere: 2 },
+  {
+    key: 'anim',
+    type: 'CDI',
+    salary: '1280.000',
+    weeklyHours: 36,
+    yearsHere: 5,
+    jobTitle: 'Responsable de groupe',
+    category: 'Catégorie 5',
+    children: 1,
+  },
+  {
+    key: 'educ',
+    type: 'CDD',
+    salary: '1190.500',
+    weeklyHours: 36,
+    yearsHere: 1,
+    jobTitle: 'Responsable de groupe',
+    category: 'Catégorie 4',
+    awaitsPapers: true,
+  },
+  {
+    key: 'staff',
+    type: 'CDI',
+    salary: '980.000',
+    weeklyHours: 40,
+    yearsHere: 3,
+    jobTitle: 'Secrétaire',
+    category: 'Catégorie 3',
+  },
+  {
+    key: 'cuisine',
+    type: 'TEMPS_PARTIEL',
+    salary: '640.000',
+    weeklyHours: 24,
+    yearsHere: 2,
+    jobTitle: 'Cuisinière',
+    category: 'Catégorie 2',
+  },
 ];
 
 const LEAVES: LeavePlan[] = [

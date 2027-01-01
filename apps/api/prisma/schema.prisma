@@ -175,6 +175,8 @@ model Tenant {
 
   // T2c V1 — RH / Paie
   employmentContracts EmploymentContract[]
+  employeeFiles       EmployeeFile[]
+  employerProfile     EmployerProfile?
   leaveRequests       LeaveRequest[] // T2c V2
   payslips            Payslip[] // T2c V3
   payslipComponents   PayslipComponent[] // T2c V3
@@ -282,6 +284,7 @@ model User {
   visitorLogsRecorded        VisitorLog[]              @relation("VisitorLogsRecorded") // T2b PR-4
   safetyDrillsRecorded       SafetyDrill[]             @relation("SafetyDrillsRecorded") // T2b PR-4
   employmentContracts        EmploymentContract[]      @relation("EmploymentContracts") // T2c V1
+  employeeFile               EmployeeFile?
   leaveRequests              LeaveRequest[]            @relation("LeaveRequests") // T2c V2
   leaveReviews               LeaveRequest[]            @relation("LeaveReviews") // T2c V2
   payslips                   Payslip[]                 @relation("Payslips") // T2c V3
@@ -1530,6 +1533,84 @@ model EmploymentContract {
   @@index([tenantId])
   @@index([tenantId, userId])
   @@map("employment_contracts")
+}
+
+enum TaxRegime {
+  SCALE
+  FLAT_15
+}
+
+enum SalaryPaymentMode {
+  TRANSFER
+  CHECK
+  CASH
+}
+
+// Dossier légal d'un salarié : ce que demandent sa fiche de paie et les déclarations de l'école.
+// Une ligne par personne. Numéros d'identité et RIB : jamais dans un journal ni dans une trace.
+model EmployeeFile {
+  id       String @id
+  tenantId String
+  userId   String @unique
+
+  idCardNumber String?
+  cnssNumber   String?
+  /// Le nom tel que sur la carte d'assuré, quand ce n'est pas celui du compte.
+  insuredName  String?
+  birthDate    DateTime? @db.Date
+  address      String?
+
+  hireDate DateTime? @db.Date
+  jobTitle String?
+  category String?
+
+  isHeadOfFamily    Boolean   @default(false)
+  /// Chaque enfant est compté une fois : ni étudiant, ni porteur de handicap.
+  dependentChildren Int       @default(0)
+  studentChildren   Int       @default(0)
+  disabledChildren  Int       @default(0)
+  /// Sans justificatif reçu, aucune déduction pour la famille.
+  familyProofsOn    DateTime? @db.Date
+  taxRegime         TaxRegime @default(SCALE)
+
+  paymentMode SalaryPaymentMode?
+  rib         String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employee User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("employee_files")
+}
+
+// Identité de l'école comme employeur. Son adresse et son matricule fiscal restent sur `Tenant`.
+model EmployerProfile {
+  id       String @id
+  tenantId String @unique
+
+  legalName           String?
+  legalRepresentative String?
+  cnssNumber          String?
+  cnssOperationCode   String?
+  /// Notifié par la CNSS à chaque école, en dix-millièmes : 50 pour 0,5 %.
+  workAccidentRate    Int?
+  /// 40 ou 48 heures.
+  weeklyHours         Int?
+  sectorAgreement     String?
+  owesTrainingTax     Boolean?
+  owesHousingFund     Boolean?
+  /// Jour du mois où les salaires sont versés ; 31 : le dernier.
+  payDay              Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("employer_profiles")
 }
 
 // ============================================================================
