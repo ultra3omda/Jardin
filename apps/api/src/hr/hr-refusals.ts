@@ -44,6 +44,8 @@ export const REFUSAL = refusals({
   DAY_NOT_READABLE: "Cette date n'est pas lisible. Écrivez-la ainsi : 2026-10-15.",
   PAYSLIP_MONTH_TO_COME:
     "Ce mois n'a pas encore commencé. Une fiche de paie se prépare pour le mois en cours ou pour un mois passé.",
+  SIMULATION_MONTH_OUT_OF_REACH:
+    "Klasso ne connaît pas les règles de paie de ce mois. Choisissez un mois entre janvier 2026 et la fin de l'année prochaine.",
   LEAVE_DAYS_TOO_FAR:
     "Ces dates sont trop loin d'aujourd'hui, ou le congé est trop long. Vérifiez l'année.",
   LEAVE_OVERLAP:

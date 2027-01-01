@@ -80,6 +80,9 @@ Le taux des accidents du travail n'a pas de ligne : il est notifié par la CNSS 
 
 Montants en dinars. À refaire par l'expert-comptable, au moins les exemples 1, 2, 7, 10 et 11.
 
+Le simulateur de Klasso (Ressources humaines, Fiches de paie) refait les exemples 1 à 3 et 6 à 11,
+et tout autre salaire d'un mois entier. Il montre la base et le taux de chaque ligne, et n'enregistre rien.
+
 | # | Cas | Attendu | Origine | Accord |
 |---|---|---|---|---|
 | 1 | Brut 2 000,000, célibataire, sans enfant, payé en décembre 2026 | CNSS 193,600 ; imposable de l'année 19 676,800 (frais plafonnés à 2 000) ; impôt 264,100 ; CSS 8,199 ; net 1 534,101 | deux simulateurs en ligne (2026), recalculé par la vérification | ☐ |

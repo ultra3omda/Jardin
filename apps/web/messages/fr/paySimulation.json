@@ -1,0 +1,70 @@
+{
+  "title": "Simulateur de paie",
+  "text": "Du brut au net, avec les cotisations CNSS, l'impôt et le coût pour l'établissement. Rien n'est enregistré et aucune fiche de paie n'est créée.",
+  "open": "Simuler une paie",
+  "groups": {
+    "pay": "La paie du mois",
+    "family": "La famille de l'employé",
+    "status": "Cotisations et impôt"
+  },
+  "fields": {
+    "isPaidNextMonth": "Payée",
+    "monthlySalary": "Salaire brut",
+    "allowances": "Primes de chaque mois",
+    "exceptionalPay": "Prime exceptionnelle",
+    "exemptPay": "Indemnités exonérées",
+    "isCnssLiable": "Cotise à la CNSS"
+  },
+  "hints": {
+    "isPaidNextMonth": "L'impôt suit le jour du paiement.",
+    "allowances": "Avec cotisations et impôt.",
+    "exceptionalPay": "Un treizième mois, par exemple.",
+    "exemptPay": "Ni cotisations ni impôt. En cas de doute, demandez à votre comptable."
+  },
+  "paid": {
+    "sameMonth": "Dans le mois",
+    "nextMonth": "Le mois suivant"
+  },
+  "calculate": "Calculer",
+  "notCalculated": "La paie n'est pas calculée.",
+  "change": "Modifier les données",
+  "estimate": "Estimation.",
+  "notValidated": "Ces règles de calcul attendent encore la validation d'un expert-comptable : ne payez personne sur cette base.",
+  "underMinimumWage": "Ce salaire est inférieur au minimum légal pour un temps plein.",
+  "missing": "À préciser dans les paramètres de l'établissement : {what}. Sans cela, le coût est incomplet.",
+  "howItWasDone": "Calcul pour un mois entier, payé le {day}. Règles de paie {version}.",
+  "tables": {
+    "pay": "Du brut au net",
+    "employer": "Ce que paie l'établissement"
+  },
+  "totalCost": "Coût total du mois",
+  "lines": {
+    "BASE_SALARY": "Salaire de base",
+    "HOURLY_PAY": "Salaire à l'heure",
+    "ALLOWANCES": "Primes de chaque mois",
+    "EXCEPTIONAL_PAY": "Prime exceptionnelle",
+    "EXEMPT_PAY": "Indemnités exonérées",
+    "CNSS_EMPLOYEE": "Cotisation CNSS de l'employé",
+    "JOB_LOSS_FUND_EMPLOYEE": "Fonds de perte d'emploi",
+    "INCOME_TAX": "Impôt sur le revenu",
+    "INCOME_TAX_ON_EXCEPTIONAL": "Impôt sur la prime exceptionnelle",
+    "SOLIDARITY": "Contribution sociale de solidarité",
+    "SOLIDARITY_ON_EXCEPTIONAL": "Contribution de solidarité sur la prime exceptionnelle",
+    "OCCASIONAL_WORK_WITHHOLDING": "Retenue sur un travail occasionnel",
+    "CNSS_EMPLOYER": "Cotisation CNSS de l'employeur",
+    "JOB_LOSS_FUND_EMPLOYER": "Fonds de perte d'emploi",
+    "WORK_ACCIDENT": "Accidents du travail",
+    "TRAINING_TAX": "Taxe de formation professionnelle (TFP)",
+    "HOUSING_FUND": "Contribution au logement (FOPROLOS)"
+  },
+  "how": {
+    "month": "Sur {amount}",
+    "year": "Sur un revenu imposable de {amount} par an",
+    "added": "Sur {amount} de revenu imposable en plus",
+    "rate": "{rate} de {amount}",
+    "rateOfYear": "{rate} d'un revenu imposable de {amount} par an"
+  },
+  "problems": {
+    "month": "Choisissez un mois entre janvier 2026 et la fin de l'année prochaine."
+  }
+}

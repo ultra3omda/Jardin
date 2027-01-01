@@ -7,6 +7,7 @@ import { LeaveQuestions } from '@/components/hr/leave-questions';
 import { PayslipWindow } from '@/components/hr/payslip-window';
 import { RequestLeave } from '@/components/hr/request-leave';
 import { SalaryWindow } from '@/components/hr/salary-window';
+import { SimulationWindow } from '@/components/hr/simulation/simulation-window';
 import { updateTeacher } from '@/lib/api/staff';
 
 import { AnnouncementFormModal } from '../announcements/announcement-form-modal';
@@ -207,6 +208,13 @@ export const OFFICE_WINDOWS: SendingWindow[] = [
     send: 'Générer',
     sent: 'POST /api/hr/payslips',
     reads: peopleRoutes(),
+  },
+  {
+    file: 'components/hr/simulation/simulation-window.tsx',
+    window: (onClose) => <SimulationWindow onClose={onClose} />,
+    typed: { Mois: '2027-01', 'Salaire brut (TND)': '2000' },
+    send: 'Calculer',
+    sent: 'POST /api/hr/payslip-simulations',
   },
   {
     file: 'components/hr/payslip-frame.tsx',

@@ -14,6 +14,8 @@ import { LeavesService } from './leaves.service';
 import { PayrollController } from './payroll.controller';
 import { PayrollService } from './payroll.service';
 import { PayslipReader } from './payslip-reader.service';
+import { PayslipSimulationController } from './simulation/payslip-simulation.controller';
+import { PayslipSimulationService } from './simulation/payslip-simulation.service';
 
 /**
  * T2c — RH / Paie. V1 : contrats. V2 : congés. V3 : fiches de paie.
@@ -26,6 +28,7 @@ import { PayslipReader } from './payslip-reader.service';
     EmployerProfileController,
     LeavesController,
     PayrollController,
+    PayslipSimulationController,
   ],
   providers: [
     ContractsService,
@@ -36,6 +39,7 @@ import { PayslipReader } from './payslip-reader.service';
     LeavesService,
     PayrollService,
     PayslipReader,
+    PayslipSimulationService,
   ],
   exports: [HrNotices],
 })

@@ -1,0 +1,70 @@
+{
+  "title": "Payroll simulator",
+  "text": "From gross to net, with CNSS contributions, income tax and the cost to the school. Nothing is saved and no payslip is created.",
+  "open": "Simulate a pay",
+  "groups": {
+    "pay": "The month's pay",
+    "family": "The employee's family",
+    "status": "Contributions and tax"
+  },
+  "fields": {
+    "isPaidNextMonth": "Paid",
+    "monthlySalary": "Gross salary",
+    "allowances": "Monthly bonuses",
+    "exceptionalPay": "Exceptional bonus",
+    "exemptPay": "Exempt allowances",
+    "isCnssLiable": "Contributes to the CNSS"
+  },
+  "hints": {
+    "isPaidNextMonth": "The tax follows the day of payment.",
+    "allowances": "Subject to contributions and tax.",
+    "exceptionalPay": "A thirteenth month, for example.",
+    "exemptPay": "No contributions, no tax. If in doubt, ask your accountant."
+  },
+  "paid": {
+    "sameMonth": "In the same month",
+    "nextMonth": "In the next month"
+  },
+  "calculate": "Calculate",
+  "notCalculated": "The pay is not calculated.",
+  "change": "Change the details",
+  "estimate": "Estimate.",
+  "notValidated": "These calculation rules are still waiting for an accountant's approval: do not pay anyone on this basis.",
+  "underMinimumWage": "This salary is below the legal minimum for full-time work.",
+  "missing": "To fill in, in the school settings: {what}. Without it, the cost is incomplete.",
+  "howItWasDone": "Calculated for a full month, paid on {day}. Payroll rules {version}.",
+  "tables": {
+    "pay": "From gross to net",
+    "employer": "What the school pays"
+  },
+  "totalCost": "Total cost of the month",
+  "lines": {
+    "BASE_SALARY": "Base salary",
+    "HOURLY_PAY": "Hourly pay",
+    "ALLOWANCES": "Monthly bonuses",
+    "EXCEPTIONAL_PAY": "Exceptional bonus",
+    "EXEMPT_PAY": "Exempt allowances",
+    "CNSS_EMPLOYEE": "Employee CNSS contribution",
+    "JOB_LOSS_FUND_EMPLOYEE": "Job loss fund",
+    "INCOME_TAX": "Income tax",
+    "INCOME_TAX_ON_EXCEPTIONAL": "Income tax on the exceptional bonus",
+    "SOLIDARITY": "Social solidarity contribution",
+    "SOLIDARITY_ON_EXCEPTIONAL": "Solidarity contribution on the exceptional bonus",
+    "OCCASIONAL_WORK_WITHHOLDING": "Deduction on occasional work",
+    "CNSS_EMPLOYER": "Employer CNSS contribution",
+    "JOB_LOSS_FUND_EMPLOYER": "Job loss fund",
+    "WORK_ACCIDENT": "Work accidents",
+    "TRAINING_TAX": "Vocational training tax (TFP)",
+    "HOUSING_FUND": "Housing contribution (FOPROLOS)"
+  },
+  "how": {
+    "month": "On {amount}",
+    "year": "On a taxable income of {amount} per year",
+    "added": "On {amount} of additional taxable income",
+    "rate": "{rate} of {amount}",
+    "rateOfYear": "{rate} of a taxable income of {amount} per year"
+  },
+  "problems": {
+    "month": "Choose a month between January 2026 and the end of next year."
+  }
+}
