@@ -35,8 +35,9 @@ No official text could be opened while the values were gathered. They come from 
 
 ## Consequences
 
-- Nothing changes for a school yet: no application calls the engine. It is connected with the legal
-  payslip (wave V3), which needs a migration and the signature of the accountant.
+- No payslip comes from the engine yet. Only the simulator of the direction calls it, through the API
+  (`POST /hr/payslip-simulations`): it keeps nothing, and lets the accountant compare. The engine is
+  connected with the legal payslip (wave V3), which needs a migration and the signature of the accountant.
 - A new finance law or decree is a new file, a new version, new lines in the table and a new signature.
 - Overtime, absences, the supplementary pension, aid paid by the State, apprentices, non-residents and
   the settlement at the end of the year are not computed.

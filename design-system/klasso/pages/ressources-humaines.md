@@ -40,6 +40,10 @@ qui consulte son propre dossier (`/mon-dossier`, `manage/my-file`).
 - Paie : par mois ; une ligne par personne, net à payer à chasse fixe, état de la fiche ; « Télécharger ».
   Une fiche dont le contrat ne couvre pas tout le mois le dit au-dessus de ses lignes, avec les dates ; un salaire
   qui a changé pendant le mois aussi, avec l'ancien et le nouveau ; une paie à l'heure aussi, avec le taux et les heures comptées.
+- Simulateur de paie : une carte sous la liste des fiches, là aussi quand elle est vide, et jamais parmi elles.
+  Sa fenêtre demande un mois, un brut, des primes et la famille, sans nom ; puis montre deux tableaux, du brut au
+  net et ce que paie l'établissement. Sous le nom d'une ligne, son calcul en mots (« 9,18 % de 2 000,000 DT »).
+  En haut, un avis d'attention dit que c'est une estimation. Rien n'est enregistré.
 
 **Employeur.** Dans Paramètres, Établissement, sous les coordonnées : ce que les fiches de paie et les
 déclarations diront de l'école. Une question sans réponse se lit « Non précisé » ; Klasso ne répond pas à la

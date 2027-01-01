@@ -99,6 +99,7 @@ bulletins, ni discipline, et parle d'**enfants**, de **groupes** et d'**animateu
 - **Vie scolaire** : absences et présences, discipline, cantine, transport, santé, activités, sécurité.
 - **Finance** : facturation, frais, impayés, paiements, caisse, dépenses, fournisseurs, abonnement à Klasso.
 - **Ressources humaines** : contrats, congés et paie.
+  Sous les fiches de paie, le **simulateur de paie** calcule le net et le coût d'un salaire, sans rien enregistrer.
 - **Communication** : messages, annonces, calendrier, rendez-vous.
 - **Paramètres** : établissement (adresses à donner aux familles), matières, périodes, apparence, import de données, journal d'activité.
 
