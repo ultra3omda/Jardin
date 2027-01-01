@@ -28,24 +28,25 @@ export function SalarySheet({ contract, onClose }: SalarySheetProps) {
   const { t } = useTranslation();
   const form = useSalaryForm(contract, onClose);
   const { texts, problems, steps, saving, removing, change, save, remove } = form;
+  const isBusy = saving.isPending || removing.isPending;
   return (
     <FormSheet
       visible
       title={t('hr.contracts.changeSalary')}
       onClose={onClose}
-      isBusy={saving.isPending || removing.isPending}
+      isBusy={isBusy}
       footer={
         <SheetFooter
           submitLabel={t('common.save')}
           onSubmit={save}
           onCancel={onClose}
-          saving={saving}
+          saving={{ isPending: isBusy, error: saving.error }}
         />
       }
     >
       <View style={{ gap: 8, marginBottom: 16 }}>
         <Text variant="cardTitle">{whoseEntry(contract)}</Text>
-        <Salaries contract={contract} steps={steps} onRemove={remove} />
+        <Salaries contract={contract} steps={steps} isBusy={isBusy} onRemove={remove} />
         <NotDone what={t('hr.contracts.salaryNotRemoved')} error={removing.error} />
       </View>
       <AmountField
@@ -73,11 +74,13 @@ export function SalarySheet({ contract, onClose }: SalarySheetProps) {
 interface SalariesProps {
   contract: EmploymentContract;
   steps: readonly ContractSalaryStep[];
+  isBusy: boolean;
   onRemove: (stepId: string) => void;
 }
 
-function Salaries({ contract: { baseSalary, currency }, steps, onRemove }: SalariesProps) {
+function Salaries({ contract, steps, isBusy, onRemove }: SalariesProps) {
   const { t } = useTranslation();
+  const { baseSalary, currency } = contract;
   const remove = t('common.remove');
   const amount = (text: string) => formatAmount(Number(text), currency);
   return (
@@ -96,6 +99,7 @@ function Salaries({ contract: { baseSalary, currency }, steps, onRemove }: Salar
               label={remove}
               name={t('common.labelled', { label: remove, value: since })}
               tone="negative"
+              disabled={isBusy}
               onPress={() => onRemove(step.id)}
             />
           </Row>

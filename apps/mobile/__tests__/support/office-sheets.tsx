@@ -6,6 +6,7 @@ import { ContractSheet } from '@/components/hr/contract-sheet';
 import { LeaveQuestions } from '@/components/hr/leave-questions';
 import { LeaveSheet } from '@/components/hr/leave-sheet';
 import { PayslipWindow } from '@/components/hr/payslip-window';
+import { SalarySheet } from '@/components/hr/salary-sheet';
 import { CloseAccountSheet } from '@/components/profile/close-account-sheet';
 import { PasswordSheet } from '@/components/profile/password-sheet';
 import { DrillSheet } from '@/components/security/drill-sheet';
@@ -16,7 +17,7 @@ import { LineSheet } from '@/components/transport/line-sheet';
 import type { BusRoute } from '@/lib/api/transport';
 import { slot } from './appointments';
 import type { SendingSheet } from './sending-sheet';
-import { leaveOf, pageOf, payslipOf } from './staff-file';
+import { contractOf, leaveOf, pageOf, payslipOf } from './staff-file';
 
 const LINA = { id: 'lina', firstName: 'Lina', lastName: 'Ben Ali' };
 const FOLLOW_UP = { id: 'follow-up', name: 'Suivi scolaire', durationMin: 20 };
@@ -31,6 +32,7 @@ const NORTH: BusRoute = {
   createdAt: '2026-09-01T08:00:00.000Z',
   updatedAt: '2026-09-01T08:00:00.000Z',
 };
+const RAISE = { id: 'raise', effectiveOn: '2026-11-01', baseSalary: '1500' };
 const PAYSLIP = 'GET /api/hr/payslips/payslip-1';
 
 /** What the direction and the families send: the school, its staff, their accounts. */
@@ -117,6 +119,21 @@ export const OFFICE_SHEETS: SendingSheet[] = [
     typed: { 'Motif du refus': 'Deux absents déjà cette semaine.' },
     send: 'Refuser',
     sent: 'POST /api/hr/leaves/leave-1/review',
+  },
+  {
+    file: 'hr/salary-sheet.tsx',
+    sheet: (onClose) => <SalarySheet contract={contractOf()} onClose={onClose} />,
+    typed: { 'Nouveau salaire de base (TND)': '1550', 'À compter du': '2027-01-01' },
+    send: 'Enregistrer',
+    sent: 'POST /api/hr/contracts/contract-1/salary-steps',
+  },
+  {
+    file: 'hr/salary-sheet.tsx',
+    sheet: (onClose) => (
+      <SalarySheet contract={contractOf({ salarySteps: [RAISE] })} onClose={onClose} />
+    ),
+    send: 'Retirer : à partir du 01/11/2026',
+    sent: 'DELETE /api/hr/contracts/contract-1/salary-steps/raise',
   },
   {
     file: 'profile/close-account-sheet.tsx',
