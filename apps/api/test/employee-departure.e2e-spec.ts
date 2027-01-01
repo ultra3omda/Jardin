@@ -70,11 +70,10 @@ describe('The departure of an employee (e2e)', () => {
       .send({ isActive: false })
       .expect(200);
 
-    const today = `${isoDateIn(TUNIS)}T00:00:00.000Z`;
     expect(await itemsOf('contracts', employee)).toMatchObject([
       // The one that had not started will never be: it is gone.
-      { id: running.id, status: 'ENDED', endDate: today, employeeActive: false },
-      { id: past.id, status: 'ENDED', endDate: '2025-06-30T00:00:00.000Z' },
+      { id: running.id, status: 'ENDED', endedOn: isoDateIn(TUNIS), employeeActive: false },
+      { id: past.id, status: 'ENDED', endedOn: '2025-06-30', endReason: 'TERM' },
     ]);
     expect(await itemsOf('leaves', employee)).toMatchObject([
       { id: accepted.id, status: 'APPROVED' },

@@ -282,7 +282,10 @@
   "handle": {
     "title": "To handle today",
     "nothing": "Nothing to handle for now.",
-    "see": "View"
+    "see": "View",
+    "contractsDue": "{{count}} contract deadline within 30 days",
+    "contractsDue_plural": "{{count}} contract deadlines within 30 days",
+    "contractsDueText": "End of a trial period or of a fixed-term contract"
   },
   "groups": {
     "title": "My classes today",

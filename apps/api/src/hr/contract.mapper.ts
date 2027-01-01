@@ -29,7 +29,13 @@ export const TRACED = [
   'startDate',
   'endDate',
   'baseSalary',
+  'payBasis',
   'weeklyHours',
+  'fixedTermReason',
+  'trialEndDate',
+  'trialRenewedUntil',
+  'endedOn',
+  'endReason',
 ] as const;
 export type Terms = Pick<ContractRow, (typeof TRACED)[number] | 'notes'>;
 
@@ -57,6 +63,7 @@ export async function findContract(
 
 /** A whole contract, for the trace of its first or its last day. */
 export const termsOf = (row: Omit<Terms, 'notes'>) => ({
+  ...legalTermsOf(row),
   type: row.type,
   status: row.status,
   startDate: row.startDate.toISOString(),
@@ -64,6 +71,27 @@ export const termsOf = (row: Omit<Terms, 'notes'>) => ({
   baseSalary: row.baseSalary.toString(),
   weeklyHours: row.weeklyHours,
 });
+
+const dayIn = (column: Date | null): string | null => column && fromDateColumn(column);
+
+/** What the law asks, as the clients read it: the days are days, without a time. */
+export const legalTermsOf = (row: Omit<Terms, 'notes'>) => ({
+  payBasis: row.payBasis,
+  fixedTermReason: row.fixedTermReason,
+  trialEndDate: dayIn(row.trialEndDate),
+  trialRenewedUntil: dayIn(row.trialRenewedUntil),
+  endedOn: dayIn(row.endedOn),
+  endReason: row.endReason,
+});
+
+/** A departure that is only planned is for the direction to announce, like a raise. */
+export function toldToEmployee<T extends Pick<ContractRow, 'endedOn' | 'endReason'>>(
+  row: T,
+  timeZone: string,
+): T {
+  const isPlanned = row.endedOn !== null && row.endedOn > schoolDay(new Date(), timeZone);
+  return isPlanned ? { ...row, endedOn: null, endReason: null } : row;
+}
 
 type StepRow = ContractRow['salarySteps'][number];
 
@@ -100,6 +128,7 @@ export function toContractResponse(
     salarySteps: steps.map(toSalaryStep),
     currency: row.currency,
     weeklyHours: row.weeklyHours,
+    ...legalTermsOf(isForDirection ? row : toldToEmployee(row, timeZone)),
     notes: isForDirection ? row.notes : null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

@@ -1,36 +1,31 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { standingOfContract } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 
 import { ConfirmedAction } from '@/components/crud/confirmed-action';
 import { CrudModal } from '@/components/crud/crud-modal';
 import { EmploymentContractForm } from '@/components/crud/employment-contract-form';
-import { NotSaved } from '@/components/crud/not-saved';
-import { useSendOnce } from '@/components/crud/use-send-once';
 import {
   createContract,
   deleteContract,
-  endContract,
   HR_KEY,
   updateContract,
   type EmploymentContract,
 } from '@/lib/api/hr';
 import { useSchoolClock } from '@/lib/api/school-clock';
-import { requireToken } from '@/lib/auth/require-token';
-import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { useToast } from '@/lib/ui/use-toast';
 import {
   contractChanges,
   contractInput,
   contractValues,
   type ContractValues,
-} from '@/lib/validation/hr.schemas';
+} from '@/lib/validation/contract.schemas';
 
-import { standingOf } from './contract-text';
 import { EmployeesNotLoaded } from './employees-not-loaded';
+import { EndContract } from './end-contract';
 import { CONTRACT_TYPES, nameOf } from './labels';
 import { SalaryWindow } from './salary-window';
+import { useContractSaving } from './use-contract-saving';
 import { employeeOption, useEmployees } from './use-employees';
 
 /** What the direction is about to do. */
@@ -52,21 +47,7 @@ export function ContractDialogs({ question, onClose }: Props) {
   const { id, employeeName: name } = contract;
   if (kind === 'edit') return <CorrectContract contract={contract} onClose={onClose} />;
   if (kind === 'salary') return <SalaryWindow contract={contract} onClose={onClose} />;
-  if (kind === 'end') {
-    return (
-      <ConfirmedAction
-        title={t('contracts.endQuestion')}
-        description={t('contracts.endText', { name })}
-        confirmLabel={t('contracts.end')}
-        act={(token) => endContract(token, id)}
-        outdates={HR_KEY}
-        done={t('contracts.ended')}
-        notDone={t('contracts.notEnded')}
-        onDone={onClose}
-        onCancel={onClose}
-      />
-    );
-  }
+  if (kind === 'end') return <EndContract contract={contract} onClose={onClose} />;
   return (
     <ConfirmedAction
       title={t('contracts.deleteQuestion')}
@@ -86,39 +67,15 @@ export function ContractDialogs({ question, onClose }: Props) {
   );
 }
 
-function useSaving(
-  save: (token: string, values: ContractValues) => Promise<unknown>,
-  done: string,
-  onClose: () => void,
-) {
-  const t = useTranslations('hr');
-  const token = useAuthStore((s) => s.accessToken);
-  const queryClient = useQueryClient();
-  const toast = useToast();
-  const saving = useMutation({
-    mutationFn: (values: ContractValues) => save(requireToken(token), values),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: HR_KEY });
-      toast.success(done);
-      onClose();
-    },
-  });
-  return {
-    pending: saving.isPending,
-    notSaved: <NotSaved what={t('contracts.notSaved')} error={saving.error} />,
-    onSubmit: useSendOnce(saving.mutateAsync),
-    onCancel: onClose,
-  };
-}
-
 function NewContract({ onClose }: { onClose: () => void }) {
   const t = useTranslations('hr');
   const employees = useEmployees();
-  const form = useSaving(
-    (token, values) => createContract(token, contractInput(values)),
-    t('contracts.created'),
+  const form = useContractSaving<ContractValues>({
+    save: (token, values) => createContract(token, contractInput(values)),
+    done: () => t('contracts.created'),
+    notDone: t('contracts.notSaved'),
     onClose,
-  );
+  });
   return (
     <CrudModal
       open
@@ -148,11 +105,12 @@ function CorrectContract({
   const tCommon = useTranslations('common');
   const { id, userId, employeeName } = contract;
   const today = useSchoolClock().today();
-  const form = useSaving(
-    (token, values) => updateContract(token, id, contractChanges(contract, values)),
-    t('contracts.saved'),
+  const form = useContractSaving<ContractValues>({
+    save: (token, values) => updateContract(token, id, contractChanges(contract, values)),
+    done: () => t('contracts.saved'),
+    notDone: t('contracts.notSaved'),
     onClose,
-  );
+  });
   return (
     <CrudModal
       open
@@ -163,9 +121,8 @@ function CorrectContract({
     >
       <EmploymentContractForm
         employees={[{ id: userId, label: employeeName }]}
-        employeeLocked
-        isOver={standingOf(contract, today) === 'OVER'}
-        defaultValues={contractValues(contract)}
+        isOver={standingOfContract(contract, today) === 'OVER'}
+        written={contractValues(contract)}
         submitLabel={tCommon('save')}
         {...form}
       />

@@ -1,3 +1,5 @@
+import { lastDayOfContract, type ContractEnds } from './contract-terms';
+
 /**
  * What a contract pays, day by day: the salary it was signed for, then each change from the day it
  * takes effect. The website, the phone and the API read it with the same function.
@@ -9,18 +11,15 @@ export interface SalaryStep {
   baseSalary: string;
 }
 
-export interface DatedSalary {
+export interface DatedSalary extends ContractEnds {
   /** The salary the contract starts with. */
   baseSalary: string;
-  endDate?: string | null;
   salarySteps?: readonly SalaryStep[];
 }
 
-const DAY_LENGTH = 'YYYY-MM-DD'.length;
-
 /** The changes that take effect before the contract ends, the oldest first. */
-function stepsOf({ endDate, salarySteps = [] }: DatedSalary): SalaryStep[] {
-  const last = endDate?.slice(0, DAY_LENGTH);
+function stepsOf({ salarySteps = [], ...ends }: DatedSalary): SalaryStep[] {
+  const last = lastDayOfContract(ends);
   return salarySteps
     .filter(({ effectiveOn }) => !last || effectiveOn <= last)
     .sort((a, b) => a.effectiveOn.localeCompare(b.effectiveOn));

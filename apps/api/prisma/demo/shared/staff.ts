@@ -1,5 +1,5 @@
 /** The contracts, the leave and the payslips of the team. */
-import { Prisma, type ContractType, type LeaveType } from '@prisma/client';
+import { Prisma, type ContractType, type FixedTermReason, type LeaveType } from '@prisma/client';
 
 import { toDateColumn } from '../../../src/attendance/classroom/calendar-day';
 import { computePayslipTotals } from '../../../src/hr/payroll.service';
@@ -10,6 +10,8 @@ import { legalFileRows, type LegalFilePlan } from './legal-files';
 
 export interface EmployeePlan extends LegalFilePlan {
   type: ContractType;
+  /** For a CDD: the case in which the law allows its term. */
+  fixedTermReason?: FixedTermReason;
   /** In dinars, for a month. */
   salary: string;
   weeklyHours: number;
@@ -60,7 +62,7 @@ export function staffRows(
 
 function contractRow(
   school: DemoSchool,
-  { key, type, salary, startedAt, weeklyHours, yearsHere }: EmployeePlan,
+  { key, type, fixedTermReason, salary, startedAt, weeklyHours, yearsHere }: EmployeePlan,
 ): RowOf<'EmploymentContract'> {
   const [firstYear, lastYear] = school.clock.schoolYear.split('-').map(Number);
   return {
@@ -68,6 +70,7 @@ function contractRow(
     userId: school.accountId(key),
     type,
     startDate: toDateColumn(`${firstYear - yearsHere}-09-01`),
+    fixedTermReason,
     endDate: type === 'CDD' ? toDateColumn(`${lastYear}-08-31`) : null,
     baseSalary: new Prisma.Decimal(startedAt ?? salary),
     currency: CURRENCY,

@@ -28,6 +28,7 @@ export function anOverview(known: Partial<DashboardOverview> = {}): DashboardOve
     canteenToday: null,
     busesActive: null,
     infirmaryToday: null,
+    contractsDue: null,
     announcements: [],
     ...known,
   };
@@ -57,4 +58,5 @@ export const FULL_DAY = anOverview({
   canteenToday: 48,
   busesActive: 3,
   infirmaryToday: 1,
+  contractsDue: 2,
 });

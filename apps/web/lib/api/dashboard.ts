@@ -66,6 +66,8 @@ export interface DashboardOverview {
   canteenToday: number | null;
   busesActive: number | null;
   infirmaryToday: number | null;
+  /** Contracts whose trial period or term ends within thirty days, for the direction. */
+  contractsDue: number | null;
   announcements: DashboardAnnouncement[];
 }
 

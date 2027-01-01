@@ -1,4 +1,10 @@
-import type { StatusDomain } from '@ecole-saas/shared';
+import type {
+  ContractEndReason,
+  ContractStanding,
+  FixedTermReason,
+  PayBasis,
+  StatusDomain,
+} from '@ecole-saas/shared';
 import type { ParseKeys } from 'i18next';
 
 import type { PickerOption, StatusChipProps } from '@klasso/ui-mobile';
@@ -10,7 +16,6 @@ import type {
   PayslipStatus,
 } from '@/lib/api/hr';
 import i18n from '@/lib/i18n';
-import type { ContractStanding } from './texts';
 
 /** How the staff file names its codes, for the direction and for the employees. */
 
@@ -34,6 +39,28 @@ export const CONTRACT_TYPES = {
   VACATAIRE: 'hr.contractTypes.VACATAIRE',
   TEMPS_PARTIEL: 'hr.contractTypes.TEMPS_PARTIEL',
 } as const satisfies Record<ContractType, Text>;
+
+export const PAY_BASES = {
+  MONTHLY: 'hr.payBases.MONTHLY',
+  HOURLY: 'hr.payBases.HOURLY',
+} as const satisfies Record<PayBasis, Text>;
+
+export const FIXED_TERM_REASONS = {
+  INCREASE: 'hr.fixedTermReasons.INCREASE',
+  REPLACEMENT: 'hr.fixedTermReasons.REPLACEMENT',
+  SEASONAL: 'hr.fixedTermReasons.SEASONAL',
+} as const satisfies Record<FixedTermReason, Text>;
+
+export const END_REASONS = {
+  TERM: 'hr.endReasons.TERM',
+  RESIGNATION: 'hr.endReasons.RESIGNATION',
+  DISMISSAL: 'hr.endReasons.DISMISSAL',
+  AGREEMENT: 'hr.endReasons.AGREEMENT',
+  TRIAL: 'hr.endReasons.TRIAL',
+  RETIREMENT: 'hr.endReasons.RETIREMENT',
+  DEATH: 'hr.endReasons.DEATH',
+  OTHER: 'hr.endReasons.OTHER',
+} as const satisfies Record<ContractEndReason, Text>;
 
 export const LEAVE_TYPES = {
   PAID: 'hr.leaveTypes.PAID',

@@ -2,7 +2,7 @@ import type { Prisma } from '@prisma/client';
 
 import { fromDateColumn } from '../attendance/classroom/calendar-day';
 import { timeZoneOf } from '../attendance/classroom/school-clock';
-import { SALARY_STEPS, stepsInForce, toSalaryStep } from './contract.mapper';
+import { SALARY_STEPS, stepsInForce, toldToEmployee, toSalaryStep } from './contract.mapper';
 import { computeLeaveDays } from './leave-days';
 import { termsOfFile } from './legal-files/employee-files.service';
 import { shownLeaves } from './leaves.service';
@@ -32,7 +32,13 @@ export async function readOwnEmployment(
         endDate: true,
         baseSalary: true,
         currency: true,
+        payBasis: true,
         weeklyHours: true,
+        fixedTermReason: true,
+        trialEndDate: true,
+        trialRenewedUntil: true,
+        endedOn: true,
+        endReason: true,
         createdAt: true,
         salarySteps: SALARY_STEPS,
       },
@@ -49,15 +55,22 @@ export async function readOwnEmployment(
   ]);
   return {
     employeeFile: file ? [termsOfFile(file)] : [],
-    contracts: contracts.map(({ salarySteps, ...contract }) => ({
-      ...contract,
-      startDate: day(contract.startDate),
-      endDate: contract.endDate && day(contract.endDate),
-      salaryChanges: stepsInForce(salarySteps, timeZone).map((step) => {
-        const { effectiveOn, baseSalary } = toSalaryStep(step);
-        return { effectiveOn, baseSalary };
-      }),
-    })),
+    contracts: contracts.map(({ salarySteps, ...row }) => {
+      const contract = toldToEmployee(row, timeZone);
+      const { trialEndDate, trialRenewedUntil, endedOn } = contract;
+      return {
+        ...contract,
+        startDate: day(contract.startDate),
+        endDate: contract.endDate && day(contract.endDate),
+        trialEndDate: trialEndDate && fromDateColumn(trialEndDate),
+        trialRenewedUntil: trialRenewedUntil && fromDateColumn(trialRenewedUntil),
+        endedOn: endedOn && fromDateColumn(endedOn),
+        salaryChanges: stepsInForce(salarySteps, timeZone).map((step) => {
+          const { effectiveOn, baseSalary } = toSalaryStep(step);
+          return { effectiveOn, baseSalary };
+        }),
+      };
+    }),
     leave: leaves.map((leave) => ({
       type: leave.type,
       status: leave.deletedAt ? 'CANCELLED' : leave.status,

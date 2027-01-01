@@ -36,6 +36,7 @@ const PAY_DETAILS = [
   'component',
   'components',
   'reason',
+  'endReason',
 ];
 
 /** The legal file of an employee: that it changed is told, nothing of what it says. */

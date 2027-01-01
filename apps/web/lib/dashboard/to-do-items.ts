@@ -15,7 +15,11 @@ export function toDoItems(
   switch (role) {
     case 'SCHOOL_ADMIN': {
       const mark = { cta: t('toDo.mark'), ctaName: t('toDo.markAbsences') };
-      return [...lateInvoices(overview, words), ...absences(overview, words, mark)];
+      return [
+        ...lateInvoices(overview, words),
+        ...absences(overview, words, mark),
+        ...contractsDue(overview, words),
+      ];
     }
     case 'STAFF':
       return absences(overview, words, { cta: t('toDo.view'), ctaName: t('toDo.viewAbsences') });
@@ -40,6 +44,22 @@ function lateInvoices(
       cta: t('toDo.view'),
       ctaName: t('toDo.viewLateInvoices'),
       tone: 'danger',
+    },
+  ];
+}
+
+/** The trial periods and the terms that somebody has to decide about in time. */
+function contractsDue({ contractsDue: count }: DashboardOverview, { t }: HomeWords): ToDoItem[] {
+  if (!count) return [];
+  return [
+    {
+      id: 'contracts-due',
+      label: t('toDo.contractsDue', { count }),
+      detail: t('toDo.contractsDueText'),
+      href: '/hr?tab=contracts',
+      cta: t('toDo.view'),
+      ctaName: t('toDo.viewContractsDue'),
+      tone: 'info',
     },
   ];
 }

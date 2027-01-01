@@ -70,7 +70,12 @@ describe('Payslips (e2e)', () => {
         .as(payroll.direction)
         .get(`/api/hr/contracts/${contract.id}`)
         .expect(200);
-      expect(body).toMatchObject({ status: 'ENDED', endDate: '2027-06-15T00:00:00.000Z' });
+      expect(body).toMatchObject({
+        status: 'ENDED',
+        // What was signed is kept, next to what happened.
+        endDate: '2035-08-31T00:00:00.000Z',
+        endedOn: '2027-06-15',
+      });
     });
 
     it('pays again once the end of a contract that is over is moved, or taken off', async () => {

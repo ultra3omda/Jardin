@@ -1,4 +1,4 @@
-import { isoDateIn } from '@ecole-saas/shared';
+import { isoDateIn, standingOfContract, type PayBasis } from '@ecole-saas/shared';
 import { useTranslation } from 'react-i18next';
 
 import { FormField, FormSheet, Picker } from '@klasso/ui-mobile';
@@ -7,11 +7,13 @@ import { SheetFooter } from '@/components/ui/sheet-footer';
 import type { ContractType, EmploymentContract } from '@/lib/api/hr';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
 import { typedAmount } from '@/lib/school/money';
+import { isHourly } from './contract-fields';
+import { EndFields, LegalFields } from './contract-term-fields';
 import { DayField } from './day-field';
 import { EmployeePicker } from './employee-picker';
 import { wholeNumber } from './form-checks';
-import { CONTRACT_TYPES, namesOf, optionsOf } from './labels';
-import { standingOf, whoseEntry } from './texts';
+import { CONTRACT_TYPES, PAY_BASES, namesOf, optionsOf } from './labels';
+import { whoseEntry } from './texts';
 import { useContractForm } from './use-contract-form';
 import { employeeOption, useEmployees } from './use-employees';
 
@@ -19,12 +21,23 @@ const MAX_NOTES = 2000;
 
 /** Shows how a salary is typed. */
 const A_SALARY = 1450.5;
+const A_RATE = 12.5;
 
 /** What an end that is left out means, which depends on the contract. */
 function endHint(type: ContractType, isOver: boolean) {
   const isFixedTerm = type === 'CDD';
   if (isOver) return isFixedTerm ? 'hr.contracts.overFixedTerm' : 'hr.contracts.over';
   return isFixedTerm ? null : 'hr.contracts.noEnd';
+}
+
+/** Over since its term came. One that was ended has its last day to correct instead. */
+const isOverByItsTerm = (contract: EmploymentContract | null, today: string): boolean =>
+  contract !== null && !contract.endedOn && standingOfContract(contract, today) === 'OVER';
+
+/** What the amount is: a salary or a rate, and the one of the first day in a written contract. */
+function payLabel(contract: EmploymentContract | null, isRate: boolean) {
+  if (isRate) return contract ? 'hr.contracts.startingRate' : 'hr.contracts.hourlyRate';
+  return contract ? 'hr.contracts.startingSalary' : 'hr.contracts.baseSalary';
 }
 
 interface ContractSheetProps {
@@ -36,9 +49,9 @@ interface ContractSheetProps {
 export function ContractSheet({ contract, onClose }: ContractSheetProps) {
   const { t } = useTranslation();
   const form = useContractForm(contract, onClose);
-  const { texts, problems, isEndNeeded, saving, change, save } = form;
+  const { texts, problems, needs, saving, change, save } = form;
   const today = isoDateIn(useSchoolTimeZone());
-  const isOver = contract !== null && standingOf(contract, today) === 'OVER';
+  const isOver = isOverByItsTerm(contract, today);
   const hint = endHint(texts.type, isOver);
   return (
     <FormSheet
@@ -72,15 +85,20 @@ export function ContractSheet({ contract, onClose }: ContractSheetProps) {
         onChange={(type) => change({ type: type as ContractType })}
         options={optionsOf(namesOf(CONTRACT_TYPES))}
       />
+      <Picker
+        label={t('hr.contracts.payBasis')}
+        required
+        value={texts.payBasis}
+        onChange={(payBasis) => change({ payBasis: payBasis as PayBasis })}
+        options={optionsOf(namesOf(PAY_BASES))}
+      />
       <AmountField
-        label={t('hr.inDinars', {
-          label: t(contract ? 'hr.contracts.startingSalary' : 'hr.contracts.baseSalary'),
-        })}
+        label={t('hr.inDinars', { label: t(payLabel(contract, isHourly(texts))) })}
         required
         value={texts.baseSalary}
         onChangeText={(baseSalary) => change({ baseSalary })}
         error={problems.baseSalary}
-        placeholder={typedAmount(A_SALARY)}
+        placeholder={typedAmount(isHourly(texts) ? A_RATE : A_SALARY)}
         hint={contract ? t('hr.contracts.salaryChange') : undefined}
       />
       <DayField
@@ -92,20 +110,23 @@ export function ContractSheet({ contract, onClose }: ContractSheetProps) {
       />
       <DayField
         label={t('hr.end')}
-        required={isEndNeeded}
+        required={needs.end}
         value={texts.endDate}
         onChangeText={(endDate) => change({ endDate })}
         error={problems.endDate}
         hint={hint ? t(hint) : undefined}
       />
+      <LegalFields {...form} />
       <FormField
         label={t('hr.contracts.weeklyHours')}
+        required={needs.hours}
         value={texts.weeklyHours}
         onChangeText={(text) => change({ weeklyHours: wholeNumber(text) })}
         error={problems.weeklyHours}
         keyboardType="number-pad"
-        placeholder={t('fields.optional')}
+        placeholder={needs.hours ? undefined : t('fields.optional')}
       />
+      {contract?.endedOn ? <EndFields {...form} /> : null}
       <FormField
         label={t('fields.notes')}
         value={texts.notes}

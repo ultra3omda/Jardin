@@ -192,6 +192,15 @@ export const OFFICE_WINDOWS: SendingWindow[] = [
     sent: 'PATCH /api/hr/contracts/contract-1',
   },
   {
+    file: 'components/hr/end-contract.tsx',
+    window: (onClose) => (
+      <ContractDialogs question={{ kind: 'end', contract: aContract() }} onClose={onClose} />
+    ),
+    typed: { 'Motif de la fin': 'Démission' },
+    send: 'Clôturer',
+    sent: 'POST /api/hr/contracts/contract-1/end',
+  },
+  {
     file: 'components/hr/generate-payslip.tsx',
     window: (onClose) => <GeneratePayslip onMade={nothing} onClose={onClose} />,
     typed: { Mois: '2026-11', Employé: SALMA_IN_LIST },

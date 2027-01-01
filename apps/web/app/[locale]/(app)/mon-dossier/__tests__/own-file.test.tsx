@@ -224,6 +224,21 @@ describe('the contract of an employee', () => {
     expect(screen.getByRole('row', { name: /CDD/ })).toHaveTextContent('Terminé');
   });
 
+  it('says why it has a term, not what the direction has left to write', async () => {
+    const term = { type: 'CDD', endDate: '2027-06-30T00:00:00.000Z' } as const;
+    school({
+      'GET /api/hr/contracts': () =>
+        allOf(
+          aContract({ ...term, fixedTermReason: 'SEASONAL' }),
+          aContract({ ...term, id: 'c2' }),
+        ),
+    });
+    await open('contract');
+
+    expect(screen.getByText(/Travail saisonnier/)).toBeVisible();
+    expect(screen.queryByText(/À compléter/)).not.toBeInTheDocument();
+  });
+
   it('says that it could not be read, and tries again', async () => {
     let answer: unknown = refuseWith(503, 'SERVICE_UNAVAILABLE');
     school({ 'GET /api/hr/contracts': () => answer });

@@ -1,11 +1,11 @@
 'use client';
 
+import type { ContractStanding } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 
 import { StatusChip } from '@/components/ui/status-chip';
 import type { LeaveStatus, PayslipStatus } from '@/lib/api/hr';
 
-import type { ContractStanding } from './contract-text';
 import { CONTRACT_STANDINGS, LEAVE_STATUSES, nameOf, PAYSLIP_STATUSES } from './labels';
 
 // The states of the staff file: a shape, a word and the colour of what they mean.

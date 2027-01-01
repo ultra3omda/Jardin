@@ -131,7 +131,7 @@ describe('HR (e2e)', () => {
     const created = await request(app.getHttpServer())
       .post('/api/hr/contracts')
       .set('Authorization', `Bearer ${schoolAdminA.accessToken}`)
-      .send({ userId: teacherB.id, type: 'CDD', startDate: '2025-09-01T00:00:00.000Z', endDate: '2025-12-31', baseSalary: 1800 })
+      .send({ userId: teacherB.id, type: 'CDD', startDate: '2025-09-01T00:00:00.000Z', endDate: '2025-12-31', fixedTermReason: 'REPLACEMENT', baseSalary: 1800 })
       .expect(201);
     const teacherBContractId = created.body.id as string;
 
@@ -163,7 +163,7 @@ describe('HR (e2e)', () => {
       .set('Authorization', `Bearer ${schoolAdminA.accessToken}`)
       .expect(201);
     expect(ended.body.status).toBe('ENDED');
-    expect(ended.body.endDate).toBeTruthy();
+    expect(ended.body.endedOn).toBeTruthy();
 
     const list = await request(app.getHttpServer())
       .get('/api/hr/contracts')

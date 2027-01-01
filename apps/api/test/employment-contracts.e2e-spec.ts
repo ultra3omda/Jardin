@@ -91,6 +91,7 @@ describe('Employment contracts (e2e)', () => {
         type: 'CDD',
         startDate: '2026-09-01',
         endDate: '2026-08-31',
+        fixedTermReason: 'SEASONAL',
         baseSalary: 900,
       })
       .expect(400);
@@ -178,6 +179,7 @@ describe('Employment contracts (e2e)', () => {
       userId: teacher.user.id,
       type: 'CDD',
       startDate: '2026-09-01',
+      fixedTermReason: 'REPLACEMENT',
       baseSalary: 900,
     };
     const post = (data: object) => harness.as(payroll.direction).post(CONTRACTS).send(data);

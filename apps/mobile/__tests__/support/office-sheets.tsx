@@ -3,6 +3,7 @@ import { BookingSheet } from '@/components/appointments/booking-sheet';
 import { MealPlanSheet } from '@/components/canteen/meal-plan-sheet';
 import { MenuSheet } from '@/components/canteen/menu-sheet';
 import { ContractSheet } from '@/components/hr/contract-sheet';
+import { EndContractSheet } from '@/components/hr/end-contract-sheet';
 import { LeaveQuestions } from '@/components/hr/leave-questions';
 import { LeaveSheet } from '@/components/hr/leave-sheet';
 import { PayslipWindow } from '@/components/hr/payslip-window';
@@ -73,6 +74,13 @@ export const OFFICE_SHEETS: SendingSheet[] = [
     typed: { Employé: 'Sonia Ayari', 'Salaire de base (TND)': '1450', Début: '2027-01-04' },
     send: 'Créer le contrat',
     sent: 'POST /api/hr/contracts',
+  },
+  {
+    file: 'hr/end-contract-sheet.tsx',
+    sheet: (onClose) => <EndContractSheet contract={contractOf()} onClose={onClose} />,
+    typed: { 'Motif de la fin': 'Démission' },
+    send: 'Clôturer',
+    sent: 'POST /api/hr/contracts/contract-1/end',
   },
   {
     file: 'hr/leave-sheet.tsx',

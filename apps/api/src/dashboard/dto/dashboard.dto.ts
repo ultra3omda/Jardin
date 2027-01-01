@@ -154,6 +154,13 @@ export class DashboardOverviewDto {
   })
   infirmaryToday!: number | null;
 
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: `Contracts whose trial period or term ends within 30 days; ${NOT_FOR_THIS_ROLE}`,
+  })
+  contractsDue!: number | null;
+
   @ApiProperty({ type: [AnnouncementBriefDto] })
   announcements!: AnnouncementBriefDto[];
 }

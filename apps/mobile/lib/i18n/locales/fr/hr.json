@@ -22,8 +22,7 @@
     "create": "Créer le contrat",
     "end": "Clôturer",
     "endQuestion": "Clôturer ce contrat ?",
-    "endText": "{{name}} : le contrat s'arrête aujourd'hui. Le mois en cours reste payé à partir de ce contrat, les mois suivants ne le seront plus.",
-    "notEnded": "Le contrat n'est pas clôturé.",
+    "endText": "{{name}} : le contrat s'arrête à la fin de ce jour. Le mois de ce jour reste payé à partir de ce contrat, les suivants ne le seront plus. Avec un jour à venir, le contrat court jusque-là.",
     "deleteQuestion": "Supprimer ce contrat ?",
     "deleteText": "{{name}}, {{type}}. À réserver à un contrat saisi par erreur. Pour un départ, utilisez plutôt « Clôturer » : le contrat reste dans la liste.",
     "noEnd": "Laissez vide si le contrat n'a pas de fin.",
@@ -42,7 +41,34 @@
     "notesHint": "Vues par la direction seulement.",
     "hoursNotGiven": "Heures par semaine : non précisé",
     "hours": "{{count}} heure par semaine",
-    "hours_plural": "{{count}} heures par semaine"
+    "hours_plural": "{{count}} heures par semaine",
+    "payBasis": "Paie",
+    "perHour": "{{amount}} par heure",
+    "hourlyRate": "Taux horaire",
+    "startingRate": "Taux horaire au début du contrat",
+    "newRate": "Nouveau taux horaire",
+    "chooseReason": "Choisissez un motif",
+    "fixedTermReason": "Motif de la durée déterminée",
+    "fixedTermHint": "La loi n'admet que ces trois cas. Le contrat signé doit le mentionner.",
+    "trialEnd": "Fin de la période d'essai",
+    "trialHint": "Six mois au plus.",
+    "trialRenewed": "Essai renouvelé jusqu'au",
+    "trialRenewedHint": "Une seule fois, pour la même durée au plus.",
+    "endedOn": "Dernier jour travaillé",
+    "endedOnHint": "Effacez-le si le contrat reprend.",
+    "endReason": "Motif de la fin",
+    "endedFor": "Motif de la fin : {{reason}}",
+    "leaves": "Départ prévu le {{day}}",
+    "leavesFor": "Départ prévu le {{day}} : {{reason}}",
+    "trialUntil": "Période d'essai jusqu'au {{day}}",
+    "termSoon": "Arrive à son terme le {{day}}",
+    "missing": "À compléter : {{what}}",
+    "needs": {
+      "fixedTermReason": "motif de la durée déterminée",
+      "endDate": "date de fin",
+      "weeklyHours": "heures par semaine",
+      "endReason": "motif de la fin"
+    }
   },
   "leave": {
     "title": "Congés",
@@ -142,7 +168,8 @@
     "openPdf": "Ouvrir le PDF",
     "notOpened": "La fiche n'est pas ouverte.",
     "downloadPdf": "Télécharger le PDF",
-    "notDownloaded": "Le PDF n'est pas téléchargé."
+    "notDownloaded": "Le PDF n'est pas téléchargé.",
+    "hourlyPay": "Payé à l'heure, {{rate}} : la fiche compte {{hours}} heures, un mois moyen à {{weekly}} heures par semaine. Ajustez-la avec une ligne si les heures faites sont différentes."
   },
   "days": {
     "between": "du {{first}} au {{last}}",
@@ -187,7 +214,10 @@
     "reason": "Donnez le motif.",
     "month": "Indiquez le mois, par exemple 2026-12.",
     "label": "Donnez un libellé à cette ligne.",
-    "amount": "Indiquez le montant."
+    "amount": "Indiquez le montant.",
+    "lastDay": "Choisissez un jour entre le début du contrat et sa fin prévue.",
+    "endReason": "Choisissez le motif de la fin.",
+    "hourlyRate": "Indiquez le taux horaire."
   },
   "employeesNotLoaded": "Impossible de charger les employés.",
   "start": "Début",
@@ -216,5 +246,24 @@
     "EARNING": "Gain",
     "DEDUCTION": "Retenue"
   },
-  "monthFormat": "AAAA-MM"
+  "monthFormat": "AAAA-MM",
+  "payBases": {
+    "MONTHLY": "Au mois",
+    "HOURLY": "À l'heure"
+  },
+  "fixedTermReasons": {
+    "INCREASE": "Surcroît inhabituel d'activité",
+    "REPLACEMENT": "Remplacement d'un employé absent",
+    "SEASONAL": "Travail saisonnier, ou qui par nature exclut un CDI"
+  },
+  "endReasons": {
+    "TERM": "Arrivée du terme",
+    "RESIGNATION": "Démission",
+    "DISMISSAL": "Licenciement",
+    "AGREEMENT": "Accord entre l'école et l'employé",
+    "TRIAL": "Fin de la période d'essai",
+    "RETIREMENT": "Départ à la retraite",
+    "DEATH": "Décès",
+    "OTHER": "Autre"
+  }
 }

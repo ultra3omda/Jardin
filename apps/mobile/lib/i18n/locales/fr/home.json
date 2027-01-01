@@ -282,7 +282,10 @@
   "handle": {
     "title": "À traiter aujourd'hui",
     "nothing": "Rien à traiter pour le moment.",
-    "see": "Voir"
+    "see": "Voir",
+    "contractsDue": "{{count}} échéance de contrat dans les 30 jours",
+    "contractsDue_plural": "{{count}} échéances de contrat dans les 30 jours",
+    "contractsDueText": "Fin d'une période d'essai ou d'un contrat à durée déterminée"
   },
   "groups": {
     "title": "Mes classes aujourd'hui",

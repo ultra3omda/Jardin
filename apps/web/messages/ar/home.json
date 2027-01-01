@@ -89,7 +89,10 @@
     "absences": "{count, plural, zero {لا غياب ولا تأخير اليوم} one {غياب أو تأخير واحد اليوم} two {غيابان أو تأخيران اليوم} few {{count} غيابات أو تأخيرات اليوم} many {{count} غيابًا أو تأخيرًا اليوم} other {{count} غياب أو تأخير اليوم}}",
     "viewAbsences": "عرض غيابات اليوم وتأخيراته",
     "markAbsences": "تسجيل غيابات اليوم وتأخيراته",
-    "familyTitle": "ما عليكم فعله"
+    "familyTitle": "ما عليكم فعله",
+    "contractsDue": "{count, plural, zero {لا توجد آجال عقود خلال 30 يومًا} one {أجل عقد واحد خلال 30 يومًا} two {أجلا عقدين خلال 30 يومًا} few {{count} آجال عقود خلال 30 يومًا} many {{count} أجل عقد خلال 30 يومًا} other {{count} أجل عقد خلال 30 يومًا}}",
+    "contractsDueText": "نهاية فترة تجربة أو عقد محدد المدة",
+    "viewContractsDue": "عرض آجال العقود"
   },
   "absences": {
     "title": "غيابات اليوم",

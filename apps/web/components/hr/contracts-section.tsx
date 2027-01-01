@@ -1,5 +1,6 @@
 'use client';
 
+import { standingOfContract } from '@ecole-saas/shared';
 import { Banknote, CalendarX2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -16,7 +17,9 @@ import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { ContractDialogs, type ContractQuestion } from './contract-dialogs';
-import { standingOf, useContractDays, useSalaryTexts } from './contract-text';
+import { ContractNotes } from './contract-notes';
+import { useContractDays, useContractNotes, useSalaryTexts } from './contract-text';
+import { ContractsDue } from './contracts-due';
 import { EmployeeName } from './employee-name';
 import { CONTRACT_TYPES, nameOf } from './labels';
 import { Remark } from './remark';
@@ -41,7 +44,8 @@ export function ContractsSection() {
   ];
 
   return (
-    <>
+    <div className="space-y-6">
+      <ContractsDue />
       <SearchableList
         title={t('contracts.title')}
         description={t('contracts.intro')}
@@ -64,7 +68,7 @@ export function ContractsSection() {
         </StaffTable>
       </SearchableList>
       {question && <ContractDialogs question={question} onClose={() => setQuestion(null)} />}
-    </>
+    </div>
   );
 }
 
@@ -78,14 +82,16 @@ function ContractRow({ contract, onAsk }: RowProps) {
   const { list } = useFormats();
   const contractDays = useContractDays();
   const { type, employeeName } = contract;
+  const notes = useContractNotes()(contract);
   const { salary, note } = useSalaryTexts()(contract);
-  const standing = standingOf(contract, useSchoolClock().today());
+  const standing = standingOfContract(contract, useSchoolClock().today());
   return (
     <Tr>
       <Td className="py-2 font-medium text-foreground">
         <EmployeeName of={contract} />
         <UnderName>{list([nameOf(CONTRACT_TYPES, type, t), contractDays(contract)])}</UnderName>
         <UnderName>{note ? list([salary, note]) : salary}</UnderName>
+        <ContractNotes {...notes} />
         <Remark text={contract.notes} />
       </Td>
       <Td className={WIDE_ONLY}>{nameOf(CONTRACT_TYPES, type, t)}</Td>

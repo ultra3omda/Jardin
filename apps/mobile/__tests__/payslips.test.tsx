@@ -281,6 +281,16 @@ describe('a draft', () => {
     );
   });
 
+  it('says above its lines how many hours a month paid by the hour was counted for', async () => {
+    const hourlyPay = { rate: '12.5', weeklyHours: 18, monthlyHours: '78' };
+    await openPayslips(payslipOf({ hourlyPay }));
+    await openTheOnly();
+
+    expect(said()).toContain(
+      `Payé à l'heure, ${formatAmount(12.5)} : la fiche compte 78 heures, un mois moyen à 18 heures`,
+    );
+  });
+
   it('says nothing of the days of a month that is covered whole', async () => {
     await openPayslips(payslipOf({ partialMonth: null }));
     await openTheOnly();

@@ -251,5 +251,14 @@
   "SALARY_DAY_OUTSIDE_CONTRACT": "Ese día no está dentro del contrato. Un nuevo salario empieza después del primer día del contrato y antes de su fin.",
   "SALARY_CHANGE_BEFORE_START": "El salario de este contrato cambia antes de ese día. Elimina primero ese cambio de salario.",
   "SALARY_CHANGE_NOT_FOUND": "Este cambio de salario no existe o se ha eliminado.",
-  "FIXED_TERM_NEEDS_END": "Un contrato de duración determinada tiene una fecha de fin. Indícala."
+  "FIXED_TERM_NEEDS_END": "Un contrato de duración determinada tiene una fecha de fin. Indícala.",
+  "FIXED_TERM_NEEDS_REASON": "La ley solo admite una duración determinada en tres casos. Indica cuál.",
+  "TRIAL_IN_FIXED_TERM": "Un contrato de duración determinada no tiene período de prueba. Quítalo.",
+  "TRIAL_BEFORE_START": "El período de prueba no puede terminar antes del inicio del contrato.",
+  "TRIAL_TOO_LONG": "Un período de prueba dura seis meses como máximo.",
+  "TRIAL_RENEWAL_TOO_EARLY": "La renovación de la prueba termina después del propio período de prueba. Comprueba las dos fechas.",
+  "TRIAL_RENEWAL_TOO_LONG": "Un período de prueba se renueva una sola vez, por la misma duración como máximo.",
+  "CONTRACT_NEEDS_HOURS": "Indica las horas por semana: el tiempo parcial y el pago por hora dependen de ellas.",
+  "CONTRACT_ENDS_AFTER_TERM": "Este día es posterior al fin previsto del contrato. Elige un día anterior o cambia primero el fin previsto.",
+  "PAY_BASIS_WITH_SALARY_CHANGES": "El salario de este contrato cambia con el tiempo. Elimina primero esos cambios y elige después el pago mensual o por hora."
 }

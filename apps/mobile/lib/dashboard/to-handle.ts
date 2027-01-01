@@ -85,6 +85,19 @@ const journalsToFill: Read = ({ journalToday, totalStudents }, t, school) => {
   };
 };
 
+/** The trial periods and the terms that somebody has to decide about in time. */
+const contractsDue: Read = ({ contractsDue: count }, t) =>
+  count
+    ? {
+        id: 'contractsDue',
+        role: 'info',
+        title: t('home.handle.contractsDue', { count }),
+        detail: t('home.handle.contractsDueText'),
+        verb: t('home.handle.see'),
+        route: '/(app)/manage/hr?tab=contracts',
+      }
+    : null;
+
 const marksToEnter: Read = ({ evalsToGrade }, t) =>
   evalsToGrade
     ? {
@@ -128,7 +141,8 @@ export function toHandleByDirection(
   t: TFunction,
   school: TenantType,
 ): HandleLine[] {
-  return linesOf([lateInvoices, absences, registerToCall, journalsToFill], overview, t, school);
+  const reads = [lateInvoices, absences, registerToCall, journalsToFill, contractsDue];
+  return linesOf(reads, overview, t, school);
 }
 
 /**
