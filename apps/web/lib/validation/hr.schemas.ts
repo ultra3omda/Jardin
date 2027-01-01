@@ -1,4 +1,4 @@
-import { changedFields } from '@ecole-saas/shared';
+import { changedFields, isLeaveTooFar, isMonthToCome } from '@ecole-saas/shared';
 import { z } from 'zod';
 
 import type { ContractChanges, ContractInput, EmploymentContract } from '@/lib/api/hr';
@@ -11,7 +11,7 @@ type Problems = TextsOf<'hr.problems'>;
 
 const MAX_AMOUNT = 9_999_999;
 const MILLIME = 0.001;
-const MAX_TEXT = 2000;
+export const MAX_TEXT = 2000;
 
 const amount = (t: Problems) =>
   z.number().min(0).max(MAX_AMOUNT).multipleOf(MILLIME, t('threeDecimals'));
@@ -19,7 +19,8 @@ const amount = (t: Problems) =>
 // ─── Contracts ───────────────────────────────────────────────────────────────
 const MAX_WEEKLY_HOURS = 80;
 
-export const contractSchema = (t: Problems) =>
+/** A contract for a fixed term written before its end was asked for can be corrected without it. */
+export const contractSchema = (t: Problems, { neverHadEnd = false } = {}) =>
   z
     .object({
       userId: z.string().min(1),
@@ -28,10 +29,15 @@ export const contractSchema = (t: Problems) =>
       startDate: z.string().min(1),
       endDate: z.string(),
       weeklyHours: z.number().int().min(1).max(MAX_WEEKLY_HOURS).nullable(),
+      notes: z.string().trim().max(MAX_TEXT),
     })
     .refine(({ startDate, endDate }) => !endDate || endDate >= startDate, {
       path: ['endDate'],
       ...say('endBeforeStart'),
+    })
+    .refine(({ type, endDate }) => type !== 'CDD' || endDate || neverHadEnd, {
+      path: ['endDate'],
+      message: t('fixedTermEnd'),
     });
 export type ContractValues = z.infer<ReturnType<typeof contractSchema>>;
 
@@ -44,11 +50,12 @@ export function contractValues(contract: EmploymentContract): ContractValues {
     startDate: contract.startDate.slice(0, 10),
     endDate: contract.endDate?.slice(0, 10) ?? '',
     weeklyHours: contract.weeklyHours,
+    notes: contract.notes ?? '',
   };
 }
 
-export function contractInput({ endDate, ...rest }: ContractValues): ContractInput {
-  return { ...rest, endDate: endDate || null };
+export function contractInput({ endDate, notes, ...rest }: ContractValues): ContractInput {
+  return { ...rest, endDate: endDate || null, notes: notes || null };
 }
 
 /** What was changed in a contract: an end or hours that were cleared are sent empty. */
@@ -64,28 +71,46 @@ export function contractChanges(
 }
 
 // ─── Leave ───────────────────────────────────────────────────────────────────
-export const leaveSchema = z
-  .object({
-    /** Whom it is for; empty for oneself. */
-    userId: z.string(),
-    type: z.enum(['PAID', 'SICK', 'UNPAID', 'OTHER']),
-    startDate: z.string().min(1),
-    endDate: z.string().min(1),
-    reason: z.string().trim().max(MAX_TEXT),
-  })
-  .refine(({ startDate, endDate }) => !startDate || !endDate || endDate >= startDate, {
-    path: ['endDate'],
-    ...say('endBeforeStart'),
-  });
-export type LeaveValues = z.infer<typeof leaveSchema>;
+/** The choice of the person who is signed in, in the list of those a leave can be for. */
+export const ONESELF = 'oneself';
+
+interface LeaveRules {
+  /** The direction says whom it is for: left out, the leave would be its own. */
+  asksWhom: boolean;
+  today: string;
+}
+
+export const leaveSchema = (t: Problems, { asksWhom, today }: LeaveRules) =>
+  z
+    .object({
+      /** Whom it is for; empty for an employee, who asks for themselves. */
+      userId: asksWhom ? z.string().min(1) : z.string(),
+      type: z.enum(['PAID', 'SICK', 'UNPAID', 'OTHER']),
+      startDate: z.string().min(1),
+      endDate: z.string().min(1),
+      reason: z.string().trim().max(MAX_TEXT),
+    })
+    .refine(({ startDate, endDate }) => !startDate || !endDate || endDate >= startDate, {
+      path: ['endDate'],
+      ...say('endBeforeStart'),
+    })
+    .refine(
+      ({ startDate, endDate }) =>
+        !startDate || endDate < startDate || !isLeaveTooFar(startDate, endDate, today),
+      { path: ['endDate'], message: t('daysTooFar') },
+    );
+export type LeaveValues = z.infer<ReturnType<typeof leaveSchema>>;
 
 // ─── Payslips ────────────────────────────────────────────────────────────────
 /** A month as it is typed and sent: `2026-12`. */
 export const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-export const newPayslipSchema = (t: Problems) =>
+export const newPayslipSchema = (t: Problems, today: string) =>
   z.object({
-    period: z.string().regex(PERIOD, t('month')),
+    period: z
+      .string()
+      .regex(PERIOD, t('month'))
+      .refine((period) => !isMonthToCome(period, today), t('monthToCome')),
     userId: z.string().min(1),
   });
 export type NewPayslipValues = z.infer<ReturnType<typeof newPayslipSchema>>;

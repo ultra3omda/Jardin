@@ -19,10 +19,10 @@ import {
 import { Input } from '@/components/ui/input';
 import { ModalActions } from '@/components/ui/modal';
 import { Select } from '@/components/ui/select';
-import { contractSchema, type ContractValues } from '@/lib/validation/hr.schemas';
+import { contractSchema, MAX_TEXT, type ContractValues } from '@/lib/validation/hr.schemas';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
-import { AmountField } from './form-fields';
+import { AmountField, LongTextField } from './form-fields';
 import { NumberField } from './number-field';
 
 export interface EmploymentContractFormProps {
@@ -54,17 +54,21 @@ export function EmploymentContractForm({
   const t = useTranslations('hr');
   const tFields = useTranslations('fields');
   const tCommon = useTranslations('common');
+  const neverHadEnd = defaultValues?.type === 'CDD' && !defaultValues.endDate;
   const form = useForm<ContractValues>({
-    resolver: useSchemaResolver(contractSchema(useTranslations('hr.problems'))),
+    resolver: useSchemaResolver(contractSchema(useTranslations('hr.problems'), { neverHadEnd })),
     defaultValues: {
       userId: '',
       type: 'CDI',
       startDate: '',
       endDate: '',
       weeklyHours: null,
+      notes: '',
       ...defaultValues,
     },
   });
+
+  const needsEnd = form.watch('type') === 'CDD' && !neverHadEnd;
 
   return (
     <Form {...form}>
@@ -125,9 +129,9 @@ export function EmploymentContractForm({
             control={form.control}
             name="endDate"
             render={({ field }) => (
-              <FormItem>
+              <FormItem required={needsEnd}>
                 <FormLabel>
-                  {tFields('end')} {tCommon('optional')}
+                  {tFields('end')} {!needsEnd && tCommon('optional')}
                 </FormLabel>
                 <FormControl>
                   <Input type="date" {...field} />
@@ -144,6 +148,15 @@ export function EmploymentContractForm({
           label={`${t('contracts.weeklyHours')} ${tCommon('optional')}`}
           placeholder="35"
         />
+        <LongTextField
+          name="notes"
+          label={`${t('contracts.notes')} ${tCommon('optional')}`}
+          maxLength={MAX_TEXT}
+        />
+        {/* The employee of a contract is locked once it is written: this one is being corrected. */}
+        {employeeLocked && (
+          <p className="text-sm text-muted-foreground">{t('contracts.salaryChange')}</p>
+        )}
         {notSaved}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>

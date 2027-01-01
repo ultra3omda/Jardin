@@ -65,6 +65,8 @@ async function passthrough(
     headers: {
       'Content-Type': upstream.headers.get('content-type') ?? 'application/json',
       ...(disposition ? { 'Content-Disposition': disposition } : {}),
+      // Pay, contracts, leave: neither the browser nor a proxy keeps a copy.
+      'Cache-Control': upstream.headers.get('cache-control') ?? 'private, no-store',
     },
   });
 }

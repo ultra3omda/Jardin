@@ -19,6 +19,7 @@ import { ContractDialogs, type ContractQuestion } from './contract-dialogs';
 import { standingOf, useContractDays } from './contract-text';
 import { EmployeeName } from './employee-name';
 import { CONTRACT_TYPES, nameOf } from './labels';
+import { Remark } from './remark';
 import { StaffTable, type StaffColumn } from './staff-table';
 import { ContractChip } from './status-chips';
 
@@ -84,6 +85,7 @@ function ContractRow({ contract, onAsk }: RowProps) {
         <EmployeeName of={contract} />
         <UnderName>{list([nameOf(CONTRACT_TYPES, type, t), contractDays(contract)])}</UnderName>
         <UnderName>{salary}</UnderName>
+        <Remark text={contract.notes} />
       </Td>
       <Td className={WIDE_ONLY}>{nameOf(CONTRACT_TYPES, type, t)}</Td>
       <Td isNumber className={WIDE_ONLY}>

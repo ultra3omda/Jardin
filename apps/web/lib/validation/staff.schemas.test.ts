@@ -25,7 +25,7 @@ describe('createStaffSchema', () => {
 });
 
 describe('editStaffSchema', () => {
-  const names = { firstName: 'A', lastName: 'B' };
+  const names = { firstName: 'A', lastName: 'B', phone: '' };
 
   it.each([
     [true, 'a@b.co', true],
@@ -39,7 +39,7 @@ describe('editStaffSchema', () => {
   });
 
   it('rejects a missing last name', () => {
-    const typed = { firstName: 'A', email: 'a@b.co' };
+    const typed = { firstName: 'A', email: 'a@b.co', phone: '' };
     expect(editStaffSchema({ hasEmail: true }).safeParse(typed).success).toBe(false);
   });
 });

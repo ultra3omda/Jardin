@@ -6,6 +6,7 @@ import { anAccount } from '@/components/accounts/__tests__/an-account';
 import { MyLeaves } from '@/components/hr/my-leaves';
 import { goTo } from '@/lib/api/__tests__/fake-address';
 import { refuse } from '@/lib/api/__tests__/fake-school-api';
+import { ONESELF } from '@/lib/validation/hr.schemas';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
 import { openWindow, press, sendAsItIs } from '@/lib/test-utils/without-words';
 
@@ -74,6 +75,7 @@ readsInArabic('A request for leave without its days', {
   ...leaves,
   open: async (user) => {
     const dialog = await openWindow(user, 0);
+    await user.selectOptions(dialog.getAllByRole('combobox')[0] as HTMLElement, ONESELF);
     await dialog.findByText(/2027/);
     await sendAsItIs(user, dialog);
   },

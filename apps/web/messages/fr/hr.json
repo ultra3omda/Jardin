@@ -60,7 +60,9 @@
     "deleteText": "{name}, {type}. À réserver à un contrat saisi par erreur. Pour un départ, utilisez plutôt « Clôturer » : le contrat reste dans la liste.",
     "deleted": "Contrat supprimé.",
     "notDeleted": "Le contrat n'est pas supprimé.",
-    "hoursUnknown": "Non précisé"
+    "hoursUnknown": "Non précisé",
+    "notes": "Notes de la direction",
+    "salaryChange": "Un salaire corrigé ici sert à toute fiche préparée ensuite, même pour un mois passé ; un brouillon déjà préparé garde l'ancien. Pour une augmentation, donnez plutôt une fin à ce contrat la veille, puis créez-en un nouveau."
   },
   "leave": {
     "title": "Congés",
@@ -103,7 +105,8 @@
     "type": "Type de congé",
     "send": "Envoyer la demande",
     "sent": "Demande envoyée.",
-    "notSent": "La demande n'est pas envoyée."
+    "notSent": "La demande n'est pas envoyée.",
+    "balanceUnknown": "Le solde de ses congés n'a pas pu être lu."
   },
   "payslips": {
     "title": "Fiches de paie",
@@ -161,14 +164,17 @@
     "cancelled": "Fiche de paie annulée.",
     "notCancelled": "La fiche n'est pas annulée.",
     "pdfInFrench": "Le PDF est en français.",
-    "fileName": "Fiche de paie {month} {name}"
+    "fileName": "Fiche de paie {month} {name}",
+    "partialMonth": "Le contrat couvre seulement du {first} au {last} : la fiche part du salaire d'un mois entier. Ajoutez une retenue pour les autres jours.",
+    "issueTextLeft": "{name}, {month}. Net à payer : {net}. Son compte est fermé : téléchargez la fiche et remettez-la-lui. Une fiche émise ne se modifie plus.",
+    "cancelTextLeft": "{name}, {month}. Son compte est fermé : prévenez cette personne que la fiche ne vaut plus. Vous pourrez ensuite générer une nouvelle fiche pour ce mois."
   },
   "employee": "Employé",
   "searchEmployee": "Rechercher un employé",
   "chooseEmployee": "Choisir un employé…",
   "employeesNotLoaded": "Impossible de charger la liste des employés.",
   "haveLeft": "Ont quitté l'établissement",
-  "whoLeft": "{name} <light>(parti)</light>",
+  "whoLeft": "{name} <light>(compte désactivé)</light>",
   "inDinars": "{label} (TND)",
   "standings": {
     "COMING": "À venir",
@@ -177,7 +183,10 @@
   },
   "problems": {
     "threeDecimals": "Un montant a trois décimales au plus.",
-    "month": "Indiquez le mois, par exemple 2026-12."
+    "month": "Indiquez le mois, par exemple 2026-12.",
+    "monthToCome": "Ce mois n'a pas encore commencé.",
+    "daysTooFar": "Ces dates sont trop loin d'aujourd'hui, ou le congé est trop long. Vérifiez l'année.",
+    "fixedTermEnd": "Un contrat à durée déterminée a une date de fin."
   },
   "own": {
     "contract": {

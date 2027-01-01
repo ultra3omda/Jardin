@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { ModalActions } from '@/components/ui/modal';
+import { useSchoolClock } from '@/lib/api/school-clock';
 import { newPayslipSchema, type NewPayslipValues } from '@/lib/validation/hr.schemas';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
@@ -43,8 +44,9 @@ export function PayslipGenerateForm({
 }: PayslipGenerateFormProps) {
   const t = useTranslations('hr');
   const tCommon = useTranslations('common');
+  const today = useSchoolClock().today();
   const form = useForm<NewPayslipValues>({
-    resolver: useSchemaResolver(newPayslipSchema(useTranslations('hr.problems'))),
+    resolver: useSchemaResolver(newPayslipSchema(useTranslations('hr.problems'), today)),
     defaultValues: { period, userId: '' },
   });
   const former = formerOf(form.watch('period'));
@@ -70,6 +72,7 @@ export function PayslipGenerateForm({
                 <Input
                   type="month"
                   placeholder="2026-12"
+                  max={today.slice(0, 7)}
                   {...field}
                   onChange={(event) => changePeriod(event.target.value)}
                 />

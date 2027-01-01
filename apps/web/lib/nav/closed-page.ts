@@ -24,7 +24,7 @@ const EVERY_MENU = EVERYONE.flatMap((role) => menuOf(role, 'MIXED'));
 /** Every account opens it, and it sends each one to where they start. */
 const HOME = '/dashboard';
 
-/** They say themselves whose they are, with the way to one's own. */
+/** They say themselves whose they are, with the way to one's own, to those who have one. */
 const SELF_EXPLAINED = ['/hr', '/mon-dossier'];
 
 /** Open to these roles, and left out of their menu on purpose. */
@@ -49,7 +49,7 @@ export function closedPage(
   const readers = EVERYONE.filter((reader) => isMadeFor(reader, school, asked.href));
   if (readers.includes(role)) return null;
   if (!school && readers.length === 0) return PLATFORM.includes(role) ? { why: 'noSchool' } : null;
-  if (SELF_EXPLAINED.includes(asked.href)) return null;
+  if (role !== 'PARENT' && SELF_EXPLAINED.includes(asked.href)) return null;
   if (readers.length > 0) return { why: 'others', name: asked.name, readers };
   return { why: 'primarySchools' };
 }

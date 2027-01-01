@@ -25,12 +25,15 @@ export function PayslipQuestions({ question, payslip, onDeleted, onClose }: Prop
   const tCommon = useTranslations('common');
   const { money } = useFormats();
   const whose = useWhose(payslip);
-  const { id, netSalary, currency } = payslip;
+  const { id, netSalary, currency, employeeActive } = payslip;
   if (question === 'issue') {
     return (
       <ConfirmedAction
         title={t('issueQuestion')}
-        description={t('issueText', { ...whose, net: money(netSalary, currency) })}
+        description={t(employeeActive ? 'issueText' : 'issueTextLeft', {
+          ...whose,
+          net: money(netSalary, currency),
+        })}
         confirmLabel={t('issue')}
         act={(token) => issuePayslip(token, id)}
         outdates={HR_KEY}
@@ -60,7 +63,7 @@ export function PayslipQuestions({ question, payslip, onDeleted, onClose }: Prop
   return (
     <ReasonDialog
       title={t('cancelQuestion')}
-      description={t('cancelText', whose)}
+      description={t(employeeActive ? 'cancelText' : 'cancelTextLeft', whose)}
       label={t('cancelReason')}
       confirmLabel={t('cancel')}
       act={(token, reason) => cancelPayslip(token, id, reason)}

@@ -85,7 +85,7 @@ describe('the payslips', () => {
     await openPayslips();
 
     const row = screen.getByRole('row', { name: /Rim Gharbi/ });
-    expect(row).toHaveTextContent('Rim Gharbi (parti)');
+    expect(row).toHaveTextContent('Rim Gharbi (compte désactivé)');
     expect(row).toHaveTextContent('Novembre 2026');
     expect(row).toHaveTextContent(/1\s160,500 TND/);
     expect(row).toHaveTextContent('Émise');
@@ -128,6 +128,7 @@ describe('the payslips', () => {
 
     await user.click(screen.getByRole('button', { name: 'Générer une fiche de paie' }));
     expect(inWindow().getByLabelText('Mois')).toHaveValue('2026-12');
+    expect(inWindow().getByLabelText('Mois')).toHaveAttribute('max', '2026-12');
     await waitFor(() =>
       expect(inWindow().getByRole('option', { name: /Salma/ })).toBeInTheDocument(),
     );
@@ -170,6 +171,22 @@ describe('the payslips', () => {
 });
 
 describe('a draft payslip', () => {
+  it('says which days its contract covers, when it is not the whole month', async () => {
+    school(aPayslip({ partialMonth: { firstDay: '2026-11-24', lastDay: '2026-11-30' } }));
+    await openOne();
+
+    expect(inWindow().getByText(/couvre seulement du 24\/11\/2026 au 30\/11\/2026/)).toBeVisible();
+  });
+
+  it('is handed over to somebody who can no longer open it here', async () => {
+    school(aPayslip(ofRim));
+    const user = await openOne();
+
+    await press(user, 'Émettre');
+
+    expect(inWindow().getByText(/Son compte est fermé : téléchargez la fiche/)).toBeVisible();
+  });
+
   it('says that contributions and tax are not worked out', async () => {
     school();
     await openOne();

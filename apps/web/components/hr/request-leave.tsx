@@ -12,20 +12,24 @@ import { HR_KEY, requestLeave } from '@/lib/api/hr';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useToast } from '@/lib/ui/use-toast';
-import type { LeaveValues } from '@/lib/validation/hr.schemas';
+import { ONESELF, type LeaveValues } from '@/lib/validation/hr.schemas';
 
 import { EmployeesNotLoaded } from './employees-not-loaded';
 import { LeaveBalanceLine } from './leave-balance';
 import { employeeOption, useEmployees } from './use-employees';
 
-interface Props extends Pick<LeaveRequestFormProps, 'employees'> {
+interface Props extends Pick<LeaveRequestFormProps, 'employees' | 'employeesMissing'> {
   /** Says that the employees could not be loaded. */
   notLoaded?: ReactNode;
   onClose: () => void;
 }
 
+/** The API takes a leave without a name for that of the person who sends it. */
+const idOf = (chosen: string): string | undefined =>
+  chosen === ONESELF || chosen === '' ? undefined : chosen;
+
 /** An employee asks for days off. */
-export function RequestLeave({ employees, notLoaded, onClose }: Props) {
+export function RequestLeave({ employees, employeesMissing, notLoaded, onClose }: Props) {
   const t = useTranslations('hr.leave');
   const token = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
@@ -34,7 +38,7 @@ export function RequestLeave({ employees, notLoaded, onClose }: Props) {
     mutationFn: ({ userId, reason, ...leave }: LeaveValues) =>
       requestLeave(requireToken(token), {
         ...leave,
-        userId: userId || undefined,
+        userId: idOf(userId),
         reason: reason || undefined,
       }),
     onSuccess: async () => {
@@ -56,7 +60,10 @@ export function RequestLeave({ employees, notLoaded, onClose }: Props) {
       {notLoaded}
       <LeaveRequestForm
         employees={employees}
-        balanceOf={(leave) => <LeaveBalanceLine {...leave} />}
+        employeesMissing={employeesMissing}
+        balanceOf={({ userId, startDate }) => (
+          <LeaveBalanceLine userId={idOf(userId)} startDate={startDate} />
+        )}
         submitLabel={t('send')}
         pending={sending.isPending}
         notSaved={<NotSaved what={t('notSent')} error={sending.error} />}
@@ -73,6 +80,7 @@ export function RequestLeaveForStaff({ onClose }: { onClose: () => void }) {
   return (
     <RequestLeave
       employees={active.map(employeeOption)}
+      employeesMissing={isError}
       notLoaded={isError && <EmployeesNotLoaded onRetry={refetch} />}
       onClose={onClose}
     />

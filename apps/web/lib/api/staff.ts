@@ -5,6 +5,7 @@ export interface StaffUser {
   email: string;
   firstName: string;
   lastName: string;
+  phone?: string | null;
   role: string;
   createdAt: string;
   deletedAt: string | null;
@@ -30,6 +31,8 @@ export interface StaffEditInput {
   lastName?: string;
   /** Changing it ends their sessions: they sign in again with the new one. */
   email?: string;
+  /** `null` takes it out. */
+  phone?: string | null;
   isActive?: boolean;
 }
 
@@ -40,11 +43,18 @@ export function listTeachers(token: string): Promise<ListStaffResponse> {
   return apiGet<ListStaffResponse>(TEACHERS, token);
 }
 
-export function createTeacher(token: string, input: StaffCreateInput): Promise<StaffMutationResult> {
+export function createTeacher(
+  token: string,
+  input: StaffCreateInput,
+): Promise<StaffMutationResult> {
   return apiPost<StaffMutationResult>(TEACHERS, token, input);
 }
 
-export function updateTeacher(token: string, id: string, input: StaffEditInput): Promise<StaffUser> {
+export function updateTeacher(
+  token: string,
+  id: string,
+  input: StaffEditInput,
+): Promise<StaffUser> {
   return apiPatch<StaffUser>(`${TEACHERS}/${id}`, token, input);
 }
 

@@ -19,13 +19,16 @@ import {
 import { Input } from '@/components/ui/input';
 import { ModalActions } from '@/components/ui/modal';
 import { Select } from '@/components/ui/select';
-import { leaveSchema, type LeaveValues } from '@/lib/validation/hr.schemas';
+import { useSchoolClock } from '@/lib/api/school-clock';
+import { leaveSchema, ONESELF, type LeaveValues } from '@/lib/validation/hr.schemas';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 export interface LeaveRequestFormProps {
   /** Whom it can be for, besides oneself. Left out, it is for oneself. */
   employees?: EmployeeOption[];
-  /** What to say of the days somebody has left; an empty `userId` is the person who is signed in. */
+  /** The list could not be read: a leave written now could only be for the wrong person. */
+  employeesMissing?: boolean;
+  /** What to say of the days somebody has left, once it is known who it is. */
   balanceOf?: (leave: Pick<LeaveValues, 'userId' | 'startDate'>) => ReactNode;
   submitLabel: string;
   pending: boolean;
@@ -37,6 +40,7 @@ export interface LeaveRequestFormProps {
 
 export function LeaveRequestForm({
   employees,
+  employeesMissing,
   balanceOf,
   submitLabel,
   pending,
@@ -48,7 +52,12 @@ export function LeaveRequestForm({
   const tFields = useTranslations('fields');
   const tCommon = useTranslations('common');
   const form = useForm<LeaveValues>({
-    resolver: useSchemaResolver(leaveSchema),
+    resolver: useSchemaResolver(
+      leaveSchema(useTranslations('hr.problems'), {
+        asksWhom: Boolean(employees),
+        today: useSchoolClock().today(),
+      }),
+    ),
     defaultValues: { userId: '', type: 'PAID', startDate: '', endDate: '', reason: '' },
   });
   const [userId, startDate] = form.watch(['userId', 'startDate']);
@@ -61,17 +70,20 @@ export function LeaveRequestForm({
             control={form.control}
             name="userId"
             render={({ field }) => (
-              <FormItem>
+              <FormItem required>
                 <FormLabel>{t('leave.for')}</FormLabel>
                 <FormControl>
-                  <EmployeeSelect employees={employees} oneself={t('leave.myself')} {...field} />
+                  <EmployeeSelect
+                    employees={[{ id: ONESELF, label: t('leave.myself') }, ...employees]}
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
         )}
-        {balanceOf?.({ userId, startDate })}
+        {(!employees || userId) && balanceOf?.({ userId, startDate })}
         <FormField
           control={form.control}
           name="type"
@@ -139,7 +151,7 @@ export function LeaveRequestForm({
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             {tCommon('cancel')}
           </Button>
-          <Button type="submit" loading={pending}>
+          <Button type="submit" loading={pending} disabled={employeesMissing}>
             {submitLabel}
           </Button>
         </ModalActions>

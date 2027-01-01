@@ -6,7 +6,7 @@
   "reopen": "Reactivar",
   "closeQuestion": "¿Desactivar la cuenta de {name}?",
   "closeText": {
-    "teachers": "Esta persona ya no podrá iniciar sesión. Sus contratos en curso terminan hoy y sus solicitudes de permiso pendientes se retiran. Sus clases siguen en el horario, con la indicación «{mark}». Sus próximas citas se cancelarán y se avisará a las familias. Podrás reactivar la cuenta.",
+    "teachers": "Sus clases siguen en el horario, marcadas «{mark}».",
     "parents": "Esta persona ya no podrá iniciar sesión ni seguir a sus hijos. Sus próximas citas se cancelarán. Los vínculos con sus hijos se conservan, y podrás reactivar la cuenta.",
     "staff": "Esta persona ya no podrá iniciar sesión. Sus contratos en curso terminan hoy y sus solicitudes de permiso pendientes se retiran. Sus próximas citas se cancelarán y se avisará a las familias. Podrás reactivar la cuenta."
   },
