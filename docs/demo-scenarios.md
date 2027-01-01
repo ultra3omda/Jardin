@@ -61,8 +61,8 @@ Elle a deux enfants, dans deux classes : Lina (CP-A) et Karim (CE2-A). Elle ne v
 
 ### Personnel : Omar Mansour
 
-La caisse, les dépenses et les fournisseurs, les visiteurs et les incidents de sécurité, la cantine, le
-transport. Les réservations du prochain jour d'école sont déjà là.
+Les visiteurs et les incidents de sécurité, la cantine, le transport, l'infirmerie. La caisse, les dépenses
+et les fournisseurs ne sont pas dans son menu : les montrer depuis le compte de la direction. Les réservations du prochain jour d'école sont déjà là.
 
 ## Jardin d'enfants
 
