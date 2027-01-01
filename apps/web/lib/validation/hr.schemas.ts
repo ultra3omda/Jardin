@@ -70,6 +70,23 @@ export function contractChanges(
   );
 }
 
+type Term = Pick<EmploymentContract, 'startDate' | 'endDate'>;
+
+/** A new salary, from a day of the contract that is not its first one. */
+export const salaryChangeSchema = (t: Problems, { startDate, endDate }: Term) =>
+  z.object({
+    baseSalary: amount(t),
+    effectiveOn: z
+      .string()
+      .min(1)
+      .refine(
+        (day) =>
+          !day || (day > startDate.slice(0, 10) && (!endDate || day <= endDate.slice(0, 10))),
+        t('salaryDay'),
+      ),
+  });
+export type SalaryChangeValues = z.infer<ReturnType<typeof salaryChangeSchema>>;
+
 // ─── Leave ───────────────────────────────────────────────────────────────────
 /** The choice of the person who is signed in, in the list of those a leave can be for. */
 export const ONESELF = 'oneself';

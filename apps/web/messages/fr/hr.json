@@ -62,7 +62,20 @@
     "notDeleted": "Le contrat n'est pas supprimé.",
     "hoursUnknown": "Non précisé",
     "notes": "Notes de la direction",
-    "salaryChange": "Un salaire corrigé ici sert à toute fiche préparée ensuite, même pour un mois passé ; un brouillon déjà préparé garde l'ancien. Pour une augmentation, donnez plutôt une fin à ce contrat la veille, puis créez-en un nouveau."
+    "salaryChange": "Corrigez ici une erreur de saisie : ce salaire vaut depuis le début du contrat. Pour une augmentation, utilisez « Changer le salaire ». Une fiche déjà préparée, même en brouillon, garde son salaire.",
+    "changeSalary": "Changer le salaire",
+    "startingSalary": "Salaire au début du contrat",
+    "newSalary": "Nouveau salaire de base",
+    "effectiveOn": "À compter du",
+    "salaries": "Salaires de ce contrat",
+    "atStart": "Au début du contrat",
+    "salarySince": "depuis le {day}",
+    "salaryFrom": "{salary} dès le {day}",
+    "salaryHint": "Un changement en cours de mois vaut pour le mois entier : la fiche le signale, et vous l'ajustez. Les fiches déjà préparées, brouillons compris, gardent leur salaire.",
+    "salaryChanged": "Salaire enregistré.",
+    "salaryNotChanged": "Le salaire n'est pas enregistré.",
+    "salaryRemoved": "Changement de salaire retiré.",
+    "salaryNotRemoved": "Le changement de salaire n'est pas retiré."
   },
   "leave": {
     "title": "Congés",
@@ -166,6 +179,7 @@
     "pdfInFrench": "Le PDF est en français.",
     "fileName": "Fiche de paie {month} {name}",
     "partialMonth": "Le contrat couvre seulement du {first} au {last} : la fiche part du salaire d'un mois entier. Ajoutez une retenue pour les autres jours.",
+    "salaryChange": "Le salaire de base passe de {before} à {after} le {day} : la fiche part du nouveau pour le mois entier. Ajustez-la avec une ligne si besoin.",
     "issueTextLeft": "{name}, {month}. Net à payer : {net}. Son compte est fermé : téléchargez la fiche et remettez-la-lui. Une fiche émise ne se modifie plus.",
     "cancelTextLeft": "{name}, {month}. Son compte est fermé : prévenez cette personne que la fiche ne vaut plus. Vous pourrez ensuite générer une nouvelle fiche pour ce mois."
   },
@@ -186,7 +200,8 @@
     "month": "Indiquez le mois, par exemple 2026-12.",
     "monthToCome": "Ce mois n'a pas encore commencé.",
     "daysTooFar": "Ces dates sont trop loin d'aujourd'hui, ou le congé est trop long. Vérifiez l'année.",
-    "fixedTermEnd": "Un contrat à durée déterminée a une date de fin."
+    "fixedTermEnd": "Un contrat à durée déterminée a une date de fin.",
+    "salaryDay": "Choisissez un jour après le début du contrat, et au plus tard celui de sa fin."
   },
   "own": {
     "contract": {

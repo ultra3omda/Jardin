@@ -27,6 +27,7 @@ export function aContract(overrides: Partial<EmploymentContract> = {}): Employme
     startDate: '2026-09-01T00:00:00.000Z',
     endDate: null,
     baseSalary: '1250.5',
+    salarySteps: [],
     currency: 'TND',
     weeklyHours: 30,
     notes: null,

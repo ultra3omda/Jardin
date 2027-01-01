@@ -117,6 +117,8 @@ const SCHOOL_ACTIONS = [
   'contract.updated',
   'contract.ended',
   'contract.deleted',
+  'contract.salary_changed',
+  'contract.salary_change_removed',
   'employee_file.updated',
   'leave.requested',
   'leave.approved',

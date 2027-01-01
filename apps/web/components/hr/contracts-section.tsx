@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarX2 } from 'lucide-react';
+import { Banknote, CalendarX2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -16,10 +16,11 @@ import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { ContractDialogs, type ContractQuestion } from './contract-dialogs';
-import { standingOf, useContractDays } from './contract-text';
+import { standingOf, useContractDays, useSalaryTexts } from './contract-text';
 import { EmployeeName } from './employee-name';
 import { CONTRACT_TYPES, nameOf } from './labels';
 import { Remark } from './remark';
+import { SalaryNote } from './salary-note';
 import { StaffTable, type StaffColumn } from './staff-table';
 import { ContractChip } from './status-chips';
 
@@ -74,22 +75,23 @@ interface RowProps {
 
 function ContractRow({ contract, onAsk }: RowProps) {
   const t = useTranslations('hr');
-  const { list, money } = useFormats();
+  const { list } = useFormats();
   const contractDays = useContractDays();
-  const { type, baseSalary, currency, employeeName } = contract;
-  const salary = money(baseSalary, currency);
+  const { type, employeeName } = contract;
+  const { salary, note } = useSalaryTexts()(contract);
   const standing = standingOf(contract, useSchoolClock().today());
   return (
     <Tr>
       <Td className="py-2 font-medium text-foreground">
         <EmployeeName of={contract} />
         <UnderName>{list([nameOf(CONTRACT_TYPES, type, t), contractDays(contract)])}</UnderName>
-        <UnderName>{salary}</UnderName>
+        <UnderName>{note ? list([salary, note]) : salary}</UnderName>
         <Remark text={contract.notes} />
       </Td>
       <Td className={WIDE_ONLY}>{nameOf(CONTRACT_TYPES, type, t)}</Td>
       <Td isNumber className={WIDE_ONLY}>
         {salary}
+        {note && <SalaryNote>{note}</SalaryNote>}
       </Td>
       <Td className={cn(WIDE_ONLY, 'tabular-nums text-muted-foreground first-letter:capitalize')}>
         {contractDays(contract)}
@@ -102,6 +104,11 @@ function ContractRow({ contract, onAsk }: RowProps) {
           name={employeeName}
           onEdit={() => onAsk({ kind: 'edit', contract })}
           others={[
+            {
+              label: t('contracts.changeSalary'),
+              icon: Banknote,
+              onSelect: () => onAsk({ kind: 'salary', contract }),
+            },
             standing === 'RUNNING' && {
               label: t('contracts.end'),
               icon: CalendarX2,

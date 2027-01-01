@@ -52,6 +52,21 @@ function read(details: Trace['details'], locale: Locale = 'fr'): string[] {
 }
 
 describe('What the journal says of the staff file', () => {
+  it('say from which day a salary changed, and what it was', () => {
+    expect(
+      read({
+        employeeId: EMPLOYEE,
+        effectiveOn: '2027-01-01',
+        fields: ['baseSalary'],
+        values: { baseSalary: { from: '1250.5', to: '1300' } },
+      }),
+    ).toEqual([
+      'Employé : Olfa Ben Ali',
+      'À compter du : 01/01/2027',
+      'Salaire de base : 1 250,500 → 1 300,000',
+    ]);
+  });
+
   it('say a rate in percent, as it is typed, and only name what is personal', () => {
     expect(
       read({

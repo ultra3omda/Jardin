@@ -156,8 +156,8 @@ describe('the contracts of the staff', () => {
   });
 
   it.each([
-    ['Salaire de base (TND)', '1.450,750', 'Écrivez un nombre.'],
-    ['Salaire de base (TND)', '1450,7505', 'Un montant a trois décimales au plus.'],
+    ['Salaire au début du contrat (TND)', '1.450,750', 'Écrivez un nombre.'],
+    ['Salaire au début du contrat (TND)', '1450,7505', 'Un montant a trois décimales au plus.'],
     ['Heures par semaine (facultatif)', '37,5', 'Écrivez un nombre entier.'],
     ['Heures par semaine (facultatif)', '35 h', 'Écrivez un nombre.'],
     ['Heures par semaine (facultatif)', '81', 'Écrivez 80 ou moins.'],
@@ -220,8 +220,8 @@ describe('the contracts of the staff', () => {
     const user = await openContracts();
 
     await user.click(await inRow('Salma', 'Modifier'));
-    await user.clear(inWindow().getByLabelText('Salaire de base (TND)'));
-    await user.type(inWindow().getByLabelText('Salaire de base (TND)'), '1300');
+    await user.clear(inWindow().getByLabelText('Salaire au début du contrat (TND)'));
+    await user.type(inWindow().getByLabelText('Salaire au début du contrat (TND)'), '1300');
     await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() =>
@@ -252,7 +252,9 @@ describe('the contracts of the staff', () => {
 
     await user.click(await inRow('Salma', 'Modifier'));
 
-    expect(inWindow().getByText(/un brouillon déjà préparé garde l'ancien/)).toBeVisible();
+    expect(
+      inWindow().getByText(/utilisez « Changer le salaire ». Une fiche déjà préparée/),
+    ).toBeVisible();
   });
 
   it('run again once the end of one that is over is moved, as the window says', async () => {
@@ -283,14 +285,14 @@ describe('the contracts of the staff', () => {
     const user = await openContracts();
 
     await user.click(await inRow('Salma', 'Modifier'));
-    await user.clear(inWindow().getByLabelText('Salaire de base (TND)'));
-    await user.type(inWindow().getByLabelText('Salaire de base (TND)'), '1300');
+    await user.clear(inWindow().getByLabelText('Salaire au début du contrat (TND)'));
+    await user.type(inWindow().getByLabelText('Salaire au début du contrat (TND)'), '1300');
     await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
 
     expect(await inWindow().findByRole('alert')).toHaveTextContent(
       /Le contrat n'est pas enregistré.*date de fin/,
     );
-    expect(inWindow().getByLabelText('Salaire de base (TND)')).toHaveValue('1300');
+    expect(inWindow().getByLabelText('Salaire au début du contrat (TND)')).toHaveValue('1300');
     expect(toasts()).toEqual([]);
   });
 
