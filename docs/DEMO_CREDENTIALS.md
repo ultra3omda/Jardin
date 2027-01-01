@@ -35,7 +35,8 @@ Le reste de l'équipe et les familles ont aussi un compte, sans bouton :
 
 - `demo-ecole` : `prof.math@` (Nabil Gharbi, CE1-B), `prof.fr@` (Rim Cherif, CE2-A), `prof.ar@` (Mouna
   Ayadi), `prof.sci@` (Hédi Brahmi), `infirmerie@` (Ahlem Rezgui) ;
-- `demo-maternelle` : `educ@` (Rahma Dhaoui, Grande Section), `cuisine@` (Zohra Ben Amor) ;
+- `demo-maternelle` : `educ@` (Rahma Dhaoui, Grande Section). Zohra Ben Amor, en cuisine, est
+  employée **sans accès à Klasso** : elle n'a ni adresse ni mot de passe ;
 - les familles : `parent.<nom>@` pour la mère, `papa.<nom>@` pour le père quand il a un compte.
 
 Toutes ces personnes sont inventées, comme leurs adresses et leurs numéros (`+216 00…` : aucun numéro

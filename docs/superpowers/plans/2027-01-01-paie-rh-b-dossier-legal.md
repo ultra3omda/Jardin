@@ -20,7 +20,7 @@ Quatre livraisons, chacune avec sa migration, qui n'ajoute que des tables ou des
 | **V2a** | `20270101120000_legal_files`           | `EmployeeFile`, `EmployerProfile` et leurs écrans                                                     |
 | **V2b** | `20270101180000_contract_salary_steps` | `ContractSalaryStep` : « Augmentation à compter du… » à la place de la correction du montant          |
 | **V2c** | `20270101220000_contract_legal_terms`  | Colonnes du contrat : cas légal du CDD, période d'essai, paie à l'heure, jour réel et motif de la fin |
-| **V2d** | à écrire                               | Employés sans accès à Klasso                                                                          |
+| **V2d** | `20270102080000_people_without_access` | `User.hasAccess` : employés sans accès à Klasso                                                       |
 
 ## Ce qui reste à demander
 
@@ -69,6 +69,27 @@ Quatre livraisons, chacune avec sa migration, qui n'ajoute que des tables ou des
       l'accueil de la direction.
 - [x] Traces, export de ses données, isolation entre écoles, données de démonstration, site et téléphone en
       quatre langues.
+
+## V2d
+
+- [x] Une colonne, `users.hasAccess`, vraie pour tous les comptes d'avant. Une personne sans accès est gardée dans
+      la même table : contrats, congés, dossier et fiches de paie la trouvent sans rien changer. La colonne de
+      l'adresse, obligatoire, reçoit une adresse en `.invalid` faite de son identifiant, que les écrans ne montrent
+      jamais. Son mot de passe est tiré au sort et n'est dit à personne.
+- [x] `OPEN_ACCOUNT` (`apps/api/src/common/people/open-account.ts`) est la condition unique d'un compte ouvert. Elle
+      ferme la connexion, la poursuite d'une session, le mot de passe oublié et son lien, le lien vers un document
+      et la messagerie en direct. Une requête qui cherche qui peut entrer ou à qui écrire l'emploie, et non
+      `deletedAt: null`.
+- [x] Personne ne lui écrit : ni contact, ni rendez-vous, ni annonce, ni notification. Elle ne compte pas parmi les
+      comptes de la plateforme.
+- [x] `POST /users/staff` avec `hasAccess: false`, sans adresse. Oublier l'adresse reste une erreur. Enregistrer une
+      vraie adresse ouvre l'accès : un message part, avec le lien pour choisir un mot de passe.
+- [x] Site et téléphone en quatre langues : « Donner accès à Klasso » dans le formulaire d'ajout, « Sans accès » dans
+      la liste. Pour un congé ou une fiche de paie, la question dit de remettre la fiche au lieu d'annoncer un message.
+- [x] Isolation entre écoles, trace de l'ouverture de l'accès, données de démonstration (la cuisinière de la maternelle).
+
+Retirer l'accès à quelqu'un qui en a déjà un, sans arrêter ses contrats, n'est pas prévu : désactiver un compte
+reste un départ.
 
 ## Écarts avec la spec
 

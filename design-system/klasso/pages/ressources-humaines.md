@@ -18,6 +18,10 @@ qui consulte son propre dossier (`/mon-dossier`, `manage/my-file`).
 
 **Direction.** Cinq onglets : Personnel, Dossiers légaux, Contrats, Congés, Fiches de paie.
 
+- Personnel : « Ajouter un employé » demande, par une case cochée au départ, s'il faut « Donner accès à Klasso ».
+  Décochée, l'adresse e-mail disparaît et une phrase dit ce que cela change. Dans la liste, « Sans accès » est un
+  état neutre, comme « Compte désactivé » ; l'adresse inventée n'est jamais montrée. Quand il faut remettre une
+  fiche en main propre, la question d'émission le dit.
 - Dossiers légaux : tous ceux que l'école paie, enseignants compris, et ceux qui sont partis à la fin. L'état est
   « Complet » ou « À compléter », suivi de ce qui manque, en mots. La ligne ouvre la page de la personne
   (`/hr/employees/[userId]`) : quatre sections (Identité, Emploi, Situation de famille et impôt, Paiement du
