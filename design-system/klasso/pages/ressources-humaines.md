@@ -27,11 +27,15 @@ qui consulte son propre dossier (`/mon-dossier`, `manage/my-file`).
   corrige le salaire du début du contrat. Une augmentation passe par « Changer le salaire » : les salaires du
   contrat, chacun avec son jour, puis le nouveau montant et sa date. La liste montre le salaire du jour et,
   dessous, le changement prévu ou, à défaut, depuis quand il est payé ; l'employé ne lit pas ce qui est encore à venir.
+  Sous le type : le motif du CDD, la période d'essai, le départ prévu ou le motif de la fin, en petit ; ce qui
+  manque et ce qui échoit dans les trente jours sont dits en couleur d'attention, à la direction seule. Ces
+  échéances sont aussi rappelées au-dessus du tableau. « Clôturer » demande le dernier jour travaillé, celui du
+  jour par défaut, et le motif, qui s'ouvre vide.
 - Congés : les demandes à traiter en haut, chacune avec « Accepter » et « Refuser » ; puis l'historique.
   « Pour » s'ouvre vide : la direction choisit toujours la personne, elle-même comprise.
 - Paie : par mois ; une ligne par personne, net à payer à chasse fixe, état de la fiche ; « Télécharger ».
   Une fiche dont le contrat ne couvre pas tout le mois le dit au-dessus de ses lignes, avec les dates ; un salaire
-  qui a changé pendant le mois aussi, avec l'ancien et le nouveau.
+  qui a changé pendant le mois aussi, avec l'ancien et le nouveau ; une paie à l'heure aussi, avec le taux et les heures comptées.
 
 **Employeur.** Dans Paramètres, Établissement, sous les coordonnées : ce que les fiches de paie et les
 déclarations diront de l'école. Une question sans réponse se lit « Non précisé » ; Klasso ne répond pas à la

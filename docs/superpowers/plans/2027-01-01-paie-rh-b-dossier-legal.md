@@ -11,17 +11,19 @@
 « Les informations légales de l'employé (CIN, CNSS, RIB, enfants à charge) et de l'école employeur, ainsi que
 les salaires datés. Ce sont seulement des ajouts à la base. »
 
-Deux livraisons, chacune avec sa migration, qui n'ajoute que des tables :
+Puis, le même jour : « ces informations de contrat et les employés sans accès à Klasso, en préprod seulement ».
 
-|         | Migration                              | Contenu                                                                                      |
-| ------- | -------------------------------------- | -------------------------------------------------------------------------------------------- |
-| **V2a** | `20270101120000_legal_files`           | `EmployeeFile`, `EmployerProfile` et leurs écrans                                            |
-| **V2b** | `20270101180000_contract_salary_steps` | `ContractSalaryStep` : « Augmentation à compter du… » à la place de la correction du montant |
+Quatre livraisons, chacune avec sa migration, qui n'ajoute que des tables ou des colonnes :
+
+|         | Migration                              | Contenu                                                                                               |
+| ------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **V2a** | `20270101120000_legal_files`           | `EmployeeFile`, `EmployerProfile` et leurs écrans                                                     |
+| **V2b** | `20270101180000_contract_salary_steps` | `ContractSalaryStep` : « Augmentation à compter du… » à la place de la correction du montant          |
+| **V2c** | `20270101220000_contract_legal_terms`  | Colonnes du contrat : cas légal du CDD, période d'essai, paie à l'heure, jour réel et motif de la fin |
+| **V2d** | à écrire                               | Employés sans accès à Klasso                                                                          |
 
 ## Ce qui reste à demander
 
-- colonne « sans accès à Klasso » de `User`, qui touche à la connexion ;
-- colonnes du contrat : cas légal du CDD, période d'essai, base horaire, jour réel et motif de la fin ;
 - direction salariée : elle n'a ni contrat ni dossier, comme aujourd'hui.
 
 ## V2a
@@ -48,6 +50,25 @@ Deux livraisons, chacune avec sa migration, qui n'ajoute que des tables :
 - [x] Traces du changement et de son retrait, export de ses données, isolation entre écoles, règle RLS.
 - [x] Site et téléphone : « Changer le salaire » dans le menu d'un contrat, en quatre langues.
 - [x] Données de démonstration : des employés augmentés un an après leur arrivée, dans les deux écoles.
+
+## V2c
+
+- [x] Règles communes dans `packages/shared/src/contract-terms.ts` : ce qui manque à un contrat, où il en est,
+      sa prochaine échéance, sa période d'essai, les heures d'un mois payé à l'heure.
+- [x] Un CDD dit son terme et lequel des trois cas de la loi le permet, et n'a pas de période d'essai. Un essai
+      dure six mois au plus et se renouvelle une fois, pour la même durée au plus. Une personne payée à l'heure
+      ou à temps partiel a ses heures par semaine. Seul ce qui change est tenu à ces règles : un contrat d'avant
+      se corrige toujours, et son manque est dit (« À compléter »).
+- [x] `POST /hr/contracts/:id/end` prend le dernier jour travaillé et le motif. Un jour à venir est un départ
+      prévu : le contrat court jusque-là et l'employé n'en est pas prévenu par Klasso. `endDate` reste le terme
+      signé, `endedOn` dit quand le contrat s'est vraiment arrêté ; la migration le remplit pour les contrats
+      déjà clôturés.
+- [x] La fiche d'une personne payée à l'heure compte un mois moyen (heures par semaine × 52 ÷ 12) et le dit
+      au-dessus des lignes du brouillon.
+- [x] Échéances : les périodes d'essai et les termes des trente prochains jours, dans l'onglet Contrats et sur
+      l'accueil de la direction.
+- [x] Traces, export de ses données, isolation entre écoles, données de démonstration, site et téléphone en
+      quatre langues.
 
 ## Écarts avec la spec
 
