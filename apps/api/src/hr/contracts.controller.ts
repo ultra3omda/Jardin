@@ -24,6 +24,7 @@ import {
   ChangeSalaryDto,
   CreateEmploymentContractDto,
   EmploymentContractResponseDto,
+  EndContractDto,
   ListContractsQueryDto,
   ListContractsResponseDto,
   UpdateEmploymentContractDto,
@@ -87,13 +88,16 @@ export class ContractsController {
 
   @Post(':id/end')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
-  @ApiOperation({ summary: 'End a contract today, or at its term when that is past' })
+  @ApiOperation({
+    summary: 'End a contract on its last day, today or at its past term when none is given',
+  })
   end(
     @CurrentUser() actor: AuthenticatedUser,
     @Param('id') id: string,
+    @Body() dto: EndContractDto,
     @Req() req: Request,
   ): Promise<EmploymentContractResponseDto> {
-    return this.service.end(id, { actor, meta: getRequestMeta(req) });
+    return this.service.end(id, dto, { actor, meta: getRequestMeta(req) });
   }
 
   @Post(':id/salary-steps')

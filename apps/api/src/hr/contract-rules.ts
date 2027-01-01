@@ -1,12 +1,17 @@
-import { isoDateIn } from '@ecole-saas/shared';
+import { isoDateIn, needsWeeklyHours, trialProblem } from '@ecole-saas/shared';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { ContractType, type EmploymentContract, type Prisma } from '@prisma/client';
 
+import { fromDateColumn } from '../attendance/classroom/calendar-day';
 import { lastDayOf } from './contract-in-force';
 import { REFUSAL } from './hr-refusals';
 
 type Tx = Prisma.TransactionClient;
 type Terms = Pick<EmploymentContract, 'type' | 'startDate' | 'endDate'>;
+type Legal = Pick<
+  EmploymentContract,
+  'type' | 'payBasis' | 'weeklyHours' | 'startDate' | 'trialEndDate' | 'trialRenewedUntil'
+>;
 
 /**
  * Those who write the contracts of the same person wait for each other. Always taken before the
@@ -20,6 +25,37 @@ export function assertHasItsTerm({ type, endDate }: Pick<Terms, 'type' | 'endDat
   if (type === ContractType.CDD && !endDate) {
     throw new BadRequestException(REFUSAL.FIXED_TERM_NEEDS_END);
   }
+}
+
+/** The law allows a fixed term in three cases, and the contract says which (art. 6-4). */
+export function assertHasItsReason({
+  type,
+  fixedTermReason,
+}: Pick<EmploymentContract, 'type' | 'fixedTermReason'>): void {
+  if (type === ContractType.CDD && !fixedTermReason) {
+    throw new BadRequestException(REFUSAL.FIXED_TERM_NEEDS_REASON);
+  }
+}
+
+/** Nothing else says how much somebody works part-time, or paid by the hour. */
+export function assertHasItsHours(terms: Pick<Legal, 'type' | 'payBasis' | 'weeklyHours'>): void {
+  if (needsWeeklyHours(terms) && terms.weeklyHours === null) {
+    throw new BadRequestException(REFUSAL.CONTRACT_NEEDS_HOURS);
+  }
+}
+
+/** A trial period lasts six months at most, renewed once, and never in a fixed term. */
+export function assertTrial(
+  { type, startDate, trialEndDate, trialRenewedUntil }: Omit<Legal, 'payBasis' | 'weeklyHours'>,
+  timeZone: string,
+): void {
+  const problem = trialProblem({
+    type,
+    startDate: isoDateIn(timeZone, startDate),
+    trialEndDate: trialEndDate && fromDateColumn(trialEndDate),
+    trialRenewedUntil: trialRenewedUntil && fromDateColumn(trialRenewedUntil),
+  });
+  if (problem) throw new BadRequestException(REFUSAL[problem.code]);
 }
 
 /**

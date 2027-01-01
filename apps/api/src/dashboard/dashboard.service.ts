@@ -5,6 +5,7 @@ import { PrismaService } from '../common/prisma/prisma.service';
 import { openScope } from './dashboard-scope';
 import type { DashboardOverviewDto } from './dto/dashboard.dto';
 import { latestAnnouncements } from './figures/announcements';
+import { contractFigures } from './figures/contracts';
 import { gradeFigures } from './figures/grades';
 import { invoiceFigures } from './figures/invoices';
 import { nurseryFigures } from './figures/nursery';
@@ -35,6 +36,7 @@ const NO_SCHOOL: DashboardOverviewDto = {
   canteenToday: null,
   busesActive: null,
   infirmaryToday: null,
+  contractsDue: null,
   announcements: [],
 };
 
@@ -50,17 +52,27 @@ export class DashboardService {
   async overview(user: AuthenticatedUser): Promise<DashboardOverviewDto> {
     if (!user.tenantId) return NO_SCHOOL;
     const scope = await openScope(this.prisma, user, user.tenantId);
-    const [people, register, grades, invoices, nursery, teaching, services, announcements] =
-      await Promise.all([
-        peopleFigures(this.prisma, scope),
-        registerFigures(this.prisma, scope),
-        gradeFigures(this.prisma, scope),
-        invoiceFigures(this.prisma, scope),
-        nurseryFigures(this.prisma, scope),
-        teachingFigures(this.prisma, scope),
-        serviceFigures(this.prisma, scope),
-        latestAnnouncements(this.prisma, scope),
-      ]);
+    const [
+      people,
+      register,
+      grades,
+      invoices,
+      nursery,
+      teaching,
+      services,
+      contracts,
+      announcements,
+    ] = await Promise.all([
+      peopleFigures(this.prisma, scope),
+      registerFigures(this.prisma, scope),
+      gradeFigures(this.prisma, scope),
+      invoiceFigures(this.prisma, scope),
+      nurseryFigures(this.prisma, scope),
+      teachingFigures(this.prisma, scope),
+      serviceFigures(this.prisma, scope),
+      contractFigures(this.prisma, scope),
+      latestAnnouncements(this.prisma, scope),
+    ]);
     return {
       today: scope.today,
       ...people,
@@ -70,6 +82,7 @@ export class DashboardService {
       ...nursery,
       ...teaching,
       ...services,
+      ...contracts,
       announcements,
     };
   }

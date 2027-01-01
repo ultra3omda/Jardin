@@ -56,4 +56,19 @@ export const REFUSAL = refusals({
     "Le salaire de ce contrat change avant ce jour. Retirez d'abord ce changement de salaire.",
   SALARY_CHANGE_NOT_FOUND: "Ce changement de salaire n'existe pas ou a été retiré.",
   FIXED_TERM_NEEDS_END: 'Un contrat à durée déterminée a une date de fin. Indiquez-la.',
+  FIXED_TERM_NEEDS_REASON:
+    "La loi n'admet une durée déterminée que dans trois cas. Indiquez lequel.",
+  TRIAL_IN_FIXED_TERM: "Un contrat à durée déterminée n'a pas de période d'essai. Retirez-la.",
+  TRIAL_BEFORE_START: "La période d'essai ne peut pas finir avant le début du contrat.",
+  TRIAL_TOO_LONG: "Une période d'essai dure six mois au plus.",
+  TRIAL_RENEWAL_TOO_EARLY:
+    "Le renouvellement de l'essai finit après la période d'essai elle-même. Vérifiez les deux dates.",
+  TRIAL_RENEWAL_TOO_LONG:
+    "Une période d'essai se renouvelle une seule fois, pour la même durée au plus.",
+  CONTRACT_NEEDS_HOURS:
+    "Indiquez les heures par semaine : un temps partiel et une paie à l'heure en dépendent.",
+  CONTRACT_ENDS_AFTER_TERM:
+    "Ce jour est après la fin prévue du contrat. Choisissez un jour plus tôt, ou changez d'abord la fin prévue.",
+  PAY_BASIS_WITH_SALARY_CHANGES:
+    "Le salaire de ce contrat change en cours de route. Retirez d'abord ces changements, puis choisissez la paie au mois ou à l'heure.",
 });

@@ -88,6 +88,14 @@ export class SalaryChangeDto {
   @ApiProperty({ description: 'The salary before that day. Decimal string (TND)' }) before!: string;
 }
 
+/** What the month of somebody paid by the hour was worked out from. */
+export class HourlyPayDto {
+  @ApiProperty({ description: 'For an hour. Decimal string (TND)' }) rate!: string;
+  @ApiProperty({ description: 'The hours signed for' }) weeklyHours!: number;
+  @ApiProperty({ example: '86.67', description: 'Those of an average month' })
+  monthlyHours!: string;
+}
+
 export const PAYSLIP_STATES = ['DRAFT', 'ISSUED', 'CANCELLED'] as const;
 export type PayslipState = (typeof PAYSLIP_STATES)[number];
 
@@ -121,6 +129,12 @@ export class PayslipResponseDto {
       'Given with a single draft whose salary changed during the month: it starts from the new one',
   })
   salaryChange?: SalaryChangeDto | null;
+  @ApiPropertyOptional({
+    type: HourlyPayDto,
+    nullable: true,
+    description: 'Given with a single draft paid by the hour: the hours really done are to check',
+  })
+  hourlyPay?: HourlyPayDto | null;
   @ApiPropertyOptional({
     type: [CancelledPayslipDto],
     description: 'Given with a single payslip: what was issued before it for the same month',

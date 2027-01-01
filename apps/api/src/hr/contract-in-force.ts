@@ -1,10 +1,10 @@
-import { isoDateIn } from '@ecole-saas/shared';
+import { isoDateIn, lastDayOfContract } from '@ecole-saas/shared';
 import type { EmploymentContract } from '@prisma/client';
 
-type Term = Pick<
-  EmploymentContract,
-  'id' | 'status' | 'startDate' | 'endDate' | 'createdAt' | 'updatedAt'
->;
+import { fromDateColumn } from '../attendance/classroom/calendar-day';
+
+type Ends = Pick<EmploymentContract, 'endDate' | 'endedOn'>;
+type Term = Ends & Pick<EmploymentContract, 'id' | 'startDate' | 'createdAt'>;
 
 const DAY_LENGTH = 'YYYY-MM-DD'.length;
 
@@ -17,15 +17,12 @@ export function daysOfMonth(period: string): { first: string; last: string } {
 }
 
 /** The last day a contract runs; none for one without an end. */
-export function lastDayOf(
-  contract: Pick<Term, 'status' | 'endDate' | 'updatedAt'>,
-  timeZone: string,
-): string | undefined {
-  const ends = contract.endDate ? [contract.endDate] : [];
-  // Ending a contract used to keep the later end it was signed for: it stopped, at the latest,
-  // the last time it was written.
-  if (contract.status === 'ENDED') ends.push(contract.updatedAt);
-  return ends.map((end) => isoDateIn(timeZone, end)).sort()[0];
+export function lastDayOf({ endDate, endedOn }: Ends, timeZone: string): string | undefined {
+  const ends = {
+    endDate: endDate && isoDateIn(timeZone, endDate),
+    endedOn: endedOn && fromDateColumn(endedOn),
+  };
+  return lastDayOfContract(ends) ?? undefined;
 }
 
 /**
@@ -54,7 +51,7 @@ export function contractForMonth<T extends Term>(
 
 /** The days of a month that a contract covers. */
 export function daysCovered(
-  contract: Pick<Term, 'status' | 'startDate' | 'endDate' | 'updatedAt'>,
+  contract: Pick<Term, 'startDate' | 'endDate' | 'endedOn'>,
   period: string,
   timeZone: string,
 ): { firstDay: string; lastDay: string } {

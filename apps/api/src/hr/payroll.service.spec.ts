@@ -1,5 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
-import { ContractStatus, Prisma, UserRole } from '@prisma/client';
+import { Prisma, UserRole } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
 
 import type { AuditTrailService } from '../common/audit/audit-trail.service';
@@ -46,10 +46,9 @@ describe('contractForMonth', () => {
   const contract = (startDate: string, endDate: string | null = null) => ({
     id: 'c1',
     createdAt: new Date('2025-08-01'),
-    status: ContractStatus.ACTIVE as ContractStatus,
     startDate: new Date(startDate),
     endDate: endDate === null ? null : new Date(endDate),
-    updatedAt: new Date('2026-09-01'),
+    endedOn: null,
   });
 
   it('knows the length of each month', () => {
@@ -76,8 +75,7 @@ describe('contractForMonth', () => {
   it('stops a contract that was ended early, although it still has the end it was signed for', () => {
     const ended = {
       ...contract('2025-09-01', '2027-06-30'),
-      status: ContractStatus.ENDED,
-      updatedAt: new Date('2026-11-10T09:00:00.000Z'),
+      endedOn: new Date('2026-11-10T00:00:00.000Z'),
     };
 
     expect(contractForMonth([ended], '2026-11', TUNIS)).toBe(ended);

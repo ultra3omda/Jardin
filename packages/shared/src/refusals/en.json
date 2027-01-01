@@ -251,5 +251,14 @@
   "SALARY_DAY_OUTSIDE_CONTRACT": "This day is not within the contract. A new salary starts after the first day of the contract, and before its end.",
   "SALARY_CHANGE_BEFORE_START": "The salary of this contract changes before this day. Remove that salary change first.",
   "SALARY_CHANGE_NOT_FOUND": "This salary change does not exist or has been removed.",
-  "FIXED_TERM_NEEDS_END": "A fixed-term contract has an end date. Please enter it."
+  "FIXED_TERM_NEEDS_END": "A fixed-term contract has an end date. Please enter it.",
+  "FIXED_TERM_NEEDS_REASON": "The law allows a fixed term in three cases only. Please say which one.",
+  "TRIAL_IN_FIXED_TERM": "A fixed-term contract has no trial period. Please remove it.",
+  "TRIAL_BEFORE_START": "The trial period cannot end before the contract starts.",
+  "TRIAL_TOO_LONG": "A trial period lasts six months at most.",
+  "TRIAL_RENEWAL_TOO_EARLY": "A renewed trial ends after the trial period itself. Please check both dates.",
+  "TRIAL_RENEWAL_TOO_LONG": "A trial period can be renewed only once, for the same length at most.",
+  "CONTRACT_NEEDS_HOURS": "Please enter the hours per week: part-time work and hourly pay depend on them.",
+  "CONTRACT_ENDS_AFTER_TERM": "This day is after the planned end of the contract. Choose an earlier day, or change the planned end first.",
+  "PAY_BASIS_WITH_SALARY_CHANGES": "The salary of this contract changes along the way. Remove those changes first, then choose monthly or hourly pay."
 }

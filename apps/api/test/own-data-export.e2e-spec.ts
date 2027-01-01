@@ -166,7 +166,10 @@ describe('The export of one’s own data (e2e)', () => {
       harness.account(school, UserRole.TEACHER, { firstName: 'Collègue' }),
     ]);
     const contract = await payroll.hire(teacher, 1100);
-    for (const [effectiveOn, baseSalary] of [['2025-10-01', 1250.5] as const, ['2090-01-01', 1999] as const]) {
+    for (const [effectiveOn, baseSalary] of [
+      ['2025-10-01', 1250.5] as const,
+      ['2090-01-01', 1999] as const,
+    ]) {
       await harness
         .as(payroll.direction)
         .post(`/api/hr/contracts/${contract.id}/salary-steps`)
@@ -176,7 +179,12 @@ describe('The export of one’s own data (e2e)', () => {
     await payroll.hire(colleague, 3333);
     await harness.prisma.employmentContract.update({
       where: { id: contract.id },
-      data: { notes: 'Remarque interne' },
+      data: {
+        notes: 'Remarque interne',
+        trialEndDate: new Date('2025-11-30T00:00:00.000Z'),
+        endedOn: new Date('2090-06-30T00:00:00.000Z'),
+        endReason: 'AGREEMENT',
+      },
     });
     await payroll.issued(teacher, '2026-10');
     await payroll.draft(teacher, '2026-11');
@@ -207,6 +215,11 @@ describe('The export of one’s own data (e2e)', () => {
         // Not the raise that the direction only plans.
         salaryChanges: [{ effectiveOn: '2025-10-01', baseSalary: '1250.5' }],
         status: 'ACTIVE',
+        payBasis: 'MONTHLY',
+        trialEndDate: '2025-11-30',
+        // Nor the departure.
+        endedOn: null,
+        endReason: null,
       }),
     ]);
     expect(body.employeeFile).toEqual([

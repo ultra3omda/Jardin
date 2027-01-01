@@ -1510,6 +1510,29 @@ enum ContractStatus {
   ENDED
 }
 
+/// Les trois cas où la loi permet une durée déterminée (Code du travail, article 6-4).
+enum FixedTermReason {
+  INCREASE
+  REPLACEMENT
+  SEASONAL
+}
+
+enum PayBasis {
+  MONTHLY
+  HOURLY
+}
+
+enum ContractEndReason {
+  TERM
+  RESIGNATION
+  DISMISSAL
+  AGREEMENT
+  TRIAL
+  RETIREMENT
+  DEATH
+  OTHER
+}
+
 // T2c V1 — Contrat de travail d'un employé (User TEACHER/STAFF).
 // Montants en Decimal(10,3)/TND, aligné sur la finance V8. PII : jamais loggé.
 model EmploymentContract {
@@ -1524,9 +1547,20 @@ model EmploymentContract {
   currency    String         @default("TND")
   weeklyHours Int?
   notes       String?        @db.Text
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
-  deletedAt   DateTime?
+
+  /// What `baseSalary` and its changes are: a salary for a month, or a rate for an hour.
+  payBasis          PayBasis           @default(MONTHLY)
+  fixedTermReason   FixedTermReason?
+  /// The last day of the trial period, then the one of its renewal.
+  trialEndDate      DateTime?          @db.Date
+  trialRenewedUntil DateTime?          @db.Date
+  /// The last day really worked, which may come before `endDate`, the term that was signed.
+  endedOn           DateTime?          @db.Date
+  endReason         ContractEndReason?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
 
   tenant      Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   salarySteps ContractSalaryStep[]

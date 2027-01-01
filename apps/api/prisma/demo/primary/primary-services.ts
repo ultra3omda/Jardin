@@ -158,6 +158,7 @@ const TEAM: EmployeePlan[] = [
   {
     key: 'prof.sci',
     type: 'CDD',
+    fixedTermReason: 'REPLACEMENT',
     salary: '1420.000',
     weeklyHours: 26,
     yearsHere: 1,

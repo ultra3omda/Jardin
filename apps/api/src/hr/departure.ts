@@ -5,7 +5,7 @@ import { waitForTurn } from '../attendance/classroom/turn';
 import { type AuditEvent, describeChanges } from '../common/audit/audit-trail.service';
 import { employeeTurn } from './contract-rules';
 import { contractTurn, termsOf } from './contract.mapper';
-import { endedTerms } from './contracts.service';
+import { endedTerms } from './contract-end';
 import { tracedLeave } from './leaves.service';
 import { schoolDay } from './school-days';
 
@@ -32,7 +32,8 @@ export async function closeStaffFile(tx: Tx, employee: Employee, record: Record)
 async function endContracts(tx: Tx, { id: userId, tenantId }: Employee, record: Record) {
   // Whoever is writing a contract for them finishes first, or will find the account closed.
   await waitForTurn(tx, employeeTurn(tenantId, userId));
-  const today = schoolDay(new Date(), await timeZoneOf(tx, tenantId));
+  const timeZone = await timeZoneOf(tx, tenantId);
+  const today = schoolDay(new Date(), timeZone);
   const running = { tenantId, userId, status: ContractStatus.ACTIVE, deletedAt: null };
   const contracts = await tx.employmentContract.findMany({ where: running, select: { id: true } });
   for (const { id } of contracts) {
@@ -42,7 +43,7 @@ async function endContracts(tx: Tx, { id: userId, tenantId }: Employee, record: 
 
     // One that has not started never will: there is no day to end it on.
     const hasStarted = contract.startDate <= today;
-    const terms = hasStarted ? endedTerms(contract, today) : { deletedAt: new Date() };
+    const terms = hasStarted ? endedTerms(contract, {}, { timeZone }) : { deletedAt: new Date() };
     await tx.employmentContract.update({ where: { id, tenantId }, data: terms });
     await record({
       action: hasStarted ? 'contract.ended' : 'contract.deleted',
@@ -51,7 +52,7 @@ async function endContracts(tx: Tx, { id: userId, tenantId }: Employee, record: 
         contractId: id,
         employeeId: userId,
         ...(hasStarted
-          ? describeChanges(contract, terms, { show: ['status', 'endDate'] })
+          ? describeChanges(contract, terms, { show: ['status', 'endedOn', 'endReason'] })
           : termsOf(contract)),
         because: BECAUSE,
       },

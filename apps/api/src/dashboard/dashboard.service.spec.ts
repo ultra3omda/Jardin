@@ -37,6 +37,7 @@ function fakeSchool() {
     canteenReservation: { count: none() },
     busRoute: { count: none() },
     infirmaryVisit: { count: none() },
+    employmentContract: { count: none() },
     $queryRaw: vi.fn().mockResolvedValue([]),
   };
 }
