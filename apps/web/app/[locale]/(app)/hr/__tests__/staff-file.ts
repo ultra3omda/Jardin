@@ -1,4 +1,5 @@
 import type { EmploymentContract, LeaveRequest, Payslip } from '@/lib/api/hr';
+import type { EmployeeFile } from '@/lib/api/legal-files';
 import { anAccount, closed } from '@/components/accounts/__tests__/an-account';
 
 /** What the API answers about the people who work at the school, for the tests of these screens. */
@@ -84,4 +85,30 @@ export function peopleRoutes(teachers = [SALMA, RIM], staff = [AMINE]) {
       return allOf(...people.filter(({ deletedAt }) => wantsAll || !deletedAt));
     };
   return { 'GET /api/teachers': list(teachers), 'GET /api/users/staff': list(staff) };
+}
+
+/** A legal file with everything in it. Its numbers are nobody's. */
+export function aLegalFile(overrides: Partial<EmployeeFile> = {}): EmployeeFile {
+  return {
+    ...ofSalma,
+    role: 'TEACHER',
+    missing: [],
+    idCardNumber: '01234567',
+    cnssNumber: '1234567890',
+    insuredName: null,
+    birthDate: '1990-04-12',
+    address: '12 rue des Jasmins, Sfax',
+    hireDate: '2024-09-01',
+    jobTitle: 'Enseignante',
+    category: 'Catégorie 5',
+    isHeadOfFamily: false,
+    dependentChildren: 0,
+    studentChildren: 0,
+    disabledChildren: 0,
+    familyProofsOn: null,
+    taxRegime: 'SCALE',
+    paymentMode: 'TRANSFER',
+    rib: '99001000000000000165',
+    ...overrides,
+  };
 }

@@ -52,6 +52,22 @@ function read(details: Trace['details'], locale: Locale = 'fr'): string[] {
 }
 
 describe('What the journal says of the staff file', () => {
+  it('say a rate in percent, as it is typed, and only name what is personal', () => {
+    expect(
+      read({
+        fields: ['workAccidentRate', 'owesTrainingTax', 'rib'],
+        values: {
+          workAccidentRate: { from: null, to: 55 },
+          owesTrainingTax: { from: true, to: false },
+        },
+      }),
+    ).toEqual([
+      "Taux d'accident du travail : vide → 0,55 %",
+      'Doit la taxe de formation professionnelle (TFP) : Oui → Non',
+      'RIB : contenu non conservé',
+    ]);
+  });
+
   it('writes the month and the amounts of a cancelled payslip as the payslip did', () => {
     const details = {
       payslipId: UNNAMED,

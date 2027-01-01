@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { Form } from '@/components/ui/form';
 import { Skeleton } from '@/components/ui/skeleton';
+import { EMPLOYER_KEY } from '@/lib/api/legal-files';
 import {
   changeSchoolContact,
   SCHOOL_CONTACT_KEY,
@@ -97,7 +98,11 @@ function ContactForm({ contact }: { contact: SchoolContactDetails }) {
   const change = useMutation({
     mutationFn: (values: Typed) =>
       changeSchoolContact(requireToken(token), onlyChanged(values, changedFields(opened, values))),
-    onSuccess: (saved) => client.setQueryData(SCHOOL_CONTACT_KEY, saved),
+    onSuccess: (saved) => {
+      client.setQueryData(SCHOOL_CONTACT_KEY, saved);
+      // The employer needs the address too, and says so until it is there.
+      void client.invalidateQueries({ queryKey: EMPLOYER_KEY });
+    },
   });
   useUnsavedChanges(form.formState.isDirty, change.isPending);
   const send = useSendOnce(async (values: Typed) => {

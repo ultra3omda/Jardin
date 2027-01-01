@@ -30,6 +30,7 @@ import imports from './imports.json';
 import invoices from './invoices.json';
 import journal from './journal.json';
 import landing from './landing.json';
+import legalFiles from './legalFiles.json';
 import marks from './marks.json';
 import notifications from './notifications.json';
 import observations from './observations.json';
@@ -86,6 +87,7 @@ const messages = {
   invoices,
   journal,
   landing,
+  legalFiles,
   marks,
   notifications,
   observations,

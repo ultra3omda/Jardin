@@ -1,0 +1,121 @@
+{
+  "title": "Legal files",
+  "intro": "What the law asks you to know about each employee, for their payslips and declarations. Klasso keeps these details, but does not print them yet.",
+  "count": "{count, plural, one {{count} file} other {{count} files}}",
+  "notLoaded": "The files could not be loaded.",
+  "none": "No employees",
+  "noneText": "Each employee appears here as soon as their account is created.",
+  "state": "File",
+  "complete": "Complete",
+  "incomplete": "To complete",
+  "missing": "Missing: {what}.",
+  "toComplete": "To complete:",
+  "back": "Legal files",
+  "fileIntro": "Legal file",
+  "hasLeft": "Has left the school",
+  "fileNotLoaded": "This file could not be loaded.",
+  "save": "Save the file",
+  "saved": "File saved.",
+  "notSaved": "The file is not saved.",
+  "yes": "Yes",
+  "no": "No",
+  "notSaid": "Not stated",
+  "sections": {
+    "identity": "Identity",
+    "work": "Job",
+    "family": "Family situation and tax",
+    "payment": "Salary payment"
+  },
+  "fields": {
+    "idCardNumber": "Identity card number",
+    "cnssNumber": "CNSS number",
+    "insuredName": "Name on the CNSS card",
+    "birthDate": "Date of birth",
+    "address": "Address",
+    "hireDate": "Hire date",
+    "jobTitle": "Job title",
+    "category": "Professional category",
+    "isHeadOfFamily": "Head of family",
+    "dependentChildren": "Dependent children",
+    "studentChildren": "Student children without a grant",
+    "disabledChildren": "Disabled children",
+    "familyProofsOn": "Supporting documents received on",
+    "taxRegime": "Tax calculation",
+    "paymentMode": "Payment method",
+    "rib": "Bank account (RIB)"
+  },
+  "hints": {
+    "idCardNumber": "For a foreign national, their residence card or passport.",
+    "cnssNumber": "Eight digits, plus the two check digits if you have them.",
+    "insuredName": "Only if it is not written as in Klasso.",
+    "hireDate": "The first day of work at the school, even under an earlier contract.",
+    "category": "As in the contract or the collective agreement.",
+    "family": "Count each child only once. These details lower the employee's tax: keep the supporting documents.",
+    "dependentChildren": "Under 20, with no income.",
+    "studentChildren": "Under 25, in higher education.",
+    "disabledChildren": "Whatever their age.",
+    "taxRegime": "15% if their main job is elsewhere. If in doubt, ask your accountant.",
+    "rib": "Twenty digits. Needed for a bank transfer."
+  },
+  "needs": {
+    "idCardNumber": "identity card number",
+    "cnssNumber": "CNSS number",
+    "hireDate": "hire date",
+    "jobTitle": "job title",
+    "category": "professional category",
+    "paymentMode": "payment method",
+    "rib": "bank account"
+  },
+  "taxRegimes": {
+    "SCALE": "Progressive scale",
+    "FLAT_15": "Flat 15% deduction"
+  },
+  "paymentModes": {
+    "TRANSFER": "Bank transfer",
+    "CHECK": "Cheque",
+    "CASH": "Cash"
+  },
+  "problems": {
+    "idCardNumber": "This number looks incomplete. An identity card has eight digits.",
+    "cnssNumber": "A CNSS number has eight digits, or ten with the check digits.",
+    "rib": "This account number contains a mistake: check its twenty digits.",
+    "birthDate": "This date of birth has not passed yet. Check the year.",
+    "cnssOperationCode": "This code has four digits at most.",
+    "twoDecimals": "This rate has two decimals at most."
+  },
+  "own": {
+    "tab": "Legal file",
+    "intro": "What the school management recorded for your pay. Report any mistake to them.",
+    "notLoaded": "Your file could not be loaded."
+  },
+  "employer": {
+    "title": "The school as an employer",
+    "text": "What the law requires on payslips and in declarations. Klasso keeps these details, but does not print them yet.",
+    "notLoaded": "These details could not be loaded.",
+    "save": "Save these details",
+    "saved": "Employer details saved.",
+    "notSaved": "The employer details are not saved.",
+    "legalName": "Registered name",
+    "legalNameHint": "The name of the company, or of the person who runs the school.",
+    "legalRepresentative": "Legal representative",
+    "cnssNumber": "Employer CNSS number",
+    "cnssOperationCode": "CNSS operation code",
+    "workAccidentRate": "Work accident rate (%)",
+    "workAccidentRateHint": "It is on your notice from the CNSS.",
+    "weeklyHours": "Legal working week",
+    "hours": "{count} hours per week",
+    "sectorAgreement": "Collective agreement",
+    "owesTrainingTax": "Owes the vocational training tax (TFP)",
+    "owesHousingFund": "Owes the housing contribution (FOPROLOS)",
+    "payDay": "Pay day in the month",
+    "needs": {
+      "legalName": "registered name",
+      "address": "school address (in the contact details)",
+      "cnssNumber": "CNSS number",
+      "workAccidentRate": "work accident rate",
+      "weeklyHours": "legal working week",
+      "owesTrainingTax": "answer about the TFP",
+      "owesHousingFund": "answer about the FOPROLOS"
+    }
+  }
+}

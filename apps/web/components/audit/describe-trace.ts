@@ -59,6 +59,9 @@ const NAMED_CODES: Partial<Record<string, (code: string, locale: Locale) => stri
 const ID = /^[a-z][a-z0-9]{23}$/;
 const AMOUNT = /^-?\d+(\.\d+)?$/;
 const MILLIMES = { minimumFractionDigits: 3, maximumFractionDigits: 3 };
+/** How the rate of a school is kept: 50 is 0.5 %. */
+const TEN_THOUSANDTHS = 10_000;
+const PERCENT = { style: 'percent', maximumFractionDigits: 2 } as const;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const DAY = /^\d{4}-\d{2}-\d{2}(T00:00:00\.000Z)?$/;
 const INSTANT = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
@@ -178,6 +181,7 @@ function textOf(value: unknown, key: string, words: Words): string | null {
   }
   if (typeof value === 'boolean') return value ? t('yes') : t('no');
   if (typeof value === 'number') {
+    if (key === 'workAccidentRate') return formats.number(value / TEN_THOUSANDTHS, PERCENT);
     return key === 'dayOfWeek' ? formats.weekdayTitle(value) : formats.number(value);
   }
   if (typeof value !== 'string' || value === '') return null;
