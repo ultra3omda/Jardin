@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { ContractsController } from './contracts.controller';
 import { ContractsService } from './contracts.service';
+import { SalaryStepsService } from './salary-steps.service';
 import { HrNotices } from './hr-notices.service';
 import { EmployeeFilesController } from './legal-files/employee-files.controller';
 import { EmployeeFilesService } from './legal-files/employee-files.service';
@@ -28,6 +29,7 @@ import { PayslipReader } from './payslip-reader.service';
   ],
   providers: [
     ContractsService,
+    SalaryStepsService,
     EmployeeFilesService,
     EmployerProfileService,
     HrNotices,

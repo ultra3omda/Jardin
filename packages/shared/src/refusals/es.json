@@ -248,5 +248,8 @@
   "LEAVE_DAYS_TOO_FAR": "Estas fechas están demasiado lejos de hoy, o el permiso es demasiado largo. Comprueba el año.",
   "LEAVE_OVERLAP": "Esta persona ya tiene un permiso, solicitado o aprobado, en algunos de estos días. Elige otros días.",
   "CONTRACT_OVERLAP": "Esta persona ya tiene un contrato en estas fechas. Pon primero una fecha de fin al otro contrato.",
+  "SALARY_DAY_OUTSIDE_CONTRACT": "Ese día no está dentro del contrato. Un nuevo salario empieza después del primer día del contrato y antes de su fin.",
+  "SALARY_CHANGE_BEFORE_START": "El salario de este contrato cambia antes de ese día. Elimina primero ese cambio de salario.",
+  "SALARY_CHANGE_NOT_FOUND": "Este cambio de salario no existe o se ha eliminado.",
   "FIXED_TERM_NEEDS_END": "Un contrato de duración determinada tiene una fecha de fin. Indícala."
 }

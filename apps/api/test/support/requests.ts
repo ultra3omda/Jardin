@@ -85,6 +85,7 @@ const NAMED_IDS: Record<string, Target> = {
   routeId: 'BusRoute',
   slotId: 'AppointmentSlot',
   staffUserId: 'TEACHER',
+  stepId: 'ContractSalaryStep',
   stopId: 'BusStop',
   studentId: 'Student',
   studentIds: 'Student',
@@ -110,6 +111,8 @@ const VALUES: Record<string, Value> = {
   // What is counted is not what the movements say: somebody has to say why.
   'CloseSessionDto.notes': () => 'Un billet manque',
   // A leave of long ago is refused: this one is for today.
+  // Within the contract that every school has.
+  'ChangeSalaryDto.effectiveOn': () => TODAY,
   'CreateLeaveRequestDto.endDate': () => TODAY,
   'CreateLeaveRequestDto.startDate': () => TODAY,
   'UpdateEmployeeFileDto.jobTitle': () => 'Cuisinière',

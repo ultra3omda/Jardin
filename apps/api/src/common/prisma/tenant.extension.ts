@@ -47,6 +47,7 @@ export const TENANT_SCOPED_MODELS = [
   'VisitorLog', // T2b PR-4
   'SafetyDrill', // T2b PR-4
   'EmploymentContract', // T2c V1
+  'ContractSalaryStep',
   'EmployeeFile',
   'EmployerProfile',
   'LeaveRequest', // T2c V2

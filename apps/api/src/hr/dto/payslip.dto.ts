@@ -82,6 +82,12 @@ export class PartialMonthDto {
   @ApiProperty({ example: '2026-11-30' }) lastDay!: string;
 }
 
+/** A salary that changed during the month of a payslip. */
+export class SalaryChangeDto {
+  @ApiProperty({ example: '2026-11-16' }) effectiveOn!: string;
+  @ApiProperty({ description: 'The salary before that day. Decimal string (TND)' }) before!: string;
+}
+
 export const PAYSLIP_STATES = ['DRAFT', 'ISSUED', 'CANCELLED'] as const;
 export type PayslipState = (typeof PAYSLIP_STATES)[number];
 
@@ -108,6 +114,13 @@ export class PayslipResponseDto {
       'Given with a single draft whose contract does not cover the whole month: the base salary is that of a full month',
   })
   partialMonth?: PartialMonthDto | null;
+  @ApiPropertyOptional({
+    type: SalaryChangeDto,
+    nullable: true,
+    description:
+      'Given with a single draft whose salary changed during the month: it starts from the new one',
+  })
+  salaryChange?: SalaryChangeDto | null;
   @ApiPropertyOptional({
     type: [CancelledPayslipDto],
     description: 'Given with a single payslip: what was issued before it for the same month',

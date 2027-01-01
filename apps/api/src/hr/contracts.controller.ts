@@ -21,12 +21,14 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import { ContractsService } from './contracts.service';
 import {
+  ChangeSalaryDto,
   CreateEmploymentContractDto,
   EmploymentContractResponseDto,
   ListContractsQueryDto,
   ListContractsResponseDto,
   UpdateEmploymentContractDto,
 } from './dto/employment-contract.dto';
+import { SalaryStepsService } from './salary-steps.service';
 
 /**
  * T2c V1 — Contrats de travail.
@@ -37,7 +39,10 @@ import {
 @ApiBearerAuth('access-token')
 @Controller('hr/contracts')
 export class ContractsController {
-  constructor(private readonly service: ContractsService) {}
+  constructor(
+    private readonly service: ContractsService,
+    private readonly salaries: SalaryStepsService,
+  ) {}
 
   @Get()
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN, UserRole.TEACHER, UserRole.STAFF)
@@ -89,6 +94,31 @@ export class ContractsController {
     @Req() req: Request,
   ): Promise<EmploymentContractResponseDto> {
     return this.service.end(id, { actor, meta: getRequestMeta(req) });
+  }
+
+  @Post(':id/salary-steps')
+  @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
+  @ApiOperation({ summary: 'Another salary from a day on; the same day again corrects its amount' })
+  changeSalary(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: ChangeSalaryDto,
+    @Req() req: Request,
+  ): Promise<EmploymentContractResponseDto> {
+    return this.salaries.change(id, dto, { actor, meta: getRequestMeta(req) });
+  }
+
+  @Delete(':id/salary-steps/:stepId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
+  @ApiOperation({ summary: 'Takes back a change of salary written by mistake' })
+  removeSalaryStep(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Param('id') id: string,
+    @Param('stepId') stepId: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.salaries.remove(id, stepId, { actor, meta: getRequestMeta(req) });
   }
 
   @Delete(':id')

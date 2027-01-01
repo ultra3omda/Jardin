@@ -680,6 +680,19 @@ describe('Multi-tenant isolation (CRITICAL)', () => {
         ],
       });
 
+      await prisma.contractSalaryStep.createMany({
+        data: [
+          [tenantAId, contractAId, '2300.000'],
+          [tenantBId, contractBId, '1900.000'],
+        ].map(([tenantId, contractId, baseSalary]) => ({
+          id: createId(),
+          tenantId: tenantId!,
+          contractId: contractId!,
+          effectiveOn: new Date('2026-09-01T00:00:00.000Z'),
+          baseSalary: new Prisma.Decimal(baseSalary!),
+        })),
+      });
+
       await prisma.employeeFile.createMany({
         data: [
           { id: createId(), tenantId: tenantAId, userId: userAId, jobTitle: 'A' },
@@ -1070,6 +1083,20 @@ describe('Multi-tenant isolation (CRITICAL)', () => {
             where: { id: contractBId },
           });
           expect(stolen).toBeNull();
+        },
+      );
+    });
+
+    it('ContractSalaryStep is that of tenant A, even asked for the contract of B', async () => {
+      await tenantContext.run(
+        { tenantId: tenantAId, userId: userAId, role: UserRole.SCHOOL_ADMIN, skipTenantFilter: false },
+        async () => {
+          const { contractSalaryStep } = tenantPrisma.client;
+          const steps = await contractSalaryStep.findMany();
+          expect(steps.map(({ contractId }) => contractId)).toEqual([contractAId]);
+          expect(
+            await contractSalaryStep.findFirst({ where: { contractId: contractBId } }),
+          ).toBeNull();
         },
       );
     });

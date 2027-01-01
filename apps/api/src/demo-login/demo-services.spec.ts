@@ -1,3 +1,4 @@
+import { salaryOn } from '@ecole-saas/shared';
 import { Prisma } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
 
@@ -149,7 +150,16 @@ describe.each(DEMO_SCHOOL_SLUGS)('The team of %s', (slug) => {
           .map(({ kind, amount }) => ({ kind, amount: asDecimal(amount) }));
         expect(lines.length).toBeGreaterThan(0);
         const contract = contracts.find(({ userId }) => userId === slip.userId);
-        expect(Number(slip.baseSalary)).toBe(Number(contract?.baseSalary));
+        const salarySteps = of('ContractSalaryStep')
+          .filter(({ contractId }) => contractId === contract?.id)
+          .map(({ effectiveOn, baseSalary }) => ({
+            effectiveOn: dayOf(effectiveOn),
+            baseSalary: String(baseSalary),
+          }));
+        const dated = { baseSalary: String(contract?.baseSalary), salarySteps };
+        expect(Number(slip.baseSalary)).toBe(
+          Number(salaryOn(dated, `${slip.period}-28`).baseSalary),
+        );
         expect({
           grossSalary: Number(slip.grossSalary),
           totalDeductions: Number(slip.totalDeductions),
