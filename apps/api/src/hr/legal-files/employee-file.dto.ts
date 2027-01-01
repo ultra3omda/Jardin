@@ -106,6 +106,10 @@ export class EmployeeFileSummaryDto {
   @ApiProperty() employeeName!: string;
   @ApiProperty({ description: 'False once the employee has left the school' })
   employeeActive!: boolean;
+  @ApiProperty({
+    description: 'False for somebody who never opens Klasso: nothing is told to them',
+  })
+  employeeHasAccess!: boolean;
   @ApiProperty({ enum: UserRole }) role!: UserRole;
   @ApiProperty({ type: String, nullable: true }) jobTitle!: string | null;
   @ApiProperty({ type: [String] }) missing!: EmployeeFileNeed[];

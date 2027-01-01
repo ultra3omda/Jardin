@@ -157,7 +157,8 @@ export class SessionRenewalService {
 
 /** @param open the tokens its session can still go on with. */
 function refusalOf(token: StoredToken, open: readonly OpenToken[]): RefusalReason | null {
-  if (token.user.deletedAt || token.user.tenant?.deletedAt) return RefusalReason.AccountClosed;
+  const { deletedAt, hasAccess, tenant } = token.user;
+  if (deletedAt || !hasAccess || tenant?.deletedAt) return RefusalReason.AccountClosed;
   if (token.expiresAt < new Date()) return RefusalReason.Expired;
   if (!token.revokedAt) return null;
   if (isStruckOut(token)) return RefusalReason.Stolen;

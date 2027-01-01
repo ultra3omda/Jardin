@@ -68,7 +68,7 @@ export class PasswordLinksService {
    * A link for somebody who did not ask for one, written to them at this address.
    *
    * @returns the address of the page where the password is chosen. Null once the account is
-   * closed, or has another address.
+   * closed, or has another address, and for somebody who has no access.
    */
   async mintFor(
     { email, ...owner }: PasswordLinkOwner & { email: string },
@@ -78,7 +78,7 @@ export class PasswordLinksService {
       // Held until the link is stored: a change that comes after will end it.
       const [holder] = await tx.$queryRaw<unknown[]>`
         SELECT 1 FROM "users"
-        WHERE "id" = ${owner.id} AND "email" = ${email} AND "deletedAt" IS NULL
+        WHERE "id" = ${owner.id} AND "email" = ${email} AND "deletedAt" IS NULL AND "hasAccess"
         FOR SHARE`;
       return holder ? (await this.create(tx, owner, ttlMs, {})).url : null;
     });

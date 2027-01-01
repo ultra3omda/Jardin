@@ -1,13 +1,14 @@
 import { AppointmentStatus, type Prisma, UserRole } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import { OPEN_ACCOUNT } from '../common/people/open-account';
 
 const { CANCELLED, COMPLETED, CONFIRMED, NO_SHOW, REQUESTED } = AppointmentStatus;
 
-/** Whom a family may meet: anybody who works at the school today. */
+/** Whom a family may meet: anybody who works at the school today, and reads who is coming. */
 export const WORKS_HERE = {
   role: { in: [UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.STAFF] },
-  deletedAt: null,
+  ...OPEN_ACCOUNT,
 } satisfies Prisma.UserWhereInput;
 
 /** A teacher keeps their own agenda; the direction and the office keep everybody's. */

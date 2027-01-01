@@ -17,6 +17,7 @@ import type { Namespace, Socket } from 'socket.io';
 import { LiveConnectionsService } from '../auth/core/live-connections.service';
 import type { JwtPayload } from '../auth/strategies/jwt.strategy';
 import { errorKind } from '../common/logger/error-kind';
+import { OPEN_ACCOUNT } from '../common/people/open-account';
 import { PrismaService } from '../common/prisma/prisma.service';
 import type { MessageResponseDto } from './dto/messaging.dto';
 
@@ -98,7 +99,7 @@ export class MessagingGateway implements OnGatewayInit<Namespace>, OnGatewayConn
     socket.conn.once('close', forget);
 
     const account = await this.prisma.user.findFirst({
-      where: { id: userId, tenantId, deletedAt: null },
+      where: { id: userId, tenantId, ...OPEN_ACCOUNT },
       select: { id: true },
     });
     if (!account || socket.data.endsAt === 0) throw new UnauthorizedException();

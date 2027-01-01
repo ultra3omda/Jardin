@@ -110,6 +110,8 @@ const VALUES: Record<string, Value> = {
   'AttachmentUrlDto.contentType': 'application/pdf',
   // What is counted is not what the movements say: somebody has to say why.
   'CloseSessionDto.notes': () => 'Un billet manque',
+  // Its rules let it out, for somebody without access to Klasso: this one has it.
+  'CreateStaffDto.email': () => 'personne@example.test',
   // A leave of long ago is refused: this one is for today.
   // Within the contract that every school has.
   'ChangeSalaryDto.effectiveOn': () => TODAY,

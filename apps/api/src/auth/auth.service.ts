@@ -10,6 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Tenant, User } from '@prisma/client';
 
+import { OPEN_ACCOUNT } from '../common/people/open-account';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { isSchoolAccountRole } from '../users/accounts/school-account.roles';
 import { AccountSessionsService, type OpenedSession } from './core/account-sessions.service';
@@ -133,11 +134,11 @@ export class AuthService {
    * the user is already verified — avoids spamming on accident.
    */
   async resendVerificationEmail(userId: string, meta: RequestMeta): Promise<void> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true, email: true, firstName: true, emailVerifiedAt: true, deletedAt: true },
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, ...OPEN_ACCOUNT },
+      select: { id: true, email: true, firstName: true, emailVerifiedAt: true },
     });
-    if (!user || user.deletedAt) {
+    if (!user) {
       throw new NotFoundException('User not found');
     }
     if (user.emailVerifiedAt) {
@@ -154,7 +155,7 @@ export class AuthService {
 
   async me(userId: string): Promise<MeResponseDto> {
     const user = await this.prisma.user.findFirst({
-      where: { id: userId, deletedAt: null },
+      where: { id: userId, ...OPEN_ACCOUNT },
       include: { tenant: true },
     });
     if (!user) {
@@ -203,7 +204,7 @@ export class AuthService {
   private async openCheckedSession(user: User, meta: RequestMeta): Promise<OpenedSession | null> {
     return this.prisma.$transaction(async (tx) => {
       const { count } = await tx.user.updateMany({
-        where: { id: user.id, deletedAt: null, passwordHash: user.passwordHash },
+        where: { id: user.id, ...OPEN_ACCOUNT, passwordHash: user.passwordHash },
         data: { lastLoginAt: new Date() },
       });
       return count === 0 ? null : this.accountSessions.open(tx, user, meta);

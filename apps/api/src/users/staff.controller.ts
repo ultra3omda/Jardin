@@ -144,16 +144,16 @@ export class StaffController {
 
   @Post('staff')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
-  @ApiOperation({ summary: 'Create a staff account (T2c)' })
+  @ApiOperation({ summary: 'Create a staff account, or write down somebody without access (T2c)' })
   @ApiConflictResponse({ description: ADDRESS_CONFLICT })
   async createStaff(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: CreateStaffDto,
+    @Body() { hasAccess = true, email, ...who }: CreateStaffDto,
     @Req() req: Request,
   ): Promise<StaffUserResponseDto> {
     return this.accounts.create(
       tenantOf(user),
-      { ...dto, role: UserRole.STAFF },
+      { ...who, email: hasAccess ? email : undefined, role: UserRole.STAFF },
       authorOf(user, req),
     );
   }

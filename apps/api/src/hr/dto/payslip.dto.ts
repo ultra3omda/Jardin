@@ -105,6 +105,10 @@ export class PayslipResponseDto {
   @ApiProperty() employeeName!: string;
   @ApiProperty({ description: 'False once the employee has left the school' })
   employeeActive!: boolean;
+  @ApiProperty({
+    description: 'False for somebody who never opens Klasso: nothing is told to them',
+  })
+  employeeHasAccess!: boolean;
   @ApiProperty() period!: string;
   @ApiProperty({ description: 'Decimal string (TND)' }) baseSalary!: string;
   @ApiProperty({ description: 'Decimal string (TND)' }) grossSalary!: string;

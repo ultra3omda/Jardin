@@ -94,7 +94,7 @@ export class PasswordRecoveryService {
       include: { user: true },
     });
 
-    if (!stored || stored.user.deletedAt) {
+    if (!stored || stored.user.deletedAt || !stored.user.hasAccess) {
       throw new BadRequestException({
         code: 'PASSWORD_RESET_TOKEN_UNKNOWN',
         message: 'Ce lien de réinitialisation est invalide.',

@@ -5,10 +5,12 @@ import * as bcrypt from 'bcrypt';
 import type { PrismaService } from '../../common/prisma/prisma.service';
 import type { SchoolAccountRole } from './school-account.roles';
 import { generateTemporaryPassword } from './temporary-password';
+import { withoutAccess } from './without-access';
 
 export interface NewSchoolAccount {
   role: SchoolAccountRole;
-  email: string;
+  /** Left out for somebody who never opens Klasso. */
+  email?: string;
   firstName: string;
   lastName: string;
   phone?: string | null;
@@ -48,19 +50,22 @@ export async function prepareAccount(
   bcryptRounds: number,
 ): Promise<PreparedAccount> {
   const tempPassword = generateTemporaryPassword();
+  const id = createId();
   return {
     tempPassword,
     data: {
-      id: createId(),
+      id,
       tenantId: school.id,
       locale: school.locale,
       role: person.role,
-      email: normalizeEmail(person.email),
       passwordHash: await bcrypt.hash(tempPassword, bcryptRounds),
       firstName: person.firstName.trim(),
       lastName: person.lastName.trim(),
       phone: person.phone?.trim() || null,
-      emailVerifiedAt: new Date(),
+      // The password of somebody without access is told to nobody: it opens nothing.
+      ...(person.email === undefined
+        ? withoutAccess(id)
+        : { email: normalizeEmail(person.email), emailVerifiedAt: new Date() }),
     },
   };
 }
