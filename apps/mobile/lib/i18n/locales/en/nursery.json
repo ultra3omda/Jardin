@@ -88,7 +88,7 @@
       "teachers": "New educator"
     },
     "closeText": {
-      "teachers": "This person will no longer be able to sign in. Their current contracts end today and their pending leave requests are withdrawn. Their activities stay in the timetable: remember to give them to somebody else. Their upcoming appointments will be cancelled and the families told. You can reactivate the account."
+      "teachers": "This person will no longer be able to sign in. Their current contracts end today, a contract to come is deleted and their pending leave requests are withdrawn. Their activities stay in the timetable: remember to give them to somebody else. Their upcoming appointments will be cancelled and the families told. You can reactivate the account, which does not restore their contracts."
     }
   },
   "activities": {

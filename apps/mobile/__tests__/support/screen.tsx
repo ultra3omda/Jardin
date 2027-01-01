@@ -108,6 +108,20 @@ export function buttonNames(): string[] {
   return buttons().map(nameOf);
 }
 
+/** A shared `Button` that is saving is disabled on the pressable it is made of, not on itself. */
+const isOff = (button: ReactTestInstance): boolean =>
+  [button, ...button.findAll(isPressed)].some((part) => Boolean(part.props.disabled));
+
+/** The buttons in red: what they do is not undone. */
+export const dangerButtons = (): string[] =>
+  buttons()
+    .filter(({ props }) => props.variant === 'danger')
+    .map(nameOf);
+
+/** Those of these buttons that a finger cannot press at this moment. */
+export const disabledAmong = (...names: string[]): string[] =>
+  names.filter((name) => buttons().some((node) => nameOf(node) === name && isOff(node)));
+
 /**
  * Presses the button of this name, or else the last one whose name starts with it, like a
  * finger would: not when it is disabled.
@@ -116,9 +130,7 @@ export async function press(name: string): Promise<void> {
   const candidates = buttons().filter((node) => nameOf(node).startsWith(name));
   const button = candidates.filter((node) => nameOf(node) === name).at(-1) ?? candidates.at(-1);
   if (!button) throw new Error(`No button "${name}" among: ${buttonNames().join(' | ')}`);
-  // A shared `Button` that is saving is disabled on the pressable it is made of, not on itself.
-  const isDisabled = button.findAll(isPressed).some((part) => part.props.disabled);
-  if (button.props.disabled || isDisabled) throw new Error(`The button "${name}" is disabled`);
+  if (isOff(button)) throw new Error(`The button "${name}" is disabled`);
   const onPress = button.props.onPress as () => void;
   await act(async () => onPress());
   await settle();

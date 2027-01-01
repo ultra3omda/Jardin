@@ -182,6 +182,8 @@ export interface Payslip extends Written, OfEmployee, PayslipAmounts {
   status: PayslipStatus;
   issuedAt: string | null;
   components: PayslipLine[];
+  /** The days that the contract covers, on a single draft when they are not the whole month. */
+  partialMonth?: { firstDay: string; lastDay: string } | null;
   /** Only with a single payslip, not in a list. */
   cancelledVersions?: CancelledPayslip[];
 }

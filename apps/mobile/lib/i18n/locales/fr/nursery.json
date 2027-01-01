@@ -88,7 +88,7 @@
       "teachers": "Nouvel animateur"
     },
     "closeText": {
-      "teachers": "Cette personne ne pourra plus se connecter. Ses contrats en cours s'arrêtent aujourd'hui et ses demandes de congé en attente sont retirées. Ses activités restent dans l'emploi du temps : pensez à les confier à quelqu'un d'autre. Ses rendez-vous à venir seront annulés, et les familles prévenues. Vous pourrez réactiver le compte."
+      "teachers": "Cette personne ne pourra plus se connecter. Ses contrats en cours s'arrêtent aujourd'hui, un contrat à venir est supprimé et ses demandes de congé en attente sont retirées. Ses activités restent dans l'emploi du temps : pensez à les confier à quelqu'un d'autre. Ses rendez-vous à venir seront annulés, et les familles prévenues. Vous pourrez réactiver le compte, ce qui ne rétablit pas ses contrats."
     }
   },
   "activities": {
