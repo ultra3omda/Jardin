@@ -1,7 +1,7 @@
 # Design — Paie et RH conformes au droit tunisien
 
 - **Date** : 2027-01-01
-- **Statut** : proposé le 2027-01-01, en attente de validation par le propriétaire
+- **Statut** : proposé le 2027-01-01. V0 et V1, sans migration, lancées le même jour sur reprise demandée par le propriétaire ; les vagues V2 à V6, qui demandent une migration, attendent son accord
 - **Auteur** : Claude Code + ultra3omda
 - **Approche proposée** : un moteur de paie qui ne fait que calculer, en millimes entiers, à partir de
   valeurs légales datées ; une fiche émise qui ne change plus ; des ajouts de base de données tous
@@ -40,10 +40,10 @@ charge par l'État et le régime complémentaire de retraite ; le salarié aussi
 
 ## 2. Constat
 
-Source : l'audit du code du 2026-12-31 (relevé `hr-map.json` de la session, hors dépôt), dont chaque défaut
-a été relu par un second lecteur. Les identifiants sont ceux du relevé.
+Source : l'audit du code du 2026-12-31 (relevé `hr-map.json` de la session, hors dépôt), dont chaque défaut a
+été relu par un second lecteur. Il décrit le code d'avant V0 ; les identifiants sont ceux du relevé.
 
-### 2.1 Ce que fait le module aujourd'hui
+### 2.1 Ce que faisait le module à l'audit
 
 - **Contrats** (`apps/api/src/hr/contracts.service.ts`) : type, dates, salaire mensuel, heures par
   semaine, notes ; chaque changement laisse une trace. Le type ne commande aucune règle : un contrat est
@@ -101,8 +101,8 @@ seconde, le 2027-01-01, a repris 41 de ces derniers : 31 recoupés, 1 corrigé, 
   celle de 2027 (loi n° 2026-22). Le salaire imposable est le brut, moins les cotisations sociales
   obligatoires, un forfait plafonné de frais professionnels et, sur justificatif, les déductions de chef de
   famille et d'enfants (à charge, étudiants, infirmes). La retenue du mois est l'impôt de l'année divisé par
-  le nombre de paies ; une prime est retenue pour la différence entre l'impôt de l'année avec et sans elle.
-  Le vacataire dont l'emploi principal est ailleurs est retenu à 15 % du total, en acompte sur son impôt.
+  le nombre de paies ; sur une prime, la retenue est la différence entre l'impôt de l'année avec et sans elle.
+  Du vacataire dont l'emploi principal est ailleurs, l'école retient 15 % du total, en acompte sur son impôt.
 - **CSS et salaire minimum.** La CSS est d'un demi-point pour les salaires payés en 2026, d'un point dès
   la paie de janvier 2027 ; son taux suit la date du paiement, et elle n'est pas due sous un seuil de
   revenu annuel net. Le décret n° 2026-67 fixe le SMIG de 2026, 2027 et 2028, pour 48 et pour 40 heures ;
@@ -146,8 +146,8 @@ l'expert-comptable dans le document du droit applicable) :
 ### 4.1 Principes
 
 1. **Une valeur légale est une donnée datée, avec sa source.** Jamais une constante dans un calcul. Elles
-   vivront dans `packages/shared/src/payroll/legal/` (à créer), se choisissent par la date du paiement ou
-   par la période de paie selon la valeur, et un test fige chaque exemple publié.
+   vivent dans `packages/shared/src/payroll/legal/`, se choisissent par la date du paiement ou par la période
+   de paie selon la valeur, et un test fige chaque exemple publié.
 2. **Le moteur ne fait que calculer, en millimes entiers** : une fonction de `packages/shared` qui ne lit
    ni n'écrit rien. L'API calcule ; le site et le téléphone affichent.
 3. **Ce qui est émis est figé.** Une fiche émise garde tout son contenu (identité de l'employeur et du
@@ -210,7 +210,7 @@ donnés à chaque compte de direction existant (V6), pour que rien ne change tan
 
 ## 6. Le moteur
 
-**Où il se branche.** Le moteur et ses valeurs vivront dans `packages/shared/src/payroll/`. L'API l'appelle
+**Où il se branche.** Le moteur et ses valeurs vivent dans `packages/shared/src/payroll/`. L'API l'appelle
 dans `PayrollService.generate()` et `save()` (`apps/api/src/hr/payroll.service.ts`) ; `computePayslipTotals`
 (`payslip-totals.ts`) reste l'additionneur des fiches saisies. `contractForMonth` (`contract-in-force.ts`)
 ne rend plus un contrat mais les segments datés du mois : un par contrat et par palier de salaire.
@@ -230,8 +230,8 @@ récurrents et saisis, avec leurs deux marques ; dès V4, les absences qui chang
 5. Salaire imposable du mois : éléments imposables moins la CNSS du salarié.
 6. Revenu net imposable de l'année : le salaire imposable régulier du mois multiplié par le nombre de
    paies, moins les frais professionnels, moins les déductions de famille.
-7. IRPP : barème appliqué à ce revenu, divisé par le nombre de paies. Un élément exceptionnel (prime,
-   treizième mois) est retenu pour la différence entre l'impôt de l'année avec et sans lui.
+7. IRPP : barème appliqué à ce revenu, divisé par le nombre de paies. Sur un élément exceptionnel (prime,
+   treizième mois), la retenue est la différence entre l'impôt de l'année avec et sans lui.
 8. CSS : son taux, choisi par la date du paiement, sur le même revenu, divisée de même ; nulle sous le seuil.
 9. Régime de 15 % : retenue sur le montant total, sans barème ni déduction.
 10. Net à payer : brut moins la CNSS du salarié, l'IRPP, la CSS et les autres retenues saisies.

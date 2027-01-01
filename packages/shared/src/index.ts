@@ -196,6 +196,8 @@ export * from './staff-file-limits';
  */
 export const ANNUAL_LEAVE_ALLOWANCE_DAYS = 24;
 
+export * from './payroll';
+
 // ============================================================================
 // GTM — Contrats signés
 // ============================================================================
